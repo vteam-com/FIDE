@@ -187,17 +187,14 @@ void main() {
       );
     });
 
-    test('the app view shows the loading steps, then the IDE', () async {
-      final path = flutterProject('one');
+    test('the app view goes straight to the IDE', () async {
       final view = container.read(appViewProvider.notifier);
 
-      final loading = view.loadProject(path);
-      expect(container.read(appViewProvider), AppViewState.loadingProject);
-      expect(view.loadingProjectPath, path);
+      final loading = view.loadProject(flutterProject('one'));
+      expect(container.read(appViewProvider), AppViewState.mainLayout);
 
       expect(await loading, true);
       expect(container.read(appViewProvider), AppViewState.mainLayout);
-      expect(view.loadingProjectPath, isNull);
     });
 
     test('the app view returns to welcome when a project fails', () async {

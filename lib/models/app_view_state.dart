@@ -6,9 +6,6 @@ enum AppViewState {
   /// The new-project wizard.
   createProject,
 
-  /// The steps of loading a project.
-  loadingProject,
-
   /// The IDE over the open project.
   mainLayout,
 }

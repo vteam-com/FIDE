@@ -18,7 +18,8 @@ import 'package:fide/widget_services/project_quality_card.dart';
 import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/card_grid.dart';
-import 'package:fide/widgets/empty_state.dart';
+import 'package:fide/widgets/no_project_placeholder.dart';
+import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/platform_icon.dart';
@@ -47,11 +48,34 @@ class ProjectOverviewPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final analysis = ref.watch(projectOverviewProvider);
+    // The project's identity reads from its pubspec and icon in a moment,
+    // so it shows at once while the first analysis runs
+    final isFirstAnalysis = analysis.value == null && !analysis.hasError;
+    if (isFirstAnalysis && ref.watch(currentProjectPathProvider) != null) {
+      return _analyzing(ref);
+    }
     return ProjectAnalysisView(
-      analysis: ref.watch(projectOverviewProvider),
+      analysis: analysis,
       builder: (overview) => overview == null
-          ? const EmptyState(message: 'Select a file to start editing')
+          ? const NoProjectPlaceholder()
           : _overview(ref, overview),
+    );
+  }
+
+  /// The project's header over a busy bar, while its first analysis runs.
+  Widget _analyzing(WidgetRef ref) {
+    return PageScrollView(children: [_header(ref), const LoadingIndicator()]);
+  }
+
+  /// The project's identity, with a close button over open files.
+  Widget _header(WidgetRef ref) {
+    return ProjectHeader(
+      actions: [
+        // Shown over open files: closing returns to them
+        if (ref.watch(centerViewProvider) == CenterView.overview)
+          const CenterViewCloseButton(),
+      ],
     );
   }
 
@@ -248,13 +272,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
 
     return PageScrollView(
       children: [
-        ProjectHeader(
-          actions: [
-            // Shown over open files: closing returns to them
-            if (ref.watch(centerViewProvider) == CenterView.overview)
-              const CenterViewCloseButton(),
-          ],
-        ),
+        _header(ref),
         CardGrid(
           children: [
             if (ref.watch(projectQualityProvider) case final quality?)

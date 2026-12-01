@@ -13,25 +13,19 @@ final appViewProvider = NotifierProvider<AppViewNotifier, AppViewState>(
 /// shown; the app clears it once shown.
 final projectOpenErrorProvider = StateProvider<String?>((_ /*ref*/) => null);
 
-/// Moves the app between its views: opening a project shows its loading
-/// steps, then the IDE or, when it fails, the welcome screen; closing it
+/// Moves the app between its views: opening a project shows the IDE or, when it fails, the welcome screen; closing it
 /// returns to the welcome screen. [ProjectManager] does the loading.
 class AppViewNotifier extends Notifier<AppViewState> {
   /// Message shown when a picked folder is no Flutter project.
   static const String invalidProjectMessage =
       'Failed to load project. Please ensure it is a valid Flutter project.';
 
-  /// The folder being loaded, while [AppViewState.loadingProject].
-  String? _loadingProjectPath;
-
-  /// The folder being loaded, while [AppViewState.loadingProject].
-  String? get loadingProjectPath => _loadingProjectPath;
-
   @override
   AppViewState build() {
     // Closing the project, from any menu, leaves the IDE
     ref.listen(projectLoadedProvider, (_, loaded) {
-      if (!loaded && state == AppViewState.mainLayout) {
+      final loading = ref.read(projectLoadingProvider);
+      if (!loaded && !loading && state == AppViewState.mainLayout) {
         state = AppViewState.welcome;
       }
     });
@@ -43,17 +37,15 @@ class AppViewNotifier extends Notifier<AppViewState> {
   /// Closes the open project and its documents.
   void closeProject() => ref.read(projectManagerProvider).unloadProject();
 
-  /// Loads the project at [directoryPath], showing its loading steps, then
-  /// the IDE or, when it fails, the welcome screen. Returns whether it
-  /// opened.
+  /// Shows the IDE, whose panels show their own loading, and loads the
+  /// project at [directoryPath] into it; when it fails, shows the welcome
+  /// screen. Returns whether it opened.
   Future<bool> loadProject(String directoryPath) async {
-    _loadingProjectPath = directoryPath;
-    state = AppViewState.loadingProject;
+    state = AppViewState.mainLayout;
     final opened = await ref
         .read(projectManagerProvider)
         .loadProject(directoryPath);
     if (ref.mounted) {
-      _loadingProjectPath = null;
       state = opened ? AppViewState.mainLayout : AppViewState.welcome;
     }
     return opened;

@@ -15,7 +15,6 @@ import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/screens/create_project_screen.dart';
-import 'package:fide/screens/loading_screen.dart';
 import 'package:fide/screens/main_layout.dart';
 import 'package:fide/screens/settings_screen.dart';
 import 'package:fide/screens/welcome_screen.dart';
@@ -166,7 +165,7 @@ class _FIDEState extends ConsumerState<FIDE> {
     });
   }
 
-  /// The welcome, project or loading view the app is on, with the
+  /// The welcome, wizard or project view the app is on, with the
   /// settings over it while they show.
   Widget _buildContent() {
     return Consumer(
@@ -176,9 +175,6 @@ class _FIDEState extends ConsumerState<FIDE> {
           AppViewState.createProject => CreateProjectScreen(
             onCancel: view.showWelcome,
             onOpenProject: view.loadProject,
-          ),
-          AppViewState.loadingProject => LoadingScreen(
-            loadingProjectName: view.loadingProjectPath,
           ),
           AppViewState.welcome => const WelcomeScreen(),
           AppViewState.mainLayout => const MainLayout(),

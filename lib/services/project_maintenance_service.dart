@@ -65,6 +65,7 @@ class ProjectMaintenanceService {
       FlutterSdk.executable,
       ['pub', 'outdated', '--json'],
       workingDirectory: projectPath,
+      runInShell: true,
       error: (result) =>
           MaintenanceException('Failed to check outdated: ${result.stderr}'),
     );

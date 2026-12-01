@@ -41,8 +41,14 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
   @override
   void initState() {
     super.initState();
-    // The layout mounts once a project has loaded; restore its last file now
-    // that the selection listener in build is about to be registered
+    // The layout can mount with a project loaded already; restore its last
+    // file now that the selection listener in build is about to be
+    // registered
+    if (ref.read(projectLoadedProvider)) _reopenLastFile();
+  }
+
+  /// Reopens the last file of the open project.
+  void _reopenLastFile() {
     final projectPath = ref.read(currentProjectPathProvider);
     if (projectPath != null) {
       ref.read(lastOpenedFileProvider.notifier).tryReopen(projectPath);
@@ -110,6 +116,10 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
   @override
   Widget build(BuildContext context) {
     final projectLoaded = ref.watch(projectLoadedProvider);
+    // A project loading under the layout restores its last file once loaded
+    ref.listen<bool>(projectLoadedProvider, (_, loaded) {
+      if (loaded) _reopenLastFile();
+    });
 
     ref.listen<FileSystemItem?>(selectedFileProvider, (_, next) {
       if (next != null && next.path != _lastSelectedFilePath) {

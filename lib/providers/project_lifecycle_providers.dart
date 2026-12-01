@@ -27,7 +27,7 @@ final currentProjectRootProvider = StateProvider<ProjectNode?>((_) => null);
 /// the same.
 final projectTreeRevisionProvider = StateProvider<int>((_) => 0);
 
-/// Whether a project is loading, for the loading screen.
+/// Whether a project is loading, for the panels waiting on it.
 final projectLoadingProvider = StateProvider<bool>((_) => false);
 
 /// Provides the [ProjectService] doing `ProjectManager`'s loading steps;

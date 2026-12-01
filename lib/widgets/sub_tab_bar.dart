@@ -48,23 +48,25 @@ class SubTabBar<T> extends StatefulWidget {
 
 class _SubTabBarState<T> extends State<SubTabBar<T>>
     with SingleTickerProviderStateMixin {
-late final TabController _controller = TabController(
+  late final TabController _controller = TabController(
     length: widget.values.length,
     initialIndex: widget.values.indexOf(widget.selected),
     vsync: this,
   );
-@override
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
-@override
+
+  @override
   void didUpdateWidget(SubTabBar<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     final index = widget.values.indexOf(widget.selected);
     if (index != _controller.index) _controller.animateTo(index);
   }
-@override
+
+  @override
   Widget build(BuildContext context) {
     return HeaderBar(
       child: Row(
@@ -85,7 +87,8 @@ late final TabController _controller = TabController(
       ),
     );
   }
-/// The tab of [value]: its glyph, label and count.
+
+  /// The tab of [value]: its glyph, label and count.
   Widget _tabOf(T value) {
     final icon = widget.icon?.call(value);
     final count = widget.count?.call(value) ?? 0;
