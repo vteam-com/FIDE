@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('SideBySideDiff.computeLines', () {
-    test('changed version numbers show as whole-line edits', () {
+    test('a line edited in place shows as one modified row', () {
       const oldText = 'dependencies:\n  cloud_firestore: ^6.2.0\n\n  intl: any';
       const newText = 'dependencies:\n  cloud_firestore: ^7.1.0\n\n  intl: any';
 
@@ -11,16 +11,36 @@ void main() {
 
       expect(lines.map((l) => l.type).toList(), [
         DiffType.equal,
-        DiffType.deletion,
-        DiffType.addition,
+        DiffType.modification,
         DiffType.equal,
         DiffType.equal,
       ]);
       expect(lines[1].oldContent, '  cloud_firestore: ^6.2.0');
-      expect(lines[2].newContent, '  cloud_firestore: ^7.1.0');
-      expect(lines[3].oldLine, '3');
-      expect(lines[3].newLine, '3');
-      expect(lines[4].newContent, '  intl: any');
+      expect(lines[1].newContent, '  cloud_firestore: ^7.1.0');
+      expect(lines[2].oldLine, '3');
+      expect(lines[2].newLine, '3');
+      expect(lines[3].newContent, '  intl: any');
+    });
+
+    test('marks only the characters changed in a modified line', () {
+      final lines = SideBySideDiff.computeLines(
+        'await loadFomBackend();',
+        'await loadFromBackend();',
+      );
+
+      expect(lines.single.type, DiffType.modification);
+      expect(lines.single.oldChanges, isEmpty);
+      final added = lines.single.newChanges.single;
+      expect(added.textInside(lines.single.newContent), 'r');
+    });
+
+    test('lines with little in common stay a deletion and an addition', () {
+      final lines = SideBySideDiff.computeLines('alpha beta', 'xyz 123 q');
+
+      expect(lines.map((l) => l.type).toList(), [
+        DiffType.deletion,
+        DiffType.addition,
+      ]);
     });
 
     test('new file shows every line as an addition', () {

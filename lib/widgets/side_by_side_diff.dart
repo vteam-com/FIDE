@@ -19,8 +19,9 @@ import 'package:material_ui/material_ui.dart';
 part 'side_by_side_diff.diff_line.dart';
 part 'side_by_side_diff.minimap.dart';
 
-/// Shows two versions of a text side by side, deleted lines in red and
-/// added lines in green, with buttons to jump between changes and a
+/// Shows two versions of a text side by side, deleted lines in red,
+/// added lines in green, and lines edited in place as one row with their
+/// changed characters marked, with buttons to jump between changes and a
 /// minimap of where the changes are.
 class SideBySideDiff extends StatefulWidget {
   /// Creates a diff of [oldText] against [newText].
@@ -68,7 +69,8 @@ class SideBySideDiff extends StatefulWidget {
   ];
 
   /// Compares [oldText] and [newText] line by line and returns one row per
-  /// unchanged, deleted or added line, numbered on each side.
+  /// unchanged, deleted, added or modified line, numbered on each side: a
+  /// line edited in place stays one row, its changed characters marked.
   ///
   /// Runs on the calling isolate; [computeLinesInBackground] doesn't.
   static List<DiffLine> computeLines(String oldText, String newText) {
@@ -139,7 +141,7 @@ class SideBySideDiff extends StatefulWidget {
         add(diff.operation, linesByCode[code]!);
       }
     }
-    return diffLines;
+    return DiffLine.pairModified(diffLines);
   }
 
   /// [computeLines] run in a background isolate, so diffing long texts
@@ -161,36 +163,28 @@ class SideBySideDiff extends StatefulWidget {
 }
 
 class _SideBySideDiffState extends State<SideBySideDiff> {
-  /// Where each change starts in [_lines].
+/// Where each change starts in [_lines].
   List<int> _changeStarts = const [];
-
-  /// Whether the texts are being diffed in the background.
+/// Whether the texts are being diffed in the background.
   bool _computing = false;
-
-  /// Unchanged lines kept in view above a change jumped to.
+/// Unchanged lines kept in view above a change jumped to.
   static const int _contextLines = 3;
-
-  /// Counts the diffs started, so a superseded one's result is dropped.
+/// Counts the diffs started, so a superseded one's result is dropped.
   int _generation = 0;
-
-  /// The diff rows; null until the first diff is done.
+/// The diff rows; null until the first diff is done.
   List<DiffLine>? _lines;
-
-  final ScrollController _scrollController = ScrollController();
-
-  @override
+final ScrollController _scrollController = ScrollController();
+@override
   void initState() {
     super.initState();
     _computeLines();
   }
-
-  @override
+@override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
   }
-
-  @override
+@override
   void didUpdateWidget(SideBySideDiff oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.oldText != widget.oldText ||
@@ -198,8 +192,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       _computeLines();
     }
   }
-
-  @override
+@override
   Widget build(BuildContext context) {
     final lines = _lines;
     return OutlinedSurface(
@@ -245,8 +238,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       ),
     );
   }
-
-  /// The line shown just under the context lines at the top of the view:
+/// The line shown just under the context lines at the top of the view:
   /// where a jumped-to change sits; past the last line once scrolled to the
   /// bottom, as every change left is then in view and Next can't scroll.
   int get _anchorLine {
@@ -257,8 +249,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     }
     return (position.pixels / AppSize.diffRowHeight).round() + _contextLines;
   }
-
-  /// The previous / next change buttons and which change is in view, or
+/// The previous / next change buttons and which change is in view, or
   /// the count of changes above the first; they update as the view
   /// scrolls.
   Widget _buildChangeNavigation() {
@@ -279,51 +270,74 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       },
     );
   }
-
-  /// The thin line, [height] tall, between the original and modified sides.
+/// The thin line, [height] tall, between the original and modified sides.
   Widget _buildColumnDivider(double height) {
     return SizedBox(height: height, child: const PaneDivider());
   }
-
-  /// The bold title above one side of the diff.
+/// The bold title above one side of the diff.
   Widget _buildHeaderLabel(String label) {
     return Expanded(child: Text(label, style: AppTextStyle.captionStrong));
   }
-
-  /// One diff row: the original side, a divider and the modified side,
-  /// tinted when the line was deleted or added.
+/// One diff row: the original side, a divider and the modified side,
+  /// tinted when the line was deleted or added; a modified line tints each
+  /// side as deleted or added, and its changed characters more.
   Widget _buildRow(DiffLine line) {
+    final modified = line.type == DiffType.modification;
     return ColoredBox(
-      color:
-          line.type.tone?.color.withValues(alpha: AppOpacity.subtle) ??
-          Colors.transparent,
+      color: modified ? Colors.transparent : _tint(line.type.tone),
       child: Row(
         children: [
           _buildSide(
             line.oldLine,
             line.oldContent,
-            line.type == DiffType.deletion ? line.type.tone : null,
+            line.type == DiffType.deletion || modified
+                ? StatusTone.error
+                : null,
+            modified ? line.oldChanges : null,
           ),
           _buildColumnDivider(AppSize.diffRowHeight),
           _buildSide(
             line.newLine,
             line.newContent,
-            line.type == DiffType.addition ? line.type.tone : null,
+            line.type == DiffType.addition || modified
+                ? StatusTone.success
+                : null,
+            modified ? line.newChanges : null,
           ),
         ],
       ),
     );
   }
-
-  /// One side of a diff row: the dimmed [lineNumber], then [content] in
-  /// the color of [tone], or the theme's text color when null. Long lines
-  /// are clipped so every row keeps the same height.
-  Widget _buildSide(String lineNumber, String content, StatusTone? tone) {
+/// One side of a diff row: the dimmed [lineNumber], then [content] in
+  /// the color of [tone], or the theme's text color when null. When
+  /// [changes] is given (a modified line), the side is tinted with [tone]
+  /// and only those characters are marked, the text keeping its color.
+  /// Long lines are clipped so every row keeps the same height.
+  Widget _buildSide(
+    String lineNumber,
+    String content,
+    StatusTone? tone,
+    List<TextRange>? changes,
+  ) {
     final colorScheme = Theme.of(context).colorScheme;
     final onSurface = colorScheme.onSurface;
     final style = AppTextStyle.code;
+    final text = Text.rich(
+      changes == null
+          ? TextSpan(text: content)
+          : _markChanges(content, changes, tone),
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.clip,
+      style: style.copyWith(
+        color: tone == null || changes != null
+            ? onSurface
+            : tone.readableIn(colorScheme),
+      ),
+    );
     return Expanded(
       child: Container(
+        color: changes == null ? null : _tint(tone),
         padding: AppPadding.listItem,
         child: Row(
           children: [
@@ -336,26 +350,13 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
               ),
             ),
             const SizedBox(width: AppSpacing.medium),
-            Expanded(
-              child: Text(
-                content,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.clip,
-                style: style.copyWith(
-                  color: tone == null
-                      ? onSurface
-                      : tone.readableIn(colorScheme),
-                ),
-              ),
-            ),
+            Expanded(child: text),
           ],
         ),
       ),
     );
   }
-
-  /// Diffs the texts and finds where each change starts: right away when
+/// Diffs the texts and finds where each change starts: right away when
   /// they are short, else in the background, keeping the rows shown until
   /// then and dropping the result if newer texts came meanwhile.
   void _computeLines() {
@@ -376,8 +377,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       });
     });
   }
-
-  /// Scrolls so the change starting at line [index] shows below a few
+/// Scrolls so the change starting at line [index] shows below a few
   /// unchanged lines of context, gliding there unless [animate] is false.
   void _jumpTo(int index, {bool animate = true}) {
     if (!_scrollController.hasClients) return;
@@ -396,8 +396,29 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       curve: Curves.easeOut,
     );
   }
-
-  /// The first change below the anchor line, or null at the last one.
+/// [content] split so each range of [changes] shows on a stronger tint
+  /// of [tone].
+  TextSpan _markChanges(
+    String content,
+    List<TextRange> changes,
+    StatusTone? tone,
+  ) {
+    final mark = AppTextStyle.diffChange(
+      tone?.color.withValues(alpha: AppOpacity.divider) ?? Colors.transparent,
+    );
+    final spans = <TextSpan>[];
+    var at = 0;
+    for (final change in changes) {
+      if (change.start > at) {
+        spans.add(TextSpan(text: content.substring(at, change.start)));
+      }
+      spans.add(TextSpan(text: change.textInside(content), style: mark));
+      at = change.end;
+    }
+    if (at < content.length) spans.add(TextSpan(text: content.substring(at)));
+    return TextSpan(children: spans);
+  }
+/// The first change below the anchor line, or null at the last one.
   int? get _nextChange {
     final anchor = _anchorLine;
     for (final start in _changeStarts) {
@@ -405,8 +426,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     }
     return null;
   }
-
-  /// The last change above the anchor line, or null at the first one.
+/// The last change above the anchor line, or null at the first one.
   int? get _previousChange {
     final anchor = _anchorLine;
     for (final start in _changeStarts.reversed) {
@@ -414,8 +434,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     }
     return null;
   }
-
-  /// Shows [lines] as the diff; the first diff shown opens on its first
+/// Shows [lines] as the diff; the first diff shown opens on its first
   /// change, so the user needn't press Next to reach it, while a later one
   /// keeps the place the user scrolled to.
   void _show(List<DiffLine> lines) {
@@ -428,6 +447,9 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       if (mounted) _jumpTo(first, animate: false);
     });
   }
+/// The light background of a line changed with [tone], none when null.
+  Color _tint(StatusTone? tone) =>
+      tone?.color.withValues(alpha: AppOpacity.subtle) ?? Colors.transparent;
 }
 
 /// Whether a diff line is unchanged, added or deleted.
@@ -439,7 +461,10 @@ enum DiffType {
   addition,
 
   /// The line is only in the original version.
-  deletion;
+  deletion,
+
+  /// The line is in both versions, a few of its characters changed.
+  modification;
 
   /// The tone coloring the line, as Git's `+`/`-` badges do: success when
   /// added, error when deleted, null when unchanged.
@@ -447,5 +472,6 @@ enum DiffType {
     DiffType.equal => null,
     DiffType.addition => StatusTone.success,
     DiffType.deletion => StatusTone.error,
+    DiffType.modification => StatusTone.warning,
   };
 }

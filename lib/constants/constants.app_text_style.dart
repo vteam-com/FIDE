@@ -145,6 +145,10 @@ class AppTextStyle {
     );
   }
 
+  /// The characters changed in a line a diff shows as modified, on a
+  /// [tint] of the line's deleted or added color.
+  static TextStyle diffChange(Color tint) => TextStyle(backgroundColor: tint);
+
   /// The line numbers of the code editor and of a diff, in the secondary
   /// text color: dimmer than the code, yet readable.
   static TextStyle lineNumber(BuildContext context) => TextStyle(
