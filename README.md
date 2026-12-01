@@ -8,6 +8,18 @@ FIDE is an open-source, opinionated IDE for Flutter development, built in Flutte
 
 ![FIDE showing a project overview with its fCheck score](docs/screenshots/overview.png)
 
+**Contents:** [Screens](#screens) · [Download](#download) · [Philosophy](#philosophy) · [FIDE and fCheck](#fide-and-fcheck) · [Features](#features) · [Getting Started](#getting-started) · [Releasing](#releasing) · [Contributing](#contributing)
+
+## Screens
+
+FIDE has a left panel (the project, Git, search, Run and Test), the editor in the center, and a right panel (Info, Preview, Localize, Analyzer and AI). Each screenshot below shows FIDE open on its own repository.
+
+| | |
+| --- | --- |
+| **Project overview**: shown when no file is open: the fCheck score, code size, platforms, tests, coverage and translations, with every issue in the Info panel<br>![Project overview](docs/screenshots/overview.png) | **Editor**: the folder tree with the open file's outline and widget tree, the code with live errors, and what the caret is on in the Info panel<br>![Editor](docs/screenshots/editor.png) |
+| **Analyzer**: refactoring reviews (File Layout, Repeated Widget Settings) that FIDE's own code fixes in one click, without the AI<br>![Analyzer panel](docs/screenshots/analyzer.png) | **Run**: build, run and debug for each platform, then the project's packages, outdated or conflicting ones flagged<br>![Run panel](docs/screenshots/run.png) |
+| **Git**: changed files, each opening on its diff, then staging, committing and recent commits<br>![Git view](docs/screenshots/git.png) | **AI**: a local model working like a terminal session, editing the project files itself<br>![AI panel](docs/screenshots/ai.png) |
+
 ## Download
 
 [![Latest release](https://img.shields.io/github/v/release/vteam-com/FIDE)](https://github.com/vteam-com/FIDE/releases/latest)
@@ -81,8 +93,6 @@ FIDE holds itself to the same standard: its own code must score 100% with `fchec
 - **Search** across the project
 - **Terminal** opened in the project folder
 
-![The editor with the folder tree and the outline](docs/screenshots/editor.png)
-
 ### Build, run and test
 
 - **Run**: build, run, debug and clean for each supported platform, with clickable `path:line:column` links in the output, then manage the project's packages: the direct and developer dependencies, each opening its pub.dev page, flagged when outdated or conflicting, **Outdated** and **Upgrade**, and editing `pubspec.yaml`
@@ -95,11 +105,11 @@ FIDE holds itself to the same standard: its own code must score 100% with `fchec
 - **Project overview**: icon, version, fCheck score, code size, platforms, tests, coverage and translations, shown when no file is open
 - **Info panel**, the right panel's first tab, about what is selected, then the project: the selected file's path and actions (and an image's dimensions, color mode, transparency and dominant colors); the declaration under the cursor with its **callers** and what it **calls** in the project, each a click away; the live **preview** of the widget class the cursor is in, when it has a `@Preview`; then the project's version and every fCheck deduction with its findings and the best practice that fixes it
 - **One class per file**: a file declares one public class, named as the file. A stateful widget is two classes, the widget and the `State` its `createState()` makes: the `State` is part of its widget, not a class of its own, so it lives in the widget's file, private (`_FooState`), and the pair counts as one class; a `State` other files reach by name, through a `GlobalKey<FooState>` as Flutter's `FormState` is, stays public beside its widget. The issue in the Info panel lists each file breaking the rule and explains it; **Split Classes**, on that issue or on a file's count in the Organized view, makes each widget's public `State` private and moves every other public class but one into its own file, a stateful widget with its `State`, updating imports across the project, without the AI. A file starting with `// ignore: fcheck_one_class_per_file`, before any code, is left as it is by fCheck and Split Classes alike, and counts as a bypassed check
-- **Widget States**: each stateful widget's `State` out of place, among the quality issues (the overview, the Info panel and the title bar's light bulb), at a cost to the score: a `State` apart from its widget, in a part file or a file of its own, and and a public one no other file of the app names. A widget's `State` is private to its widget, so a test reaching into it, `tester.state<FooState>(…)`, `widget.createState()` or a variable holding it, is wrong: each such test line is an error under **Tests reaching into States**, explaining why and how to check the widget instead (what it shows, the callbacks it calls, acting as a user does). **Fix States** fixes both in one click, without the AI: it moves each `State` beside its widget, deleting the part file it empties; moves out of it the methods tests call that use nothing of it, as top-level functions the tests then call directly, so their checks stay; removes from the tests every other statement reaching into it, with a test, `setUp` or group left empty and the imports no longer used; and makes it private, its widget declaring `State<Foo> createState()`, refusing any change that wouldn't compile. End a `State`'s line, or start its file, with `// ignore: fcheck_widget_state` to leave it as it is, to the check and Split Classes alike
+- **Widget States**: each stateful widget's `State` out of place, among the quality issues (the overview, the Info panel and the title bar's light bulb), at a cost to the score: a `State` apart from its widget, in a part file or a file of its own, and a public one no other file of the app names. A widget's `State` is private to its widget, so a test reaching into it, `tester.state<FooState>(…)`, `widget.createState()` or a variable holding it, is wrong: each such test line is an error under **Tests reaching into States**, explaining why and how to check the widget instead (what it shows, the callbacks it calls, acting as a user does). **Fix States** fixes both in one click, without the AI: it moves each `State` beside its widget, deleting the part file it empties; moves out of it the methods tests call that use nothing of it, as top-level functions the tests then call directly, so their checks stay; removes from the tests every other statement reaching into it, with a test, `setUp` or group left empty and the imports no longer used; and makes it private, its widget declaring `State<Foo> createState()`, refusing any change that wouldn't compile. End a `State`'s line, or start its file, with `// ignore: fcheck_widget_state` to leave it as it is, to the check and Split Classes alike
 - **Changes across the project**, a quick fix, Split, Move or Fix, block the app while they run, so nothing edits the files meanwhile: a dialog over a dimmed window shows the step they're at, such as `Fixing the States of camera_screen.dart (2 of 3)`, with **Cancel**, which stops them before the next file is written, leaving no file half changed
-- **Analyzer panel**, the right panel's refactoring reviews, each with the changes FIDE's own code makes, no AI involved; its tab's badge counts what the reviews it ran found, files to move and repeated settings, kept current as you save:
+- **Analyzer panel**, the right panel's refactoring reviews, each with the changes FIDE's own code makes, no AI involved; its tab's badge counts what the reviews it ran found, files to move and repeated settings, kept current as you save. Each review sits in its own sub-tab with its count, and **Copy** puts its findings on the clipboard as Markdown, to share with a team or another AI:
   - **File Layout**: the files outside the folder their kind belongs in: screens and pages (widgets building a `Scaffold`, or opened as a route) in `lib/views`, widgets reading no app state, even through what they import, in `lib/widgets`, and plain Dart types, without Flutter, I/O or async code, in `lib/models`. **Move** moves a file there with its parts, or **Move All** a whole kind, pointing every `import`, `export` and `part` naming it at its new place across `lib`, `test` and the rest of the project. A file already in a folder named for its kind, at any depth, stays; start a file with `// ignore: fcheck_file_layout` to keep it where it is. No move adds a Layers issue: fCheck judges the layout each move would make, so a move takes along the files that would otherwise add one (files the review moves anyway, or helpers only the moved files use) and says which issues it fixes; a file that can't move without adding one says which, and **Move All** moves as many of a kind as go together
-  - **Repeated Widget Settings**: the widget settings the code writes more than once, with **Fix** to use a shared widget or constant; each place is named after its class, a widget's `State` after its widget, and shows whether it is in a view or a widget, with File Layout's glyphs, told apart as File Layout does, never by folder
+  - **Repeated Widget Settings**: the widget settings the code writes more than once, with **Fix** to use a shared widget or constant, or to call the project's own helper function that already builds the widget so; a value written the same everywhere is flagged only where the theme could set it, and a named constant or a different style is not counted as drift; each place is named after its class, a widget's `State` after its widget, and shows whether it is in a view or a widget, with File Layout's glyphs, told apart as File Layout does, never by folder
 - **Localize panel**: sets up `gen-l10n`, lists each ARB key with its translations, and translates missing keys with the local model
 - **Accessibility**: each text and icon color the code gives, and each on-color of the project's color schemes, judged against what it is drawn on in every theme the app renders, at WCAG 2 level AA. The overview's Accessibility card shows the share that reads; its view counts the elements judged by kind and contrast range, shows the color scheme of each theme and where it is defined, and lists every color the code writes, the most used first. Colors that fall short are listed with their file and line among the quality issues and lower the score; end a line with `// ignore: fcheck_color_contrast` to skip it
 
@@ -109,8 +119,6 @@ FIDE holds itself to the same standard: its own code must score 100% with `fchec
 - A file moved or renamed, staged or not, is one row, `new path ← old path`, not a deletion and a new file: its line counts and diff compare it with where it came from, and Stage, Unstage and Discard act on both ends
 - Commit, push and pull
 - View diffs and recent commits
-
-![The Git view with the changed files and recent commits](docs/screenshots/git.png)
 
 ### AI assistant
 
@@ -124,8 +132,6 @@ The AI panel works like a terminal session: your prompts, the model's Markdown r
 | S.O.L.I.D. Review | Reviews fCheck's largest and most coupled code against SOLID |
 
 When you ask for a change, the AI edits the project files itself instead of replying with code to paste. FIDE installs Ollama, starts it and downloads the model for you. See [AI_SETUP.md](AI_SETUP.md).
-
-![The AI panel's transcript](docs/screenshots/ai.png)
 
 ### Layout
 

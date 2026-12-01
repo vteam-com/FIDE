@@ -132,6 +132,20 @@ void main() {
     await _capture(tester, 'ai');
     stepStop();
 
+    stepStart('Analyzer');
+    await _tapKey(tester, 'keyTabOrganize');
+    await _tapKey(tester, 'keyTabAnalyzer');
+    // The review runs once its tab opens
+    await _settleFor(tester, _analysisTime);
+    await _capture(tester, 'analyzer');
+    stepStop();
+
+    stepStart('Run');
+    await _tapKey(tester, 'keyTabRun');
+    await _tapKey(tester, 'keyTabInfo');
+    await _capture(tester, 'run');
+    stepStop();
+
     stepStart('Git');
     await _tapKey(tester, 'keyTabGit');
     await _tapKey(tester, 'keyTabInfo');
