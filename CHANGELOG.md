@@ -2,6 +2,14 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.6.0 - 2026-12-01
+
+- App: run flutter in a shell from ProcessRunner alone; the no-project placeholder says the project is loading without a busy bar, the overview alone showing its first analysis
+- App: drop the loading project screen; opening a project shows the IDE at once, the overview showing the project's icon and name over a busy bar until its analysis arrives
+- AI agent: split CodeEditAgent into file tools, skill catalog, context budget and reply checks, with each kind of task stated once as an AgentTask; AiChatNotifier.send routes through _respond and _runAgent
+- README: add a Screens gallery of the main views (overview, editor, Analyzer, Run, Git, AI) and a contents line, and bring the Analyzer section up to date; the screenshot test also captures the Analyzer and Run panels
+- Analyzer: copy findings as Markdown; Repeated Widget Settings rewrites repeated widgets as calls to the project's own helper functions in one click, keeps theme advice to themed widgets, and no longer reports named constants or different styles as drift
+
 ## 1.5.5 - 2026-12-01
 
 - Diff: show a line edited in place as one modified row, highlighting only the characters changed on each side
