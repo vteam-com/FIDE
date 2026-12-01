@@ -2,6 +2,14 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.5.5 - 2026-12-01
+
+- Diff: show a line edited in place as one modified row, highlighting only the characters changed on each side
+- Editor: replace CodeForge's hover card, which covered the line pointed at, with a light bulb centered on the caret line in a strip before the code (⌘. / Edit > Show Actions), opening Go to Definition, Rename (from any use, across files), Search in Files, and Reveal in Finder, FIDE Explorer and the new Reveal in FIDE Organized
+- Git panel: tapping a changed file opens it on its diff view, replacing each row's diff button, the diff showing once the editor loads that file instead of after a fixed delay
+- Diff: open on the first change instead of the top, and count changes in view as reached once scrolled to the bottom
+- Dialogs: size the issue details, blocking task and string review dialogs to the window (600–1000), and move the editor styles into CodeForgeStyling for code_forge 12.0.0
+
 ## 1.5.4 - 2026-11-25
 
 - improve terminal default input cursor when opened.
