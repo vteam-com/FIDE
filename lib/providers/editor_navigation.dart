@@ -4,6 +4,7 @@ import 'package:fide/models/search_result.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
+import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Opens [filePath] in the editor: see [openItem].
@@ -48,12 +49,15 @@ Future<void> openPlace(WidgetRef ref, SearchResult place) => openFileAtLine(
   column: place.matchStart + 1,
 );
 
-/// Opens [filePath] in the editor showing its changes since the last
-/// commit, the one diff view, wherever it is asked for.
-Future<void> openFileDiff(WidgetRef ref, String filePath) async {
-  // Read before the pause: the calling widget may be gone after it
-  final editor = ref.read(activeEditorProvider);
-  openFile(ref, filePath);
-  await Future.delayed(AppDuration.editorScroll);
-  editor.showDiff();
+/// Opens [item] in the editor showing its changes since the last commit,
+/// the one diff view, wherever it is asked for; as [openItem] does when it
+/// has none to show: a folder, a deleted file, or one only shown whole,
+/// such as a sound.
+void openFileDiff(WidgetRef ref, FileSystemItem item) {
+  final hasDiff =
+      !item.isDirectory &&
+      item.gitStatus != GitFileStatus.deleted &&
+      FileTypeUtils.viewKindOf(item.path).hasDiffView;
+  if (hasDiff) ref.read(activeEditorProvider).requestDiff(item.path);
+  openItem(ref, item);
 }

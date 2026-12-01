@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The editor attaches itself on mount and detaches on dispose; while no
 /// editor is attached every command is a no-op.
 class ActiveEditor implements EditorCommands {
+  /// The file whose diff view shows once the editor loads it; null when
+  /// none is asked for.
+  String? _diffRequest;
+
   EditorCommands? _editor;
 
   /// Makes [editor] the target of subsequent commands.
@@ -40,8 +44,22 @@ class ActiveEditor implements EditorCommands {
   @override
   Future<void> save() async => _editor?.save();
 
+  /// Shows [filePath]'s diff view: right away when the editor shows it,
+  /// else once the editor loads it, as [takeDiffRequest] tells it.
+  void requestDiff(String filePath) =>
+      _diffRequest = showDiffOf(filePath) ? null : filePath;
+
   @override
-  void showDiff() => _editor?.showDiff();
+  bool showDiffOf(String filePath) => _editor?.showDiffOf(filePath) ?? false;
+
+  /// Whether [requestDiff] asked for [filePath]'s diff view, just loaded by
+  /// the editor; the request is spent either way, as it was for the file
+  /// opened next.
+  bool takeDiffRequest(String filePath) {
+    final requested = _diffRequest == filePath;
+    _diffRequest = null;
+    return requested;
+  }
 
   @override
   String get searchSeed => _editor?.searchSeed ?? '';

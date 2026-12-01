@@ -277,6 +277,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   void _loadDocument() {
     _session.load(_document ?? DocumentState(filePath: widget.filePath));
     _isDirtyShown = _session.isDirty;
+    // The Git panel opens a changed file on its diff, asked before it loaded
+    if (ref.read(activeEditorProvider).takeDiffRequest(widget.filePath)) {
+      WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
+        if (mounted && !_showDiffView) _toggleDiffView();
+      });
+    }
   }
 
   /// The editor's body: a loading or empty state while there is no
@@ -501,8 +507,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   String get searchSeed => _search.seed;
 
   @override
-  void showDiff() {
+  bool showDiffOf(String filePath) {
+    if (filePath != widget.filePath) return false;
     if (!_showDiffView) _toggleDiffView();
+    return true;
   }
 
   Widget _buildDiffView() {

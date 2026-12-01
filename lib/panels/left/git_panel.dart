@@ -475,17 +475,10 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                   showPath: true,
                   rootPath: widget.projectPath,
                   trailing: DiffCounter(gitStats: stats[file]),
-                  onTap: () => openItem(ref, item),
+                  onTap: () => openFileDiff(ref, item),
                 ),
               ),
             ),
-            // The editor's diff view; a deleted file has none to open
-            if (item.gitStatus != GitFileStatus.deleted)
-              CompactIconButton(
-                icon: Icons.difference,
-                onPressed: () => openFileDiff(ref, filePath),
-                tooltip: 'Show Diff View',
-              ),
             if (onStage != null)
               CompactIconButton(
                 icon: Icons.add,
