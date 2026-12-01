@@ -78,9 +78,30 @@ void main() {
       if (find.byType(LoadingIndicator).evaluate().isEmpty) break;
     }
 
+    await tester.pump();
+
     expect(find.byType(LoadingIndicator), findsNothing);
-    expect(find.text('line 0'), findsNWidgets(2));
-    expect(find.text('1 change'), findsOneWidget);
+    expect(find.text('added'), findsOneWidget);
+    expect(find.text('line 0'), findsNothing);
+    expect(find.text('1 of 1'), findsOneWidget);
+  });
+
+  testWidgets('opens on the first change', (tester) async {
+    const changed = 50;
+    final oldText = _text('line ', changed * 2);
+    final newText = oldText.replaceFirst('line $changed\n', 'edited\n');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SideBySideDiff(oldText: oldText, newText: newText),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('line 0'), findsNothing);
+    expect(find.text('edited'), findsOneWidget);
+    expect(find.text('1 of 1'), findsOneWidget);
   });
 
   testWidgets('diffs short texts right away', (tester) async {

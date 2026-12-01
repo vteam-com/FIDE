@@ -247,11 +247,16 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   }
 
   /// The line shown just under the context lines at the top of the view:
-  /// where a jumped-to change sits.
-  int get _anchorLine => _scrollController.hasClients
-      ? (_scrollController.offset / AppSize.diffRowHeight).round() +
-            _contextLines
-      : _contextLines;
+  /// where a jumped-to change sits; past the last line once scrolled to the
+  /// bottom, as every change left is then in view and Next can't scroll.
+  int get _anchorLine {
+    if (!_scrollController.hasClients) return _contextLines;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent) {
+      return _lines?.length ?? _contextLines;
+    }
+    return (position.pixels / AppSize.diffRowHeight).round() + _contextLines;
+  }
 
   /// The previous / next change buttons and which change is in view, or
   /// the count of changes above the first; they update as the view
@@ -373,15 +378,20 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   }
 
   /// Scrolls so the change starting at line [index] shows below a few
-  /// unchanged lines of context.
-  void _jumpTo(int index) {
+  /// unchanged lines of context, gliding there unless [animate] is false.
+  void _jumpTo(int index, {bool animate = true}) {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
+    final offset = ((index - _contextLines) * AppSize.diffRowHeight).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (!animate) {
+      _scrollController.jumpTo(offset);
+      return;
+    }
     _scrollController.animateTo(
-      ((index - _contextLines) * AppSize.diffRowHeight).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      ),
+      offset,
       duration: AppDuration.editorScroll,
       curve: Curves.easeOut,
     );
@@ -405,10 +415,18 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     return null;
   }
 
-  /// Shows [lines] as the diff.
+  /// Shows [lines] as the diff; the first diff shown opens on its first
+  /// change, so the user needn't press Next to reach it, while a later one
+  /// keeps the place the user scrolled to.
   void _show(List<DiffLine> lines) {
+    final isFirst = _lines == null;
     _lines = lines;
     _changeStarts = SideBySideDiff.changeStarts(lines);
+    if (!isFirst || _changeStarts.isEmpty) return;
+    final first = _changeStarts.first;
+    WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
+      if (mounted) _jumpTo(first, animate: false);
+    });
   }
 }
 
