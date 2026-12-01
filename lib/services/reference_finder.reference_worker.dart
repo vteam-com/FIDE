@@ -94,6 +94,8 @@ class _ReferenceWorker {
           :final newName,
         ) =>
           await _rename(await _targetAt(filePath, line, column), newName),
+        RenameAtCaretRequest(:final filePath, :final offset, :final newName) =>
+          await _rename(await _targetAtCaret(filePath, offset), newName),
         LookupFieldRequest(:final filePath, :final offset) =>
           await _lookupField(filePath, offset, {}),
         LookupFieldsRequest(:final sites) => await _lookupFields(sites),
@@ -154,13 +156,7 @@ class _ReferenceWorker {
   /// class for an implicit constructor, its field for an implicit getter
   /// or setter); null when the project doesn't declare it.
   SearchResult? _declarationOf(Element element) {
-    final declared = switch (element) {
-      ConstructorElement(isOriginDeclaration: false, :final enclosingElement) =>
-        enclosingElement,
-      PropertyAccessorElement(isOriginDeclaration: false, :final variable) =>
-        variable,
-      _ => element,
-    };
+    final declared = _declaredOf(element);
     final fragment = declared.firstFragment;
     final library = fragment.libraryFragment;
     final path = library?.source.fullName;
@@ -176,6 +172,74 @@ class _ReferenceWorker {
       // An unnamed constructor's place has no name to mark
       nameOffset == null ? 0 : declared.name?.length ?? 0,
     );
+  }
+
+  /// What declares [element] in the code: its class for an implicit
+  /// constructor, its field for an implicit getter or setter, else itself.
+  static Element _declaredOf(Element element) => switch (element) {
+    ConstructorElement(isOriginDeclaration: false, :final enclosingElement) =>
+      enclosingElement,
+    PropertyAccessorElement(isOriginDeclaration: false, :final variable) =>
+      variable,
+    _ => element,
+  };
+
+  /// The outline declaration of the name at the caret [offset] of
+  /// [filePath]: the one it declares or refers to; throws when there is no
+  /// name there, or the project doesn't declare it as an outline entry.
+  Future<_Target> _targetAtCaret(String filePath, int offset) async {
+    final unit = await _resolvedUnit(filePath);
+    if (unit == null) throw StateError('Can\'t analyze $filePath');
+    final element = NameLocator.elementAt(unit.unit, offset);
+    if (element == null) throw StateError('No name to rename at the caret');
+    final declared = _declaredOf(element);
+    final path = declared.firstFragment.libraryFragment?.source.fullName;
+    final declaringUnit = path == null || !p.isWithin(_projectPath, path)
+        ? null
+        : await _resolvedUnit(path);
+    final declaration = declaringUnit == null
+        ? null
+        : _declarationNodeOf(declaringUnit.unit, declared);
+    final name = declared.name;
+    if (declaringUnit == null || declaration == null || name == null) {
+      throw StateError(
+        '${element.displayName} isn\'t declared in the project as a class, '
+        'function, method or variable',
+      );
+    }
+    return (
+      unit: declaringUnit,
+      declaration: declaration,
+      element: declared,
+      name: name,
+    );
+  }
+
+  /// The class, function, method or variable of [unit] declaring
+  /// [element]; null when none does.
+  static Declaration? _declarationNodeOf(
+    CompilationUnit unit,
+    Element element,
+  ) {
+    Declaration? found;
+    void visit(AstNode node) {
+      if (found != null) return;
+      if (node case final Declaration declaration
+          when node is ClassDeclaration ||
+              node is FunctionDeclaration ||
+              node is MethodDeclaration ||
+              node is VariableDeclaration) {
+        final declared = declaration.declaredFragment?.element;
+        if (declared != null && NameUses.same(declared, element)) {
+          found = declaration;
+          return;
+        }
+      }
+      node.childEntities.whereType<AstNode>().forEach(visit);
+    }
+
+    visit(unit);
+    return found;
   }
 
   /// See [ReferenceFinder.rename].

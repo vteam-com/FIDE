@@ -91,6 +91,13 @@ class AppShortcut {
     LogicalKeyboardKey.f12,
   );
 
+  /// Show Actions: open the light bulb's menu of what to do with the name
+  /// at the caret (as VS Code's Quick Fix).
+  static const SingleActivator showActions = SingleActivator(
+    LogicalKeyboardKey.period,
+    meta: true,
+  );
+
   /// Go Back: show the file shown before the showing one (as in VS Code).
   static const SingleActivator goBack = SingleActivator(
     LogicalKeyboardKey.minus,

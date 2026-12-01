@@ -149,6 +149,11 @@ class NativeMenuBuilder {
           shortcut: AppShortcut.goToDefinition,
           onSelected: editor.goToDefinition,
         ),
+        PlatformMenuItem(
+          label: 'Show Actions',
+          shortcut: AppShortcut.showActions,
+          onSelected: editor.showActions,
+        ),
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(

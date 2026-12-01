@@ -64,6 +64,15 @@ class _SectionPanelState extends State<SectionPanel> {
   late bool _isExpanded = widget.isExpanded;
 
   @override
+  void didUpdateWidget(SectionPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A caller opening the section, such as to reveal a row in it
+    if (widget.isExpanded != oldWidget.isExpanded) {
+      _isExpanded = widget.isExpanded;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final rightWidget = widget.rightWidget;
     final count = widget.count;

@@ -3,13 +3,16 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/document_state.dart';
+import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
 import 'package:fide/models/editor_search.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/text_offsets.dart';
+import 'package:fide/panels/center/editor/caret_light_bulb.dart';
 import 'package:fide/panels/center/editor/code_folding.dart';
 import 'package:fide/panels/center/editor/completion_row.dart';
 import 'package:fide/panels/center/editor/editor_diagnostics.dart';
+import 'package:fide/panels/center/editor/editor_metrics.dart';
 import 'package:fide/panels/center/editor/editor_popup_style.dart';
 import 'package:fide/panels/center/editor/editor_screen_audio_view.dart';
 import 'package:fide/panels/center/editor/editor_screen_font_view.dart';
@@ -22,6 +25,7 @@ import 'package:fide/panels/center/editor/editor_screen_status_bar.dart';
 import 'package:fide/panels/center/editor/editor_screen_unsupported_file_view.dart';
 import 'package:fide/panels/center/editor/editor_search_controller.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
+import 'package:fide/panels/center/editor/no_hover_card.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -107,6 +111,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   bool _isLoading = false;
 
+  /// The digits of the last line number, as the gutter was last sized.
+  int _lineNumberDigits = 0;
+
   late final AppLifecycleListener _lifecycleListener;
 
   /// Writes the unsaved edits of the view showing a media file, such as a
@@ -131,6 +138,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _codeController,
     server: widget.languageServer?.diagnostics,
   );
+
+  /// What the caret is on, for the light bulb beside it; null while no
+  /// code shows.
+  final ValueNotifier<EditorCaret?> _caret = ValueNotifier(null);
+
+  /// Counts the requests to open the light bulb's menu from the keyboard.
+  final ValueNotifier<int> _actionsRequests = ValueNotifier(0);
 
   /// Find and replace in the editor's text.
   late final EditorSearchController _search = EditorSearchController(
@@ -164,6 +178,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     ref.listenManual(qualityIssuesProvider, (_, issues) {
       _diagnostics.show(_currentFile, issues);
       setState(() {}); // The status bar shows the cursor line's findings
+      _publishCaret(); // So does the light bulb
     });
 
     _lifecycleListener = AppLifecycleListener(
@@ -193,6 +208,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
       ..dispose();
     _searchKeysFocusNode.dispose();
     _diagnostics.dispose();
+    _caret.dispose();
+    _actionsRequests.dispose();
     // Auto-saves unsaved changes
     _session
       ..removeListener(_onSessionChanged)
@@ -277,6 +294,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   void _loadDocument() {
     _session.load(_document ?? DocumentState(filePath: widget.filePath));
     _isDirtyShown = _session.isDirty;
+    _lineNumberDigits = '${_codeController.lineCount}'.length;
     // The Git panel opens a changed file on its diff, asked before it loaded
     if (ref.read(activeEditorProvider).takeDiffRequest(widget.filePath)) {
       WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
@@ -399,30 +417,47 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
                   onPointerUp: _onCodePointerUp,
                   // CodeForge is built with the SDK's Material library
                   child: SdkMaterialLocalizations(
-                    child: CodeForge(
-                      key: ValueKey(brightness),
-                      controller: _codeController,
-                      // With a language server CodeForge needs the
-                      // file, which the session already shows it, if any
-                      filePath: _codeController.openedFile ?? '',
-                      language:
-                          _document?.language ??
-                          FileTypeUtils.languageForFile(_currentFile),
-                      codeForgeStyling: CodeForgeStyling(
-                        gutterStyle: GutterStyle(
-                          lineNumberStyle: AppTextStyle.lineNumber(context),
-                        ),
-                        suggestionStyle: EditorPopupStyle.suggestions(
-                          popupTheme,
-                        ),
-                        hoverDetailsStyle: EditorPopupStyle.hover(popupTheme),
+                    child: CaretLightBulb(
+                      caret: _caret,
+                      menuRequests: _actionsRequests,
+                      left: EditorMetrics.gutterWidth(
+                        _codeController.lineCount,
                       ),
-                      editorTheme: _getCodeTheme(),
-                      lspSuggestionBuilder: (_, completion, isSelected) =>
-                          CompletionRow(
-                            completion: completion,
-                            isSelected: isSelected,
+                      child: NoHoverCard(
+                        child: CodeForge(
+                          key: ValueKey(brightness),
+                          controller: _codeController,
+                          // With a language server CodeForge needs the
+                          // file, which the session already shows it, if any
+                          filePath: _codeController.openedFile ?? '',
+                          language:
+                              _document?.language ??
+                              FileTypeUtils.languageForFile(_currentFile),
+                          // The light bulb's strip, between gutter and code
+                          innerPadding: EditorMetrics.codePadding,
+                          codeForgeStyling: CodeForgeStyling(
+                            textStyle: AppTextStyle.editor,
+                            gutterStyle: GutterStyle(
+                              gutterWidth: EditorMetrics.gutterWidth(
+                                _codeController.lineCount,
+                              ),
+                              lineNumberStyle: AppTextStyle.lineNumber(context),
+                            ),
+                            suggestionStyle: EditorPopupStyle.suggestions(
+                              popupTheme,
+                            ),
+                            hoverDetailsStyle: EditorPopupStyle.hover(
+                              popupTheme,
+                            ),
                           ),
+                          editorTheme: _getCodeTheme(),
+                          lspSuggestionBuilder: (_, completion, isSelected) =>
+                              CompletionRow(
+                                completion: completion,
+                                isSelected: isSelected,
+                              ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -499,6 +534,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   @override
   void openSearch() => _search.open();
+
+  @override
+  void showActions() {
+    if (_viewKind == FileViewKind.code && !_showDiffView) {
+      _actionsRequests.value++;
+    }
+  }
 
   @override
   Future<void> save() => _saveFile();
@@ -709,10 +751,42 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     if (!mounted || _isDisposed) return;
 
     final isDirty = _session.isDirty;
-    if (isDirty != _isDirtyShown) setState(() => _isDirtyShown = isDirty);
+    // The gutter widens as the line numbers gain a digit
+    final digits = '${_codeController.lineCount}'.length;
+    if (isDirty != _isDirtyShown || digits != _lineNumberDigits) {
+      setState(() {
+        _isDirtyShown = isDirty;
+        _lineNumberDigits = digits;
+      });
+    }
 
     // Notify cursor position changes
     ref.read(editorCursorLineProvider.notifier).state = _getCurrentLineNumber();
+    _publishCaret();
+  }
+
+  /// Tells the light bulb what the caret is on, and its line's findings.
+  void _publishCaret() {
+    final selection = _codeController.selection;
+    if (_currentFile.isEmpty ||
+        _viewKind != FileViewKind.code ||
+        !selection.isValid) {
+      return;
+    }
+    final line = _getCurrentLineNumber();
+    final lineIndex = line - 1;
+    _caret.value = EditorCaret.at(
+      filePath: _currentFile,
+      line: line,
+      lineText: _codeController.getLineText(lineIndex),
+      lineOffset: _codeController.getLineStartOffset(lineIndex),
+      caretColumn: _getCurrentColumnNumber(),
+      selectionStart: selection.start,
+      selected: selection.isCollapsed
+          ? ''
+          : selection.textInside(_codeController.text),
+      finding: _diagnostics.onLine(lineIndex),
+    );
   }
 
   /// Replaces every search match in one undoable edit and confirms how

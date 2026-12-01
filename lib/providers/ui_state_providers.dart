@@ -59,6 +59,10 @@ final foldedOutlinePathProvider = StateProvider<String?>((_ /*ref*/) => null);
 /// A file the Explorer is asked to reveal; it clears it once shown.
 final explorerRevealPathProvider = StateProvider<String?>((_ /*ref*/) => null);
 
+/// A file the Organized tab should reveal: its sections and folders
+/// opened, its row highlighted and scrolled into view; cleared once done.
+final organizedRevealPathProvider = StateProvider<String?>((_ /*ref*/) => null);
+
 /// The tab shown in the left panel.
 final activeLeftPanelTabProvider = StateProvider<LeftPanelTab>(
   (_ /*ref*/) => LeftPanelTab.values.first,

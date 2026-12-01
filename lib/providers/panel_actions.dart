@@ -79,6 +79,13 @@ void revealInExplorer(WidgetRef ref, String path) {
   ref.read(explorerRevealPathProvider.notifier).state = path;
 }
 
+/// Shows the file at [path] in the left panel's Organized tab, in the
+/// group it belongs to, opened, its row highlighted.
+void revealInOrganized(WidgetRef ref, String path) {
+  showLeftPanelTab(ref.read, LeftPanelTab.organized);
+  ref.read(organizedRevealPathProvider.notifier).state = path;
+}
+
 /// Shows the settings screen in place of the window's view, or returns
 /// from it to the view it replaced when [visible] is false: the Settings
 /// menu item, its shortcut, the title bar's gear and close buttons and

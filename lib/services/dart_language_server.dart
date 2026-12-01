@@ -29,12 +29,13 @@ class DartLanguageServer {
   /// Arguments of the Dart tool running the server over stdin and stdout.
   static const List<String> arguments = ['language-server', '--protocol=lsp'];
 
-  /// The LSP features the editor uses: completion, hover documentation
-  /// and parameter hints. FIDE does the others itself (folding, Go to
-  /// Definition, rename, quick fixes) or keeps its own look (syntax
-  /// colors).
+  /// The LSP features the editor uses: completion and parameter hints.
+  /// FIDE does the others itself (folding, Go to Definition, rename, quick
+  /// fixes, the light bulb at the caret) or keeps its own look (syntax
+  /// colors). No hover card: it covered the line pointed at.
   static const LspClientCapabilities capabilities = LspClientCapabilities(
     semanticHighlighting: false,
+    hoverInfo: false,
     codeAction: false,
     documentColor: false,
     documentHighlight: false,

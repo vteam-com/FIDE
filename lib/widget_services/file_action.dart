@@ -22,6 +22,9 @@ enum FileAction {
   /// Shows the file in FIDE's Explorer.
   revealInExplorer('Reveal in FIDE Explorer', Icons.account_tree_outlined),
 
+  /// Shows the file in FIDE's Organized tab.
+  revealInOrganized('Reveal in FIDE Organized', Icons.category_outlined),
+
   /// Shows the file or folder in the system's file manager.
   revealInFileManager('Reveal in', Icons.folder_open),
 
@@ -61,13 +64,18 @@ enum FileAction {
     required String? projectPath,
   }) => switch (this) {
     open || openWithDefaultApp => !isDirectory,
-    copyRelativePath => projectPath != null && p.isWithin(projectPath, path),
+    copyRelativePath ||
+    revealInOrganized => projectPath != null && p.isWithin(projectPath, path),
     _ => true,
   };
 
   /// Whether the project trees' context menu offers the action: revealing
-  /// an entry in FIDE's Explorer is for entries shown elsewhere.
-  bool get inProjectTrees => this != revealInExplorer;
+  /// an entry in FIDE's trees is for entries shown elsewhere.
+  bool get inProjectTrees => !isRevealInFide;
+
+  /// Whether the action shows the entry in one of FIDE's project trees.
+  bool get isRevealInFide =>
+      this == revealInExplorer || this == revealInOrganized;
 
   /// Runs the action on the entry at [path], a folder when [isDirectory];
   /// tells the user when it fails.
@@ -89,6 +97,8 @@ enum FileAction {
         );
       case revealInExplorer:
         panel_actions.revealInExplorer(ref, path);
+      case revealInOrganized:
+        panel_actions.revealInOrganized(ref, path);
       case revealInFileManager:
         final shell = ref.read(desktopShellProvider);
         await _orShowError(

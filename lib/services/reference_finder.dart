@@ -32,6 +32,7 @@ part 'reference_finder.lookup_fields.dart';
 part 'reference_finder.lookup_fields_request.dart';
 part 'reference_finder.reference_request.dart';
 part 'reference_finder.reference_worker.dart';
+part 'reference_finder.rename_at_caret_request.dart';
 part 'reference_finder.rename_request.dart';
 
 /// Finds where a project uses a declaration (its consumers), by resolving
@@ -142,6 +143,16 @@ class ReferenceFinder {
     required int column,
     required String newName,
   }) => _request(RenameRequest(filePath, line, column, newName));
+
+  /// [rename] for the declaration of the name at the caret [offset] of
+  /// [filePath], as saved: the name declared there or the one it refers
+  /// to. Throws, as [definition] does, when no name is there or the
+  /// project doesn't declare it, and as [rename] does.
+  Future<Map<String, String>> renameAtCaret({
+    required String filePath,
+    required int offset,
+    required String newName,
+  }) => _request(RenameAtCaretRequest(filePath, offset, newName));
 
   /// Sends [request] to the worker and returns its answer, throwing the
   /// error message it answers with instead.

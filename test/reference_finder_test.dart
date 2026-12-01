@@ -572,6 +572,44 @@ final card = Card(heading: 'x');
     },
   );
 
+  test('renames from the caret on a use in another file', () async {
+    final gallery = write('lib/gallery.dart', '''
+class Gallery {
+  const Gallery.empty();
+  int count() => 0;
+}
+''');
+    const homeText = '''
+import 'gallery.dart';
+
+final total = Gallery.empty().count();
+''';
+    final home = write('lib/home.dart', homeText);
+
+    final files = await finder.renameAtCaret(
+      filePath: home,
+      offset: homeText.indexOf('count()'),
+      newName: 'size',
+    );
+
+    expect(files[gallery], contains('int size() => 0;'));
+    expect(files[home], contains('Gallery.empty().size();'));
+  });
+
+  test('refuses a rename at the caret on no name', () {
+    const text = 'final a = 1;\n';
+    final path = write('lib/a.dart', text);
+
+    expect(
+      finder.renameAtCaret(
+        filePath: path,
+        offset: text.indexOf('1'),
+        newName: 'b',
+      ),
+      throwsException,
+    );
+  });
+
   test('refuses a rename that would break the build', () async {
     final a = write('lib/a.dart', 'class A {}\n\nclass B {}\n');
 

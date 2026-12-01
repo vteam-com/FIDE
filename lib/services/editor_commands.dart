@@ -16,6 +16,10 @@ abstract interface class EditorCommands {
   /// its name, or says why it can't; completes once shown.
   Future<void> goToDefinition();
 
+  /// Opens the light bulb's menu at the caret: what to do with the name
+  /// there and its file.
+  void showActions();
+
   /// Opens the in-editor search bar and focuses it, starting from the
   /// selected text when there is a [searchSeed].
   void openSearch();

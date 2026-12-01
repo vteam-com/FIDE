@@ -1,0 +1,54 @@
+import 'package:fide/models/readable_error.dart';
+import 'package:fide/widgets/message_box.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Renaming a declaration and its uses across the project, wherever it
+/// starts (the outline, the Info tab): one prompt, one report.
+class RenamePrompt {
+  const RenamePrompt._();
+
+  /// The icon of the Rename actions.
+  static const IconData icon = Icons.drive_file_rename_outline;
+
+  /// Asks for the new name of [name] and gives it to [rename], which
+  /// renames it and returns the files rewritten, reporting how many, or
+  /// why it failed; nothing happens when the name is left as it is.
+  static Future<void> show(
+    BuildContext context, {
+    required String name,
+    required Future<Map<String, String>> Function(String newName) rename,
+  }) async {
+    final newName = await MessageBox.promptForText(
+      context,
+      title: 'Rename $name',
+      labelText: 'New name',
+      hintText: 'Enter the new name',
+      confirmLabel: 'Rename',
+      initialText: name,
+    );
+    if (!context.mounted ||
+        newName == null ||
+        newName.isEmpty ||
+        newName == name) {
+      return;
+    }
+
+    try {
+      final files = await rename(newName);
+      if (!context.mounted) return;
+      MessageBox.showSuccess(
+        context,
+        files.length == 1
+            ? 'Renamed $name to $newName'
+            : 'Renamed $name to $newName in ${files.length} files',
+      );
+    } catch (e) {
+      if (context.mounted) {
+        MessageBox.showError(
+          context,
+          'Rename failed: ${ReadableError.describe(e)}',
+        );
+      }
+    }
+  }
+}

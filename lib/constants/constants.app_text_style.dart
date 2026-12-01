@@ -82,6 +82,13 @@ class AppTextStyle {
     fontFamilyFallback: _monoFallback,
   );
 
+  /// The code editor's text: its size and line spacing, in CodeForge's
+  /// own font and colors, set by FIDE so it knows how tall a line is.
+  static const TextStyle editor = TextStyle(
+    fontSize: AppFontSize.label,
+    height: AppLineHeight.code,
+  );
+
   /// Fixed-width text for output, code snippets and paths that must line
   /// up in columns.
   static const TextStyle code = TextStyle(

@@ -35,6 +35,9 @@ class ActiveEditor implements EditorCommands {
   Future<void> goToDefinition() async => _editor?.goToDefinition();
 
   @override
+  void showActions() => _editor?.showActions();
+
+  @override
   void openSearch() => _editor?.openSearch();
 
   @override

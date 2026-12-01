@@ -46,6 +46,7 @@ void main() {
   test('the project trees offer every file action but revealing in them', () {
     expect(FileAction.values.where((a) => !a.inProjectTrees), [
       FileAction.revealInExplorer,
+      FileAction.revealInOrganized,
     ]);
   });
 }

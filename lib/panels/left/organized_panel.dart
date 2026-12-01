@@ -13,6 +13,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/project_categories_provider.dart';
+import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/file_tree_row.dart';
 import 'package:fide/widgets/asset_kind_icon.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
@@ -44,8 +45,97 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
   /// is computed.
   ProjectCategories? _categories;
 
+  /// The file last revealed through [organizedRevealPathProvider],
+  /// highlighted until another file is selected.
+  String? _revealedPath;
+
+  /// Marks the row of [_revealedPath], to scroll it into view.
+  final GlobalKey _revealedKey = GlobalKey();
+
+  /// Where a revealed row is scrolled to: the middle of the panel.
+  static const double _revealAlignment = 0.5;
+
   @override
-  Widget build(BuildContext context) => buildPanelContent();
+  Widget build(BuildContext context) {
+    ref.listen(selectedFileProvider, (previous, next) {
+      if (previous?.path != next?.path && _revealedPath != null) {
+        setState(() => _revealedPath = null);
+      }
+    });
+    // A file to reveal, asked for while this tab was hidden or just now
+    if (ref.watch(organizedRevealPathProvider) case final path?) {
+      WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
+        if (mounted && ref.read(organizedRevealPathProvider) == path) {
+          _reveal(path);
+        }
+      });
+    }
+    return buildPanelContent();
+  }
+
+  /// Opens the section, group and folders holding the file at [path],
+  /// then highlights its row and scrolls to it; says so when the file is
+  /// in no group.
+  void _reveal(String path) {
+    // Kept until the files are grouped, which builds the tab again
+    if (_categories == null) return;
+    ref.read(organizedRevealPathProvider.notifier).state = null;
+    final keys = _expansionKeysTo(path);
+    if (keys == null) {
+      MessageBox.showInfo(context, 'The Organized tab doesn\'t list this file');
+      return;
+    }
+    setState(() {
+      for (final key in keys) {
+        expandedState[key] = true;
+      }
+      _revealedPath = path;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
+      final row = _revealedKey.currentContext;
+      if (mounted && row != null) {
+        Scrollable.ensureVisible(
+          row,
+          alignment: _revealAlignment,
+          duration: AppDuration.editorScroll,
+        );
+      }
+    });
+  }
+
+  /// The expansion keys of the section, group and folders holding the
+  /// file at [path], outermost first; null when no group lists it.
+  List<String>? _expansionKeysTo(String path) {
+    final categories = _categories;
+    if (categories == null) return null;
+    for (final MapEntry(key: category, value: nodes)
+        in categories.nodes.entries) {
+      if (_foldersTo(path, nodes) case final folders?) {
+        return ['category_${category.name}', ...folders];
+      }
+    }
+    for (final MapEntry(key: kind, value: files) in categories.assets.entries) {
+      if (_foldersTo(path, files) case final folders?) {
+        return ['category_assets', 'assets_${kind.name}', ...folders];
+      }
+    }
+    return null;
+  }
+
+  /// The paths of the folders among [nodes] holding the file at [path],
+  /// outermost first: empty when [nodes] lists it, null when none holds
+  /// it.
+  static List<String>? _foldersTo(String path, List<ProjectNode> nodes) {
+    for (final node in nodes) {
+      if (node.path == path) return const [];
+      if (node.isDirectory) {
+        if (_foldersTo(path, node.children) case final inner?) {
+          return [node.path, ...inner];
+        }
+      }
+    }
+    return null;
+  }
 
   /// One section per non-empty category, or a spinner while grouping.
   @override
@@ -244,7 +334,10 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
       );
     } else {
       final classCount = _categories?.multiClassFiles[node.path];
+      final isRevealed = node.path == _revealedPath;
       return FileTreeRow(
+        key: isRevealed ? _revealedKey : null,
+        isRevealed: isRevealed,
         fileItem: item,
         rootPath: projectRoot!.path,
         onTap: () => handleFileTap(node),

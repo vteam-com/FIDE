@@ -11,6 +11,7 @@ import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/widget_editor.dart';
+import 'package:fide/widget_services/rename_prompt.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/inline_spinner.dart';
@@ -164,7 +165,7 @@ class FileOutline extends ConsumerWidget {
     showActionMenu(context, position, [
       IconMenuItem(
         value: () => _rename(context, ref, node),
-        icon: Icons.drive_file_rename_outline,
+        icon: RenamePrompt.icon,
         label: 'Rename…',
       ),
     ]);
@@ -282,38 +283,10 @@ class FileOutline extends ConsumerWidget {
   ) async {
     final controller = ref.read(outlineControllerProvider(path).notifier);
     if (!controller.canRename) return;
-    final name = node.usedName;
-    final newName = await MessageBox.promptForText(
+    await RenamePrompt.show(
       context,
-      title: 'Rename $name',
-      labelText: 'New name',
-      hintText: 'Enter the new name',
-      confirmLabel: 'Rename',
-      initialText: name,
+      name: node.usedName,
+      rename: (newName) => controller.rename(node, newName),
     );
-    if (!context.mounted ||
-        newName == null ||
-        newName.isEmpty ||
-        newName == name) {
-      return;
-    }
-
-    try {
-      final files = await controller.rename(node, newName);
-      if (!context.mounted) return;
-      MessageBox.showSuccess(
-        context,
-        files.length == 1
-            ? 'Renamed $name to $newName'
-            : 'Renamed $name to $newName in ${files.length} files',
-      );
-    } catch (e) {
-      if (context.mounted) {
-        MessageBox.showError(
-          context,
-          'Rename failed: ${ReadableError.describe(e)}',
-        );
-      }
-    }
   }
 }
