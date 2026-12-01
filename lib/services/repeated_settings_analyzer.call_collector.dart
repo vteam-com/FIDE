@@ -220,8 +220,26 @@ class _CallCollector {
             wrappers != null && location.isSharedWidget && buildClass != null
             ? _SharedWidget.of(buildClass, wrappers)
             : null,
+        helper: _helperOf(node),
       ),
     );
+  }
+
+  /// The public top-level function returning [node] itself, a helper
+  /// building that widget; null when [node] is anything else.
+  static _Helper? _helperOf(InstanceCreationExpression node) {
+    if (node.parent is! ReturnStatement &&
+        node.parent is! ExpressionFunctionBody) {
+      return null;
+    }
+    final function = node.thisOrAncestorOfType<FunctionBody>()?.parent;
+    if (function is! FunctionExpression) return null;
+    final declaration = function.parent;
+    if (declaration is! FunctionDeclaration ||
+        declaration.parent is! CompilationUnit) {
+      return null;
+    }
+    return _Helper.of(declaration, node);
   }
 
   /// Whether the slot [node] is written in takes any `Widget`, so another

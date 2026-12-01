@@ -20,7 +20,13 @@ class _WidgetCall {
     required this.isPlain,
     required this.fitsWidget,
     this.shared,
+    this.helper,
   });
+
+  /// The public top-level function returning this call directly, such
+  /// as `scaleDown` returning a `FittedBox`, which the other places can
+  /// call instead; null for any other call.
+  final _Helper? helper;
 
   /// Every argument, in order.
   final List<_Argument> arguments;

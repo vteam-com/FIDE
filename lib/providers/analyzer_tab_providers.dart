@@ -1,3 +1,4 @@
+import 'package:fide/models/analyzer_review.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
@@ -38,11 +39,24 @@ final analyzerBusyProvider = Provider<bool>(
   (ref) => ref.watch(_layoutBusyProvider) || ref.watch(_repeatedBusyProvider),
 );
 
+/// How many changes each of the Analyzer tab's reviews found, as its
+/// header counts them, badging its button in the tab's review picker;
+/// zero for a review not run yet, never starting one.
+final analyzerReviewCountsProvider = Provider<Map<AnalyzerReview, int>>(
+  (ref) => {
+    AnalyzerReview.layout: ref.watch(_layoutMovesProvider),
+    AnalyzerReview.repeated: ref.watch(_repeatedFindingsProvider),
+  },
+);
+
 /// How many changes the Analyzer tab's reviews found, files to move and
-/// repeated widget settings, as their headers count them: the tab's
-/// badge. Never starting a review itself, it counts those the tab has
-/// run, kept current as they run again once saves pause.
+/// repeated widget settings together: the tab's badge, the sum of
+/// [analyzerReviewCountsProvider]'s. Never starting a review itself, it
+/// counts those the tab has run, kept current as they run again once
+/// saves pause.
 final analyzerFindingCountProvider = Provider<int>(
-  (ref) =>
-      ref.watch(_layoutMovesProvider) + ref.watch(_repeatedFindingsProvider),
+  (ref) => ref
+      .watch(analyzerReviewCountsProvider)
+      .values
+      .fold(0, (sum, count) => sum + count),
 );

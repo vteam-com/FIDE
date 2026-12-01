@@ -22,9 +22,7 @@ enum RepeatedSettingsFindingKind {
     'Drifted copies',
     'Built alike except for one setting: pick the right value and remove '
         'the difference.',
-    noFix:
-        'No automatic fix: which value is right is a choice, and the '
-        'values read their own place\'s state.',
+    noFix: 'No automatic fix: which value is right is yours to choose.',
     aiTask:
         'Decide which value is right, then make every place use it and '
         'share it (a shared widget or a design token) so they no longer '
@@ -34,9 +32,9 @@ enum RepeatedSettingsFindingKind {
   /// One setting given the same value by every use of a widget.
   sameEverywhere(
     'Same value everywhere',
-    'Every use passes the same value: make it the default, in the widget '
-        'or in the theme.',
-    noFix: 'No automatic fix yet: making it a default comes next.',
+    'Every use passes the same value: make it the default, in the widget, '
+        'a helper or the theme.',
+    noFix: 'No automatic fix yet: do as suggested.',
     aiTask:
         'Make this value the default, in the widget for a project widget or '
         'in the app theme for a Flutter one, and remove it from every place.',

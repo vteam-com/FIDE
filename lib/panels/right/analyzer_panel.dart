@@ -1,18 +1,18 @@
 import 'package:fide/models/analyzer_review.dart';
 import 'package:fide/models/file_layout_review.dart';
-import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/panels/right/file_layout_list.dart';
 import 'package:fide/panels/right/repeated_settings_list.dart';
 import 'package:fide/providers/analyzer_review_notifier.dart';
+import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
-import 'package:fide/widgets/choice_buttons.dart';
+import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
-import 'package:fide/widgets/panel_header.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/refresh_button.dart';
+import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,6 +30,12 @@ class AnalyzerPanel extends ConsumerStatefulWidget {
 }
 
 class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
+  /// Hover text of the button copying the review's findings.
+  static const String copyTooltip = 'Copy Findings as Markdown';
+
+  /// Shown once the findings are copied.
+  static const String copiedConfirmation = 'Findings copied as Markdown';
+
   @override
   void initState() {
     super.initState();
@@ -44,53 +50,56 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
       AnalyzerReview.layout => _review<FileLayoutReview>(
         AnalyzerReview.layout,
         fileLayoutReviewProvider,
-        subtitle: (review) =>
-            '${review.moves.length.count('file')} to move, of '
-            '${review.fileCount}',
         loadingMessage: 'Placing the files of lib…',
+        markdown: (review) => review.moves.isEmpty ? null : review.markdown,
         builder: (review) =>
             FileLayoutList(projectPath: projectPath, review: review),
       ),
       AnalyzerReview.repeated => _review<RepeatedSettingsReview>(
         AnalyzerReview.repeated,
         repeatedSettingsReviewProvider,
-        subtitle: (review) =>
-            '${review.findings.length.count('finding')} in '
-            '${review.fileCount.count('file')}',
         loadingMessage: 'Comparing the widgets of lib…',
+        markdown: (review) => review.findings.isEmpty ? null : review.markdown,
         builder: (review) =>
             RepeatedSettingsList(projectPath: projectPath, review: review),
       ),
     };
   }
 
-  /// The tab showing [shown], its review read from [provider]: its name
-  /// and [subtitle] atop, with the reviews to pick from and Refresh, then
+  /// The tab showing [shown], its review read from [provider]: the
+  /// reviews as sub-tabs atop, each with its count, Copy and Refresh, then
   /// what [builder] makes of it, or [loadingMessage] before the first
-  /// result, the tab's ring showing it running.
+  /// result, the tab's ring showing it running; Copy Findings copies
+  /// what [markdown] writes of it, offered when that is not null.
   Widget _review<T extends Object>(
     AnalyzerReview shown,
     FutureProvider<T?> provider, {
-    required String Function(T review) subtitle,
     required String loadingMessage,
+    required String? Function(T review) markdown,
     required Widget Function(T review) builder,
   }) {
     final analysis = ref.watch(provider);
     final review = analysis.value;
+    final counts = ref.watch(analyzerReviewCountsProvider);
+    final findings = review == null ? null : markdown(review);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(
-          title: shown.label,
-          subtitle: review == null ? null : subtitle(review),
+        SubTabBar<AnalyzerReview>(
+          values: AnalyzerReview.values,
+          selected: shown,
+          icon: (choice) => choice.icon,
+          label: (choice) => choice.label,
+          // Each review's count, as the tab's badge sums them
+          count: (choice) => counts[choice] ?? 0,
+          onSelected: ref.read(analyzerReviewProvider.notifier).select,
           actions: [
-            ChoiceButtons<AnalyzerReview>(
-              values: AnalyzerReview.values,
-              selected: shown,
-              icon: (choice) => Icon(choice.icon),
-              label: (choice) => choice.label,
-              onSelected: ref.read(analyzerReviewProvider.notifier).select,
-            ),
+            if (findings != null)
+              CopyButton(
+                text: findings,
+                tooltip: copyTooltip,
+                confirmation: copiedConfirmation,
+              ),
             // The Analyzer tab's ring shows the review running
             RefreshButton(
               onPressed: analysis.isLoading

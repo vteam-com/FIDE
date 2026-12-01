@@ -37,6 +37,12 @@ class Icon extends Widget {
   final double? size;
   final Color? color;
 }
+class FittedBox extends Widget {
+  const FittedBox({this.fit, this.alignment, this.child});
+  final TextOverflow? fit;
+  final Color? alignment;
+  final Widget? child;
+}
 class Padding extends Widget {
   const Padding({this.left, this.right});
   final double? left;
@@ -350,6 +356,83 @@ class _CounterState extends State<Counter> {
       {for (final location in places.locations) location.className},
       {'ScoreCard', 'Counter'},
     );
+  });
+
+  test('suggests the helper building a widget, never counting its body, '
+      'and a theme only for a widget with one', () async {
+    write('framework.dart', _framework);
+    write('widgets/scale.dart', '''
+import '../framework.dart';
+
+Widget scaleDown(Widget child, [Color? alignment]) =>
+    FittedBox(fit: TextOverflow.clip, alignment: alignment, child: child);
+''');
+    for (final name in ['a', 'b', 'c']) {
+      write('$name.dart', '''
+import 'framework.dart';
+
+Widget $name() => FittedBox(
+  fit: TextOverflow.clip,
+  alignment: const Color(1),
+  child: const Text('$name'),
+);
+''');
+    }
+    write('d.dart', '''
+import 'framework.dart';
+
+const Widget d = FittedBox(fit: TextOverflow.clip, alignment: Color(1));
+''');
+
+    final found = await review();
+
+    final clone = found.of(RepeatedSettingsFindingKind.clone).single;
+    expect(clone.locationCount, 4);
+    expect(clone.suggestion, startsWith('Call scaleDown()'));
+    // Each place calls the helper, but the constant one, which can't
+    final fix = clone.fixes.single;
+    expect(fix.label, 'Use scaleDown');
+    expect(fix.edits.map((edit) => edit.replacement), [
+      "scaleDown(const Text('a'), const Color(1))",
+      "scaleDown(const Text('b'), const Color(1))",
+      "scaleDown(const Text('c'), const Color(1))",
+    ]);
+    expect(fix.edits.first.importUri, endsWith('widgets/scale.dart'));
+    final shared = found
+        .of(RepeatedSettingsFindingKind.sameEverywhere)
+        .firstWhere((finding) => finding.setting == 'fit');
+    expect(shared.locationCount, 4);
+    expect(shared.suggestion, startsWith('Call scaleDown()'));
+    expect(shared.fixes.single.edits, hasLength(3));
+  });
+
+  test('two values setting different things, or named constants, are no '
+      'drift', () async {
+    write('framework.dart', _framework);
+    for (final (name, style) in [
+      ('a', 'TextStyle(fontSize: 8)'),
+      ('b', 'TextStyle(color: Color(1))'),
+    ]) {
+      write('$name.dart', '''
+import 'framework.dart';
+
+class TextStyle { const TextStyle({this.fontSize, this.color}); final double? fontSize; final Color? color; }
+
+const Widget $name = Text('$name', maxLines: 1, overflow: TextOverflow.clip, style: $style);
+''');
+    }
+    for (final (name, size) in [('c', '_small'), ('d', '_large')]) {
+      write('$name.dart', '''
+import 'framework.dart';
+
+const double $size = 4;
+const Widget $name = Icon(IconData(1), size: $size, color: Color(2));
+''');
+    }
+
+    final found = await review();
+
+    expect(found.of(RepeatedSettingsFindingKind.drift), isEmpty);
   });
 
   test('a project without repetition has no finding', () async {

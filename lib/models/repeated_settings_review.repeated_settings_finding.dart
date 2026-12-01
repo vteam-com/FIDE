@@ -11,7 +11,16 @@ class RepeatedSettingsFinding {
     this.setting,
     this.suggestion,
     this.fixes = const [],
+    this.noFixReason,
   });
+
+  /// Why code can't fix this finding, when its [kind]'s reason doesn't
+  /// hold; null to use [kind]'s.
+  final String? noFixReason;
+
+  /// Why code can't fix it, when it can't: [noFixReason], else its
+  /// [kind]'s.
+  String get noFix => noFixReason ?? kind.noFix;
 
   /// The deterministic fixes offered, one per way to remove the
   /// repetition; none when it takes a choice code cannot make.
@@ -75,4 +84,22 @@ class RepeatedSettingsFinding {
     for (final variant in variants)
       for (final location in variant.locations) location.path,
   }.length;
+
+  /// The finding as Markdown: its [title], what to do, then each way it
+  /// is written with where.
+  String get markdown => [
+    '### $title',
+    '$locationCount places in $fileCount files'
+        '${suggestion == null ? '' : ': $suggestion'}',
+    if (fixes.isEmpty) noFix,
+    for (final variant in variants)
+      [
+        '```dart\n${variant.source}\n```',
+        for (final location in variant.locations)
+          switch (location.className) {
+            final name? => '- $name — `$location`',
+            null => '- `$location`',
+          },
+      ].join('\n'),
+  ].join('\n\n');
 }

@@ -163,28 +163,34 @@ class SideBySideDiff extends StatefulWidget {
 }
 
 class _SideBySideDiffState extends State<SideBySideDiff> {
-/// Where each change starts in [_lines].
+  /// Where each change starts in [_lines].
   List<int> _changeStarts = const [];
-/// Whether the texts are being diffed in the background.
+
+  /// Whether the texts are being diffed in the background.
   bool _computing = false;
-/// Unchanged lines kept in view above a change jumped to.
+
+  /// Unchanged lines kept in view above a change jumped to.
   static const int _contextLines = 3;
-/// Counts the diffs started, so a superseded one's result is dropped.
+
+  /// Counts the diffs started, so a superseded one's result is dropped.
   int _generation = 0;
-/// The diff rows; null until the first diff is done.
+
+  /// The diff rows; null until the first diff is done.
   List<DiffLine>? _lines;
-final ScrollController _scrollController = ScrollController();
-@override
+  final ScrollController _scrollController = ScrollController();
+  @override
   void initState() {
     super.initState();
     _computeLines();
   }
-@override
+
+  @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
   }
-@override
+
+  @override
   void didUpdateWidget(SideBySideDiff oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.oldText != widget.oldText ||
@@ -192,7 +198,8 @@ final ScrollController _scrollController = ScrollController();
       _computeLines();
     }
   }
-@override
+
+  @override
   Widget build(BuildContext context) {
     final lines = _lines;
     return OutlinedSurface(
@@ -238,7 +245,8 @@ final ScrollController _scrollController = ScrollController();
       ),
     );
   }
-/// The line shown just under the context lines at the top of the view:
+
+  /// The line shown just under the context lines at the top of the view:
   /// where a jumped-to change sits; past the last line once scrolled to the
   /// bottom, as every change left is then in view and Next can't scroll.
   int get _anchorLine {
@@ -249,7 +257,8 @@ final ScrollController _scrollController = ScrollController();
     }
     return (position.pixels / AppSize.diffRowHeight).round() + _contextLines;
   }
-/// The previous / next change buttons and which change is in view, or
+
+  /// The previous / next change buttons and which change is in view, or
   /// the count of changes above the first; they update as the view
   /// scrolls.
   Widget _buildChangeNavigation() {
@@ -270,15 +279,18 @@ final ScrollController _scrollController = ScrollController();
       },
     );
   }
-/// The thin line, [height] tall, between the original and modified sides.
+
+  /// The thin line, [height] tall, between the original and modified sides.
   Widget _buildColumnDivider(double height) {
     return SizedBox(height: height, child: const PaneDivider());
   }
-/// The bold title above one side of the diff.
+
+  /// The bold title above one side of the diff.
   Widget _buildHeaderLabel(String label) {
     return Expanded(child: Text(label, style: AppTextStyle.captionStrong));
   }
-/// One diff row: the original side, a divider and the modified side,
+
+  /// One diff row: the original side, a divider and the modified side,
   /// tinted when the line was deleted or added; a modified line tints each
   /// side as deleted or added, and its changed characters more.
   Widget _buildRow(DiffLine line) {
@@ -308,7 +320,8 @@ final ScrollController _scrollController = ScrollController();
       ),
     );
   }
-/// One side of a diff row: the dimmed [lineNumber], then [content] in
+
+  /// One side of a diff row: the dimmed [lineNumber], then [content] in
   /// the color of [tone], or the theme's text color when null. When
   /// [changes] is given (a modified line), the side is tinted with [tone]
   /// and only those characters are marked, the text keeping its color.
@@ -356,7 +369,8 @@ final ScrollController _scrollController = ScrollController();
       ),
     );
   }
-/// Diffs the texts and finds where each change starts: right away when
+
+  /// Diffs the texts and finds where each change starts: right away when
   /// they are short, else in the background, keeping the rows shown until
   /// then and dropping the result if newer texts came meanwhile.
   void _computeLines() {
@@ -377,7 +391,8 @@ final ScrollController _scrollController = ScrollController();
       });
     });
   }
-/// Scrolls so the change starting at line [index] shows below a few
+
+  /// Scrolls so the change starting at line [index] shows below a few
   /// unchanged lines of context, gliding there unless [animate] is false.
   void _jumpTo(int index, {bool animate = true}) {
     if (!_scrollController.hasClients) return;
@@ -396,7 +411,8 @@ final ScrollController _scrollController = ScrollController();
       curve: Curves.easeOut,
     );
   }
-/// [content] split so each range of [changes] shows on a stronger tint
+
+  /// [content] split so each range of [changes] shows on a stronger tint
   /// of [tone].
   TextSpan _markChanges(
     String content,
@@ -418,7 +434,8 @@ final ScrollController _scrollController = ScrollController();
     if (at < content.length) spans.add(TextSpan(text: content.substring(at)));
     return TextSpan(children: spans);
   }
-/// The first change below the anchor line, or null at the last one.
+
+  /// The first change below the anchor line, or null at the last one.
   int? get _nextChange {
     final anchor = _anchorLine;
     for (final start in _changeStarts) {
@@ -426,7 +443,8 @@ final ScrollController _scrollController = ScrollController();
     }
     return null;
   }
-/// The last change above the anchor line, or null at the first one.
+
+  /// The last change above the anchor line, or null at the first one.
   int? get _previousChange {
     final anchor = _anchorLine;
     for (final start in _changeStarts.reversed) {
@@ -434,7 +452,8 @@ final ScrollController _scrollController = ScrollController();
     }
     return null;
   }
-/// Shows [lines] as the diff; the first diff shown opens on its first
+
+  /// Shows [lines] as the diff; the first diff shown opens on its first
   /// change, so the user needn't press Next to reach it, while a later one
   /// keeps the place the user scrolled to.
   void _show(List<DiffLine> lines) {
@@ -447,7 +466,8 @@ final ScrollController _scrollController = ScrollController();
       if (mounted) _jumpTo(first, animate: false);
     });
   }
-/// The light background of a line changed with [tone], none when null.
+
+  /// The light background of a line changed with [tone], none when null.
   Color _tint(StatusTone? tone) =>
       tone?.color.withValues(alpha: AppOpacity.subtle) ?? Colors.transparent;
 }

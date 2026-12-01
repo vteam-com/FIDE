@@ -132,4 +132,25 @@ class FileLayoutReview {
     for (final move in moves)
       if (move.category == category) move,
   ];
+
+  /// The files to move as Markdown, to share with a team or another AI:
+  /// a section per kind that has any, saying where it belongs, then each
+  /// file with where it moves, or why it can't.
+  String get markdown => [
+    '# File Layout',
+    '${moves.length} files to move, of $fileCount',
+    for (final category in categories)
+      if (of(category) case final found when found.isNotEmpty) ...[
+        '## ${category.label} (${found.length})',
+        describe(category),
+        [
+          for (final move in found)
+            '- ${move.name}: `${move.path}` → `${move.target}`'
+                '${switch (move.blocker ?? move.addedIssue) {
+                  final reason? => ' (can\'t move: $reason)',
+                  null => '',
+                }}',
+        ].join('\n'),
+      ],
+  ].join('\n\n');
 }

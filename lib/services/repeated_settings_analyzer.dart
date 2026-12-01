@@ -24,6 +24,7 @@ part 'repeated_settings_analyzer.argument.dart';
 part 'repeated_settings_analyzer.call_collector.dart';
 part 'repeated_settings_analyzer.constant.dart';
 part 'repeated_settings_analyzer.extraction.dart';
+part 'repeated_settings_analyzer.helper.dart';
 part 'repeated_settings_analyzer.literal_use.dart';
 part 'repeated_settings_analyzer.shared_widget.dart';
 part 'repeated_settings_analyzer.source_file.dart';
@@ -62,9 +63,9 @@ class RepeatedSettingsAnalyzer {
 
   /// A setting picking one value of the design system: a token such as
   /// `AppTextStyle.label` or `AppTextStyle.secondary($)`, an enum value,
-  /// or a number. Variants made only of these are choices, not drift.
+  /// a number, or a constant named for its place, such as `_logoSize`. Variants made only of these are choices, not drift.
   static final RegExp _tokenPattern = RegExp(
-    r'^(?:[A-Z]\w*(?:\.\w+)+(?:\(\$\))?|-?[\d.]+)$',
+    r'^(?:[A-Z]\w*(?:\.\w+)+(?:\(\$\))?|-?[\d.]+|_?[a-z]\w*)$',
   );
 
   /// Most variants a drift has: more is a palette of choices, such as the
@@ -76,6 +77,50 @@ class RepeatedSettingsAnalyzer {
 
   /// A word of a camel-cased name: `App`, `Icon`, `Size`.
   static final RegExp _wordPattern = RegExp('[A-Z]?[a-z]+|[A-Z]+(?![a-z])');
+
+  /// Why a clone a helper builds has no fix: no place maps onto it.
+  static const String helperNoFix =
+      'No automatic fix: no place maps onto the helper\'s parameters.';
+
+  /// Flutter widgets with a theme, or an inherited default, that sets
+  /// their settings for the whole app: `Text` by `DefaultTextStyle`,
+  /// `Icon` by `IconTheme`. Any other widget has no default to set.
+  static const Set<String> themedWidgets = {
+    'AppBar',
+    'Badge',
+    'BottomNavigationBar',
+    'Card',
+    'Checkbox',
+    'Chip',
+    'CircularProgressIndicator',
+    'Dialog',
+    'Divider',
+    'DropdownMenu',
+    'ElevatedButton',
+    'FilledButton',
+    'FloatingActionButton',
+    'Icon',
+    'IconButton',
+    'InputDecorator',
+    'LinearProgressIndicator',
+    'ListTile',
+    'NavigationBar',
+    'NavigationRail',
+    'OutlinedButton',
+    'PopupMenuButton',
+    'Radio',
+    'Scrollbar',
+    'SegmentedButton',
+    'Slider',
+    'SnackBar',
+    'Switch',
+    'TabBar',
+    'Text',
+    'TextButton',
+    'TextField',
+    'Tooltip',
+    'VerticalDivider',
+  };
 
   /// Fewest uses of a widget giving a setting the same value for that
   /// value to be its default.
@@ -154,7 +199,9 @@ class RepeatedSettingsAnalyzer {
         if (call.shared != null) call,
     ];
     final groups = _groupBy(
-      calls.where((call) => call.settings.length >= minSettings),
+      calls.where(
+        (call) => call.settings.length >= minSettings && call.helper == null,
+      ),
       (call) => '${call.widget}(${call.key()})',
     );
     for (final group in groups.values) {
@@ -162,6 +209,7 @@ class RepeatedSettingsAnalyzer {
       // Only a widget the clones can be rewritten as is worth naming
       final use = _useSharedWidget(group, builds);
       final suggested = use?.built;
+      final helper = _helperFor(group, calls);
       yield RepeatedSettingsFinding(
         kind: RepeatedSettingsFindingKind.clone,
         widget: group.first.widget,
@@ -171,13 +219,57 @@ class RepeatedSettingsAnalyzer {
           ]),
         ],
         suggestion: suggested == null
-            ? 'Extract a shared widget'
+            ? helper == null
+                  ? 'Extract a shared widget'
+                  : _useHelper(helper)
             : 'Use ${suggested.location.className} '
                   '(${suggested.location.path})${suggested.shared!.addition}',
-        fixes: [?use?.fix ?? _Extraction.fixOf(group, takenNames)],
+        fixes: [
+          ?use?.fix ??
+              (helper == null
+                  ? _Extraction.fixOf(group, takenNames)
+                  : _helperFix(group, helper)),
+        ],
+        noFixReason: helper == null || use != null ? null : helperNoFix,
       );
     }
   }
+
+  /// The helper among [calls] (a top-level function returning the widget
+  /// it builds, such as `scaleDown`) building [group]'s widget with some
+  /// of its settings, the others its parameters; null for none.
+  static _WidgetCall? _helperFor(
+    List<_WidgetCall> group,
+    List<_WidgetCall> calls,
+  ) {
+    final first = group.first;
+    return calls
+        .where(
+          (call) =>
+              call.helper != null &&
+              call.widget == first.widget &&
+              call.settings.isNotEmpty &&
+              call.settings.entries.every(
+                (setting) => first.settings[setting.key] == setting.value,
+              ),
+        )
+        .firstOrNull;
+  }
+
+  /// The fix rewriting each of [uses] [helper]'s function can stand for
+  /// as a call to it; null when it can stand for none.
+  static RepeatedSettingsFix? _helperFix(
+    List<_WidgetCall> uses,
+    _WidgetCall helper,
+  ) {
+    final function = helper.helper!;
+    final edits = [for (final use in uses) ?function.rewrite(use, helper)];
+    return edits.isEmpty ? null : RepeatedSettingsFix(function.label, edits);
+  }
+
+  /// The suggestion to call [helper]'s function instead.
+  static String _useHelper(_WidgetCall helper) =>
+      'Call ${helper.helper!.name}() (${helper.location.path}), which builds it';
 
   /// The fix rewriting the clones of [group] as calls to a shared widget,
   /// with the call its `build` returns: one of [builds] building the same
@@ -237,7 +329,8 @@ class RepeatedSettingsAnalyzer {
       if (variants.length < minFiles ||
           variants.length > maxDriftVariants ||
           _fileCount(group) < minFiles ||
-          variants.keys.every(_tokenPattern.hasMatch)) {
+          variants.keys.every(_tokenPattern.hasMatch) ||
+          !_setAlike(variants.keys)) {
         continue;
       }
       final ranked = variants.values.toList()
@@ -256,11 +349,30 @@ class RepeatedSettingsAnalyzer {
     }
   }
 
+  /// Whether [values], normalized, set the same thing: none names an
+  /// argument, as `$ ?? $` and `readable($)`, or one argument name is in
+  /// all, as `TextStyle(fontFamily: …)` in each; `TextStyle(fontSize: …)`
+  /// and `TextStyle(color: …)` are two styles, not copies.
+  static bool _setAlike(Iterable<String> values) {
+    final names = [
+      for (final value in values)
+        {for (final match in _argumentName.allMatches(value)) match.group(1)},
+    ];
+    if (names.every((set) => set.isEmpty)) return true;
+    return names.reduce((a, b) => a.intersection(b)).isNotEmpty;
+  }
+
+  /// A named argument in normalized code: `fontSize` in `(fontSize:8)`.
+  static final RegExp _argumentName = RegExp(r'[(,](\w+):');
+
   /// Settings every use of a widget gives the same value.
   static Iterable<RepeatedSettingsFinding> _sameEverywhere(
     List<_WidgetCall> calls,
   ) sync* {
-    final byWidget = _groupBy(calls, (call) => call.widget);
+    final byWidget = _groupBy(
+      calls.where((call) => call.helper == null),
+      (call) => call.widget,
+    );
     for (final uses in byWidget.values) {
       if (uses.length < minUses || _fileCount(uses) < minFiles) continue;
       final first = uses.first;
@@ -275,12 +387,48 @@ class RepeatedSettingsAnalyzer {
               for (final call in uses) call.location,
             ]),
           ],
-          suggestion: first.isProjectWidget
-              ? 'Make it the default of `$setting` in ${first.widget}'
-              : 'Set it once in the app theme',
+          suggestion: _defaultOf(first, setting, calls),
+          fixes: [
+            if (_helperOf(first, setting, calls) case final helper?)
+              ?_helperFix(uses, helper),
+          ],
         );
       }
     }
+  }
+
+  /// The helper among [calls] building [use]'s widget with its value of
+  /// [setting]; null for none.
+  static _WidgetCall? _helperOf(
+    _WidgetCall use,
+    String setting,
+    List<_WidgetCall> calls,
+  ) => calls
+      .where(
+        (call) =>
+            call.helper != null &&
+            call.widget == use.widget &&
+            call.settings[setting] == use.settings[setting],
+      )
+      .firstOrNull;
+
+  /// Where [use]'s widget can take [setting]'s value as a default: the
+  /// helper of [calls] building it so, the project widget itself, the app
+  /// theme for a widget with one, else a shared widget.
+  static String _defaultOf(
+    _WidgetCall use,
+    String setting,
+    List<_WidgetCall> calls,
+  ) {
+    if (_helperOf(use, setting, calls) case final helper?) {
+      return _useHelper(helper);
+    }
+    if (use.isProjectWidget) {
+      return 'Make it the default of `$setting` in ${use.widget}';
+    }
+    return themedWidgets.contains(use.element.name)
+        ? 'Set it once in the app theme'
+        : 'Extract a shared widget setting it, as ${use.widget} has no theme';
   }
 
   /// Numbers in styling settings equal to a constant of the project, each

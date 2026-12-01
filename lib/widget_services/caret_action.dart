@@ -3,14 +3,14 @@ import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/quick_fix_providers.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/rename_prompt.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
-import 'package:fide/providers/project_lifecycle_providers.dart';
-import 'package:fide/providers/service_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 

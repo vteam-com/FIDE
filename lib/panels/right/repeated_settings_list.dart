@@ -66,7 +66,7 @@ class RepeatedSettingsList
         spacing: AppSpacing.small,
         children: [
           if (finding.fixes.isEmpty)
-            Text(finding.kind.noFix, style: AppTextStyle.secondary(context)),
+            Text(finding.noFix, style: AppTextStyle.secondary(context)),
           for (final variant in finding.variants) ...[
             SelectableText(variant.source, style: AppTextStyle.code),
             for (final location in variant.locations) _rowOf(location),

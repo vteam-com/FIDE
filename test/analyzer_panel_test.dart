@@ -239,7 +239,8 @@ void main() {
     await pumpPanel(tester, _review);
 
     expect(find.text(AnalyzerReview.repeated.label), findsOneWidget);
-    expect(find.text('1 finding in 3 files'), findsOneWidget);
+    // The review's tab counts its findings
+    expect(find.text('1'), findsOneWidget);
     expect(find.text('Drifted copies (1)'), findsOneWidget);
     expect(find.text('Icon · color'), findsOneWidget);
     expect(find.text('color ?? colorScheme.primary'), findsOneWidget);
@@ -394,7 +395,8 @@ void main() {
     );
 
     expect(find.text(AnalyzerReview.layout.label), findsOneWidget);
-    expect(find.text('2 files to move, of 10'), findsOneWidget);
+    // The review's tab counts its files to move
+    expect(find.text('2'), findsOneWidget);
     expect(find.text('Widgets (1)'), findsOneWidget);
     expect(
       find.text(FileLayoutReview.describe(CodeCategory.widgets)),
@@ -459,7 +461,7 @@ void main() {
       shown: AnalyzerReview.layout,
     );
 
-    await tester.tap(find.byTooltip(AnalyzerReview.repeated.label));
+    await tester.tap(find.text(AnalyzerReview.repeated.label));
     await tester.pumpAndSettle();
 
     expect(find.text('Icon · color'), findsOneWidget);
