@@ -17,7 +17,6 @@ class L10nGenerator {
       FlutterSdk.executable,
       ['gen-l10n'],
       workingDirectory: projectPath,
-      runInShell: true,
       error: (result) => Exception(
         'Failed to generate localization classes: ${result.stderr}',
       ),

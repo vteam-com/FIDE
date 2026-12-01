@@ -18,7 +18,7 @@ typedef DartSdkFinder = Future<String> Function();
 class FlutterSdk {
   /// The command running the Flutter tool, found on the login shell's
   /// `PATH`.
-  static const String executable = 'flutter';
+  static const String executable = ProcessRunner.flutterExecutable;
 
   /// The command running the Dart tool (`dart format`, `dart analyze`)
   /// found on the login shell's `PATH`, which may not be Flutter's.
@@ -45,7 +45,7 @@ class FlutterSdk {
     final output = await _runner.outputOf(executable, [
       '--version',
       '--machine',
-    ], runInShell: true);
+    ]);
     if (output == null) return null;
     try {
       final flutterRoot = (jsonDecode(output) as Map)['flutterRoot'];
@@ -74,9 +74,7 @@ class FlutterSdk {
   /// Flutter and Dart versions (e.g. `3.24.0`), or null when Flutter isn't
   /// available. Either version is null when the output doesn't show it.
   Future<({String? flutter, String? dart})?> versions() async {
-    final output = await _runner.outputOf(executable, [
-      '--version',
-    ], runInShell: true);
+    final output = await _runner.outputOf(executable, ['--version']);
     if (output == null) return null;
 
     // e.g. "Flutter 3.24.0 • channel stable" ... "Dart 3.5.0 • DevTools 2.37.2"

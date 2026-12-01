@@ -92,12 +92,11 @@ class FlutterAppSession {
   Future<Process> launch() async {
     // Nothing has to wait for the start: a failed one is not unhandled
     _started.future.ignore();
-    final process = _process = await _runner.start(
-      FlutterSdk.executable,
-      ['run', '--machine', ...arguments],
-      workingDirectory: projectPath,
-      runInShell: true,
-    );
+    final process = _process = await _runner.start(FlutterSdk.executable, [
+      'run',
+      '--machine',
+      ...arguments,
+    ], workingDirectory: projectPath);
     // Writing a request as the tool exits fails its stdin, not FIDE
     process.stdin.done.ignore();
     final drained = Future.wait([

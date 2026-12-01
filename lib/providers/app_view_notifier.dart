@@ -13,8 +13,9 @@ final appViewProvider = NotifierProvider<AppViewNotifier, AppViewState>(
 /// shown; the app clears it once shown.
 final projectOpenErrorProvider = StateProvider<String?>((_ /*ref*/) => null);
 
-/// Moves the app between its views: opening a project shows the IDE or, when it fails, the welcome screen; closing it
-/// returns to the welcome screen. [ProjectManager] does the loading.
+/// Moves the app between its views: opening a project shows the IDE or,
+/// when it fails, the welcome screen; closing it returns to the welcome
+/// screen. [ProjectManager] does the loading.
 class AppViewNotifier extends Notifier<AppViewState> {
   /// Message shown when a picked folder is no Flutter project.
   static const String invalidProjectMessage =
@@ -45,9 +46,7 @@ class AppViewNotifier extends Notifier<AppViewState> {
     final opened = await ref
         .read(projectManagerProvider)
         .loadProject(directoryPath);
-    if (ref.mounted) {
-      state = opened ? AppViewState.mainLayout : AppViewState.welcome;
-    }
+    if (ref.mounted && !opened) state = AppViewState.welcome;
     return opened;
   }
 

@@ -14,8 +14,17 @@ typedef ProcessOutputCallback = void Function(String text);
 /// tests can substitute a fake that records commands and returns canned
 /// results.
 class ProcessRunner {
+  /// The command running the Flutter tool, found on the login shell's
+  /// `PATH`; always launched in a shell, as it is a shell script.
+  static const String flutterExecutable = 'flutter';
+
   /// Creates a runner that executes real system processes.
   const ProcessRunner();
+
+  /// Whether [executable] launches in a shell: when asked, and always for
+  /// [flutterExecutable], so no caller has to remember it.
+  static bool _inShell(String executable, bool runInShell) =>
+      runInShell || executable == flutterExecutable;
 
   /// Runs [executable] to completion and returns its collected output;
   /// [environment] sets variables on top of those it inherits, such as
@@ -32,7 +41,7 @@ class ProcessRunner {
       arguments,
       workingDirectory: workingDirectory,
       environment: {...await LoginShellEnvironment.overrides, ...environment},
-      runInShell: runInShell,
+      runInShell: _inShell(executable, runInShell),
     );
   }
 
@@ -192,7 +201,7 @@ class ProcessRunner {
       arguments,
       workingDirectory: workingDirectory,
       environment: await LoginShellEnvironment.overrides,
-      runInShell: runInShell,
+      runInShell: _inShell(executable, runInShell),
       mode: mode,
     );
   }

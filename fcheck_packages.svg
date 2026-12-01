@@ -347,7 +347,7 @@
     font-weight: 900;
   }
 </style>
-<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.5.4+18</text>
+<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.5.5+19</text>
 <g class="packageMetadataPill"><title>Dart ^3.14.0</title><rect x="644.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="675.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.0</text></g>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.0</title><rect x="711.8" y="36.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="750.5999999999999" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.0</text></g>
 <text x="397.0" y="70.0" class="packageLabelSection">dependencies (30 items)</text>
@@ -474,7 +474,7 @@
 </g>
 <g>
   <path d="M 397.0 2342.0 H 301.0 Q 295.0 2342.0 295.0 2348.0 V 5202.0 Q 295.0 5208.0 301.0 5208.0 H 577.0" class="edgeVertical"/>
-  <title>window_manager -> nativeapi v0.6.2</title>
+  <title>window_manager -> nativeapi v0.6.3</title>
 </g>
 <g>
   <path d="M 397.0 582.0 H 298.0 Q 292.0 582.0 292.0 588.0 V 3474.0 Q 292.0 3480.0 298.0 3480.0 H 577.0" class="edgeVertical"/>
@@ -482,7 +482,7 @@
 </g>
 <g>
   <path d="M 397.0 2342.0 H 295.0 Q 289.0 2342.0 289.0 2348.0 V 5266.0 Q 289.0 5272.0 295.0 5272.0 H 577.0" class="edgeVertical"/>
-  <title>window_manager -> nativeapi_flutter v0.6.2</title>
+  <title>window_manager -> nativeapi_flutter v0.6.3</title>
 </g>
 <g>
   <path d="M 397.0 494.0 H 292.0 Q 286.0 494.0 286.0 500.0 V 3602.0 Q 286.0 3608.0 292.0 3608.0 H 577.0" class="edgeVertical"/>
@@ -902,7 +902,7 @@
 </g>
 <g>
   <path d="M 857.0 5208.0 H 908.0 Q 914.0 5208.0 914.0 5214.0 V 8284.0 Q 914.0 8290.0 908.0 8290.0 H 577.0" class="edgeVertical"/>
-  <title>nativeapi -> cnativeapi v0.6.2</title>
+  <title>nativeapi -> cnativeapi v0.6.3</title>
 </g>
 <g>
   <path d="M 857.0 5528.0 H 911.0 Q 917.0 5528.0 917.0 5534.0 V 8732.0 Q 917.0 8738.0 911.0 8738.0 H 577.0" class="edgeVertical"/>
@@ -1044,7 +1044,7 @@
 9. watcher</title></g><g class="packageNode">
 <rect x="397.0" y="196.0" width="200.0" height="68.0" rx="8.0" ry="8.0" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
 <text x="497.0" y="216.0" class="packageLabelNodeName packageLabelCaption" text-anchor="middle">code_forge</text>
-<text x="497.0" y="229.0" class="packageLabelNodeVersion" text-anchor="middle">v11.8.0</text>
+<text x="497.0" y="229.0" class="packageLabelNodeVersion" text-anchor="middle">v12.0.0</text>
 </g>
 <g class="badge outgoingBadge">
   <path d="M 391.0,230.0 L 403.0,223.0 Q 406.0,223.0 406.0,226.0 L 406.0,234.0 Q 406.0,237.0 403.0,237.0 Z" fill="#10b981"/>
@@ -1203,7 +1203,7 @@
 <rect x="397.0" y="1516.0" width="200.0" height="68.0" rx="8.0" ry="8.0" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.47.0</title><rect x="458.2" y="1571.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="497.0" y="1576" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.47.0</text></g>
 <text x="497.0" y="1536.0" class="packageLabelNodeName packageLabelCaption" text-anchor="middle">material_ui</text>
-<text x="497.0" y="1549.0" class="packageLabelNodeVersion" text-anchor="middle">v1.11.1</text>
+<text x="497.0" y="1549.0" class="packageLabelNodeVersion" text-anchor="middle">v1.12.0</text>
 </g>
 <g class="badge outgoingBadge">
   <path d="M 391.0,1550.0 L 403.0,1543.0 Q 406.0,1543.0 406.0,1546.0 L 406.0,1554.0 Q 406.0,1557.0 403.0,1557.0 Z" fill="#10b981"/>
@@ -1825,7 +1825,7 @@
 <g class="platformBadge platformBadge--macos"><title>macOS</title><rect x="727.5" y="5217.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#475569" stroke="#334155" stroke-width="0.6"/><text x="734.0" y="5224.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">M</text></g>
 <g class="platformBadge platformBadge--windows"><title>Windows</title><rect x="744.5" y="5217.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.6"/><text x="751.0" y="5224.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">W</text></g>
 <text x="585.0" y="5200.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">nativeapi</text>
-<text x="849.0" y="5200.0" class="packageLabelDerivedVersion" text-anchor="end">^0.6.2</text>
+<text x="849.0" y="5200.0" class="packageLabelDerivedVersion" text-anchor="end">^0.6.3</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 583.0,5208.0 L 571.0,5201.0 Q 568.0,5201.0 568.0,5204.0 L 568.0,5212.0 Q 568.0,5215.0 571.0,5215.0 Z" fill="#3b82f6"/>
@@ -1835,7 +1835,7 @@
 <rect x="577.0" y="5246.0" width="280.0" height="52.0" rx="8.0" ry="8.0" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="4,2"/>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.0</title><rect x="678.2" y="5285.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="717.0" y="5290" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.0</text></g>
 <text x="585.0" y="5264.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">nativeapi_flutter</text>
-<text x="849.0" y="5264.0" class="packageLabelDerivedVersion" text-anchor="end">^0.6.2</text>
+<text x="849.0" y="5264.0" class="packageLabelDerivedVersion" text-anchor="end">^0.6.3</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 583.0,5272.0 L 571.0,5265.0 Q 568.0,5265.0 568.0,5268.0 L 568.0,5276.0 Q 568.0,5279.0 571.0,5279.0 Z" fill="#3b82f6"/>
@@ -2310,7 +2310,7 @@
 <g class="platformBadge platformBadge--macos"><title>macOS</title><rect x="727.5" y="8299.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#475569" stroke="#334155" stroke-width="0.6"/><text x="734.0" y="8306.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">M</text></g>
 <g class="platformBadge platformBadge--windows"><title>Windows</title><rect x="744.5" y="8299.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.6"/><text x="751.0" y="8306.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">W</text></g>
 <text x="585.0" y="8282.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">cnativeapi</text>
-<text x="849.0" y="8282.0" class="packageLabelDerivedVersion" text-anchor="end">^0.6.2</text>
+<text x="849.0" y="8282.0" class="packageLabelDerivedVersion" text-anchor="end">^0.6.3</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 851.0,8290.0 L 863.0,8283.0 Q 866.0,8283.0 866.0,8286.0 L 866.0,8294.0 Q 866.0,8297.0 863.0,8297.0 Z" fill="#3b82f6"/>

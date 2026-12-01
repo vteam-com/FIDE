@@ -319,7 +319,6 @@ class LocalizationSetup {
       FlutterSdk.executable,
       ['pub', 'add', package, if (sdk != null) '--sdk=$sdk'],
       workingDirectory: projectPath,
-      runInShell: true,
       error: (result) => Exception('Failed to add $package: ${result.stderr}'),
     );
   }

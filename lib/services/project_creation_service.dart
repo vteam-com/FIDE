@@ -129,7 +129,6 @@ class ProjectCreationService {
             request.projectPath,
           ],
           workingDirectory: request.parentDirectory,
-          runInShell: true,
           error: (result) => failure(result.stderr),
         )
         .timeout(
