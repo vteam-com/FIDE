@@ -1,0 +1,265 @@
+part of 'code_edit_agent.dart';
+
+/// What the agent's tools do to the project's files: listing, searching,
+/// reading and editing them, each answering with what the model would
+/// otherwise read the file again for.
+class AgentFileTools {
+  /// Where a build or analyzer error points: a Dart file and a line.
+  static final RegExp _errorLocation = RegExp(
+    r'(?<path>[^\s:]+\.dart):(?<line>\d+)',
+  );
+
+  /// The project files the model may list, search, read and edit.
+  final ProjectFileStore files;
+
+  /// What the tools call as they write.
+  final CodeEditHooks hooks;
+
+  /// Files read, by path, since [restrictSearch].
+  final Set<String> filesRead = {};
+
+  /// Words a question's answer may search for, lowercase: those of the
+  /// question and of the names listed; null when a search is unrestricted,
+  /// as an edit's is. A local model otherwise searches for misspellings it
+  /// guesses from memory, which find nothing in the project.
+  List<String>? _searchTerms;
+
+  /// Creates the tools working on [files].
+  AgentFileTools(this.files, this.hooks);
+
+  /// Root of the project the model may read and edit.
+  String get projectPath => files.root;
+
+  /// Restricts [search] to the words of [question] and of the names listed
+  /// from now on, and forgets the files read, until [unrestrictSearch].
+  void restrictSearch(String question) {
+    filesRead.clear();
+    _searchTerms = [];
+    _addSearchTerms(question);
+  }
+
+  /// Lets [search] look for any text again.
+  void unrestrictSearch() => _searchTerms = null;
+
+  /// Files under [folder] (relative to [projectPath]), one relative path
+  /// per line, at most [AppMetric.aiMaxListedFiles] of them.
+  Future<String> listFiles(String folder) async {
+    final listed = await files.list(folder, limit: AppMetric.aiMaxListedFiles);
+    for (final path in listed) {
+      _addSearchTerms(path);
+    }
+    return listed.join('\n');
+  }
+
+  /// The lines of the project's files holding [text], one `path:line:
+  /// text` per line, at most [AppMetric.aiSearchMaxResults] of them.
+  Future<String> search(String text) async {
+    final terms = _searchTerms;
+    final lowered = text.toLowerCase();
+    if (terms != null && !terms.any((term) => term.contains(lowered))) {
+      return 'Not searched: "$text" is not in your question or in the file '
+          'names listed. Search only for words from those, such as a file '
+          'name you listed.';
+    }
+    final found = await files.search(text, limit: AppMetric.aiSearchMaxResults);
+    return found.isEmpty
+        ? 'No match for "$text". Search takes plain text, not a pattern: '
+              'try a shorter part of it.'
+        : found.join('\n');
+  }
+
+  /// The content of [path], whole when it fits in
+  /// [AppMetric.aiReadFileChars]; else the lines from [startLine] (from 1)
+  /// that fit, cut at a line end, then a note saying how to read on.
+  Future<String> readFile(String path, {int startLine = 1}) async {
+    final content = await files.read(path);
+    filesRead.add(path);
+    if (startLine <= 1 && content.length <= AppMetric.aiReadFileChars) {
+      return content;
+    }
+    final lines = const LineSplitter().convert(content);
+    final first = (startLine - 1).clamp(0, lines.length);
+    final shown = StringBuffer();
+    var end = first;
+    while (end < lines.length &&
+        (end == first ||
+            shown.length + lines[end].length < AppMetric.aiReadFileChars)) {
+      shown.writeln(lines[end].truncated(AppMetric.aiReadFileChars));
+      end++;
+    }
+    final more = end < lines.length
+        ? ' Call read_file with start_line ${end + 1} to read on.'
+        : '';
+    return '$shown[Lines ${first + 1} to $end of ${lines.length}.$more]';
+  }
+
+  /// Replaces the single occurrence of [oldText] in [path] with
+  /// [newText], or every one when [all], and answers with the lines it
+  /// changed.
+  ///
+  /// Throws a [FormatException] when [oldText] is missing or, unless
+  /// [all], not unique, showing where it, or its first line, is, so the
+  /// model can retry without reading the file.
+  Future<String> replaceInFile(
+    String path,
+    String oldText,
+    String newText, {
+    bool all = false,
+  }) async {
+    final content = await files.read(path);
+    final starts = oldText.isEmpty
+        ? const <int>[]
+        : [for (final match in oldText.allMatches(content)) match.start];
+    if (starts.isEmpty) {
+      throw FormatException(
+        'old_text not found in $path. ${_nearMatches(content, oldText)}'
+            .truncated(AppMetric.aiEditHintChars),
+      );
+    }
+    if (starts.length > 1 && !all) {
+      throw FormatException(
+        'old_text occurs ${starts.length} times in $path: include more of '
+                'the lines around the one to change, or set replace_all to '
+                'true to change them all.\n'
+                '${[for (final start in starts) _excerpt(content, start, start + oldText.length)].join('\n')}'
+            .truncated(AppMetric.aiEditHintChars),
+      );
+    }
+    if (all) {
+      final saved = await write(path, content.replaceAll(oldText, newText));
+      return '$saved Replaced ${starts.length} occurrences.';
+    }
+    final start = starts.single;
+    final replaced = content.replaceRange(
+      start,
+      start + oldText.length,
+      newText,
+    );
+    final saved = await write(path, replaced);
+    return '$saved Now ${_excerpt(replaced, start, start + newText.length)}'
+        .truncated(AppMetric.aiReadFileChars);
+  }
+
+  /// Writes [content] to the project file at [path] and runs
+  /// [CodeEditHooks.onFileWritten] with its absolute path.
+  Future<String> write(String path, String content) async {
+    await files.write(path, content);
+    final absolute = files.resolve(path);
+    await hooks.onFileWritten(absolute);
+    return 'Saved ${p.relative(absolute, from: projectPath)}.';
+  }
+
+  /// [errors] with each line naming a project file and line, as
+  /// `lib/a.dart:12: …` or `lib/a.dart:12:5: Error: …`, followed by that
+  /// line of code, so the model needn't read the file to find it.
+  Future<String> withSourceLines(String errors) async {
+    final contents = <String, List<String>?>{};
+    final annotated = <String>[];
+    for (final error in const LineSplitter().convert(errors)) {
+      annotated.add(error);
+      final match = _errorLocation.firstMatch(error);
+      if (match == null) continue;
+      final path = match.namedGroup('path')!;
+      final lines = contents[path] ??= await _linesOf(path);
+      final number = int.parse(match.namedGroup('line')!);
+      if (lines != null && number >= 1 && number <= lines.length) {
+        annotated.add('    $number | ${lines[number - 1].trim()}');
+      }
+    }
+    return annotated.join('\n');
+  }
+
+  /// The project file that [content], written to the new file [path],
+  /// would copy, when files can be renamed; null when there is none.
+  /// Asked to rename a file, MiMo wrote a copy of it and edited the
+  /// imports by hand, though the rename tool said never to.
+  Future<String?> copiedFrom(String path, String content) async {
+    final copy = const LineSplitter().convert(content).join('\n').trim();
+    if (hooks.renameFile == null ||
+        copy.isEmpty ||
+        await _linesOf(path) != null) {
+      return null;
+    }
+    // Its longest line, which few other files hold
+    final probe = const LineSplitter()
+        .convert(copy)
+        .map((line) => line.trim())
+        .reduce(
+          (longest, line) => line.length > longest.length ? line : longest,
+        );
+    final found = await files.search(
+      probe,
+      limit: AppMetric.aiSearchMaxResults,
+    );
+    for (final candidate in {
+      for (final line in found) line.substring(0, line.indexOf(':')),
+    }) {
+      if ((await _linesOf(candidate))?.join('\n').trim() == copy) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  /// Adds the words of [text] to [_searchTerms], when restricted.
+  void _addSearchTerms(String text) {
+    final terms = _searchTerms;
+    if (terms == null) return;
+    terms.add(text.toLowerCase());
+    terms.addAll(
+      text
+          .toLowerCase()
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((word) => word.length >= AppMetric.aiSearchTermMinChars),
+    );
+  }
+
+  /// The lines of the project file at [path], or null when it can't be
+  /// read.
+  Future<List<String>?> _linesOf(String path) async {
+    try {
+      return const LineSplitter().convert(await files.read(path));
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// Where the first line of [oldText], which [content] doesn't hold as
+  /// is, appears once indentation is set aside: most often the model
+  /// mistyped the whitespace. Empty when it appears nowhere either.
+  static String _nearMatches(String content, String oldText) {
+    final first = const LineSplitter()
+        .convert(oldText)
+        .map((line) => line.trim())
+        .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+    if (first.isEmpty) return '';
+    final near = [
+      for (final match in first.allMatches(content))
+        _excerpt(content, match.start, match.end),
+    ];
+    return near.isEmpty
+        ? 'Read the file to copy the text exactly.'
+        : 'Its first line is in these lines; copy old_text from them '
+              'exactly, whitespace included:\n${near.join('\n')}';
+  }
+
+  /// The lines of [content] from the one holding [start] to the one
+  /// holding [end], with [AppMetric.aiEditContextLines] more on each side,
+  /// exactly as the file has them, under a heading numbering them from 1:
+  /// what an edit made, or where a text is, so the model needn't read the
+  /// file to see it.
+  static String _excerpt(String content, int start, int end) {
+    final lines = const LineSplitter().convert(content);
+    int lineOf(int offset) => TextOffsets.positionOf(content, offset).line - 1;
+    final first = (lineOf(start) - AppMetric.aiEditContextLines).clamp(
+      0,
+      lines.length,
+    );
+    final last = (lineOf(end) + AppMetric.aiEditContextLines + 1).clamp(
+      first,
+      lines.length,
+    );
+    return 'lines ${first + 1} to $last:\n'
+        '${lines.sublist(first, last).join('\n')}';
+  }
+}

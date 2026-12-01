@@ -223,8 +223,8 @@ void main() {
         },
       ),
     );
-    final skill = agent
-        .skillsFor(edits: true, fixes: [QuickFix.makeConstants])
+    final skill = agent.skills
+        .of(edits: true, fixes: [QuickFix.makeConstants])
         .singleWhere((skill) => skill.name == 'run_quick_fix');
 
     expect(
@@ -241,7 +241,7 @@ void main() {
     // None without a request naming one, nor when answering, nor when
     // the caller runs none
     List<String> names({required bool edits}) => [
-      for (final skill in agent.skillsFor(
+      for (final skill in agent.skills.of(
         edits: edits,
         fixes: edits ? const [] : QuickFix.values,
       ))
@@ -250,8 +250,8 @@ void main() {
     expect(names(edits: true), isNot(contains('run_quick_fix')));
     expect(names(edits: false), isNot(contains('run_quick_fix')));
     expect(
-      agentOf(FakeChatModel())
-          .skillsFor(edits: true, fixes: QuickFix.values)
+      agentOf(FakeChatModel()).skills
+          .of(edits: true, fixes: QuickFix.values)
           .map((s) => s.name),
       isNot(contains('run_quick_fix')),
     );
@@ -264,27 +264,30 @@ void main() {
     store.files['lib/long.dart'] = lines.join('\n');
     final agent = agentOf(FakeChatModel());
 
-    final first = await agent.readFile('lib/long.dart');
+    final first = await agent.tools.readFile('lib/long.dart');
     final shownLines = first.split('\n').length - 1;
     expect(first, startsWith('final value1 = 1;\n'));
     expect(first.length, lessThan(AppMetric.aiReadFileChars + 100));
     expect(first, contains('start_line ${shownLines + 1}'));
 
-    final next = await agent.readFile(
+    final next = await agent.tools.readFile(
       'lib/long.dart',
       startLine: shownLines + 1,
     );
     expect(next, startsWith('final value${shownLines + 1} = '));
     // A file that fits comes whole, exactly, for replace_in_file
-    expect(await agent.readFile('lib/main.dart'), 'void main() { print(1) }');
+    expect(
+      await agent.tools.readFile('lib/main.dart'),
+      'void main() { print(1) }',
+    );
   });
 
   test('finds code with search', () async {
-    final found = await agentOf(FakeChatModel()).search('print');
+    final found = await agentOf(FakeChatModel()).tools.search('print');
 
     expect(found, 'lib/main.dart:1: void main() { print(1) }');
     expect(
-      await agentOf(FakeChatModel()).search('missing'),
+      await agentOf(FakeChatModel()).tools.search('missing'),
       startsWith('No match for "missing".'),
     );
   });
@@ -426,7 +429,7 @@ void main() {
   test('offers run_command and rename_file only for edits, when the caller '
       'runs them', () {
     List<String> names(CodeEditAgent agent, {required bool edits}) => [
-      for (final skill in agent.skillsFor(edits: edits)) skill.name,
+      for (final skill in agent.skills.of(edits: edits)) skill.name,
     ];
     final running = CodeEditAgent(
       FakeChatModel(),
@@ -601,7 +604,7 @@ void main() {
   test('every tool takes a parameter, so no call is left unclosed', () {
     // qwen3-coder can leave a call with no parameter unclosed, which
     // Ollama then fails to read
-    for (final skill in agentOf(FakeChatModel()).skillsFor(edits: true)) {
+    for (final skill in agentOf(FakeChatModel()).skills.of(edits: true)) {
       final parameters = skill.toTool()['function']['parameters'] as Map;
       expect(parameters['required'], isNotEmpty, reason: skill.name);
     }
@@ -914,7 +917,7 @@ void main() {
         for (var line = 1; line <= 20; line++) 'line $line',
       ].join('\n');
 
-      final result = await agentOf(FakeChatModel())
+      final result = await agentOf(FakeChatModel()).tools
           .replaceInFile('lib/long.dart', 'line 10', 'line ten');
 
       expect(result, startsWith('Saved lib/long.dart. Now lines 7 to 13:'));
@@ -932,7 +935,7 @@ void main() {
 
     // Twice: both places shown, numbered
     await expectLater(
-      agent.replaceInFile('lib/twice.dart', 'return a.cut();', 'x'),
+      agent.tools.replaceInFile('lib/twice.dart', 'return a.cut();', 'x'),
       throwsA(
         isA<FormatException>().having(
           (e) => e.message,
@@ -947,7 +950,7 @@ void main() {
     );
     // Wrong indentation: where its first line is
     await expectLater(
-      agent.replaceInFile('lib/twice.dart', 'line 9\n  line 10', 'x'),
+      agent.tools.replaceInFile('lib/twice.dart', 'line 9\n  line 10', 'x'),
       throwsA(
         isA<FormatException>().having(
           (e) => e.message,
@@ -958,7 +961,7 @@ void main() {
     );
     // Every occurrence, when asked
     expect(
-      await agent.replaceInFile(
+      await agent.tools.replaceInFile(
         'lib/twice.dart',
         'return a.cut();',
         'return a.trim();',

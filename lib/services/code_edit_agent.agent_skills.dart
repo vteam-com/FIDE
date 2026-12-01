@@ -1,0 +1,232 @@
+part of 'code_edit_agent.dart';
+
+/// The tools the agent offers the model, each running one of the
+/// [AgentFileTools] or one of the [CodeEditHooks].
+class AgentSkills {
+  /// Name of the tool running FIDE's whole-project fixes.
+  static const String quickFixName = 'run_quick_fix';
+
+  /// Name of the tool running Flutter, Dart and CocoaPods commands.
+  static const String commandName = 'run_command';
+
+  /// Name of the tool renaming and moving files, imports following them.
+  static const String renameName = 'rename_file';
+
+  /// What the tools do to the project's files.
+  final AgentFileTools _tools;
+
+  /// What the tools call beyond the files.
+  final CodeEditHooks _hooks;
+
+  /// Creates the skills running [_tools] and [_hooks].
+  AgentSkills(this._tools, this._hooks);
+
+  /// The tools the model may call: reading the project always; editing
+  /// it when [edits], running the commands FIDE allows and FIDE's own
+  /// whole-project [fixes], only those the request names, when the caller
+  /// runs them.
+  List<AiSkill> of({required bool edits, List<QuickFix> fixes = const []}) => [
+    ..._readSkills,
+    if (edits) ..._editSkills,
+    if (edits) ?_renameSkill(),
+    if (edits) ?_commandSkill(),
+    if (edits) ?_quickFixSkill(fixes),
+  ];
+
+  /// The tools reading the project.
+  late final List<AiSkill> _readSkills = [
+    AiSkill(
+      name: 'list_files',
+      icon: '📂',
+      description: 'Lists the files under a project folder, recursively.',
+      parameters: {'path': 'Folder relative to the project root, or "."'},
+      run: (args) => _tools.listFiles(_argument(args, 'path')),
+    ),
+    AiSkill(
+      name: 'search',
+      icon: '🔍',
+      description:
+          'Finds the lines of the project files holding a text, whatever '
+          'its case, as path:line: text. Plain text, not a pattern. Faster '
+          'than reading files to find where something is.',
+      parameters: {'text': 'Text to find, such as a class or method name'},
+      run: (args) => _tools.search(_argument(args, 'text')),
+    ),
+    AiSkill(
+      name: 'read_file',
+      icon: '👓',
+      description:
+          'Returns the content of a project file; a long one in parts, '
+          'saying how to read on.',
+      parameters: {'path': 'File relative to the project root'},
+      optionalParameters: {
+        'start_line': 'First line to return, from 1; the default',
+      },
+      run: (args) => _tools.readFile(
+        _argument(args, 'path'),
+        startLine: int.tryParse('${args['start_line']}') ?? 1,
+      ),
+    ),
+  ];
+
+  /// The tools changing the project and checking it.
+  late final List<AiSkill> _editSkills = [
+    AiSkill(
+      name: 'replace_in_file',
+      icon: '✏️',
+      description:
+          'Replaces text that occurs exactly once in a project file, or '
+          'every occurrence with replace_all. Prefer it to write_file for '
+          'small fixes. Answers with the lines it changed.',
+      parameters: {
+        'path': 'File relative to the project root',
+        'old_text': 'Exact text to replace, including whitespace',
+        'new_text': 'Replacement text',
+      },
+      optionalParameters: {
+        'replace_all': '"true" to replace every occurrence, as for a rename',
+      },
+      changesProject: true,
+      run: (args) => _tools.replaceInFile(
+        _argument(args, 'path'),
+        _argument(args, 'old_text'),
+        _argument(args, 'new_text'),
+        all: '${args['replace_all']}'.toLowerCase() == 'true',
+      ),
+    ),
+    AiSkill(
+      name: 'write_file',
+      icon: '✏️',
+      description: 'Creates or overwrites a project file with new content.',
+      parameters: {
+        'path': 'File relative to the project root',
+        'content': 'The complete new file content',
+      },
+      changesProject: true,
+      run: (args) async {
+        final path = _argument(args, 'path');
+        final content = _argument(args, 'content');
+        if (await _tools.copiedFrom(path, content) case final original?) {
+          throw FormatException(
+            '$path would be a copy of $original: call $renameName to '
+            'rename or move it.',
+          );
+        }
+        return _tools.write(path, content);
+      },
+    ),
+    AiSkill(
+      name: 'check_build',
+      icon: '🔨',
+      description:
+          'Checks the project for compile errors and returns them, or says '
+          'the build succeeded.',
+      // A parameter, as qwen3-coder can leave a call with none unclosed,
+      // which Ollama then fails to read
+      parameters: {'changes': 'What you changed, in a few words'},
+      usesArguments: false,
+      run: (_) async {
+        final errors = await _hooks.checkBuild();
+        return errors.isEmpty
+            ? 'Build succeeded.'
+            : (await _tools.withSourceLines(errors))
+                  .truncated(AppMetric.aiBuildErrorChars);
+      },
+    ),
+  ];
+
+  /// The tool renaming or moving a project file or folder, the imports
+  /// naming it following it; null when the caller renames none.
+  AiSkill? _renameSkill() {
+    final renameFile = _hooks.renameFile;
+    if (renameFile == null) return null;
+    final files = _tools.files;
+    return AiSkill(
+      name: renameName,
+      icon: '🏷️',
+      description:
+          'Renames or moves a project file or folder, and points every '
+          'import, export and part naming a Dart file it moves at its new '
+          'path, in lib and test alike. Use it to rename a file: never '
+          'write a copy, and never edit those imports yourself.',
+      parameters: {
+        'path': 'File or folder relative to the project root',
+        'new_path': 'Its new path, relative to the project root',
+      },
+      changesProject: true,
+      run: (args) async {
+        final from = files.resolve(_argument(args, 'path'));
+        final to = files.resolve(_argument(args, 'new_path'));
+        final written = await renameFile(from, to);
+        final others = written
+            .where((path) => path != to && !p.isWithin(to, path))
+            .length;
+        return 'Renamed ${p.relative(from, from: files.root)} to '
+            '${p.relative(to, from: files.root)}'
+            '${others == 0 ? '; no other file imports it.' : ', and pointed the imports of $others other files at it.'}';
+      },
+    );
+  }
+
+  /// The tool running one of the [ProjectCommand]s FIDE allows, such as
+  /// `flutter pub upgrade`, in a project folder; null when the caller runs
+  /// none.
+  AiSkill? _commandSkill() {
+    final runCommand = _hooks.runCommand;
+    if (runCommand == null) return null;
+    return AiSkill(
+      name: commandName,
+      icon: '💻',
+      description:
+          'Runs one command in the project and returns how it went, the '
+          'files it changed and its output. flutter pub upgrade <package> '
+          'updates a package, even an indirect one, within the pubspec.yaml '
+          'constraints; pod install runs in folder ios. Run the commands a '
+          'change needs yourself: never ask the user to. Allowed: '
+          '${ProjectCommand.allowed}.',
+      parameters: {'command': 'The command line, such as flutter pub get'},
+      optionalParameters: {
+        'folder':
+            'Project folder to run it in, such as ios; the root '
+            'by default',
+      },
+      changesProject: true,
+      run: (args) => runCommand(
+        ProjectCommand.parse(_argument(args, 'command')),
+        _tools.files.resolve('${args['folder'] ?? '.'}'),
+      ),
+    );
+  }
+
+  /// The tool running one of FIDE's whole-project [fixes]; null when there
+  /// are none or the caller runs none.
+  AiSkill? _quickFixSkill(List<QuickFix> fixes) {
+    final runQuickFix = _hooks.runQuickFix;
+    if (runQuickFix == null || fixes.isEmpty) return null;
+    return AiSkill(
+      name: quickFixName,
+      icon: '🪄',
+      description:
+          'Has FIDE do a whole-project fix itself, faster and safer than '
+          'editing files: ${[for (final fix in fixes) '${fix.name} ${fix.purpose}'].join('; ')}. '
+          'Returns what it changed and what it left for you.',
+      parameters: {'name': 'One of ${fixes.map((fix) => fix.name).join(', ')}'},
+      changesProject: true,
+      run: (args) {
+        final name = _argument(args, 'name');
+        final fix = fixes.where((fix) => fix.name == name).firstOrNull;
+        if (fix == null) throw FormatException('Unknown quick fix "$name"');
+        return runQuickFix(fix);
+      },
+    );
+  }
+
+  /// The string argument [name] of a skill call.
+  ///
+  /// Throws a [FormatException] when the model left it out.
+  static String _argument(Map<String, dynamic> arguments, String name) {
+    final value = arguments[name];
+    if (value == null) throw FormatException('Missing argument "$name"');
+    return value.toString();
+  }
+}

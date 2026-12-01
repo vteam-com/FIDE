@@ -229,14 +229,7 @@ class AiChatNotifier extends StateNotifier<AiChat> {
   Future<void> send(String text, {AiAction? action}) async {
     if (state.isBusy) return;
     final selected = action ?? state.action;
-    final buildErrors = _buildErrors();
-    final projectPath = _projectPath();
-    // Actions sending build errors need no prompt when the last build left
-    // some; reviews send fcheck's findings
-    final sendsBuildErrors = selected.context == AiContext.buildErrors;
-    final canSendEmpty =
-        (sendsBuildErrors && buildErrors.isNotEmpty) || selected.isReview;
-    if (text.isEmpty && !canSendEmpty) return;
+    if (text.isEmpty && !_canSendEmpty(selected)) return;
 
     final requestId = ++_requestId;
     bool isStopped() => requestId != _requestId;
@@ -250,63 +243,11 @@ class AiChatNotifier extends StateNotifier<AiChat> {
     );
     state = state.copyWith(action: selected, isBusy: true);
 
-    // Ask AI edits only prompts asking for a change, as code reads them:
-    // a local model given editing tools edits files even for "2+2="
-    final asksForChange =
-        selected.editsFiles &&
-        (!selected.editsOnlyWhenAsked || PromptIntent.asksForChange(text));
-    // Models without tool calling can only suggest changes
-    final canUseTools = projectPath != null && _model.supportsTools;
-    if (asksForChange && projectPath != null && !canUseTools) {
-      addReply(
-        "${_model.name} can't call tools, so it can only suggest changes. "
-        'Pick one of the models under the prompt to let it edit files.',
-        isProgress: true,
-      );
-    }
-
     try {
-      if (selected.isReview && projectPath == null) {
-        addReply('Open a project to review it.');
-        return;
-      }
-      final String response;
-      if (selected.editsFiles && canUseTools) {
-        final agent = _editAgent(
-          projectPath,
-          cancel,
-          checksWithBuild: sendsBuildErrors,
-        );
-        response = sendsBuildErrors
-            ? await agent.fixBuild(buildErrors, text)
-            : asksForChange
-            ? await agent.edit(_withSelectedFile(text, projectPath), _history())
-            // A question names the open file only when it points at it
-            : await agent.answer(
-                PromptIntent.refersToOpenFile(text)
-                    ? _withSelectedFile(text, projectPath)
-                    : text,
-                _history(),
-              );
-      } else {
-        response = await _assistant.respond(
-          selected,
-          text,
-          await _context(selected.context, projectPath),
-          cancel: cancel,
-          onText: _showDraft,
-        );
-      }
-      if (isStopped()) return;
+      final response = await _respond(selected, text, cancel);
+      if (response == null || isStopped()) return;
       addReply(response.trim().isEmpty ? 'No suggestion available' : response);
-      if (selected.isReview) {
-        state = state.copyWith(action: AiAction.ask);
-        addReply(
-          'Switched to ${AiAction.ask.label}: say what to fix, e.g. '
-          '"fix 1 and 3", and the changes are made in the files.',
-          isProgress: true,
-        );
-      }
+      if (selected.isReview) _switchToAsk();
     } catch (e) {
       if (!isStopped()) addReply('Error: ${ReadableError.describe(e)}');
     } finally {
@@ -316,6 +257,87 @@ class AiChatNotifier extends StateNotifier<AiChat> {
         state = state.copyWith(isBusy: false);
       }
     }
+  }
+
+  /// Whether [action] needs no prompt: one sending build errors, when the
+  /// last build left some, or a review, which sends fcheck's findings.
+  bool _canSendEmpty(AiAction action) =>
+      (action.context == AiContext.buildErrors && _buildErrors().isNotEmpty) ||
+      action.isReview;
+
+  /// The reply to [text] for [action], stopped by [cancel]: from the agent
+  /// when the action edits files and the model can call tools, else from
+  /// the assistant; null when there is nothing to send it about, already
+  /// said in the chat.
+  Future<String?> _respond(
+    AiAction action,
+    String text,
+    AiCancelToken cancel,
+  ) async {
+    final projectPath = _projectPath();
+    if (action.isReview && projectPath == null) {
+      addReply('Open a project to review it.');
+      return null;
+    }
+    // Ask AI edits only prompts asking for a change, as code reads them:
+    // a local model given editing tools edits files even for "2+2="
+    final asksForChange =
+        action.editsFiles &&
+        (!action.editsOnlyWhenAsked || PromptIntent.asksForChange(text));
+    if (projectPath != null && action.editsFiles && _model.supportsTools) {
+      return _runAgent(action, text, projectPath, cancel);
+    }
+    // Models without tool calling can only suggest changes
+    if (asksForChange && projectPath != null) {
+      addReply(
+        "${_model.name} can't call tools, so it can only suggest changes. "
+        'Pick one of the models under the prompt to let it edit files.',
+        isProgress: true,
+      );
+    }
+    return _assistant.respond(
+      action,
+      text,
+      await _context(action.context, projectPath),
+      cancel: cancel,
+      onText: _showDraft,
+    );
+  }
+
+  /// The agent's reply to [text] for [action] on the project at
+  /// [projectPath]: fixing the build when the action sends build errors,
+  /// editing when the prompt asks for a change, else answering while
+  /// reading the code.
+  Future<String> _runAgent(
+    AiAction action,
+    String text,
+    String projectPath,
+    AiCancelToken cancel,
+  ) {
+    final fixesBuild = action.context == AiContext.buildErrors;
+    final agent = _editAgent(projectPath, cancel, checksWithBuild: fixesBuild);
+    if (fixesBuild) return agent.fixBuild(_buildErrors(), text);
+    if (!action.editsOnlyWhenAsked || PromptIntent.asksForChange(text)) {
+      return agent.edit(_withSelectedFile(text, projectPath), _history());
+    }
+    // A question names the open file only when it points at it
+    return agent.answer(
+      PromptIntent.refersToOpenFile(text)
+          ? _withSelectedFile(text, projectPath)
+          : text,
+      _history(),
+    );
+  }
+
+  /// Switches the chat to Ask AI after a review, so the next message,
+  /// like "fix 1", acts on it.
+  void _switchToAsk() {
+    state = state.copyWith(action: AiAction.ask);
+    addReply(
+      'Switched to ${AiAction.ask.label}: say what to fix, e.g. '
+      '"fix 1 and 3", and the changes are made in the files.',
+      isProgress: true,
+    );
   }
 
   /// Appends [message].
