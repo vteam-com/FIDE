@@ -86,7 +86,7 @@ class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
         builder: (context, question, _) => AlertDialog(
           title: Text(widget.title),
           content: SizedBox(
-            width: AppSize.issueDetailsWidth,
+            width: AppSize.dialogWidth(context),
             child: question == null
                 ? BlockingTaskProgress(task)
                 : _question(context, question.message),

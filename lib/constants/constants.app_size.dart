@@ -104,12 +104,31 @@ class AppSize {
   /// Tallest the Go to File palette's result list grows.
   static const double quickOpenMaxListHeight = 400;
 
-  /// Width of an issue's best practice and findings dialog.
-  static const double issueDetailsWidth = 600;
+  /// Narrowest an issue's best practice and findings dialog gets, and the
+  /// dialogs sharing its width ([dialogWidth]).
+  static const double dialogMinWidth = 600;
+
+  /// Widest those dialogs grow, so their lines stay easy to read on a
+  /// large screen.
+  static const double dialogMaxWidth = 1000;
+
+  /// Share of the window's width those dialogs take between
+  /// [dialogMinWidth] and [dialogMaxWidth].
+  static const double dialogWidthFactor = 0.6;
+
+  /// Width of an issue's best practice and findings dialog, and of the
+  /// dialogs following it (a blocking task, a string review): a share of
+  /// the window, from [dialogMinWidth] to [dialogMaxWidth], so a large
+  /// screen shows the findings' lines whole.
+  static double dialogWidth(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width * dialogWidthFactor).clamp(
+        dialogMinWidth,
+        dialogMaxWidth,
+      );
 
   /// Widest a message bar grows, centered at the bottom of the window:
-  /// as wide as the dialogs it follows, never across the whole screen.
-  static const double messageMaxWidth = issueDetailsWidth;
+  /// as wide as the narrowest dialog, never across the whole screen.
+  static const double messageMaxWidth = dialogMinWidth;
 
   /// Width of a slider in a toolbar, such as an image diff's Swipe
   /// divider or the audio editor's speed.

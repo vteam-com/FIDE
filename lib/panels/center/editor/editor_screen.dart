@@ -402,17 +402,21 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
                       language:
                           _document?.language ??
                           FileTypeUtils.languageForFile(_currentFile),
-                      gutterStyle: GutterStyle(
-                        lineNumberStyle: AppTextStyle.lineNumber(context),
+                      codeForgeStyling: CodeForgeStyling(
+                        gutterStyle: GutterStyle(
+                          lineNumberStyle: AppTextStyle.lineNumber(context),
+                        ),
+                        suggestionStyle: EditorPopupStyle.suggestions(
+                          popupTheme,
+                        ),
+                        hoverDetailsStyle: EditorPopupStyle.hover(popupTheme),
                       ),
                       editorTheme: _getCodeTheme(),
-                      suggestionStyle: EditorPopupStyle.suggestions(popupTheme),
                       lspSuggestionBuilder: (_, completion, isSelected) =>
                           CompletionRow(
                             completion: completion,
                             isSelected: isSelected,
                           ),
-                      hoverDetailsStyle: EditorPopupStyle.hover(popupTheme),
                     ),
                   ),
                 ),

@@ -106,7 +106,7 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
       ],
     ];
     return SizedBox(
-      width: AppSize.issueDetailsWidth,
+      width: AppSize.dialogWidth(context),
       child: ListView.builder(
         shrinkWrap: true,
         itemCount: items.length,

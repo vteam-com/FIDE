@@ -75,7 +75,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
         title: widget.title,
         content: SingleChildScrollView(
           child: SizedBox(
-            width: AppSize.issueDetailsWidth,
+            width: AppSize.dialogWidth(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpacing.large,
