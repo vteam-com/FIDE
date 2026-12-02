@@ -14,6 +14,14 @@ class PreviewClass {
   /// ends with `Widget`, such as `StatelessWidget`.
   final bool isWidget;
 
+  /// Whether the class extends one of Flutter's inherited widget classes,
+  /// such as `InheritedNotifier`, so it provides a value to the widgets
+  /// below it.
+  final bool isScope;
+
+  /// The names of the class's type parameters, such as `T`.
+  final List<String> typeParameters;
+
   /// The names of the classes it extends, implements or mixes in, without
   /// prefix or type arguments.
   final List<String> supertypes;
@@ -36,6 +44,8 @@ class PreviewClass {
     required this.name,
     required this.line,
     this.isWidget = false,
+    this.isScope = false,
+    this.typeParameters = const [],
     this.supertypes = const [],
     this.isConstructible = true,
     this.constructorName = '',

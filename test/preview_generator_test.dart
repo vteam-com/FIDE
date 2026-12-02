@@ -62,7 +62,7 @@ class Badge extends StatelessWidget {
       contains(
         "@Preview(name: 'Badge')\n"
         "Widget badgePreview() => const Badge(label: 'Label', "
-        'size: Size.small, child: Placeholder(), color: Colors.blue);',
+        "size: Size.small, child: Text('Child'), color: Colors.blue);",
       ),
     );
     expect(
@@ -233,7 +233,7 @@ class Icons {}
       generation.content,
       contains(
         'Widget tilePreview() => const Tile(color: Colors.blue, '
-        "icon: Icons.star, tags: ['Tags'], children: [Placeholder()]);",
+        "icon: Icons.star, tags: ['Tags'], children: [Text('Children')]);",
       ),
     );
     expect(generation.content, isNot(contains('material.dart')));
@@ -280,5 +280,107 @@ void plainPreview() {}
       generation.content,
       startsWith("import 'package:flutter/widget_previews.dart';\n\nclass"),
     );
+  });
+
+  group('scopes the app provides', () {
+    const scope = '''
+import 'package:flutter/widgets.dart';
+
+class Scope<T extends Listenable> extends InheritedNotifier<T> {
+  const Scope({required T controller, required super.child, super.key})
+    : super(notifier: controller);
+  static T of<T extends Listenable>(BuildContext context) => throw '';
+}
+
+class Density extends InheritedWidget {
+  const Density({required this.size, required super.child, super.key});
+  final double size;
+  @override
+  bool updateShouldNotify(Density old) => false;
+}
+''';
+    const model = '''
+import 'package:flutter/foundation.dart';
+
+class AppModel extends ChangeNotifier {
+  AppModel({this.name = ''});
+  final String name;
+}
+
+class Clock extends ChangeNotifier {
+  Clock({required this.start});
+  final int start;
+}
+''';
+    const main = '''
+import 'package:flutter/widgets.dart';
+import 'package:app/scope.dart';
+import 'package:app/model.dart';
+
+class App extends StatelessWidget {
+  const App({super.key});
+  @override
+  Widget build(BuildContext context) => Scope<AppModel>(
+    controller: AppModel(name: 'app'),
+    child: Scope<Clock>(
+      controller: Clock(start: 0),
+      child: Density(size: 48, child: const SizedBox()),
+    ),
+  );
+}
+''';
+    const files = {
+      '$_lib/scope.dart': scope,
+      '$_lib/model.dart': model,
+      '$_lib/main.dart': main,
+    };
+
+    test('wraps a widget reading them in those built without arguments', () {
+      const content = '''
+import 'package:flutter/widgets.dart';
+import 'scope.dart';
+
+class Title extends StatelessWidget {
+  const Title({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+''';
+      final generation = _generate(content, files: files);
+      expect(generation.added, ['titlePreview']);
+      expect(
+        generation.content,
+        contains(
+          "@Preview(name: 'Title', wrapper: previewScopes)\n"
+          'Widget titlePreview() => const Title();\n',
+        ),
+      );
+      expect(
+        generation.content,
+        contains(
+          'Widget previewScopes(Widget child) =>\n'
+          '    Scope<AppModel>(controller: AppModel(), child:\n'
+          '    child);\n',
+        ),
+      );
+      expect(generation.content, contains("import 'package:app/model.dart';"));
+      expect(generation.content, isNot(contains('Density(')));
+      expect(generation.content, isNot(contains('Clock(')));
+    });
+
+    test('leaves a widget that can not read them unwrapped', () {
+      const content = '''
+import 'package:flutter/widgets.dart';
+
+class Title extends StatelessWidget {
+  const Title({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+''';
+      final generation = _generate(content, files: files);
+      expect(generation.content, contains("@Preview(name: 'Title')\n"));
+      expect(generation.content, isNot(contains('previewScopes')));
+    });
   });
 }

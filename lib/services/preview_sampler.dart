@@ -3,6 +3,7 @@ import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_type_text.dart';
 import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/text_case.dart';
+import 'package:fide/services/preview_scopes.dart';
 import 'package:fide/services/preview_type_resolver.dart';
 
 /// A sample argument: its [code], whether it is a constant, and whether
@@ -12,8 +13,10 @@ typedef PreviewSample = ({String code, bool isConst, bool needsConst});
 /// Builds a widget for a preview with a sample value for each argument its
 /// constructor requires, picked from the argument's type alone, without
 /// AI: text from its name, the first value of an enum, an empty callback,
-/// `Placeholder` for a child widget, and the classes of the project and
-/// its packages, built the same way.
+/// a `Text` naming the parameter for a widget (sized to its content,
+/// where a `Placeholder` takes 400 pixels a `Row` or a list tile can't
+/// fit), and the classes of the project and its packages, built the same
+/// way.
 ///
 /// One sampler builds one widget: it gathers the [imports] its samples
 /// need and names the type it couldn't build ([missing]).
@@ -28,6 +31,9 @@ class PreviewSampler {
 
   /// The library declaring Material's `Colors` and `Icons`.
   static const String _materialImport = 'package:flutter/material.dart';
+
+  /// The parameter of a scope taking the widget below it.
+  static const String _child = 'child';
 
   static const String _dynamic = 'dynamic';
   static const String _void = 'void';
@@ -87,12 +93,57 @@ class PreviewSampler {
     return sample == null ? null : _withConst(sample);
   }
 
+  /// The call building [scope] above the widget [child] builds, such as
+  /// `Scope<AppModel>(model: AppModel(), child: child)`; null unless each
+  /// other argument it requires is an object of a class built without
+  /// arguments, as a sample made of made-up values would mislead the
+  /// widgets reading it.
+  String? scope(PreviewScope scope, {required String child}) {
+    final bound = <String, PreviewSymbol>{};
+    final parameters = scope.type.typeParameters;
+    for (final (i, text) in scope.typeArguments.indexed) {
+      final argument = DartTypeText.parse(text);
+      final symbol = argument.prefix == null && argument.arguments.isEmpty
+          ? _resolver.resolve(argument.name, library: scope.library)
+          : null;
+      if (symbol == null) return null;
+      bound[parameters[i]] = symbol;
+    }
+    for (final parameter in scope.type.requiredParameters) {
+      if (parameter.name == _child) continue;
+      final type = parameter.type ?? '';
+      final symbol =
+          bound[type] ?? _resolver.resolve(type, library: scope.symbol.library);
+      final built = symbol?.scan.classNamed(symbol.name);
+      if (built == null ||
+          !built.isConstructible ||
+          built.requiredParameters.isNotEmpty) {
+        return null;
+      }
+    }
+    if (!bound.values.every(_use)) return null;
+    final sample = _construct(
+      scope.type,
+      scope.symbol,
+      depth: 0,
+      typeArguments: bound,
+      child: _value(child),
+    );
+    return sample == null ? null : _withConst(sample);
+  }
+
   /// The call building [type], declared as [symbol], with a sample for
   /// each argument it requires; null when one of them can't be picked.
+  ///
+  /// A parameter typed with one of the class's type parameters takes a
+  /// sample of the type [typeArguments] binds it to, and the call names
+  /// them; a `child` parameter takes [child] when given.
   PreviewSample? _construct(
     PreviewClass type,
     PreviewSymbol symbol, {
     required int depth,
+    Map<String, PreviewSymbol> typeArguments = const {},
+    PreviewSample? child,
   }) {
     final key = '${symbol.path}#${type.name}';
     if (!_building.add(key)) return _miss(type.name);
@@ -101,7 +152,12 @@ class PreviewSampler {
       final named = <(String, PreviewSample)>[];
       for (final parameter in type.requiredParameters) {
         final parameterType = parameter.type;
-        final sample = parameterType == null
+        final bound = typeArguments[parameterType];
+        final sample = child != null && parameter.name == _child
+            ? child
+            : bound != null
+            ? _declared(bound, name: parameter.name, depth: depth + 1)
+            : parameterType == null
             ? _miss(parameter.name)
             : _sample(
                 parameterType,
@@ -128,11 +184,13 @@ class PreviewSampler {
         for (final (name, sample) in named)
           '$name: ${_inside(sample, isConst: isConst)}',
       ].join(', ');
-      return (
-        code: '${type.constructorCall}($arguments)',
-        isConst: isConst,
-        needsConst: isConst,
-      );
+      final call = typeArguments.isEmpty
+          ? type.constructorCall
+          : type.constructorCall.replaceFirst(
+              type.name,
+              '${type.name}<${typeArguments.values.map((t) => t.name).join(', ')}>',
+            );
+      return (code: '$call($arguments)', isConst: isConst, needsConst: isConst);
     } finally {
       _building.remove(key);
     }
@@ -234,7 +292,7 @@ class PreviewSampler {
       _dynamic || _void => _null,
       DataKeys.object => _constructed('Object()'),
       DartTypeText.function => _value('() {}'),
-      DataKeys.widget => _constructed('Placeholder()'),
+      DataKeys.widget => _constructed("Text('${_words(name)}')"),
       'List' || 'Iterable' => collection('[', ']'),
       'Set' => collection('{', '}'),
       'Map' => _constructed('{}'),

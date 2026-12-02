@@ -26,6 +26,14 @@ class PreviewScanner {
   /// `StatelessWidget` or `ConsumerWidget`.
   static const String _widgetSuffix = 'Widget';
 
+  /// Flutter's classes of widgets providing a value to those below them.
+  static const Set<String> _scopeClasses = {
+    'InheritedWidget',
+    'InheritedNotifier',
+    'InheritedModel',
+    'InheritedTheme',
+  };
+
   /// The return type of a function type alias that writes none.
   static const String _void = 'void';
 
@@ -205,6 +213,12 @@ class PreviewScanner {
       name: name,
       line: lines.getLocation(node.offset).lineNumber,
       isWidget: superclass?.endsWith(_widgetSuffix) ?? false,
+      isScope: _scopeClasses.contains(superclass),
+      typeParameters: [
+        for (final parameter
+            in node.namePart.typeParameters?.typeParameters ?? [])
+          parameter.name.lexeme,
+      ],
       supertypes: [
         ?superclass,
         for (final type in [

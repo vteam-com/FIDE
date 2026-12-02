@@ -127,6 +127,25 @@ class PreviewTypeResolver {
     return null;
   }
 
+  /// The project's files the library at [library] imports or exports,
+  /// directly or through other files of the project, itself included.
+  Set<String> projectImportsOf(String library) {
+    final project = projectFiles.toSet();
+    final reached = <String>{library};
+    final pending = [library];
+    while (pending.isNotEmpty) {
+      final from = pending.removeLast();
+      final scan = scanOf(from);
+      for (final directive in [...scan.imports, ...scan.exports]) {
+        final path = _pathOf(directive.uri, from: from);
+        if (path != null && project.contains(path) && reached.add(path)) {
+          pending.add(path);
+        }
+      }
+    }
+    return reached;
+  }
+
   /// The URI the file at [from] imports the library at [library] with:
   /// its `package:` URI, else a relative one.
   String importUri(String library, {required String from}) =>

@@ -83,15 +83,25 @@ class PreviewHost {
 
   /// Hot restarts the host, so it renders what is on disk from a fresh
   /// state; returns null on success, else why it failed.
-  Future<String?> restart() async =>
-      await _session?.reload(full: true) ?? FlutterAppSession.notRunning;
+  Future<String?> restart() =>
+      _withSession((session) => session.reload(full: true));
 
   /// Hot reloads the host so it renders what is on disk, restarting it
   /// when the reload can't apply a change
   /// ([FlutterAppSession.reloadOrRestart]); returns null on success, else
   /// why it failed, with the compile errors.
-  Future<String?> reload() async =>
-      await _session?.reloadOrRestart() ?? FlutterAppSession.notRunning;
+  Future<String?> reload() =>
+      _withSession((session) => session.reloadOrRestart());
+
+  /// What [reload] answers on the running session: null on success, else
+  /// why it failed; [FlutterAppSession.notRunning] before the host starts.
+  /// Not `_session?.… ?? notRunning`, which turns a success into a failure.
+  Future<String?> _withSession(
+    Future<String?> Function(FlutterAppSession session) reload,
+  ) async {
+    final session = _session;
+    return session == null ? FlutterAppSession.notRunning : reload(session);
+  }
 
   /// Sends the render [settings], now and to a host that connects later.
   void configure(PreviewSettings settings) {

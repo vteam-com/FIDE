@@ -8,6 +8,7 @@ import 'package:fide/models/text_case.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/preview_sampler.dart';
 import 'package:fide/services/preview_scanner.dart';
+import 'package:fide/services/preview_scopes.dart';
 import 'package:fide/services/preview_type_resolver.dart';
 
 /// A widget [PreviewGenerator] couldn't preview, and the [type] of an
@@ -26,12 +27,28 @@ typedef PreviewGeneration = ({
 /// by code alone, without AI: [PreviewSampler] picks each required
 /// argument's sample from its type, building the project's own classes
 /// and importing what they need.
+///
+/// When the file's widgets can read the scopes the app provides
+/// ([PreviewScopes]), its previews get a `wrapper` providing them.
 class PreviewGenerator {
   /// Creates the generator.
   const PreviewGenerator();
 
   /// The library declaring `Preview`.
   static const String previewImport = 'package:flutter/widget_previews.dart';
+
+  /// The name of the wrapper function providing the app's scopes, made
+  /// unique in its file.
+  static const String _wrapperName = 'previewScopes';
+
+  /// Where the wrapper's next scope goes, while it is written.
+  static const String _hole = '\u0000';
+
+  /// The parameter of the wrapper function: the preview's widget.
+  static const String _child = 'child';
+
+  /// The indentation of the wrapper's scopes, one per line.
+  static const String _indent = '    ';
 
   /// Adds the previews to the file at [path] of the project at
   /// [projectPath], whose content is [content], in a background isolate
@@ -66,7 +83,14 @@ class PreviewGenerator {
     final functions = <String>[];
     final added = <String>[];
     final skipped = <PreviewSkip>[];
-    for (final widget in scan.widgetsWithoutPreview) {
+    final widgets = scan.widgetsWithoutPreview;
+    final wrapper = widgets.isEmpty ? null : _wrapper(path, resolver, imports);
+    String? wrapperName;
+    if (wrapper != null) {
+      wrapperName = uniqueName(_wrapperName, names.contains);
+      names.add(wrapperName);
+    }
+    for (final widget in widgets) {
       final sampler = PreviewSampler(resolver, target: path);
       final call = sampler.build(widget);
       if (call == null) {
@@ -79,12 +103,20 @@ class PreviewGenerator {
       added.add(name);
       functions.add(
         '/// A preview of [${widget.name}].\n'
-        "@Preview(name: '${widget.name}')\n"
+        "@Preview(name: '${widget.name}'"
+        '${wrapperName == null ? '' : ', wrapper: $wrapperName'})\n'
         'Widget $name() => $call;\n',
       );
     }
     if (functions.isEmpty) {
       return (content: content, added: added, skipped: skipped);
+    }
+    if (wrapper != null) {
+      functions.add(
+        '/// Provides the scopes the app provides to its widgets, which the\n'
+        '/// previews of this file read.\n'
+        'Widget $wrapperName(Widget $_child) =>$wrapper;\n',
+      );
     }
     var withPreviews = '${content.trimRight()}\n\n${functions.join('\n')}';
     for (final uri in imports.toList()..sort()) {
@@ -95,6 +127,35 @@ class PreviewGenerator {
       );
     }
     return (content: withPreviews, added: added, skipped: skipped);
+  }
+
+  /// The body of the wrapper providing the app's scopes around the
+  /// previews of the file at [path], one scope per line, adding the
+  /// libraries it uses to [imports]; null when the file can't read any of
+  /// them or code can't build one.
+  static String? _wrapper(
+    String path,
+    PreviewTypeResolver resolver,
+    Set<String> imports,
+  ) {
+    final reached = resolver.projectImportsOf(path);
+    final scopes = [
+      for (final scope in const PreviewScopes().of(resolver))
+        if (reached.contains(scope.symbol.path)) scope,
+    ];
+    var code = _hole;
+    for (final scope in scopes) {
+      final sampler = PreviewSampler(resolver, target: path);
+      final call = sampler.scope(scope, child: _hole);
+      if (call == null) continue;
+      imports.addAll(sampler.imports);
+      code = code.replaceFirst(_hole, '\n$_indent$call');
+    }
+    if (code == _hole) return null;
+    // No space left at the end of a line
+    return code
+        .replaceFirst(_hole, '\n$_indent$_child')
+        .replaceAll(' \n', '\n');
   }
 
   /// A preview function name for [className] not in [taken], such as
