@@ -76,7 +76,16 @@ void main() {
     expect(frame.heightIsFallback, isTrue);
     expect(frame.widthFollowsPanel, isFalse);
     expect(frame.heightIsAdjusted, isFalse);
+    expect(frame.isEmpty, isFalse);
     expect(PreviewFrame.decode([1, 2]), isNull);
+  });
+
+  test('a header alone is the frame of a preview rendering nothing', () {
+    final header = ByteData(PreviewFrame.headerBytes)..setUint32(4, 3);
+    final frame = PreviewFrame.decode(header.buffer.asUint8List())!;
+    expect(frame.index, 3);
+    expect(frame.size, Size.zero);
+    expect(frame.isEmpty, isTrue);
   });
 
   test('a height set by the user differs from the code', () {

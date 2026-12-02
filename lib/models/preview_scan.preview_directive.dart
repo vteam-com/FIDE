@@ -37,13 +37,33 @@ class PreviewDirective {
   bool shows(String name) =>
       (shown?.contains(name) ?? true) && !hidden.contains(name);
 
-  /// [source] with each URI replaced by what [resolve] returns for it.
-  String rewritten(String Function(String uri) resolve) =>
-      TextOffsets.applyEdits(source, {
-        for (final literal in uris)
-          literal.start: (
-            literal.end - literal.start,
-            "'${resolve(literal.uri)}'",
-          ),
-      });
+  /// [source] with each URI replaced by what [resolve] returns for it,
+  /// hiding the public names of [declared] it lets through unprefixed: a
+  /// library's own declarations win over its imports, so a library
+  /// importing it beside its importer must leave them out, or two
+  /// libraries declaring the same name, such as each file's generated
+  /// `previewScopes`, clash.
+  String rewritten(
+    String Function(String uri) resolve, {
+    Set<String> declared = const {},
+  }) {
+    final hide = prefix != null
+        ? const <String>[]
+        : [
+            for (final name in declared)
+              if (!name.startsWith('_') && shows(name)) name,
+          ];
+    final edits = <int, (int, String)>{
+      for (final literal in uris)
+        literal.start: (
+          literal.end - literal.start,
+          "'${resolve(literal.uri)}'",
+        ),
+    };
+    final end = source.lastIndexOf(';');
+    if (hide.isNotEmpty && end >= 0) {
+      edits[end] = (0, ' hide ${hide.join(', ')}');
+    }
+    return TextOffsets.applyEdits(source, edits);
+  }
 }

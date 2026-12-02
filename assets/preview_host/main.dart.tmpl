@@ -342,16 +342,22 @@ class _PreviewHostState extends State<_PreviewHost> {
 
   Future<void> _sendFrame(int generation, int index) async {
     final box = _entries[index].key.currentContext?.findRenderObject();
-    if (box is! RenderRepaintBoundary || !box.hasSize || box.size.isEmpty) {
-      return;
-    }
+    if (box is! RenderRepaintBoundary || !box.hasSize) return;
     if (box.debugNeedsPaint) {
       _dirty.add(index);
       return;
     }
-    final image = await box.toImage(pixelRatio: _settings.pixelRatio);
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
+    // A preview laid out empty, such as a widget hiding until a state it
+    // reads is set, gets a frame without image, so FIDE says it renders
+    // nothing rather than waiting for one
+    final ByteData? png;
+    if (box.size.isEmpty) {
+      png = ByteData(0);
+    } else {
+      final image = await box.toImage(pixelRatio: _settings.pixelRatio);
+      png = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+    }
     if (png == null) return;
     final sizing = box.child;
     final header = ByteData(_frameHeaderBytes)

@@ -101,7 +101,8 @@ class PreviewRegistry {
         '${p.relative(filePath, from: projectPath)}; '
         "FIDE rewrites it, don't edit it.",
       )
-      ..writeln('// ignore_for_file: type=lint')
+      // Each import hides the file's names, which most don't declare
+      ..writeln('// ignore_for_file: type=lint, undefined_hidden_name')
       ..writeln()
       ..writeln("import '${_uriOfFile(filePath)}';")
       ..writeln(_previewsImport);
@@ -111,7 +112,9 @@ class PreviewRegistry {
       );
     }
     for (final directive in scan.imports) {
-      buffer.writeln(directive.rewritten(resolve));
+      buffer.writeln(
+        directive.rewritten(resolve, declared: scan.topLevelNames),
+      );
     }
     final localizations = '$_l10nPrefix.${l10n?.outputClass}';
     buffer

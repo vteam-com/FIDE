@@ -99,7 +99,7 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
                   ),
                 ),
               ),
-              if (frame != null) ...[
+              if (frame != null && !frame.isEmpty) ...[
                 _buildLength(frame, Axis.horizontal),
                 _buildLength(frame, Axis.vertical),
                 if (widget.onFixSize case final fix?)
@@ -115,6 +115,8 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
           // The Preview tab's ring shows the host rendering it
           if (frame == null)
             const EmptyLabel('Not rendered yet')
+          else if (frame.isEmpty)
+            EmptyLabel(_emptyMessage(frame))
           else
             _buildResizable(frame),
         ],
@@ -206,6 +208,12 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
               : 'its natural height');
     return '$name: Auto, $why. Click to fix it at ${fit.round()}, to fit';
   }
+
+  /// Why [frame], laid out empty, shows nothing.
+  static String _emptyMessage(PreviewFrame frame) =>
+      'Renders nothing (${frame.size.width.round()} × '
+      '${frame.size.height.round()}): the widget builds an empty box here, '
+      'as when it hides until a state or scope it reads is set';
 
   /// What Fix Size writes for [frame], or why it has nothing to write.
   static String _fixSizeTooltip(PreviewFrame frame) {

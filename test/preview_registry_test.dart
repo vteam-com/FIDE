@@ -26,7 +26,9 @@ Widget cardPreview() => const SizedBox();
     expect(registrySource, contains("import 'package:app/widgets/card.dart';"));
     expect(
       registrySource,
-      contains("import 'package:flutter/widget_previews.dart';"),
+      contains(
+        "import 'package:flutter/widget_previews.dart' hide cardPreview;",
+      ),
     );
     expect(
       registrySource,
@@ -40,6 +42,33 @@ Widget cardPreview() => const SizedBox();
         'build: () => cardPreview()),',
       ),
     );
+  });
+
+  test("hides the file's own names from its imports, as the file sees "
+      'them', () {
+    const panel = '''
+import 'package:flutter/widget_previews.dart';
+import 'colors.dart' show TopColors, previewScopes;
+
+@Preview(name: 'Panel', wrapper: previewScopes)
+Widget panelPreview() => const SizedBox();
+
+Widget previewScopes(Widget child) => child;
+
+Widget _helper() => const SizedBox();
+''';
+    final registrySource = registry.source(
+      '/work/app/lib/widgets/panel.dart',
+      const PreviewScanner().scan(panel),
+    );
+    expect(
+      registrySource,
+      contains(
+        "import 'package:app/widgets/colors.dart' show TopColors, "
+        'previewScopes hide previewScopes;',
+      ),
+    );
+    expect(registrySource, isNot(contains('_helper')));
   });
 
   test("gives the project's generated localizations to the host", () {

@@ -96,10 +96,14 @@ class PreviewFrame {
   /// The preview's height when fixed; null when Auto.
   double? get fixedHeight => heightIsAuto ? null : size.height;
 
+  /// Whether the preview renders nothing: laid out with no width or no
+  /// height, so the host sent no image.
+  bool get isEmpty => png.isEmpty;
+
   /// The frame in host message [bytes], or null when they are too short to
-  /// hold one.
+  /// hold one; a header alone is the frame of a preview rendering nothing.
   static PreviewFrame? decode(List<int> bytes) {
-    if (bytes.length <= headerBytes) return null;
+    if (bytes.length < headerBytes) return null;
     final data = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
     final header = ByteData.sublistView(data, 0, headerBytes);
     return PreviewFrame(
