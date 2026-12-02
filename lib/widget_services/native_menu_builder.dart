@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/providers/active_editor.dart';
@@ -47,7 +48,7 @@ class NativeMenuBuilder {
       menus: [
         PlatformMenuItem(label: 'About', onSelected: _showAbout),
         PlatformMenuItem(
-          label: 'Settings',
+          label: AppStrings.settings,
           shortcut: AppShortcut.settings,
           onSelected: () => showSettings(ref),
         ),
@@ -77,7 +78,7 @@ class NativeMenuBuilder {
   PlatformMenu _buildFileMenu() {
     final editor = ref.read(activeEditorProvider);
     return PlatformMenu(
-      label: 'File',
+      label: AppStrings.file,
       menus: [
         for (final group in AppCommand.groups)
           PlatformMenuItemGroup(
@@ -101,12 +102,12 @@ class NativeMenuBuilder {
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(
-              label: 'Save',
+              label: AppStrings.save,
               shortcut: AppShortcut.save,
               onSelected: editor.save,
             ),
             PlatformMenuItem(
-              label: 'Close Document',
+              label: AppStrings.closeDocument,
               shortcut: AppShortcut.closeDocument,
               onSelected: editor.close,
             ),
@@ -125,27 +126,27 @@ class NativeMenuBuilder {
       label: 'Edit',
       menus: [
         PlatformMenuItem(
-          label: 'Find',
+          label: AppStrings.find,
           shortcut: AppShortcut.find,
           onSelected: editor.openSearch,
         ),
         PlatformMenuItem(
-          label: 'Find Next',
+          label: AppStrings.findNext,
           shortcut: AppShortcut.findNext,
           onSelected: editor.findNext,
         ),
         PlatformMenuItem(
-          label: 'Find Previous',
+          label: AppStrings.findPrevious,
           shortcut: AppShortcut.findPrevious,
           onSelected: editor.findPrevious,
         ),
         PlatformMenuItem(
-          label: 'Go to Line',
+          label: AppStrings.goToLine,
           shortcut: AppShortcut.goToLine,
           onSelected: () => GotoLineDialog.show(context, editor),
         ),
         PlatformMenuItem(
-          label: 'Go to Definition',
+          label: AppStrings.goToDefinition,
           shortcut: AppShortcut.goToDefinition,
           onSelected: editor.goToDefinition,
         ),
@@ -157,12 +158,12 @@ class NativeMenuBuilder {
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(
-              label: 'Go Back',
+              label: AppStrings.goBack,
               shortcut: AppShortcut.goBack,
               onSelected: documents.goBack,
             ),
             PlatformMenuItem(
-              label: 'Go Forward',
+              label: AppStrings.goForward,
               shortcut: AppShortcut.goForward,
               onSelected: documents.goForward,
             ),
@@ -191,7 +192,7 @@ class NativeMenuBuilder {
     final runner = ref.read(commandRunnerProvider.notifier);
     final canReload = ref.read(commandRunnerProvider).canReload;
     return PlatformMenu(
-      label: 'Run',
+      label: AppStrings.run,
       menus: [
         for (final kind in HotReload.values)
           PlatformMenuItem(
@@ -241,12 +242,12 @@ class NativeMenuBuilder {
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(
-              label: 'Zoom In',
+              label: AppStrings.zoomIn,
               shortcut: AppShortcut.zoomIn,
               onSelected: controller.zoomIn,
             ),
             PlatformMenuItem(
-              label: 'Zoom Out',
+              label: AppStrings.zoomOut,
               shortcut: AppShortcut.zoomOut,
               onSelected: controller.zoomOut,
             ),

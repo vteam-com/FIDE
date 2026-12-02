@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/constants_plan.dart';
 import 'package:fide/models/dart_imports.dart';
@@ -56,6 +58,8 @@ class StringConstantsExtractor {
     final packageName = await _config.requirePackageName(projectPath);
     final found = await HardcodedStringFinder.find(
       metrics,
+      // A part file's constants are imported by its library
+      inPartFiles: true,
       reject: (string) => string.site.interpolations.isNotEmpty
           ? interpolated
           : only == null || only(string)
@@ -111,29 +115,40 @@ class StringConstantsExtractor {
     }
 
     var rewritten = 0;
-    final changedFiles = <String>[];
+    final contents = <String, String>{};
+    // The plans whose import each file needs: a part's go to its library
+    final importsByFile = <String, Set<ConstantsPlan>>{};
     for (final MapEntry(key: path, value: strings) in byFile.entries) {
-      final file = File(path);
-      final original = await file.readAsString();
+      final original = await File(path).readAsString();
+      final library = HardcodedStringFinder.libraryOf(path, original);
       final kept = <(HardcodedString, _Namer)>[];
       for (final entry in strings) {
-        if (HardcodedStringFinder.isStringAt(original, entry.$1.site)) {
+        final reason = library == null
+            ? HardcodedStringFinder.partFile
+            : HardcodedStringFinder.isStringAt(original, entry.$1.site)
+            ? null
+            : HardcodedStringFinder.changedFile;
+        if (reason == null) {
           kept.add(entry);
         } else {
-          HardcodedStringFinder.count(
-            skipped,
-            HardcodedStringFinder.changedFile,
-          );
+          HardcodedStringFinder.count(skipped, reason);
         }
       }
-      if (kept.isEmpty) continue;
+      if (library == null || kept.isEmpty) continue;
       // Named from the end of the file, so the names are the same each run
       kept.sort((a, b) => b.$1.site.offset - a.$1.site.offset);
-      var content = TextOffsets.applyEdits(original, {
+      contents[path] = TextOffsets.applyEdits(original, {
         for (final (string, namer) in kept)
           string.site.offset: (string.site.length, namer.referenceTo(string)),
       });
-      for (final plan in {for (final (_, namer) in kept) namer.plan}) {
+      (importsByFile[library] ??= {}).addAll([
+        for (final (_, namer) in kept) namer.plan,
+      ]);
+      rewritten += kept.length;
+    }
+    for (final MapEntry(key: path, value: plans) in importsByFile.entries) {
+      var content = contents[path] ?? await File(path).readAsString();
+      for (final plan in plans) {
         content = withImport(
           content,
           plan.importUri,
@@ -141,9 +156,12 @@ class StringConstantsExtractor {
               p.url.basename(uri) == p.basename(plan.constantsClass.fileInLib),
         );
       }
-      await file.writeAsString(content);
+      contents[path] = content;
+    }
+    final changedFiles = <String>[];
+    for (final MapEntry(key: path, value: content) in contents.entries) {
+      await File(path).writeAsString(content);
       changedFiles.add(path);
-      rewritten += kept.length;
     }
 
     for (final namer in namers) {
@@ -201,8 +219,11 @@ class _Namer {
     for (final match in StringConstantsExtractor._declaration.allMatches(
       existing ?? '',
     )) {
-      _nameByValue[DartStringLiteral.valueOf(match.namedGroup('value')!)] =
-          match.namedGroup('name')!;
+      _nameByValue[DartStringLiteral.valueOf(
+        match.namedGroup(AppStrings.value)!,
+      )] = match.namedGroup(
+        DataKeys.name,
+      )!;
     }
     _names.addAll(_nameByValue.values);
   }

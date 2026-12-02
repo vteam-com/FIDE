@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/panels/center/editor/editor_search_controller.dart';
@@ -78,11 +79,11 @@ class EditorScreenSearchBar extends StatelessWidget {
                   onNext: onNextMatch,
                   // As the Edit menu names them
                   previousTooltip: ShortcutHelpEntry.tooltip(
-                    'Find Previous',
+                    AppStrings.findPrevious,
                     AppShortcut.findPrevious,
                   ),
                   nextTooltip: ShortcutHelpEntry.tooltip(
-                    'Find Next',
+                    AppStrings.findNext,
                     AppShortcut.findNext,
                   ),
                 ),

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
@@ -50,7 +51,7 @@ class ProjectMaintenanceService {
     if (!found) throw const MaintenanceException('pubspec.yaml not found');
 
     await _runChecked(FlutterSdk.executable, [
-      'pub',
+      AppStrings.pub,
       'get',
     ], workingDirectory: projectPath);
     return upgraded;
@@ -63,7 +64,7 @@ class ProjectMaintenanceService {
   Future<PubOutdated> _outdated(String projectPath) async {
     final result = await _runner.runChecked(
       FlutterSdk.executable,
-      ['pub', 'outdated', '--json'],
+      [AppStrings.pub, AppStrings.outdated, '--json'],
       workingDirectory: projectPath,
       error: (result) =>
           MaintenanceException('Failed to check outdated: ${result.stderr}'),

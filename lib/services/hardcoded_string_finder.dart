@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/quality_issues.dart';
+import 'package:path/path.dart' as p;
 
 /// Finds the hardcoded strings fCheck located that can still be rewritten
 /// where they are, for the quick fixes that rewrite them.
@@ -24,10 +25,17 @@ class HardcodedStringFinder {
   /// A `part of` directive; part files cannot add imports.
   static final RegExp _partOf = RegExp(r'^\s*part\s+of\b', multiLine: true);
 
+  /// A `part of` directive naming its library by URI.
+  static final RegExp _partOfUri = RegExp(
+    r'''^\s*part\s+of\s+['"](?<uri>[^'"]+)['"]''',
+    multiLine: true,
+  );
+
   /// The strings in [metrics] that can be rewritten, in file order, the
   /// others located with their reason when parsed, and all others counted
   /// by reason; [reject] names a fix's own reason to leave a string, or
-  /// returns null to keep it.
+  /// returns null to keep it. Strings in part files are left unless
+  /// [inPartFiles], for a fix adding its import to the part's library.
   static Future<
     ({
       List<HardcodedString> candidates,
@@ -38,6 +46,7 @@ class HardcodedStringFinder {
   find(
     fcheck.ProjectMetrics metrics, {
     required String? Function(HardcodedString) reject,
+    bool inPartFiles = false,
   }) async {
     final skipped = <String, int>{};
     final sitesByFile = <String, Map<int, (int, fcheck.HardcodedStringSite)>>{};
@@ -56,7 +65,7 @@ class HardcodedStringFinder {
     final rejected = <HardcodedString, String>{};
     for (final MapEntry(key: path, value: sites) in sitesByFile.entries) {
       final content = await File(path).readAsString();
-      final isPartFile = _partOf.hasMatch(content);
+      final isPartFile = !inPartFiles && _partOf.hasMatch(content);
       for (final (line, site) in sites.values) {
         final string = HardcodedString(path: path, line: line, site: site);
         final reason = isPartFile
@@ -73,6 +82,16 @@ class HardcodedStringFinder {
       }
     }
     return (candidates: candidates, rejected: rejected, skipped: skipped);
+  }
+
+  /// The library file whose part is the file at [path], holding
+  /// [content], named by a relative `part of` URI; [path] when it is no
+  /// part, null when its library is named some other way.
+  static String? libraryOf(String path, String content) {
+    if (!_partOf.hasMatch(content)) return path;
+    final uri = _partOfUri.firstMatch(content)?.namedGroup('uri');
+    if (uri == null || Uri.parse(uri).hasScheme) return null;
+    return p.normalize(p.join(p.dirname(path), uri));
   }
 
   /// Adds [amount] to [reason] in [skipped].

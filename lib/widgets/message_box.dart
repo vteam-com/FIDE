@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/status_tone.dart';
@@ -71,7 +72,7 @@ class MessageBox {
         actions: [
           SecondaryButton(
             onPressed: () => Navigator.of(context).pop(),
-            label: 'Close',
+            label: AppStrings.close,
           ),
           ...actions,
         ],
@@ -109,7 +110,7 @@ class MessageBox {
         actions: [
           SecondaryButton(
             onPressed: () => Navigator.of(context).pop(),
-            label: 'Cancel',
+            label: AppStrings.cancel,
           ),
           PrimaryButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
@@ -136,7 +137,7 @@ class MessageBox {
         actions: [
           SecondaryButton(
             onPressed: () => Navigator.of(context).pop(false),
-            label: 'Cancel',
+            label: AppStrings.cancel,
           ),
           PrimaryButton(
             onPressed: () => Navigator.of(context).pop(true),

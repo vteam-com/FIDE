@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/create_project_step.dart';
 import 'package:fide/providers/create_project_draft_notifier.dart';
@@ -66,7 +67,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
         'Next',
         draft.canLeaveDetails ? notifier.next : null,
       ),
-      CreateProjectStep.localization => ('Create', notifier.next),
+      CreateProjectStep.localization => (AppStrings.create, notifier.next),
       CreateProjectStep.creating => (
         'Open',
         draft.created && projectPath != null
@@ -97,7 +98,10 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  SecondaryButton(onPressed: widget.onCancel, label: 'Cancel'),
+                  SecondaryButton(
+                    onPressed: widget.onCancel,
+                    label: AppStrings.cancel,
+                  ),
                   const SizedBox(width: AppSpacing.xLarge),
                   PrimaryButton(onPressed: onPressed, label: label),
                 ],

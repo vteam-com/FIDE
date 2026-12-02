@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/image_diff_mode.dart';
@@ -187,7 +188,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
         children: [
           Expanded(
             child: _buildSide(
-              'Original',
+              AppStrings.original,
               oldBytes,
               _comparison?.oldSize,
               oldBytes == null
@@ -198,7 +199,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
           const PaneDivider(),
           Expanded(
             child: _buildSide(
-              'Modified',
+              AppStrings.modified,
               widget.newBytes,
               _comparison?.newSize,
               newImage,

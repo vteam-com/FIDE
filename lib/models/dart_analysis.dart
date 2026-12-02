@@ -1,4 +1,6 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -27,14 +29,16 @@ class DartAnalysis {
         diagnostics: [
           for (final match in _diagnosticLine.allMatches(output))
             DartDiagnostic(
-              path: p.normalize(p.join(rootPath, match.namedGroup('path'))),
-              line: int.parse(match.namedGroup('line')!),
+              path: p.normalize(
+                p.join(rootPath, match.namedGroup(DataKeys.path)),
+              ),
+              line: int.parse(match.namedGroup(AppStrings.line)!),
               tone: switch (match.namedGroup('severity')) {
-                'error' => StatusTone.error,
+                DataKeys.error => StatusTone.error,
                 'warning' => StatusTone.warning,
                 _ => StatusTone.info,
               },
-              message: match.namedGroup('message')!,
+              message: match.namedGroup(AppStrings.message)!,
               code: match.namedGroup('code')!,
             ),
         ],

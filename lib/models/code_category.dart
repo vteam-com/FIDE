@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+
 /// The sections of the Organized view, in display order, with the project
 /// folders whose contents belong to each.
 enum CodeCategory {
@@ -20,7 +22,7 @@ enum CodeCategory {
   models('Models', ['lib/models', 'lib/data']),
 
   /// ARB translation files.
-  localization('Localization', ['lib/l10n', 'l10n']);
+  localization(AppStrings.localization, ['lib/l10n', 'l10n']);
 
   /// Section title.
   final String label;

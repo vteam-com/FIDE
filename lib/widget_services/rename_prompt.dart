@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,9 +22,9 @@ class RenamePrompt {
     final newName = await MessageBox.promptForText(
       context,
       title: 'Rename $name',
-      labelText: 'New name',
+      labelText: AppStrings.newName,
       hintText: 'Enter the new name',
-      confirmLabel: 'Rename',
+      confirmLabel: AppStrings.rename2,
       initialText: name,
     );
     if (!context.mounted ||

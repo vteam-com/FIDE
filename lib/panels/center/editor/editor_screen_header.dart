@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/models/status_tone.dart';
@@ -79,14 +80,17 @@ class EditorScreenHeader extends ConsumerWidget {
             key: const Key('keyEditorGoBack'),
             icon: Icons.chevron_left,
             onPressed: history.canGoBack ? documents.goBack : null,
-            tooltip: ShortcutHelpEntry.tooltip('Go Back', AppShortcut.goBack),
+            tooltip: ShortcutHelpEntry.tooltip(
+              AppStrings.goBack,
+              AppShortcut.goBack,
+            ),
           ),
           CompactIconButton.header(
             key: const Key('keyEditorGoForward'),
             icon: Icons.chevron_right,
             onPressed: history.canGoForward ? documents.goForward : null,
             tooltip: ShortcutHelpEntry.tooltip(
-              'Go Forward',
+              AppStrings.goForward,
               AppShortcut.goForward,
             ),
           ),
@@ -174,20 +178,26 @@ class EditorScreenHeader extends ConsumerWidget {
             icon: Icons.search,
             // Find searches the text, which neither view shows
             onPressed: showDiffView || showMarkdown ? null : onToggleSearch,
-            tooltip: ShortcutHelpEntry.tooltip('Find', AppShortcut.find),
+            tooltip: ShortcutHelpEntry.tooltip(
+              AppStrings.find,
+              AppShortcut.find,
+            ),
           ),
           CompactIconButton.header(
             key: const Key('keyEditorSave'),
             icon: Icons.download,
             onPressed: isDirty ? onSave : null,
-            tooltip: ShortcutHelpEntry.tooltip('Save', AppShortcut.save),
+            tooltip: ShortcutHelpEntry.tooltip(
+              AppStrings.save,
+              AppShortcut.save,
+            ),
           ),
           CompactIconButton.header(
             key: const Key('keyEditorClose'),
             icon: Icons.close,
             onPressed: onClose,
             tooltip: ShortcutHelpEntry.tooltip(
-              'Close Document',
+              AppStrings.closeDocument,
               AppShortcut.closeDocument,
             ),
           ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/localization_plan.dart';
@@ -126,7 +127,7 @@ class StringLookupPasser {
       await File(path).writeAsString(content);
     }
     return StringRewrite(
-      action: 'Localized',
+      action: AppStrings.localized,
       rewritten: result.localized,
       changedFiles: contents.keys.toList(),
       skipped: const {},

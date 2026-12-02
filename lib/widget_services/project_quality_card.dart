@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -22,11 +23,7 @@ class ProjectQualityCard extends StatelessWidget {
       title: 'Quality',
       value: BadgeStatus.score(quality.score, large: true),
       rows: IssueRow.all(issues),
-      details: [
-        if (issues.isEmpty)
-          'Every fCheck analyzer at 100%, nothing from dart analyze nor the '
-              'color contrast check',
-      ],
+      details: [if (issues.isEmpty) AppStrings.everyFcheckAnalyzerAt100],
     );
   }
 }

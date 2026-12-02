@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:fcheck/fcheck.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/build_artifacts.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -80,7 +81,7 @@ class BuildArtifactsInspector {
     final (iconPath, output) = await (
       appIconPath(projectPath, platform),
       location == null
-          ? Future.value((size: 'Not built', lastBuildTime: 'Never'))
+          ? Future.value((size: AppStrings.notBuilt, lastBuildTime: 'Never'))
           : Isolate.run(() => _measure(buildDir.path, location)),
     ).wait;
     return BuildArtifacts(
@@ -139,7 +140,7 @@ class BuildArtifactsInspector {
         }
       }
       return (
-        size: isFolder ? totalBytes.readableSize : 'Not built',
+        size: isFolder ? totalBytes.readableSize : AppStrings.notBuilt,
         lastBuildTime: latest?.toSecond ?? _unknown,
       );
     } catch (_) {

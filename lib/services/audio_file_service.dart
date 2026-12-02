@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/audio_clip.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/process_runner.dart';
@@ -99,7 +100,7 @@ class AudioFileService {
     final commands = [
       if (afconvertFormat != null)
         [_afconvert, ...afconvertFormat, source, target],
-      [_ffmpeg, '-v', 'error', '-y', '-i', source, '-vn', target],
+      [_ffmpeg, '-v', DataKeys.error, '-y', '-i', source, '-vn', target],
     ];
     for (final command in commands) {
       try {

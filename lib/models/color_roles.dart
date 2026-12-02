@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/wcag_color.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
@@ -40,7 +41,7 @@ class ColorRoles {
   }) {
     final source = Hct.fromInt(seed.argb);
     final DynamicScheme scheme = switch (variant) {
-      'content' => SchemeContent(
+      DataKeys.content => SchemeContent(
         sourceColorHct: source,
         isDark: isDark,
         contrastLevel: contrastLevel,

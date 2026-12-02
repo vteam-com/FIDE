@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/model_message.dart';
@@ -72,9 +73,7 @@ class OllamaClient implements ChatModel {
         service: 'Ollama',
         unreachableHint:
             'Make sure Ollama is installed and running on $ollamaHost',
-        slowHint:
-            ': the model may be too large for the memory free, or the '
-            'prompt too long',
+        slowHint: AppStrings.theModelMayBeToo,
       );
 
   /// The model [resolveModel] picks first when it is downloaded: the

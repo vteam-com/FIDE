@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/build_artifacts.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/locale_number.dart';
@@ -124,7 +125,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
 
           DetailSection('Build Info', [
             DetailRow('Last Build', _artifacts.lastBuildTime),
-            DetailRow('Size', _artifacts.size),
+            DetailRow(DataKeys.size, _artifacts.size),
             DetailRow('Location', p.basename(_artifacts.location)),
           ]),
 

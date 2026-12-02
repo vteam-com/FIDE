@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
@@ -122,7 +123,7 @@ class CocoaPodsMigration {
     if (blockers.isNotEmpty)
       QualityIssue(
         label: '${blockers.length.count('package')} still on CocoaPods',
-        title: 'Still on CocoaPods',
+        title: AppStrings.stillOnCocoapods,
         guidance: _blockersGuidance,
         findings: [
           for (final blocker in blockers)

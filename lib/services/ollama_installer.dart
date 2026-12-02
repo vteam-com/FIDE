@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/services/process_runner.dart';
@@ -26,8 +27,8 @@ class OllamaInstaller {
   /// Downloads the model tagged [model], such as `mimo-v2.6:9b`.
   Future<void> downloadModel(String model) async {
     await _runner.runChecked(
-      'ollama',
-      ['pull', model],
+      AppStrings.ollama,
+      [AppStrings.pull, model],
       error: (result) =>
           Exception('Failed to download $model model: ${result.stderr}'),
     );
@@ -41,7 +42,7 @@ class OllamaInstaller {
     switch (FlutterPlatform.fromId(operatingSystem)) {
       case FlutterPlatform.macos || FlutterPlatform.linux:
         await _runner.runChecked(
-          'sh',
+          AppStrings.sh,
           ['-c', 'curl -fsSL https://ollama.ai/install.sh | sh'],
           error: (result) =>
               Exception('Failed to install Ollama: ${result.stderr}'),
@@ -61,17 +62,19 @@ class OllamaInstaller {
 
   /// Whether the `ollama` executable is on the PATH.
   Future<bool> isInstalled() {
-    return _runner.succeeds('which', ['ollama']);
+    return _runner.succeeds('which', [AppStrings.ollama]);
   }
 
   /// Whether the Ollama server answers.
   Future<bool> isRunning() {
-    return _runner.succeeds('ollama', ['list']);
+    return _runner.succeeds(AppStrings.ollama, ['list']);
   }
 
   /// Starts the Ollama server detached and gives it time to come up.
   Future<void> start() async {
-    await _runner.start('ollama', ['serve'], mode: ProcessStartMode.detached);
+    await _runner.start(AppStrings.ollama, [
+      'serve',
+    ], mode: ProcessStartMode.detached);
     await Future.delayed(AppDuration.ollamaStartupDelay);
   }
 }

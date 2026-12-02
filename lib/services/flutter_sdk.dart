@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:path/path.dart' as p;
@@ -80,7 +81,7 @@ class FlutterSdk {
     // e.g. "Flutter 3.24.0 • channel stable" ... "Dart 3.5.0 • DevTools 2.37.2"
     return (
       flutter: versionAfter('Flutter', output),
-      dart: versionAfter('Dart', output),
+      dart: versionAfter(AppStrings.dart, output),
     );
   }
 }

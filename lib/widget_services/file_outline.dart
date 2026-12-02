@@ -1,4 +1,6 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
@@ -166,7 +168,7 @@ class FileOutline extends ConsumerWidget {
       IconMenuItem(
         value: () => _rename(context, ref, node),
         icon: RenamePrompt.icon,
-        label: 'Rename…',
+        label: AppStrings.rename,
       ),
     ]);
   }
@@ -236,7 +238,7 @@ class FileOutline extends ConsumerWidget {
     final name = await MessageBox.promptForText(
       context,
       title: 'Wrap ${node.name}',
-      labelText: 'Widget',
+      labelText: DataKeys.widget,
       hintText: 'Enter the widget class name',
       confirmLabel: 'Wrap',
     );

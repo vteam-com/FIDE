@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
@@ -159,14 +160,14 @@ extension QualityIssues on fcheck.ProjectMetrics {
   String? _aiVerb(fcheck.AnalyzerDomain? domain, List<QuickFix> quickFixes) =>
       switch (domain) {
         fcheck.AnalyzerDomain.hardcodedStrings =>
-          StringFix.anyIn(quickFixes) ? null : 'Localize',
+          StringFix.anyIn(quickFixes) ? null : AppStrings.localize,
         // Translate with AI asks the model per key instead of the agent
         fcheck.AnalyzerDomain.localization => null,
         // Sorting is mechanical: fCheck's sorter does it at once
         fcheck.AnalyzerDomain.sourceSorting => null,
         // So is splitting: Split Classes does it, State classes too
         fcheck.AnalyzerDomain.oneClassPerFile => null,
-        _ => 'Fix',
+        _ => AppStrings.fix,
       };
 
   /// The fixes FIDE applies itself to [domain]'s findings: those offered

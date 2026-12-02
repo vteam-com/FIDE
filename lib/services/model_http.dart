@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:http/http.dart' as http;
 
@@ -120,7 +122,7 @@ class ModelHttp {
     final deadline = Completer<void>();
     final timer = Timer(timeout, deadline.complete);
     final request = http.AbortableRequest(
-      body == null ? 'GET' : 'POST',
+      body == null ? AppStrings.getKey : 'POST',
       uri,
       abortTrigger: Future.any([?cancel?.whenCancelled, deadline.future]),
     )..headers.addAll(headers);
@@ -173,7 +175,7 @@ class ModelHttp {
   /// The error message [data] reports, as Ollama does
   /// (`{"error": "…"}`); null when it reports none.
   static String? _errorIn(Object? data) => switch (data) {
-    {'error': final String message} => message,
+    {DataKeys.error: final String message} => message,
     _ => null,
   };
 

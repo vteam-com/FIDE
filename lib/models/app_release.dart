@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 /// A FIDE release published on GitHub: its version, and where the build
@@ -27,7 +28,7 @@ class AppRelease {
       for (final asset in assets) {
         if (asset
             case {
-              'name': final String name,
+              DataKeys.name: final String name,
               'browser_download_url': final String url,
             }
             when version != null && name == assetName) {

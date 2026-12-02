@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/constants/data_keys.dart';
 
 /// A Dart file of a project, parsed without resolving it, as fCheck's
 /// analyzers read code, with what the `// ignore:` comments naming an
@@ -101,7 +102,7 @@ class ParsedSourceFile {
     final paths = [
       for (final entity in folder.listSync(recursive: true))
         if (entity is File &&
-            entity.path.endsWith('.dart') &&
+            entity.path.endsWith(DataKeys.dart) &&
             !isGenerated(entity.path))
           entity.path,
     ]..sort();

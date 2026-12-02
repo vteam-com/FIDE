@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 
 /// The meaning of a status shown to the user, giving every badge, toast
@@ -26,13 +27,13 @@ enum StatusTone {
 
   /// Neutral information.
   info(
-    messageLabel: 'Information message',
+    messageLabel: AppStrings.informationMessage,
     messageDuration: AppDuration.messageInfo,
   ),
 
   /// No particular meaning.
   neutral(
-    messageLabel: 'Information message',
+    messageLabel: AppStrings.informationMessage,
     messageDuration: AppDuration.messageInfo,
   );
 

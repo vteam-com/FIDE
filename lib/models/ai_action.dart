@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+
 part 'ai_action.ai_context.dart';
 
 /// What the AI panel asks the model to do with the prompt: each action
@@ -23,10 +25,7 @@ enum AiAction {
     editsFiles: true,
     think: true,
     context: AiContext.buildErrors,
-    instruction:
-        'This Flutter/Dart build failed. Find the root cause of each error '
-        'and show the code changes that fix it, naming the file each '
-        'change belongs to.',
+    instruction: AppStrings.thisFlutterDartBuildFailed,
   ),
 
   /// Review the duplicate code fcheck finds in the project.
@@ -35,11 +34,7 @@ enum AiAction {
     'Send to review duplicated code, or add what to focus on…',
     think: true,
     context: AiContext.duplicates,
-    instruction:
-        'Below are the duplicate code pairs and repeated string literals '
-        'fcheck found. Decide which are real duplication worth removing; '
-        'for each, name the files involved and the shared helper, widget '
-        'or constant to extract.',
+    instruction: AppStrings.belowAreTheDuplicateCode,
   ),
 
   /// Review fcheck's largest and most coupled code against SOLID.
@@ -48,13 +43,7 @@ enum AiAction {
     'Send to review the design against SOLID, or add what to focus on…',
     think: true,
     context: AiContext.design,
-    instruction:
-        'Below are the largest classes, the most coupled files and the '
-        'layer violations fcheck found, with the source of the largest '
-        'classes. Check them against the SOLID principles: single '
-        'responsibility, open/closed, Liskov substitution, interface '
-        'segregation and dependency inversion. For each violation, name '
-        'the principle, the file and class, and the change that fixes it.',
+    instruction: AppStrings.belowAreTheLargestClasses,
   );
 
   /// Menu label.

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/locale_number.dart';
@@ -128,13 +129,13 @@ class RepeatedSettingsList
           ? null
           : PrimaryButton(
               icon: AppIcon.fix,
-              label: 'Fix All',
+              label: AppStrings.fixAll,
               onPressed: running != null
                   ? null
                   : () => _fix(
                       context,
                       ref,
-                      RepeatedSettingsFix.all('Fix All', fixes),
+                      RepeatedSettingsFix.all(AppStrings.fixAll, fixes),
                       key: kind,
                     ),
             ),
@@ -152,7 +153,7 @@ class RepeatedSettingsList
     if (finding.fixes.isEmpty) {
       return SecondaryButton(
         icon: AppIcon.ai,
-        label: 'Fix with AI',
+        label: AppStrings.fixWithAi,
         onPressed: () => ref.read(aiRequestsProvider).ask(finding.aiRequest),
       );
     }

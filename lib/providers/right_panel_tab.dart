@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/providers/panel_tab.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 enum RightPanelTab implements PanelTab {
   info(Key('keyTabInfo'), 'Info', icon: Icons.info_outline),
   preview(Key('keyTabPreview'), 'Preview', icon: Icons.preview_outlined),
-  localize(Key('keyTabLocalize'), 'Localize', icon: Icons.translate),
+  localize(Key('keyTabLocalize'), AppStrings.localize, icon: Icons.translate),
   analyzer(Key('keyTabAnalyzer'), 'Analyzer', icon: Icons.repeat),
   ai(Key('keyTabAI'), 'AI', svgAsset: 'assets/ollama.svg');
 

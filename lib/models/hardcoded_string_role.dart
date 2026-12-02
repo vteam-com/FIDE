@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 
 /// How FIDE presents a [fcheck.HardcodedStringRole] to the user and the AI.
 extension HardcodedStringRoleText on fcheck.HardcodedStringRole {
@@ -18,32 +19,22 @@ extension HardcodedStringRoleText on fcheck.HardcodedStringRole {
           label: 'Presentation',
           explanation:
               'We think users read these, so they should be translated.',
-          aiInstruction:
-              'localize it, getting a BuildContext where it is shown if '
-              'needed',
+          aiInstruction: AppStrings.localizeItGettingABuildcontext,
         ),
         fcheck.HardcodedStringRole.data => (
-          label: 'Data',
-          explanation:
-              'We think the code compares or looks these up; translating '
-              'them would break it, so they should be constants.',
-          aiInstruction:
-              "make it a constant of DataKeys, the class holding the "
-              "project's string constants",
+          label: AppStrings.data,
+          explanation: AppStrings.weThinkTheCodeCompares,
+          aiInstruction: AppStrings.makeItAConstantOf,
         ),
         fcheck.HardcodedStringRole.fragment => (
           label: 'Fragments',
-          explanation:
-              'We think these are shown only inside another message; '
-              'translate the whole message instead, one per caller.',
+          explanation: AppStrings.weThinkTheseAreShown,
           aiInstruction:
               'have each caller pass one whole localized message instead',
         ),
         fcheck.HardcodedStringRole.unknown => (
           label: 'Unknown',
-          explanation:
-              'We could not tell how these are used: check each one and '
-              'pick its fix.',
+          explanation: AppStrings.weCouldNotTellHow,
           aiInstruction:
               'localize it if users read it, otherwise make it a constant',
         ),

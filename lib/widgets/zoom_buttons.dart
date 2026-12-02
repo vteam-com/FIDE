@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/zoom_label.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,8 +16,8 @@ class ZoomButtons extends StatelessWidget {
     required this.label,
     required this.onZoomOut,
     required this.onZoomIn,
-    this.zoomOutTooltip = 'Zoom Out',
-    this.zoomInTooltip = 'Zoom In',
+    this.zoomOutTooltip = AppStrings.zoomOut,
+    this.zoomInTooltip = AppStrings.zoomIn,
   });
 
   /// Creates the buttons for the zoom in [controller], calling
@@ -27,8 +28,8 @@ class ZoomButtons extends StatelessWidget {
     required this.onZoomOut,
     required this.onZoomIn,
   }) : label = ZoomLabel.canvas(controller: controller),
-       zoomOutTooltip = 'Zoom Out',
-       zoomInTooltip = 'Zoom In';
+       zoomOutTooltip = AppStrings.zoomOut,
+       zoomInTooltip = AppStrings.zoomIn;
 
   /// The current zoom between the buttons.
   final ZoomLabel label;

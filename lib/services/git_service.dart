@@ -2,7 +2,9 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/tool_version.dart';
@@ -88,7 +90,7 @@ class GitService {
     final name = command ?? 'git ${args.join(' ')}';
     try {
       return await _runner.runChecked(
-        'git',
+        AppStrings.git,
         args,
         workingDirectory: path,
         expectedExitCode: expectedExitCode,
@@ -111,7 +113,7 @@ class GitService {
   /// Installed Git version (e.g. `2.39.3`); null when Git isn't available,
   /// [unknownVersion] when its version output can't be parsed.
   Future<String?> version() async {
-    final output = await _runner.outputOf('git', [
+    final output = await _runner.outputOf(AppStrings.git, [
       '--version',
     ], runInShell: true);
     if (output == null) return null;
@@ -120,7 +122,7 @@ class GitService {
 
   /// Returns true if the provided path is inside a valid Git repository.
   Future<bool> isGitRepository(String path) {
-    return _runner.succeeds('git', [
+    return _runner.succeeds(AppStrings.git, [
       'rev-parse',
       '--git-dir',
     ], workingDirectory: path);
@@ -141,7 +143,7 @@ class GitService {
     ];
     for (final args in steps) {
       final succeeded = await _runner
-          .succeeds('git', args, workingDirectory: path)
+          .succeeds(AppStrings.git, args, workingDirectory: path)
           .timeout(AppDuration.gitOperationTimeout, onTimeout: () => false);
       if (!succeeded) return false;
     }
@@ -196,10 +198,10 @@ class GitService {
     String path, {
     List<String> base = const [],
   }) async {
-    final index = await _runner.outputOf('git', [
+    final index = await _runner.outputOf(AppStrings.git, [
       'rev-parse',
       '--git-path',
-      'index',
+      AppStrings.index,
     ], workingDirectory: path);
     if (index == null) return const {};
     final indexFile = File(p.join(path, index.trim()));
@@ -207,18 +209,23 @@ class GitService {
     Directory? folder;
     try {
       folder = await Directory.systemTemp.createTemp(_movesIndexFolder);
-      final copy = await indexFile.copy(p.join(folder.path, 'index'));
+      final copy = await indexFile.copy(p.join(folder.path, AppStrings.index));
       final environment = {_indexFileVariable: copy.path};
       final added = await _runner.outputOf(
-        'git',
-        ['add', '--intent-to-add', '--ignore-removal', _wholeRepository],
+        AppStrings.git,
+        [
+          AppStrings.add,
+          '--intent-to-add',
+          '--ignore-removal',
+          _wholeRepository,
+        ],
         workingDirectory: path,
         environment: environment,
       );
       if (added == null) return const {};
       final output = await _runner.outputOf(
-        'git',
-        ['diff', ...base, '-M', '--numstat', '-z'],
+        AppStrings.git,
+        [AppStrings.diff, ...base, '-M', '--numstat', '-z'],
         workingDirectory: path,
         environment: environment,
       );
@@ -246,26 +253,26 @@ class GitService {
   ///
   /// Throws a [GitException] when git fails.
   Future<void> stageFiles(String path, List<String> files) =>
-      _mutate(path, ['add', ...files]);
+      _mutate(path, [AppStrings.add, ...files]);
 
   /// Unstages [files] from the index.
   ///
   /// Throws a [GitException] when git fails.
   Future<void> unstageFiles(String path, List<String> files) =>
-      _mutate(path, ['reset', 'HEAD', ...files]);
+      _mutate(path, ['reset', AppStrings.head, ...files]);
 
   /// Creates a commit with [message].
   ///
   /// Throws a [GitException] when git fails.
   Future<void> commit(String path, String message) =>
-      _mutate(path, ['commit', '-m', message]);
+      _mutate(path, [AppStrings.commit, '-m', message]);
 
   /// Rewrites the last commit with the staged changes; keeps its message
   /// when [message] is empty.
   ///
   /// Throws a [GitException] when git fails.
   Future<void> amend(String path, String message) => _mutate(path, [
-    'commit',
+    AppStrings.commit,
     '--amend',
     ...message.isEmpty ? ['--no-edit'] : ['-m', message],
   ]);
@@ -273,11 +280,11 @@ class GitService {
   /// Whether the last commit can be amended safely: HEAD exists and no
   /// remote-tracking branch contains it yet (it has not been pushed).
   Future<bool> canAmend(String path) async {
-    final remoteBranches = await _runner.outputOf('git', [
-      'branch',
+    final remoteBranches = await _runner.outputOf(AppStrings.git, [
+      AppStrings.branch,
       '--remotes',
       '--contains',
-      'HEAD',
+      AppStrings.head,
     ], workingDirectory: path);
     return remoteBranches != null && remoteBranches.trim().isEmpty;
   }
@@ -285,7 +292,7 @@ class GitService {
   /// Updates the remote-tracking branches so [syncCounts] sees new remote
   /// commits; true when the fetch succeeds.
   Future<bool> fetch(String path) {
-    return _runner.succeeds('git', [
+    return _runner.succeeds(AppStrings.git, [
       'fetch',
       '--quiet',
     ], workingDirectory: path);
@@ -295,7 +302,7 @@ class GitService {
   /// push) and the reverse ([behind], to pull), as of the last [fetch].
   /// Both are zero when the branch has no upstream.
   Future<({int ahead, int behind})> syncCounts(String path) async {
-    final output = await _runner.outputOf('git', [
+    final output = await _runner.outputOf(AppStrings.git, [
       'rev-list',
       '--left-right',
       '--count',
@@ -312,12 +319,12 @@ class GitService {
   /// Pulls remote changes into the current branch.
   ///
   /// Throws a [GitException] when git fails.
-  Future<void> pull(String path) => _mutate(path, ['pull']);
+  Future<void> pull(String path) => _mutate(path, [AppStrings.pull]);
 
   /// Returns the current checked-out branch name, if available.
   Future<String?> getCurrentBranch(String path) async {
-    final output = await _runner.outputOf('git', [
-      'branch',
+    final output = await _runner.outputOf(AppStrings.git, [
+      AppStrings.branch,
       '--show-current',
     ], workingDirectory: path);
     return output?.trim();
@@ -331,8 +338,8 @@ class GitService {
   Future<String> getStagedDiff(String path) async {
     final output = StringBuffer();
     for (final args in [
-      ['diff', '--cached', '-M', '--stat'],
-      ['diff', '--cached', '-M'],
+      [AppStrings.diff, '--cached', '-M', '--stat'],
+      [AppStrings.diff, '--cached', '-M'],
     ]) {
       final result = await _runChecked(path, args);
       output.writeln(result.stdout.toString().trim());
@@ -346,8 +353,8 @@ class GitService {
     String path, {
     int count = AppMetric.gitCommitDefaultCount,
   }) async {
-    final output = await _runner.outputOf('git', [
-      'log',
+    final output = await _runner.outputOf(AppStrings.git, [
+      DataKeys.log,
       '--format=%H%x09%ct%x09%s',
       '-n',
       count.toString(),
@@ -363,7 +370,7 @@ class GitService {
   /// Full hashes of the commits the upstream branch lacks; empty when the
   /// branch has no upstream.
   Future<Set<String>> _unpushedHashes(String path) async {
-    final output = await _runner.outputOf('git', [
+    final output = await _runner.outputOf(AppStrings.git, [
       'rev-list',
       '@{upstream}..HEAD',
     ], workingDirectory: path);
@@ -388,8 +395,8 @@ class GitService {
     }
 
     for (final base in _headBases) {
-      final output = await _runner.outputOf('git', [
-        'diff',
+      final output = await _runner.outputOf(AppStrings.git, [
+        AppStrings.diff,
         ...base,
         '--',
         filePath,
@@ -427,8 +434,8 @@ class GitService {
     })
     show,
   ) async {
-    final own = await show('git', [
-      'show',
+    final own = await show(AppStrings.git, [
+      AppStrings.showKey,
       '$headRevision:./${p.basename(filePath)}',
     ], workingDirectory: p.dirname(filePath));
     if (own != null) return own;
@@ -442,8 +449,8 @@ class GitService {
       return null;
     }
     if (headPath == null) return null;
-    return show('git', [
-      'show',
+    return show(AppStrings.git, [
+      AppStrings.showKey,
       '$headRevision:$headPath',
     ], workingDirectory: location.root);
   }
@@ -454,7 +461,7 @@ class GitService {
   /// throws, so [discardChanges] never mistakes every file for an untracked
   /// one and deletes it.
   Future<bool> _isTracked(String path, String file) async {
-    final result = await _runner.run('git', [
+    final result = await _runner.run(AppStrings.git, [
       'ls-files',
       '--error-unmatch',
       file,
@@ -518,8 +525,8 @@ class GitService {
     String path, {
     required bool cached,
   }) async {
-    final output = await _runner.outputOf('git', [
-      'diff',
+    final output = await _runner.outputOf(AppStrings.git, [
+      AppStrings.diff,
       if (cached) '--cached',
       '--numstat',
       '-z',
@@ -578,7 +585,7 @@ class GitService {
   /// Where the folder [path] sits in its repository; null when it isn't
   /// in one.
   Future<GitRepoLocation?> repoLocation(String path) async {
-    final output = await _runner.outputOf('git', [
+    final output = await _runner.outputOf(AppStrings.git, [
       'rev-parse',
       '--show-toplevel',
       '--show-prefix',
@@ -595,15 +602,15 @@ class GitService {
   /// The changes of the working copy of the repository at [root] against
   /// HEAD, for every file at once; nothing changed when git fails.
   Future<GitHeadChanges> headChanges(String root) async {
-    final untracked = await _runner.outputOf('git', [
+    final untracked = await _runner.outputOf(AppStrings.git, [
       'ls-files',
       '--others',
       '--directory',
       '-z',
     ], workingDirectory: root);
     for (final base in _headBases) {
-      final output = await _runner.outputOf('git', [
-        'diff',
+      final output = await _runner.outputOf(AppStrings.git, [
+        AppStrings.diff,
         ...base,
         '--numstat',
         '-z',

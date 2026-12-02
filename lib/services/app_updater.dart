@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_release.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -167,7 +168,7 @@ abstract class AppUpdater {
 
   /// Downloads [url] into the file [path].
   Future<void> _download(Uri url, String path) async {
-    final response = await client.send(http.Request('GET', url));
+    final response = await client.send(http.Request(AppStrings.getKey, url));
     if (response.statusCode != HttpStatus.ok) {
       await response.stream.drain<void>();
     }
@@ -192,10 +193,10 @@ abstract class AppUpdater {
       'shift 4',
       r'exec "$@"',
     ].join('\n');
-    await runner.start('sh', [
+    await runner.start(AppStrings.sh, [
       '-c',
       script,
-      'sh',
+      AppStrings.sh,
       '$processId',
       newApp,
       installPath,

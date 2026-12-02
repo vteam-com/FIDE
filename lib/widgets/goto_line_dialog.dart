@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/services/editor_commands.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +9,7 @@ class GotoLineDialog {
   static Future<void> show(BuildContext context, EditorCommands editor) async {
     final value = await MessageBox.promptForText(
       context,
-      title: 'Go to Line',
+      title: AppStrings.goToLine,
       labelText: 'Line number',
       hintText: 'Enter line number',
       confirmLabel: 'Go',

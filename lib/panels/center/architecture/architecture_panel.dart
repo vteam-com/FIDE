@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
@@ -252,7 +253,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
               children: [
                 Flexible(
                   child: Text(
-                    'Architecture',
+                    AppStrings.architecture,
                     style: AppTextStyle.title,
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
@@ -261,10 +262,10 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
                 Flexible(
                   child: Text(
                     [
-                      graph.files.length.count('file'),
+                      graph.files.length.count(AppStrings.file2),
                       graph.edgeCount.count('import'),
                       if (graph.isLayered)
-                        graph.layerNumbers.length.count('layer'),
+                        graph.layerNumbers.length.count(AppStrings.layer),
                     ].join(' • '),
                     style: AppTextStyle.secondary(context),
                     overflow: TextOverflow.ellipsis,

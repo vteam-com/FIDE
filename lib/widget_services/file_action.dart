@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/panel_actions.dart' as panel_actions;
@@ -92,7 +93,7 @@ enum FileAction {
         await _orShowError(
           context,
           path,
-          'open',
+          AppStrings.open,
           () => ref.read(desktopShellProvider).openWithDefaultApp(path),
         );
       case revealInExplorer:

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
@@ -67,7 +68,7 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
           ? null
           : PrimaryButton(
               icon: AppIcon.fix,
-              label: 'Move',
+              label: AppStrings.move,
               onPressed: running != null
                   ? null
                   : () => _move(
@@ -75,7 +76,7 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
                       ref,
                       move.planned,
                       key: move,
-                      title: 'Move',
+                      title: AppStrings.move,
                     ),
             ),
       child: Column(
@@ -140,7 +141,7 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
           ? null
           : PrimaryButton(
               icon: AppIcon.fix,
-              label: 'Move All',
+              label: AppStrings.moveAll,
               onPressed: running != null
                   ? null
                   : () => _move(
@@ -148,7 +149,7 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
                       ref,
                       review.allPlanOf(kind).moves,
                       key: kind,
-                      title: 'Move All',
+                      title: AppStrings.moveAll,
                     ),
             ),
     );

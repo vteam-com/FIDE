@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
@@ -11,10 +12,7 @@ enum HealthCheck {
   /// `pubspec.lock` is missing.
   missingLock(
     tone: StatusTone.warning,
-    guidance:
-        'Run `flutter pub get` to resolve the dependencies and write '
-        '`pubspec.lock`; commit it so every build uses the same '
-        'package versions.',
+    guidance: AppStrings.runFlutterPubGetTo,
   ),
 
   /// Files are over the large-file threshold.

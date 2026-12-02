@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/test_runner.dart';
@@ -178,13 +179,13 @@ Validates test organization and naming conventions.
       startMessages: ['Running flutter test${coverage ? ' --coverage' : ''}'],
       command: (output) =>
           tests.run(projectPath, output, select: select, coverage: coverage),
-      successMessage: 'Tests completed successfully',
+      successMessage: AppStrings.testsCompletedSuccessfully,
       failureMessage: (exitCode) => 'Tests failed with exit code $exitCode',
       errorPrefix: 'Test error: ',
     );
     if (!context.mounted) return;
     if (succeeded) {
-      MessageBox.showSuccess(context, 'Tests completed successfully');
+      MessageBox.showSuccess(context, AppStrings.testsCompletedSuccessfully);
     } else {
       MessageBox.showError(context, 'Some tests failed');
     }

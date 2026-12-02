@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/providers/panel_tab.dart';
@@ -8,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 enum LeftPanelTab implements PanelTab {
   folder(
     Key('keyTabFolder'),
-    'Explorer',
+    AppStrings.explorer,
     Icons.folder_outlined,
     shortcut: AppShortcut.explorer,
   ),
@@ -30,7 +31,7 @@ enum LeftPanelTab implements PanelTab {
     Icons.search_outlined,
     shortcut: AppShortcut.search,
   ),
-  run(Key('keyTabRun'), 'Run', Icons.play_arrow_outlined),
+  run(Key('keyTabRun'), AppStrings.run, Icons.play_arrow_outlined),
   test(Key('keyTabTest'), 'Test', Icons.check_circle_outlined);
 
   @override

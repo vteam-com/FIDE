@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/hardcoded_string.dart';
@@ -126,7 +127,7 @@ class StringLocalizer {
       });
     }
     return StringRewrite(
-      action: 'Localized',
+      action: AppStrings.localized,
       rewritten: localized,
       changedFiles: changedFiles,
       skipped: skipped,

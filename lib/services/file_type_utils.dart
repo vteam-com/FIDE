@@ -1,6 +1,7 @@
 // Utility functions for file type detection
 // ignore: fcheck_dead_code
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:path/path.dart' as p;
@@ -64,7 +65,7 @@ class FileTypeUtils {
 
   static final Map<String, FileTypeInfo> _types = {
     // Dart and Flutter
-    'dart': FileTypeInfo.text(FileCategory.dart, langDart, 'Dart'),
+    'dart': FileTypeInfo.text(FileCategory.dart, langDart, AppStrings.dart),
     'arb': FileTypeInfo.text(FileCategory.data, langJson),
     // Compiled languages
     'c': FileTypeInfo.text(FileCategory.source, langC),
@@ -108,11 +109,15 @@ class FileTypeUtils {
     'csv': const FileTypeInfo.text(FileCategory.data),
     'dot': const FileTypeInfo.text(FileCategory.data),
     // Documentation
-    'md': FileTypeInfo.text(FileCategory.document, langMarkdown, 'Markdown'),
+    'md': FileTypeInfo.text(
+      FileCategory.document,
+      langMarkdown,
+      AppStrings.markdown,
+    ),
     'markdown': FileTypeInfo.text(
       FileCategory.document,
       langMarkdown,
-      'Markdown',
+      AppStrings.markdown,
     ),
     'rst': const FileTypeInfo.text(FileCategory.document),
     'adoc': const FileTypeInfo.text(FileCategory.document),
@@ -215,7 +220,7 @@ class FileTypeUtils {
   /// text and unknown types.
   static String languageLabel(String filePath) {
     final type = _typeOf(filePath);
-    if (type == null || type.language == null) return 'Text';
+    if (type == null || type.language == null) return AppStrings.text;
     return type.label ?? extensionOf(filePath).toUpperCase();
   }
 

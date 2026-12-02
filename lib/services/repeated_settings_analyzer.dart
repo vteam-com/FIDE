@@ -10,6 +10,8 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/scope.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/dart/element/type_system.dart';
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
@@ -139,7 +141,7 @@ class RepeatedSettingsAnalyzer {
     String sdkPath,
   ) async {
     final collection = AnalysisContextCollection(
-      includedPaths: [p.join(projectPath, 'lib')],
+      includedPaths: [p.join(projectPath, AppStrings.lib)],
       sdkPath: sdkPath,
     );
     final collector = _CallCollector(
@@ -153,7 +155,7 @@ class RepeatedSettingsAnalyzer {
     for (final context in collection.contexts) {
       final paths = context.contextRoot.analyzedFiles().toList()..sort();
       for (final path in paths) {
-        if (!path.endsWith('.dart') || path.endsWith('.g.dart')) continue;
+        if (!path.endsWith(DataKeys.dart) || path.endsWith('.g.dart')) continue;
         final result = await context.currentSession.getResolvedUnit(path);
         if (result is! ResolvedUnitResult) continue;
         fileCount++;

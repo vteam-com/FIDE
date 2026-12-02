@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/locale_number.dart';
@@ -49,7 +50,7 @@ class AppIconsPanel extends ConsumerWidget {
     return PageScrollView(
       children: [
         PageHeader(
-          title: 'App Icons',
+          title: AppStrings.appIcons,
           subTitle: issues.isEmpty
               ? 'Every platform icon checks out'
               : '${issues.length.count('problem')} on '
@@ -106,7 +107,7 @@ class AppIconsPanel extends ConsumerWidget {
           ),
           PrimaryButton(
             icon: AppIcon.fix,
-            label: 'Fix All',
+            label: AppStrings.fixAll,
             // The platforms' own buttons tell they are being fixed
             busy: fixing.contains(AppIconFixController.masterId),
             onPressed:
@@ -188,7 +189,7 @@ class AppIconsPanel extends ConsumerWidget {
           ? null
           : PrimaryButton(
               icon: AppIcon.fix,
-              label: 'Fix',
+              label: AppStrings.fix,
               busy: fixing.contains(platform.id),
               onPressed: master == null || fixing.isNotEmpty
                   ? null

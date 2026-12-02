@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
@@ -49,7 +50,9 @@ class ArchitectureDetails extends ConsumerWidget {
           children: [
             Expanded(
               child: SectionTitle(
-                graph.isLayered && layer != null ? 'Layer $layer' : 'Unlayered',
+                graph.isLayered && layer != null
+                    ? 'Layer $layer'
+                    : AppStrings.unlayered,
               ),
             ),
             CompactIconButton(

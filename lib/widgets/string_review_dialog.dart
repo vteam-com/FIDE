@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/hardcoded_string_role.dart';
@@ -93,9 +94,7 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     // scroll into view
     final items = <WidgetBuilder>[
       (context) => Text(
-        'Grouped by how the code uses each string, shown under it. '
-        'FIDE fixes the checked strings at once; the AI fixes the '
-        'others. Open a string to check it in the code.',
+        AppStrings.groupedByHowTheCode,
         style: AppTextStyle.secondary(context),
       ),
       for (final MapEntry(key: role, value: strings) in _byRole.entries) ...[
@@ -157,7 +156,7 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
         if (forAi.isNotEmpty)
           _action(
             icon: AppIcon.ai,
-            label: 'Fix with AI',
+            label: AppStrings.fixWithAi,
             fix: null,
             strings: forAi,
           ),

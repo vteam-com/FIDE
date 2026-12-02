@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/audio_clip.dart';
 import 'package:fide/models/audio_edit.dart';
@@ -244,7 +245,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
               ),
               CompactTextButton(
                 icon: Icons.undo,
-                label: 'Discard',
+                label: AppStrings.discard,
                 tooltip: 'Discard every change not saved',
                 onPressed: hasChanges ? () => _change(AudioEdit.none) : null,
               ),

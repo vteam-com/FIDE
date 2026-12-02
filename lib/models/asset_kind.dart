@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/file_extension.dart';
 
 /// What an asset is for, which groups it in the Organized view's Assets
@@ -19,7 +20,7 @@ enum AssetKind {
 
   /// App icons, logos and glyphs: `.ico` files, and images in a folder or
   /// file named after icons or logos.
-  icons('Icons', {'ico'}),
+  icons(AppStrings.icons, {'ico'}),
 
   /// Font files.
   fonts('Fonts', {'ttf', 'otf', 'ttc', 'woff', 'woff2'}),
@@ -35,7 +36,15 @@ enum AssetKind {
   video('Video', {'mp4', 'mov', 'webm', 'mkv', 'avi'}),
 
   /// Data and text the app loads.
-  data('Data', {'json', 'yaml', 'yml', 'csv', 'txt', 'xml', 'md'}),
+  data(AppStrings.data, {
+    AppStrings.json,
+    'yaml',
+    'yml',
+    'csv',
+    'txt',
+    'xml',
+    'md',
+  }),
 
   /// Anything else.
   other('Other', {});

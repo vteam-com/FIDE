@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/commit_digest.dart';
 import 'package:fide/models/model_reply.dart';
@@ -42,8 +43,7 @@ class CommitMessageWriter {
       styleChars += line.length;
     }
     return [
-      'Write the one-line git commit message of the changes summarized '
-          'below.',
+      AppStrings.writeTheOneLineGit,
       if (style.isEmpty || _startWithAreas(examples))
         'Start with the part of the app they change, as its user sees it (a '
             'panel, tab, view or feature, not a class or file), and a colon. '

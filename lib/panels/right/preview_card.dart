@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/preview_frame.dart';
 import 'package:fide/models/preview_item.dart';
@@ -209,8 +210,7 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
   /// What Fix Size writes for [frame], or why it has nothing to write.
   static String _fixSizeTooltip(PreviewFrame frame) {
     if (!frame.differsFromCode) {
-      return 'Fix Size in Code: the code sets this size; resize the preview '
-          'or switch its width or height to change it';
+      return AppStrings.fixSizeInCodeThe;
     }
     final argument = PreviewSizeFixer.sizeArgumentFor(
       width: frame.fixedWidth,

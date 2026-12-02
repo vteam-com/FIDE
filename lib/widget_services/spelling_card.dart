@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -54,7 +55,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       title: 'Fix Word',
       labelText: 'Correct spelling',
       hintText: 'Correct spelling of $word',
-      confirmLabel: 'Fix',
+      confirmLabel: AppStrings.fix,
       initialText: suggestion ?? word,
     );
     final replacement = correct?.trim() ?? '';

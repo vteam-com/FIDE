@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -8,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
 /// Logs why the Dart language server couldn't start.
-final Logger _logger = Logger('DartLanguageServer');
+final Logger _logger = Logger(AppStrings.dartlanguageserver);
 
 /// The open project's Dart language server, started when an editor first
 /// shows and kept until the project closes; null without a project, or

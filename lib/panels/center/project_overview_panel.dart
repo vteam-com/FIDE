@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/color_contrast_issues.dart';
@@ -93,7 +94,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
       title: CenterView.accessibility.label,
       value: switch (report) {
         null => StatCard.text('…'),
-        _ when judged == 0 => StatCard.text('Not judged'),
+        _ when judged == 0 => StatCard.text(AppStrings.notJudged),
         final report => BadgeStatus.score(report.score, large: true),
       },
       rows: IssueRow.all([
@@ -114,7 +115,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
       ],
       action: SecondaryButton(
         icon: AccessibilityPanel.icon,
-        label: 'Review',
+        label: AppStrings.review,
         onPressed: () => showCenterView(ref, CenterView.accessibility),
       ),
     );
@@ -141,7 +142,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
       action: SecondaryButton(
         // The App Icons view's own glyph, which it opens
         icon: Icons.apps,
-        label: 'Review',
+        label: AppStrings.review,
         onPressed: () => showCenterView(ref, CenterView.appIcons),
       ),
     );
@@ -154,8 +155,8 @@ class ProjectOverviewPanel extends ConsumerWidget {
     final violations = code.layersIssues.length;
     return StatCard(
       icon: Icons.account_tree_outlined,
-      title: 'Architecture',
-      value: StatCard.text(code.layersCount.count('layer')),
+      title: AppStrings.architecture,
+      value: StatCard.text(code.layersCount.count(AppStrings.layer)),
       details: [
         '${code.dependencyGraph.length.count('file')}, '
             '${code.layersEdgeCount.count('import')}',
@@ -177,7 +178,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
     final missing = overview.missingTranslations;
     return StatCard(
       icon: Icons.translate,
-      title: 'Localization',
+      title: AppStrings.localization,
       value: languages.isEmpty
           ? StatCard.text('Off')
           : LocaleBadges(
@@ -262,7 +263,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
           StatusTone.warning,
           label: migration.canRemove
               ? 'CocoaPods can go'
-              : 'Still on CocoaPods',
+              : AppStrings.stillOnCocoapods,
         );
 
   /// The header and one card per measure.

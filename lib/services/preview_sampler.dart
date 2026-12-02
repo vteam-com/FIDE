@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_type_text.dart';
 import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/text_case.dart';
@@ -230,26 +232,26 @@ class PreviewSampler {
       'double' => _constant('1.0'),
       'bool' => _constant('true'),
       _dynamic || _void => _null,
-      'Object' => _constructed('Object()'),
+      DataKeys.object => _constructed('Object()'),
       DartTypeText.function => _value('() {}'),
-      'Widget' => _constructed('Placeholder()'),
+      DataKeys.widget => _constructed('Placeholder()'),
       'List' || 'Iterable' => collection('[', ']'),
       'Set' => collection('{', '}'),
       'Map' => _constructed('{}'),
       'Duration' => _constructed('Duration(seconds: 1)'),
       'DateTime' => _value('DateTime.now()'),
       'Uri' => _value("Uri.parse('https://example.com')"),
-      'Color' =>
+      DataKeys.color =>
         _sees('Colors')
             ? _constant('Colors.blue')
             : _constructed('Color(0xFF2196F3)'),
-      'IconData' => _withMaterial('Icons', _constant('Icons.star')),
+      'IconData' => _withMaterial(AppStrings.icons, _constant('Icons.star')),
       'EdgeInsets' || 'EdgeInsetsGeometry' => _constant('EdgeInsets.zero'),
       'Alignment' || 'AlignmentGeometry' => _constant('Alignment.center'),
       'BorderRadius' ||
       'BorderRadiusGeometry' => _constant('BorderRadius.zero'),
       'Offset' => _constant('Offset.zero'),
-      'Size' => _constructed('Size(100, 100)'),
+      DataKeys.size => _constructed('Size(100, 100)'),
       'TextStyle' => _constructed('TextStyle()'),
       'Listenable' || 'ChangeNotifier' => _value('ChangeNotifier()'),
       'TextEditingController' ||
@@ -264,7 +266,8 @@ class PreviewSampler {
         library: library,
         depth: depth + 1,
       ),
-      'ValueNotifier' || 'ValueListenable' => wrap('ValueNotifier'),
+      DataKeys.valuenotifier ||
+      'ValueListenable' => wrap(DataKeys.valuenotifier),
       'Animation' => wrap('AlwaysStoppedAnimation', isConstConstructor: true),
       _ => null,
     };

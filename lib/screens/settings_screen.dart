@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_release.dart';
 import 'package:fide/models/readable_error.dart';
@@ -168,10 +169,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
       zoomOutTooltip: ShortcutHelpEntry.tooltip(
-        'Zoom Out',
+        AppStrings.zoomOut,
         AppShortcut.zoomOut,
       ),
-      zoomInTooltip: ShortcutHelpEntry.tooltip('Zoom In', AppShortcut.zoomIn),
+      zoomInTooltip: ShortcutHelpEntry.tooltip(
+        AppStrings.zoomIn,
+        AppShortcut.zoomIn,
+      ),
       onZoomOut: zoom > AppZoom.levels.first ? controller.zoomOut : null,
       onZoomIn: zoom < AppZoom.levels.last ? controller.zoomIn : null,
     );

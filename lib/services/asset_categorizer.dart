@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -60,7 +61,7 @@ class AssetCategorizer {
       if (assets is List)
         for (final entry in assets) ...[
           if (entry case final String path) path,
-          if (entry case {'path': final String path}) path,
+          if (entry case {DataKeys.path: final String path}) path,
         ],
       if (fonts is List)
         for (final family in fonts)

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
@@ -93,7 +94,7 @@ class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
           ),
           actions: [
             SecondaryButton(
-              label: 'Cancel',
+              label: AppStrings.cancel,
               onPressed: task.isCancelled ? null : _cancel,
             ),
             if (question != null)

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/locale_number.dart';
@@ -199,7 +200,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
       message: files.length == 1
           ? 'Discard changes to "${files.first}"?\n\nThis action cannot be undone.'
           : 'Discard changes to ${files.length} files?\n\nThis action cannot be undone.',
-      confirmLabel: 'Discard',
+      confirmLabel: AppStrings.discard,
     );
 
     if (!confirmed || !mounted) return;

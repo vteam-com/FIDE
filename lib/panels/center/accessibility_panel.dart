@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/color_contrast_issues.dart';
 import 'package:fide/models/color_contrast_report.dart';
@@ -114,10 +115,7 @@ class AccessibilityPanel extends ConsumerWidget {
     return ActionCard(
       icon: Icons.contrast,
       title: 'Contrast',
-      description:
-          'Text needs 4.5:1 against what it is drawn on, large text and '
-          'icons 3:1, in every theme the app renders. A color or background '
-          "the code doesn't spell out is not judged.",
+      description: AppStrings.textNeeds451,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.large,
@@ -131,12 +129,15 @@ class AccessibilityPanel extends ConsumerWidget {
                   'of ${judged.length.localized} read',
                 ),
             if (report.unjudged > 0)
-              DetailRow('Not judged', report.unjudged.count('element')),
+              DetailRow(
+                AppStrings.notJudged,
+                report.unjudged.count(AppStrings.element),
+              ),
           ]),
           if (checks.isNotEmpty)
             DetailSection('Contrast ratios', [
               for (final (index, (_, name)) in _ratioRanges.indexed)
-                DetailRow(name, perRange[index].count('element')),
+                DetailRow(name, perRange[index].count(AppStrings.element)),
             ]),
           ...IssueRow.all([?report.issue(projectPath)]),
         ],
@@ -153,7 +154,7 @@ class AccessibilityPanel extends ConsumerWidget {
     final uses = colors.fold(0, (sum, color) => sum + color.count);
     return ActionCard(
       icon: Icons.format_color_fill,
-      title: 'Colors used',
+      title: AppStrings.colorsUsed,
       description: colors.isEmpty
           ? 'The code of lib writes no color.'
           : 'The code of lib writes ${colors.length.count('color')} '

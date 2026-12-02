@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/constants_class.dart';
@@ -65,7 +66,7 @@ class _RepeatedStringsSectionState
           ? null
           : PrimaryButton(
               icon: AppIcon.fix,
-              label: 'Share Strings',
+              label: AppStrings.shareStrings,
               onPressed: () => _share(repeated),
             ),
       builder: (context) => Column(
@@ -76,10 +77,8 @@ class _RepeatedStringsSectionState
             repeated.isEmpty
                 ? 'No string is written in several places'
                 : metrics.usesLocalization
-                ? 'Data ids written in several places: name each once, '
-                      'so a typo in one copy can\'t break the code.'
-                : 'Strings written in several places: name each once, so '
-                      'the copies can\'t drift apart.',
+                ? AppStrings.dataIdsWrittenInSeveral
+                : AppStrings.stringsWrittenInSeveralPlaces,
             style: AppTextStyle.secondary(context),
           ),
           if (repeated.isNotEmpty) _list(repeated),
@@ -158,7 +157,7 @@ class _RepeatedStringsSectionState
           'constants (data ids in ${ConstantsClass.dataKeys.name}, text in '
           '${ConstantsClass.appStrings.name}) and refers to them in each '
           'place.',
-          confirmLabel: 'Share Strings',
+          confirmLabel: AppStrings.shareStrings,
         );
         if (!confirmed || task.isCancelled) return null;
         final data = await extractor.plan(

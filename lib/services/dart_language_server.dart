@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/login_shell_environment.dart';
@@ -62,7 +63,7 @@ class DartLanguageServer {
 
   bool _isDisposed = false;
 
-  final Logger _logger = Logger('DartLanguageServer');
+  final Logger _logger = Logger(AppStrings.dartlanguageserver);
 
   late final StreamSubscription<Map<String, dynamic>> _messages;
 

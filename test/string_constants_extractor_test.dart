@@ -150,4 +150,36 @@ final users = db.collection('users');
       contains("/// The `Settings` text.\n  static const String settings"),
     );
   });
+
+  test('imports the constants of a part file in its library', () async {
+    const library = "part 'agent.tools.dart';\n";
+    const part = "part of 'agent.dart';\n\nfinal key = map['path'];\n";
+    final libraryPath = p.join(root.path, 'lib', 'agent.dart');
+    final partPath = p.join(root.path, 'lib', 'agent.tools.dart');
+    File(libraryPath)
+      ..createSync(recursive: true)
+      ..writeAsStringSync(library);
+    File(partPath).writeAsStringSync(part);
+    final string = stringIn(partPath, part, "'path'");
+    final plan = ConstantsPlan(
+      className: 'DataKeys',
+      constantsPath: p.join(root.path, 'lib', 'constants', 'data_keys.dart'),
+      importUri: 'package:app/constants/data_keys.dart',
+      candidates: [string],
+      skipped: const {},
+    );
+
+    final result = await const StringConstantsExtractor(
+      CodeFormatter(ProcessRunner()),
+      ProjectConfigReader(),
+    ).apply(plan, [string]);
+
+    expect(result.rewritten, 1);
+    expect(File(partPath).readAsStringSync(), contains('map[DataKeys.path]'));
+    expect(File(partPath).readAsStringSync(), isNot(contains('import')));
+    expect(
+      File(libraryPath).readAsStringSync(),
+      contains("import 'package:app/constants/data_keys.dart';"),
+    );
+  });
 }

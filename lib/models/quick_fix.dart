@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 
 /// What a quick fix did: one line for the user and the files it wrote.
 typedef QuickFixOutcome = ({String summary, List<String> changedFiles});
@@ -13,9 +14,8 @@ enum QuickFix {
   /// localizations class.
   localizeStrings(
     'Localize Strings',
-    'moves the hardcoded strings users read into the ARB files and looks '
-        'them up through the generated class',
-    topics: {'locali', 'l10n', 'hardcoded'},
+    AppStrings.movesTheHardcodedStringsUsers,
+    topics: {AppStrings.locali, 'l10n', 'hardcoded'},
     domain: fcheck.AnalyzerDomain.hardcodedStrings,
     appliesTo: _canLocalize,
   ),
@@ -25,27 +25,23 @@ enum QuickFix {
   /// widget calls with its context.
   passLookup(
     'Pass a Lookup',
-    'localizes the hardcoded strings users read that are passed, where no '
-        'BuildContext is, to a widget\'s String field, by making the field '
-        'a lookup function the widget calls with its context',
-    topics: {'locali', 'l10n', 'lookup'},
+    AppStrings.localizesTheHardcodedStringsUsers,
+    topics: {AppStrings.locali, 'l10n', 'lookup'},
   ),
 
   /// Move translations written as Dart localizations classes into ARB
   /// files, once, so gen-l10n owns the classes again.
   migrateToArb(
     'Migrate to ARB',
-    'moves translations written by hand in the generated localizations '
-        'classes into the ARB files, once',
-    topics: {'arb'},
+    AppStrings.movesTranslationsWrittenByHand,
+    topics: {AppStrings.arb},
   ),
 
   /// Make hardcoded strings the code compares or looks up, such as
   /// Firestore collection and field names, named constants in one class.
   makeConstants(
     'Make String Constants',
-    'makes the hardcoded strings the code compares or looks up, such as '
-        'Firestore collection and field names, named constants',
+    AppStrings.makesTheHardcodedStringsThe,
     topics: {'constant'},
     domain: fcheck.AnalyzerDomain.hardcodedStrings,
     appliesTo: _hasConstantStrings,
@@ -54,9 +50,8 @@ enum QuickFix {
   /// Remove the ARB keys the code never uses from every ARB file.
   removeUnusedKeys(
     'Remove Unused Keys',
-    'removes the ARB keys the code never uses from every ARB file, with '
-        'their metadata, and regenerates the classes',
-    topics: {'unused key', 'arb'},
+    AppStrings.removesTheArbKeysThe,
+    topics: {'unused key', AppStrings.arb},
     domain: fcheck.AnalyzerDomain.localization,
     appliesTo: _solvesLocalizationProblems,
     localizationProblems: {'unusedKey'},
@@ -66,8 +61,7 @@ enum QuickFix {
   /// order fCheck checks, with fCheck's own sorter.
   sortMembers(
     'Sort Members',
-    'sorts the members of widget and State classes, and the imports, of '
-        'every file in the order fCheck checks',
+    AppStrings.sortsTheMembersOfWidget,
     topics: {'sort'},
     domain: fcheck.AnalyzerDomain.sourceSorting,
   ),
@@ -78,9 +72,7 @@ enum QuickFix {
   /// file.
   splitClasses(
     'Split Classes',
-    'makes each widget\'s public State private and moves every other '
-        'public class but one of each file into its own file, updating '
-        'imports across the project',
+    AppStrings.makesEachWidgetSPublic,
     topics: {'split', 'class per file'},
     domain: fcheck.AnalyzerDomain.oneClassPerFile,
   ),
@@ -90,10 +82,7 @@ enum QuickFix {
   /// it, no test reaching into it.
   fixStates(
     'Fix States',
-    'moves each widget\'s State beside its widget, in its file, removes '
-        'from the tests every statement reaching into it, with the tests '
-        'left empty and the imports no longer used, and makes it private '
-        'when no other file of the app names it',
+    AppStrings.movesEachWidgetSState,
     topics: {'widget state', 'state class'},
   ),
 
@@ -101,18 +90,15 @@ enum QuickFix {
   /// versions, which often bring Swift Package Manager support.
   upgradePackages(
     'Upgrade Packages',
-    'raises every dependency constraint in pubspec.yaml to its latest '
-        'resolvable version and runs flutter pub get',
-    topics: {'upgrade', 'outdated', 'dependenc'},
+    AppStrings.raisesEveryDependencyConstraintIn,
+    topics: {'upgrade', AppStrings.outdated, 'dependenc'},
   ),
 
   /// Remove CocoaPods from the iOS and macOS projects once no plugin
   /// needs it, leaving Swift Package Manager alone.
   removeCocoaPods(
     'Remove CocoaPods',
-    'runs pod deintegrate and deletes the Podfiles, Pods folders and '
-        'CocoaPods xcconfig includes of the iOS and macOS projects, once '
-        'every plugin supports Swift Package Manager',
+    AppStrings.runsPodDeintegrateAndDeletes,
     topics: {'cocoapod', 'podfile'},
   ),
 
@@ -120,8 +106,7 @@ enum QuickFix {
   /// a time, FIDE writing the ARB files.
   translateKeys(
     'Translate with AI',
-    'translates the missing, empty or untranslated ARB keys of every '
-        'language',
+    AppStrings.translatesTheMissingEmptyOr,
     usesAi: true,
     topics: {'translat'},
     domain: fcheck.AnalyzerDomain.localization,

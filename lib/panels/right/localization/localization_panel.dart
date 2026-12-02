@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/language_catalog.dart';
@@ -267,9 +268,9 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         _buildStatusCheck('ARB files exist', hasArbFiles),
         if (hasArbFiles) ...[
           hasValidArbFiles
-              ? _buildStatusCheck('ARB files are valid JSON', true)
+              ? _buildStatusCheck(AppStrings.arbFilesAreValidJson, true)
               : _buildStatusCheckWithMalformedFiles(
-                  'ARB files are valid JSON',
+                  AppStrings.arbFilesAreValidJson,
                   state.malformedArbFiles,
                 ),
         ],
@@ -277,7 +278,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         _buildStatusCheck('App integration complete', hasAppIntegration),
 
         // Next Steps section
-        const SectionTitle('Next Steps'),
+        const SectionTitle(AppStrings.nextSteps),
 
         // Show specific actions based on what's missing
         if (!hasArbFiles) ...[

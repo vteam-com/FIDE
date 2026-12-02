@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
@@ -28,7 +29,7 @@ class LocalizationSetupWidget extends StatelessWidget {
           style: AppTextStyle.label,
         ),
         initializeCard(onInitializeLocalization),
-        const SectionTitle('Next Steps'),
+        const SectionTitle(AppStrings.nextSteps),
         Text(
           'After setup, use AppLocalizations.of(context) to display localized strings in your widgets.',
           style: AppTextStyle.label,

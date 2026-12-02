@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -19,10 +20,10 @@ import 'package:material_ui/material_ui.dart';
 /// project for it; [menuItems] adds where to reveal the file.
 enum CaretAction {
   /// Shows where the project declares the name, as ⌘-click does.
-  goToDefinition('Go to Definition', Icons.arrow_outward),
+  goToDefinition(AppStrings.goToDefinition, Icons.arrow_outward),
 
   /// Renames the name's declaration and every use of it.
-  rename('Rename', RenamePrompt.icon),
+  rename(AppStrings.rename2, RenamePrompt.icon),
 
   /// Searches the project for the name, in the left panel's Search tab.
   searchInFiles('Search in Files', Icons.search_outlined);

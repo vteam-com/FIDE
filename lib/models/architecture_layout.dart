@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/locale_number.dart';
 
@@ -84,8 +85,8 @@ class ArchitectureLayout {
       final fileCount = folders.values.fold(0, (sum, f) => sum + f.length);
       captions.add(
         ArchitectureCaption(
-          text: graph.isLayered ? 'Layer $layer' : 'Unlayered',
-          detail: fileCount.count('file'),
+          text: graph.isLayered ? 'Layer $layer' : AppStrings.unlayered,
+          detail: fileCount.count(AppStrings.file2),
           rect: origin & const Size(nodeWidth, layerCaptionHeight),
           isLayer: true,
         ),

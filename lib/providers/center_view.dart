@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -7,10 +8,10 @@ enum CenterView {
   overview('Project Overview'),
 
   /// The review of the project's app icons.
-  appIcons('App Icons'),
+  appIcons(AppStrings.appIcons),
 
   /// The interactive graph of the project's architecture layers.
-  architecture('Architecture'),
+  architecture(AppStrings.architecture),
 
   /// The review of how accessible the project's colors are.
   accessibility('Accessibility');

@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:path/path.dart' as p;
 
 /// A `path:line[:column]` reference found in command output, such as the
@@ -44,8 +46,8 @@ class FileLocation {
   }) {
     final locations = <FileLocation>[];
     for (final match in _pattern.allMatches(text)) {
-      final reference = match.namedGroup('path')!;
-      final line = int.tryParse(match.namedGroup('line')!);
+      final reference = match.namedGroup(DataKeys.path)!;
+      final line = int.tryParse(match.namedGroup(AppStrings.line)!);
       final column = int.tryParse(match.namedGroup('column') ?? '1');
       if (line == null || column == null) continue;
       final String path;

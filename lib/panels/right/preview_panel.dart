@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/preview_item.dart';
@@ -155,9 +156,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         return _buildGenerate(state);
       case PreviewStatus.starting when state.items.isEmpty:
         return const EmptyState(
-          message:
-              'Starting the previews: the first start compiles the '
-              'project',
+          message: AppStrings.startingThePreviewsTheFirst,
         );
       case PreviewStatus.starting ||
           PreviewStatus.reloading ||
@@ -216,7 +215,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
           ? const EmptyState(message: "Finding the project's previews")
           : EmptyState(
               icon: _icon,
-              title: 'No Previews',
+              title: AppStrings.noPreviews,
               message: "The project's lib folder has no widget preview",
             );
     }
@@ -347,7 +346,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     final unpreviewable = _buildUnpreviewable(state);
     return EmptyState(
       icon: _icon,
-      title: 'No Previews',
+      title: AppStrings.noPreviews,
       message: widgets.length == 1
           ? '${widgets.single.name} has no preview yet'
           : '${widgets.length} widgets in this file have no preview yet',

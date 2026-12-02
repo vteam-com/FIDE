@@ -1,3 +1,5 @@
+import 'package:fide/constants/data_keys.dart';
+
 /// A class of the project holding hardcoded strings named once as
 /// `static const String` fields, as Make String Constants and Share
 /// Strings write it.
@@ -18,7 +20,7 @@ enum ConstantsClass {
     'constants/app_strings.dart',
     'Text the app shows, written once here: the app is not localized,\n'
         '/// so its text is named in one place instead.',
-    'text',
+    DataKeys.text,
   );
 
   const ConstantsClass(this.name, this.fileInLib, this.doc, this.fieldNoun);

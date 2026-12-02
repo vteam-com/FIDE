@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
@@ -19,7 +20,7 @@ class QualityIssue {
     this.findings = const [],
     this.rootPath,
     this.quickFixes = const [],
-    this.aiVerb = 'Fix',
+    this.aiVerb = AppStrings.fix,
   });
 
   /// What the AI agent does to the findings, such as `Localize`; it starts

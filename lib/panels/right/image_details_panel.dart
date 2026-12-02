@@ -1,4 +1,6 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/image_details.dart';
 import 'package:fide/models/locale_number.dart';
@@ -93,10 +95,10 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
         // by use rather than by area
         final isRaster = details.colorMode != null;
         final sections = [
-          DetailSection('File', [
+          DetailSection(AppStrings.file, [
             DetailRow('Format', details.format),
-            DetailRow('Size', details.fileBytes.readableSize),
-            DetailRow('Modified', details.modified.timeAgo()),
+            DetailRow(DataKeys.size, details.fileBytes.readableSize),
+            DetailRow(AppStrings.modified, details.modified.timeAgo()),
             DetailRow('Date', details.modified.toSecond),
           ]),
           DetailSection('Image', [
@@ -112,7 +114,7 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
             if (details.frames > 1)
               DetailRow('Frames', details.frames.localized),
           ]),
-          DetailSection('Color', [
+          DetailSection(DataKeys.color, [
             if (details.colorMode case final mode?) DetailRow('Mode', mode),
             if (details.bitsPerChannel case final bits?)
               DetailRow('Bit depth', '$bits bits per channel'),
@@ -123,7 +125,7 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
                 final share => '${(share * _percent).localized}% of pixels',
               }),
           ]),
-          DetailSection(isRaster ? 'Dominant colors' : 'Colors used', [
+          DetailSection(isRaster ? 'Dominant colors' : AppStrings.colorsUsed, [
             for (final color in details.dominantColors)
               DetailRow(
                 WcagColor(color.argb).opaque.hex,

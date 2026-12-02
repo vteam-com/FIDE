@@ -3,6 +3,7 @@
 import 'dart:isolate';
 
 import 'package:diff_match_patch/diff_match_patch.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
@@ -209,9 +210,9 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
           SurfaceHeaderBand(
             child: Row(
               children: [
-                _buildHeaderLabel('Original'),
+                _buildHeaderLabel(AppStrings.original),
                 _buildColumnDivider(AppSize.diffHeaderDividerHeight),
-                _buildHeaderLabel('Modified'),
+                _buildHeaderLabel(AppStrings.modified),
                 _buildChangeNavigation(),
               ],
             ),

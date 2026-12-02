@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/project_command.dart';
@@ -103,20 +104,7 @@ class CodeEditAgent {
   /// The task answering [question] after [history], reading the code.
   AgentTask _answerTask(String question, List<Map<String, String>> history) =>
       AgentTask(
-        system:
-            'You are a Flutter/Dart expert answering questions. Answer '
-            'directly and concisely. Only when the question is about this '
-            'project\'s code, look it up first with the tools you are given, '
-            'which read it; never change files. For a question about the '
-            'whole project, list its folders first, then search for words '
-            'taken from the question or from the names you listed, never '
-            'words you guess. Finish with the answer itself, never a plan or '
-            'what you will do next. State only what you checked in the '
-            'files, and never think aloud or correct yourself in the answer. '
-            'Earlier messages may be out of date: before saying what the '
-            'project contains, look it up with the tools, and never report '
-            'changes made in earlier turns as if they were made now. Paths '
-            'are relative to the project root.',
+        system: AppStrings.youAreAFlutterDart,
         conversation: [...history, ModelMessage.user(question)],
         stoppedMessage:
             'Stopped after ${AppMetric.aiMaxAnswerRounds} steps without an '
@@ -128,22 +116,17 @@ class CodeEditAgent {
         // again, after it found the answer
         // Only a question asking for every match can miss some
         notesPartialAnswer: PromptIntent.asksForAll(question),
-        lastAsk:
-            'You are out of steps: answer the question now from the files '
-            'you have read. Call no more tools, and claim nothing about '
-            'files you did not read.',
+        lastAsk: AppStrings.youAreOutOfSteps,
       );
 
   /// [reply], the model's answer, unless it is a loop, a plan or
   /// reasoning out loud, saying how many files it read.
   String _checkedAnswer(String reply) {
     if (ReplyChecks.isLooping(reply)) {
-      return 'No answer: the AI repeated itself. Ask again, or narrow the '
-          'question.';
+      return AppStrings.noAnswerTheAiRepeated;
     }
     if (ReplyChecks.isUnfinished(reply) || ReplyChecks.thinksAloud(reply)) {
-      return 'No answer: the AI stopped before finding one. Ask again, or '
-          'narrow the question.';
+      return AppStrings.noAnswerTheAiStopped;
     }
     final read = tools.filesRead.length;
     if (read == 0) return reply;
@@ -203,13 +186,7 @@ class CodeEditAgent {
   /// an [AiCancelledException] after [cancel].
   Future<String> fixBuild(String errors, String notes) => _run(
     AgentTask(
-      system:
-          'You fix broken Flutter/Dart builds by editing the project with '
-          'the tools you are given. Read each file before you change it, '
-          'make the smallest change that fixes the root cause, then call '
-          'check_build. Repeat until the build succeeds, then reply with '
-          'a short summary of what you changed. Paths are relative to the '
-          'project root.',
+      system: AppStrings.youFixBrokenFlutterDart,
       conversation: [
         ModelMessage.user(
           'Build errors:\n'

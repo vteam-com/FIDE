@@ -1,6 +1,7 @@
 // ignore_for_file:  use_build_context_synchronously, avoid_print
 
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_caret.dart';
@@ -308,7 +309,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   Widget _buildContent() {
     if (_isLoading) return const LoadingIndicator();
     if (_currentFile.isEmpty) {
-      return const EmptyState(message: 'No file selected');
+      return const EmptyState(message: AppStrings.noFileSelected);
     }
     return switch (_viewKind) {
       FileViewKind.unsupported => EditorScreenUnsupportedFileView(
@@ -850,7 +851,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     }
 
     if (_currentFile.isEmpty) {
-      MessageBox.showError(context, 'No file selected');
+      MessageBox.showError(context, AppStrings.noFileSelected);
       return;
     }
     // An image diff reads both versions itself

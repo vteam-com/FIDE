@@ -1,4 +1,5 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dart_translations.dart';
 
@@ -104,5 +105,5 @@ class DartTranslationsParser {
 
   /// The ARB placeholder type for the Dart parameter type [type].
   static String _placeholderType(String? type) =>
-      _placeholderTypes.contains(type) ? type! : 'Object';
+      _placeholderTypes.contains(type) ? type! : DataKeys.object;
 }

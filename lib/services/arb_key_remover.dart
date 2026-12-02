@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/string_rewrite.dart';
@@ -57,7 +58,7 @@ class ArbKeyRemover {
       await _generator.generateClasses(projectPath);
     }
     return StringRewrite(
-      action: 'Removed',
+      action: AppStrings.removed,
       rewritten: removed.length,
       changedFiles: changedFiles,
       skipped: const {},

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -180,13 +181,13 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     if (task != null && _running) {
       return [
         SecondaryButton(
-          label: 'Cancel',
+          label: AppStrings.cancel,
           onPressed: task.isCancelled ? null : () => _cancel(task),
         ),
       ];
     }
     final close = SecondaryButton(
-      label: 'Close',
+      label: AppStrings.close,
       onPressed: () => Navigator.of(context).pop(),
     );
     if (task != null) return [close];

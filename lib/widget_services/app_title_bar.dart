@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_view_state.dart';
 import 'package:fide/models/project_quality.dart';
@@ -227,7 +228,10 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
     return CompactIconButton(
       icon: Icons.settings,
       onPressed: () => showSettings(ref),
-      tooltip: ShortcutHelpEntry.tooltip('Settings', AppShortcut.settings),
+      tooltip: ShortcutHelpEntry.tooltip(
+        AppStrings.settings,
+        AppShortcut.settings,
+      ),
     );
   }
 

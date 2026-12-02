@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/model_message.dart';
 
 /// Tool calls a model wrote into its reply's text instead of returning
@@ -37,16 +39,16 @@ class TextToolCalls {
   /// when it holds no call.
   static List<Map<String, dynamic>> parse(String content) => [
     for (final call in _xmlCall.allMatches(content))
-      ModelMessage.toolCall(call.namedGroup('name')!, {
+      ModelMessage.toolCall(call.namedGroup(DataKeys.name)!, {
         for (final parameter in _xmlParameter.allMatches(
           call.namedGroup('body')!,
         ))
-          parameter.namedGroup('name')!: _xmlValue(
-            parameter.namedGroup('value')!,
+          parameter.namedGroup(DataKeys.name)!: _xmlValue(
+            parameter.namedGroup(AppStrings.value)!,
           ),
       }),
     for (final call in _jsonCall.allMatches(content))
-      ?_fromJson(call.namedGroup('json')!),
+      ?_fromJson(call.namedGroup(AppStrings.json)!),
   ];
 
   /// What [content] says before its first written call, trimmed.

@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/color_roles.dart';
 import 'package:fide/models/material_palette.dart';
@@ -55,7 +56,7 @@ class ColorContrastAnalyzer {
   /// so run it off the UI thread.
   ColorContrastReport analyze(String projectPath) {
     final files = ParsedSourceFile.readAll(
-      p.join(projectPath, 'lib'),
+      p.join(projectPath, AppStrings.lib),
       ignoreName: ignoreName,
     );
     final theme = _ProjectTheme.collect(files);

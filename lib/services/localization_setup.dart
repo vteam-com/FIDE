@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/l10n_config.dart';
@@ -317,7 +318,7 @@ class LocalizationSetup {
   }) async {
     await _runner.runChecked(
       FlutterSdk.executable,
-      ['pub', 'add', package, if (sdk != null) '--sdk=$sdk'],
+      [AppStrings.pub, AppStrings.add, package, if (sdk != null) '--sdk=$sdk'],
       workingDirectory: projectPath,
       error: (result) => Exception('Failed to add $package: ${result.stderr}'),
     );

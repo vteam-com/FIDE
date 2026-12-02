@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/text_truncation.dart';
 
 /// What the model reads of the changes a commit records, worked out by
@@ -211,7 +212,7 @@ class CommitDigest {
         _declarations(added: false),
         _minorShare,
       ),
-      _section('Renamed', _renamed(), _minorShare),
+      _section(AppStrings.renamed, _renamed(), _minorShare),
       _section('Moved without change', _moved(), _minorShare),
       _section('Tests added', _tests(added: true), _testsShare),
       _section('Tests removed', _tests(added: false), _minorShare),

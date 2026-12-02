@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
@@ -171,7 +172,7 @@ class TreeRow extends StatelessWidget {
     final movedFrom = this.movedFrom;
     if (movedFrom == null) return null;
     final verb = path != null && p.dirname(path) == p.dirname(movedFrom)
-        ? 'Renamed'
+        ? AppStrings.renamed
         : 'Moved';
     return '$verb from ${PathText.shownPath(movedFrom, rootPath)}';
   }

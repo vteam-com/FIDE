@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/arb_translation.dart';
 import 'package:fide/models/language_catalog.dart';
@@ -139,7 +140,7 @@ class LocalizationController extends StateNotifier<LocalizationState>
     locale,
     _setup.removeLocale,
     failure: 'Error removing',
-    success: 'Removed',
+    success: AppStrings.removed,
   );
 
   /// The translation of [comparison]'s template value into [locale],

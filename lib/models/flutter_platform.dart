@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A `flutter build` the Execute panel offers for one platform: the action
@@ -108,7 +109,7 @@ Builds an Android App Bundle (AAB) for Google Play Store.
     ],
     _ => [
       (
-        id: 'build',
+        id: AppStrings.build,
         icon: Icons.build_rounded,
         title: 'Build $displayName',
         description: 'Build application for $displayName platform',
@@ -128,7 +129,7 @@ Builds the Flutter application for the selected platform.
   /// The `flutter build` arguments for [target], one of [buildTargets]
   /// (the first by default), with this platform's extra flags.
   List<String> buildArguments([String? target]) => [
-    'build',
+    AppStrings.build,
     target ?? buildTargets.first,
     ...extraBuildArguments,
   ];
