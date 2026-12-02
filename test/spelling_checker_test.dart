@@ -45,6 +45,15 @@ void main() {
     expect(finding.suggestion, 'test');
   });
 
+  test('escapes and numbers are no words, their neighbours still are', () {
+    final result = checker.check(
+      'a.dart',
+      r"'test\nwidget\tswap\x41' 0xFFdeadbeef 1e3 12pxx widget2 \nlandsacpe",
+    );
+
+    expect(result.findings.map((finding) => finding.word), ['landsacpe']);
+  });
+
   test('a swap of two letters is one edit away', () {
     final result = checker.check('a.dart', 'landsacpe');
 

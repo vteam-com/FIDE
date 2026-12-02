@@ -174,7 +174,12 @@ class AppStrings {
   /// unlocalized and repeated strings, spelling.
   static const String strings = 'Strings';
 
-  /// The action listing an unknown word as right in `.fide-words`.
+  /// The action listing the unknown words shown as right in the project's
+  /// cSpell word list.
+  static const String acceptAll = 'Accept All';
+
+  /// The action listing an unknown word as right in the project's cSpell
+  /// word list.
   static const String acceptWord = 'Accept Word';
 
   /// The action searching the project for a name.

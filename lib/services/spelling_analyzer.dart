@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
+import 'package:fide/services/cspell_words.dart';
 import 'package:fide/services/external_names.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -13,16 +15,13 @@ import 'package:path/path.dart' as p;
 
 /// Checks the spelling of a project's Dart code in `lib` and `test`: the
 /// words of its names, comments and strings that no English or programming
-/// word matches, nor a word listed in the project's `.fide-words` file.
+/// word nor Dart keyword matches, nor a word the project accepts in cSpell's lists
+/// ([CspellWords]), shared with VS Code.
 /// The names it calls into in the SDK and other packages
 /// ([ExternalNames]) are left out, as the project can't rename them.
 ///
 /// Reads the files synchronously, so run it with `Isolate.run`.
 class SpellingAnalyzer {
-  /// Name of the project file listing words the check accepts, one per
-  /// line, `#` starting a comment.
-  static const String allowlistName = '.fide-words';
-
   /// Folders of the project whose Dart files are checked.
   static const List<String> checkedFolders = ['lib', 'test'];
 
@@ -34,7 +33,9 @@ class SpellingAnalyzer {
     final checker = SpellingChecker({
       ...list_english_words,
       ...SpellingChecker.programmingTerms,
-      ..._allowed(projectPath),
+      // Dart's keywords, all of them, as `typedef` and `rethrow`
+      for (final keyword in Keyword.values) keyword.lexeme,
+      ...CspellWords.read(projectPath),
     });
     var checked = 0;
     final words = <String>{};
@@ -53,28 +54,6 @@ class SpellingAnalyzer {
       distinctWords: words.length,
       findings: findings,
     );
-  }
-
-  /// Adds [word] to the project's allowlist file, creating it when missing,
-  /// so the spelling check accepts it from now on; a word already listed is
-  /// left as it is.
-  static void allow(String projectPath, String word) {
-    final file = File(p.join(projectPath, allowlistName));
-    final lines = file.existsSync() ? file.readAsLinesSync() : <String>[];
-    final listed = lines.any((line) => line.trim().toLowerCase() == word);
-    if (listed) return;
-    file.writeAsStringSync('${[...lines, word].join('\n')}\n');
-  }
-
-  /// The words of the project's allowlist file, lowercase.
-  static Set<String> _allowed(String projectPath) {
-    final file = File(p.join(projectPath, allowlistName));
-    if (!file.existsSync()) return const {};
-    return {
-      for (final line in file.readAsLinesSync())
-        if (line.trim().isNotEmpty && !line.trim().startsWith('#'))
-          line.trim().toLowerCase(),
-    };
   }
 
   /// The content of each of [checkedFiles], by path.

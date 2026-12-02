@@ -6,7 +6,11 @@ import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/spelling_sort.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/services/spelling_analyzer.dart';
+import 'package:fide/models/locale_number.dart';
+import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/services/cspell_words.dart';
+import 'package:fide/widget_services/file_action.dart';
+import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/services/spelling_fixer.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -24,8 +28,10 @@ import 'package:path/path.dart' as p;
 /// The project's [spelling] on the Status screen and the Strings tab's
 /// Spelling view: its
 /// score, the count of unknown words and the files they are in, a sort and
-/// a filter, then each unknown word with Fix Word, Accept to list it as
-/// right in `.fide-words`, and a tap listing its places, each a click away.
+/// a filter, Accept All and Open Word List, then each unknown word with
+/// Fix Word, Accept Word to list it as right in the project's cSpell word
+/// list ([CspellWords], shared with VS Code), and a tap listing its places,
+/// each a click away.
 class SpellingCard extends ConsumerStatefulWidget {
   /// Creates the card showing [spelling].
   const SpellingCard(this.spelling, {super.key, this.isExpanded = false});
@@ -36,11 +42,15 @@ class SpellingCard extends ConsumerStatefulWidget {
   /// The score and the words shown.
   final SpellingReport spelling;
 
-  /// Lists [word] as right in the `.fide-words` of the project at
+  /// Lists [words] as right in the cSpell word list of the project at
   /// [rootPath] and checks the spelling again, as Accept Word does here
-  /// and at the editor's caret.
-  static void acceptWord(WidgetRef ref, String rootPath, String word) {
-    SpellingAnalyzer.allow(rootPath, word);
+  /// and at the editor's caret, and Accept All here.
+  static void acceptWords(
+    WidgetRef ref,
+    String rootPath,
+    Iterable<String> words,
+  ) {
+    CspellWords.add(rootPath, words);
     ref.invalidate(spellingProvider);
   }
 
@@ -112,7 +122,9 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     final places = _placesByWord(
       spelling.findings,
       _sort,
-    ).entries.where((entry) => entry.key.contains(query));
+    ).entries.where((entry) => entry.key.contains(query)).toList();
+    final wordList = CspellWords.target(spelling.rootPath);
+    final hasWordList = File(wordList).existsSync();
     final files = {for (final f in spelling.findings) f.path}.length;
     return SectionPanel(
       title: 'Spelling',
@@ -136,6 +148,29 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
                 sort == SpellingSort.mostUsed ? 'Most Used' : 'A to Z',
             onSelected: (sort) => setState(() => _sort = sort),
           ),
+          CompactTextButton(
+            icon: Icons.done_all,
+            label: AppStrings.acceptAll,
+            tooltip: 'Lists the words shown as right',
+            onPressed: places.isEmpty
+                ? null
+                : () => _acceptAll([for (final entry in places) entry.key]),
+          ),
+          CompactIconButton(
+            icon: FileAction.open.icon,
+            tooltip: hasWordList
+                ? 'Open Word List: '
+                      '${p.relative(wordList, from: spelling.rootPath)}'
+                : 'No word list yet: Accept creates '
+                      '${p.relative(wordList, from: spelling.rootPath)}',
+            onPressed: hasWordList
+                ? () => openFileAtLine(
+                    ref,
+                    wordList,
+                    CspellWords.lineIn(wordList),
+                  )
+                : null,
+          ),
         ],
       ),
       child: Column(
@@ -147,7 +182,8 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
             '${spelling.findings.length} places, of ${spelling.distinctWords} '
             'distinct words checked. Tap a word to list its places; Fix Word '
             'replaces it everywhere, Accept lists a right word in '
-            '.fide-words.',
+            '${p.relative(wordList, from: spelling.rootPath)}, which VS '
+            "Code's spell checker reads too.",
             style: AppTextStyle.secondary(context),
           ),
           FilterField(controller: _filter, hintText: 'Filter words…'),
@@ -165,6 +201,34 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Lists [words], the unknown words shown, as right in the project's
+  /// word list, after the user confirms in the task's dialog.
+  Future<void> _acceptAll(List<String> words) async {
+    final root = widget.spelling.rootPath;
+    final file = p.relative(CspellWords.target(root), from: root);
+    final accepted = await BlockingTaskDialog.run<bool>(
+      context,
+      title: AppStrings.acceptAll,
+      step: 'Planning…',
+      run: (task) async {
+        final confirmed = await task.confirm(
+          'Adds the ${words.length.count('word')} shown to the word list '
+          "in $file, shared with VS Code's spell checker.",
+          confirmLabel: AppStrings.acceptAll,
+        );
+        if (!confirmed || task.isCancelled) return false;
+        task.report('Writing $file…');
+        SpellingCard.acceptWords(ref, root, words);
+        return true;
+      },
+    );
+    if (!accepted || !mounted) return;
+    MessageBox.showSuccess(
+      context,
+      'Accepted ${words.length.count('word')} in $file',
     );
   }
 
@@ -188,7 +252,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
         CompactIconButton(
           icon: Icons.check,
           tooltip: AppStrings.acceptWord,
-          onPressed: () => SpellingCard.acceptWord(ref, root, word),
+          onPressed: () => SpellingCard.acceptWords(ref, root, [word]),
         ),
       ],
       children: [

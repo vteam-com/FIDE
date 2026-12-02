@@ -5,8 +5,9 @@ import 'package:fide/models/spelling_finding.dart';
 /// names such as `adaptiveLandscape` and `adaptive_landscape` into their
 /// words first, and suggests the closest known word for each.
 class SpellingChecker {
-  /// Words of the English list and the programming terms, lowercase, which
-  /// a word must match; a project's own words go in the allowlist.
+  /// Programming terms that are no English word, lowercase; Dart's
+  /// keywords are known apart, and a project's own words go in its cSpell
+  /// word list.
   static const Set<String> programmingTerms = {
     'addressdetails',
     'airbnb',
@@ -17,7 +18,6 @@ class SpellingChecker {
     'appleid',
     'apps',
     'args',
-    'async',
     'atan',
     'auth',
     'autocomplete',
@@ -32,7 +32,6 @@ class SpellingChecker {
     'cli',
     'concat',
     'config',
-    'const',
     'cooldown',
     'coords',
     'cov',
@@ -52,7 +51,6 @@ class SpellingChecker {
     'double',
     'draggable',
     'dropdown',
-    'enum',
     'epsg',
     'exif',
     'falsy',
@@ -117,7 +115,6 @@ class SpellingChecker {
     'megapixel',
     'metadata',
     'microsoft',
-    'mixin',
     'mm',
     'nano',
     'netflix',
@@ -193,8 +190,6 @@ class SpellingChecker {
     'username',
     'usr',
     'utf',
-    'var',
-    'void',
     'vsync',
     'vteam',
     'webp',
@@ -217,6 +212,14 @@ class SpellingChecker {
   /// A name: letters, digits and underscores, starting with a letter.
   static final RegExp namePattern = RegExp(r'[A-Za-z][A-Za-z0-9_]*');
 
+  /// What no word is read from: a string's escape (`\n`, `\t`, `\x41`,
+  /// `\u{1F600}`), whose letters would join the word after it, as `nblur`
+  /// in `'brush\nblur'`, and a number (`0xFF2196F3`, `1e3`, `12px`).
+  static final RegExp _notText = RegExp(
+    r'\\(?:u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[nrtbfv])'
+    r'|(?<![A-Za-z0-9_])[0-9][0-9A-Za-z_.]*',
+  );
+
   /// The words a match of [known] is taken from, lowercase.
   final Set<String> known;
 
@@ -231,7 +234,7 @@ class SpellingChecker {
 
   /// The unknown words of [text], the file at [path]: each word of each
   /// name at least [AppMetric.spellingMinWordChars] long that no known
-  /// word matches, with its line and the closest known word; the names in
+  /// word matches, escapes and numbers left out, with its line and the closest known word; the names in
   /// [external], which the project calls into but can't rename, are not
   /// checked.
   ///
@@ -247,7 +250,8 @@ class SpellingChecker {
     var checked = 0;
     final lines = text.split('\n');
     for (var index = 0; index < lines.length; index++) {
-      for (final name in namePattern.allMatches(lines[index])) {
+      final line = lines[index].replaceAll(_notText, ' ');
+      for (final name in namePattern.allMatches(line)) {
         if (external.contains(name[0])) continue;
         for (final word in _word.allMatches(name.group(0)!)) {
           final written = word.group(0)!;

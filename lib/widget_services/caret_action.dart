@@ -29,7 +29,7 @@ enum CaretAction {
   searchInFiles(AppStrings.searchInFiles, Icons.search_outlined),
 
   /// Lists the name's word the Spelling check doesn't know as right, in
-  /// the project's `.fide-words`, as the Strings tab's Accept Word does.
+  /// the project's cSpell word list, as the Strings tab's Accept Word does.
   acceptWord(AppStrings.acceptWord, Icons.check);
 
   const CaretAction(this.label, this.icon);
@@ -125,7 +125,7 @@ enum CaretAction {
     final word = _unknownWord(ref, caret);
     final rootPath = ref.read(spellingProvider).value?.rootPath;
     if (word == null || rootPath == null) return;
-    SpellingCard.acceptWord(ref, rootPath, word);
+    SpellingCard.acceptWords(ref, rootPath, [word]);
   }
 
   /// Asks for a new name and renames the declaration of [caret]'s name,

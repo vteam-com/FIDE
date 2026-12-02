@@ -31,12 +31,33 @@ void main() {
     expect(report.score, lessThan(AppMetric.maxScore));
   });
 
-  test('the allowlist accepts the words listed in .fide-words', () {
-    write('lib/a.dart', '// testx and Firebase here\n');
+  test("the words of cSpell's configuration and VS Code settings count", () {
+    write('lib/a.dart', '// testx, Firebase and ollama here, not zorgle\n');
     write(
-      SpellingAnalyzer.allowlistName,
-      '# project words\ntestx\n\nfirebase\n',
+      'cspell.json',
+      '{\n  "words": ["testx"],\n  "ignoreWords": ["firebase"]\n}\n',
     );
+    write(
+      '.vscode/settings.json',
+      '{\n  // VS Code keeps comments\n  "cSpell.words": [\n    "Ollama",\n  ],\n}\n',
+    );
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    expect(report.misspelled, ['zorgle']);
+  });
+
+  test("Dart's keywords are known words", () {
+    write('lib/a.dart', 'typedef A = int;\n// rethrow, covariant, mixin\n');
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    expect(report.findings, isEmpty);
+  });
+
+  test("a YAML cSpell configuration's words count", () {
+    write('lib/a.dart', '// testx here\n');
+    write('cspell.config.yaml', 'version: "0.2"\nwords:\n  - testx\n');
 
     final report = const SpellingAnalyzer().analyze(project.path);
 
