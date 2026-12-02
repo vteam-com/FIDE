@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -70,9 +71,37 @@ class SpellingAnalyzer {
     };
   }
 
+  /// The files whose words are checked: the Dart files of the checked
+  /// folders, leaving out generated ones and those in skipped folders,
+  /// and the template ARB file when it is English, its text the one users
+  /// read.
+  static List<String> checkedFiles(String projectPath) => [
+    ...dartFiles(projectPath),
+    ?englishTemplateArb(projectPath),
+  ];
+
+  /// The path of the template ARB file of the project at [projectPath],
+  /// as its `l10n.yaml` names it, when it exists and is English, the
+  /// language of the known words; null otherwise.
+  static String? englishTemplateArb(String projectPath) {
+    final yaml = File(p.join(projectPath, L10nConfig.fileName));
+    final config = yaml.existsSync()
+        ? L10nConfig.parse(yaml.readAsStringSync())
+        : const L10nConfig();
+    final locale = config.templateParts?.locale;
+    final template = File(config.templatePathIn(projectPath));
+    final isEnglish =
+        locale == englishLanguage ||
+        (locale?.startsWith('${englishLanguage}_') ?? false);
+    return isEnglish && template.existsSync() ? template.path : null;
+  }
+
+  /// The language code of the known words.
+  static const String englishLanguage = 'en';
+
   /// The Dart files of the checked folders, leaving out generated ones and
   /// those in skipped folders.
-  static List<String> checkedFiles(String projectPath) => [
+  static List<String> dartFiles(String projectPath) => [
     for (final folder in checkedFolders)
       if (Directory(p.join(projectPath, folder)).existsSync())
         for (final entity in Directory(

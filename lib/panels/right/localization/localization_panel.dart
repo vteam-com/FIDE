@@ -21,9 +21,7 @@ import 'package:fide/services/arb_service.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
 import 'package:fide/widget_services/quick_fix_prompts.dart';
-import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/action_card.dart';
-import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/bullet_list.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
@@ -44,8 +42,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// Shows the open project's strings: its localization setup, locales and
-/// ARB keys, its unlocalized and repeated strings and its spelling,
+/// The Strings tab's Localization view: the open project's localization
+/// setup, locales and ARB keys, its unlocalized and repeated strings,
 /// rendering [localizationControllerProvider] and calling its actions.
 class LocalizationPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
@@ -159,14 +157,20 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           (issues.isNotEmpty || (metrics?.usesLocalization ?? false)))
         IssueSection(
           title: 'Unlocalized Strings',
+          icon: Icons.translate,
+          count: ref.watch(stringIssueCountProvider),
           issues: issues,
           emptyLabel: 'Every string is localized',
         ),
       if (metrics != null)
-        RepeatedStringsSection(projectPath: projectRoot.path, metrics: metrics),
-      // The project's spelling, once its words are checked
-      if (ref.watch(spellingProvider).value case final spelling?)
-        SpellingCard(spelling),
+        RepeatedStringsSection(
+          projectPath: projectRoot.path,
+          metrics: metrics,
+          arbTemplate: state.arbFileOf(state.templateLocale),
+          arbRepeats: ArbService.keysByDuplicatedEnglishValue(
+            state.comparisons,
+          ),
+        ),
     ];
     if (sections.isEmpty) return statusView;
     return Column(
@@ -363,19 +367,11 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     final duplicatedValues = ArbService.duplicatedEnglishValues(
       filteredComparisons,
     );
+    // Repeated Strings lists the duplicated values; each entry is flagged
     final entry = _entryBuilder(state, duplicatedValues: duplicatedValues);
 
     return Column(
       children: [
-        // Duplicate warning banner
-        if (duplicatedValues.isNotEmpty)
-          Padding(
-            padding: AppPadding.panelContent,
-            child: BadgeStatus.warning(
-              text: duplicatedValues.length.count('duplicated English string'),
-              showIcon: true,
-            ),
-          ),
         Expanded(
           child: state.arbFiles.isEmpty
               ? const EmptyState(message: 'No ARB files found')

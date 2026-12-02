@@ -270,3 +270,16 @@ final stringIssueCountProvider = Provider<int>(
     (sum, issue) => sum + math.max(issue.findings.length, 1),
   ),
 );
+
+/// The distinct words the Spelling check doesn't know, the Spelling sub
+/// tab's count; 0 until checked.
+final spellingCountProvider = Provider<int>(
+  (ref) => ref.watch(spellingProvider).value?.misspelled.length ?? 0,
+);
+
+/// The Strings tab's badge: the counts of its Localization and Spelling
+/// sub tabs summed, as the Analyzer tab sums its reviews'.
+final stringsTabCountProvider = Provider<int>(
+  (ref) =>
+      ref.watch(stringIssueCountProvider) + ref.watch(spellingCountProvider),
+);

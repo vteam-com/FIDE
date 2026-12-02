@@ -52,6 +52,27 @@ void main() {
     expect(report.wordsChecked, 0);
   });
 
+  test('the English template ARB is checked, other locales are not', () {
+    write('l10n.yaml', 'arb-dir: lib/l10n\ntemplate-arb-file: app_en.arb\n');
+    write('lib/l10n/app_en.arb', '{\n  "title": "The landsacpe"\n}\n');
+    write('lib/l10n/app_fr.arb', '{\n  "title": "Le paysage"\n}\n');
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    expect(report.findings.map((finding) => finding.word), ['landsacpe']);
+    expect(p.basename(report.findings.single.path), 'app_en.arb');
+    expect(report.findings.single.line, 2);
+  });
+
+  test('a template ARB in another language is not checked', () {
+    write('l10n.yaml', 'arb-dir: lib/l10n\ntemplate-arb-file: app_fr.arb\n');
+    write('lib/l10n/app_fr.arb', '{\n  "title": "Le paysage"\n}\n');
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    expect(report.findings, isEmpty);
+  });
+
   test('a project with no words scores the maximum', () {
     const report = SpellingReport(
       rootPath: '/p',

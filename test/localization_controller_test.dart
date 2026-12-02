@@ -309,4 +309,29 @@ void main() {
       {'Save'},
     );
   });
+
+  test('ArbService.keysByDuplicatedEnglishValue lists the keys of each', () {
+    ArbComparison entry(String key, String english) =>
+        ArbComparison(key: key, englishValue: english, otherValues: const {});
+
+    expect(
+      ArbService.keysByDuplicatedEnglishValue([
+        entry('save', 'Save'),
+        entry('cancel', 'Cancel'),
+        entry('saveButton', 'Save'),
+      ]),
+      {
+        'Save': ['save', 'saveButton'],
+      },
+    );
+  });
+
+  test('ArbService.keyLinesOf finds the line of each key', () {
+    expect(
+      ArbService.keyLinesOf(
+        '{\n  "save": "Save",\n  "@save": {},\n  "cancel": "Cancel"\n}\n',
+      ),
+      {'save': 2, '@save': 3, 'cancel': 4},
+    );
+  });
 }

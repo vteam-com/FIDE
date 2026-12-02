@@ -9,6 +9,9 @@ class PrefKeys {
   /// `leftToRight`.
   static const String architectureOrientation = 'architecture_orientation';
 
+  /// Which view the Strings tab shows: `localization` or `spelling`.
+  static const String stringsView = 'strings_view';
+
   /// Local model the AI panel answers with, as a `LocalModel` name.
   static const String localModel = 'local_model';
 

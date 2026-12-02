@@ -4,6 +4,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/repeated_string.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
@@ -20,18 +21,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// The hardcoded strings [metrics] finds written in several places of the
-/// project at [projectPath], each with where, and Share Strings, naming
-/// each one once as a constant: the data ids in `DataKeys`, the text
-/// users read, in a project that doesn't localize, in `AppStrings`. Each
-/// value is a branch, collapsed until the user opens it.
+/// The strings written in several places of the project at [projectPath]:
+/// the hardcoded ones [metrics] finds, each with where, and Share Strings,
+/// naming each one once as a constant: the data ids in `DataKeys`, the
+/// text users read, in a project that doesn't localize, in `AppStrings`;
+/// then the English texts [arbRepeats] finds under several keys of
+/// [arbTemplate], each with its keys. Each value is a branch, collapsed
+/// until the user opens it.
 class RepeatedStringsSection extends ConsumerStatefulWidget {
   /// Creates the section of [metrics]'s repeated strings.
   const RepeatedStringsSection({
     super.key,
     required this.projectPath,
     required this.metrics,
+    this.arbTemplate,
+    this.arbRepeats = const {},
   });
+
+  /// The keys of each English text written under several of them in
+  /// [arbTemplate].
+  final Map<String, List<String>> arbRepeats;
+
+  /// The template ARB file, holding [arbRepeats]' keys; null without one.
+  final ArbFile? arbTemplate;
 
   /// fCheck's analysis of the project.
   final fcheck.ProjectMetrics metrics;
@@ -58,10 +70,14 @@ class _RepeatedStringsSectionState
   @override
   Widget build(BuildContext context) {
     final repeated = RepeatedString.allIn(metrics);
+    final template = widget.arbTemplate;
+    final arbRepeats = template == null
+        ? const <String, List<String>>{}
+        : widget.arbRepeats;
     return SectionPanel(
       title: 'Repeated Strings',
       icon: Icons.format_quote,
-      count: repeated.length,
+      count: repeated.length + arbRepeats.length,
       rightWidget: repeated.isEmpty
           ? null
           : PrimaryButton(
@@ -73,51 +89,92 @@ class _RepeatedStringsSectionState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.small,
         children: [
-          Text(
-            repeated.isEmpty
-                ? 'No string is written in several places'
-                : metrics.usesLocalization
-                ? AppStrings.dataIdsWrittenInSeveral
-                : AppStrings.stringsWrittenInSeveralPlaces,
-            style: AppTextStyle.secondary(context),
-          ),
-          if (repeated.isNotEmpty) _list(repeated),
+          if (repeated.isEmpty && arbRepeats.isEmpty)
+            Text(
+              'No string is written in several places',
+              style: AppTextStyle.secondary(context),
+            ),
+          if (repeated.isNotEmpty) ...[
+            Text(
+              metrics.usesLocalization
+                  ? AppStrings.dataIdsWrittenInSeveral
+                  : AppStrings.stringsWrittenInSeveralPlaces,
+              style: AppTextStyle.secondary(context),
+            ),
+            _list([for (final group in repeated) _branchOf(group)]),
+          ],
+          if (template != null && arbRepeats.isNotEmpty) ...[
+            Text(
+              'The same English text under several keys of '
+              '${p.basename(template.path)}: each key is translated apart.',
+              style: AppTextStyle.secondary(context),
+            ),
+            _list([
+              for (final MapEntry(key: value, value: keys)
+                  in arbRepeats.entries)
+                _arbBranchOf(template, value, keys),
+            ]),
+          ],
         ],
       ),
     );
   }
 
-  /// A branch per value of [repeated], built as they scroll into view,
-  /// in a height that leaves the panel's other content in view.
-  Widget _list(List<RepeatedString> repeated) => ConstrainedBox(
+  /// [branches], in a height that leaves the panel's other content in
+  /// view.
+  Widget _list(List<Widget> branches) => ConstrainedBox(
     constraints: const BoxConstraints(maxHeight: AppSize.sectionListMaxHeight),
-    child: ListView.builder(
-      shrinkWrap: true,
-      itemCount: repeated.length,
-      itemBuilder: (_ /*context*/, index) => _branchOf(repeated[index]),
-    ),
+    child: ListView(shrinkWrap: true, children: branches),
   );
 
   /// [group]'s value, how often it is written and in how many files,
   /// toggling the rows of its places.
-  Widget _branchOf(RepeatedString group) {
-    final isExpanded = _expanded.contains(group.value);
+  Widget _branchOf(RepeatedString group) => _branch(
+    id: group.value,
+    name:
+        "'${group.value}' · ${group.places.length.count('place')} in "
+        '${group.fileCount.count('file')}',
+    children: [for (final place in group.places) _placeOf(group, place)],
+  );
+
+  /// The English [value] of [template] and how many of its [keys] hold it,
+  /// toggling a row per key, a click away in the file.
+  Widget _arbBranchOf(ArbFile template, String value, List<String> keys) =>
+      _branch(
+        id: '${template.path}:$value',
+        name: "'$value' · ${keys.length.count('key')}",
+        children: [
+          for (final key in keys)
+            FileLocationRow(
+              name: key,
+              path: template.path,
+              line: template.lineOf(key),
+              rootPath: projectPath,
+              icon: Icons.translate,
+            ),
+        ],
+      );
+
+  /// A branch named [name], opened and closed by its [id], showing
+  /// [children] when open.
+  Widget _branch({
+    required String id,
+    required String name,
+    required List<Widget> children,
+  }) {
+    final isExpanded = _expanded.contains(id);
     return TreeBranch(
       header: TreeRow(
         icon: ExpansionChevron(isExpanded: isExpanded),
-        name:
-            "'${group.value}' · ${group.places.length.count('place')} in "
-            '${group.fileCount.count('file')}',
+        name: name,
         nameStyle: AppTextStyle.code,
         highlighted: isExpanded,
         onTap: () => setState(
-          () => isExpanded
-              ? _expanded.remove(group.value)
-              : _expanded.add(group.value),
+          () => isExpanded ? _expanded.remove(id) : _expanded.add(id),
         ),
       ),
       isExpanded: isExpanded,
-      children: [for (final place in group.places) _placeOf(group, place)],
+      children: children,
     );
   }
 

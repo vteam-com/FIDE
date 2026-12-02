@@ -1,8 +1,8 @@
 import 'package:fide/panels/right/ai_panel.dart';
 import 'package:fide/panels/right/analyzer_panel.dart';
 import 'package:fide/panels/right/info_panel.dart';
-import 'package:fide/panels/right/localization/localization_panel.dart';
 import 'package:fide/panels/right/preview_panel.dart';
+import 'package:fide/panels/right/strings_panel.dart';
 import 'package:fide/providers/ai_panel_busy_provider.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -28,8 +28,8 @@ final List<PanelTabSpec<RightPanelTab>> rightPanelTabs = [
   ),
   PanelTabSpec(
     RightPanelTab.strings,
-    build: LocalizationPanel.new,
-    badge: stringIssueCountProvider,
+    build: StringsPanel.new,
+    badge: stringsTabCountProvider,
   ),
   PanelTabSpec(
     RightPanelTab.analyzer,

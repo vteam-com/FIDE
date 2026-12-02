@@ -95,17 +95,37 @@ class ArbService {
   /// [comparisons].
   static Set<String> duplicatedEnglishValues(
     Iterable<ArbComparison> comparisons,
+  ) => keysByDuplicatedEnglishValue(comparisons).keys.toSet();
+
+  /// The keys of each English value shared by at least
+  /// [AppMetric.duplicateThreshold] of [comparisons], in their order.
+  static Map<String, List<String>> keysByDuplicatedEnglishValue(
+    Iterable<ArbComparison> comparisons,
   ) {
-    final counts = <String, int>{};
+    final keys = <String, List<String>>{};
     for (final comparison in comparisons) {
       final value = comparison.englishValue;
-      if (value != null) counts[value] = (counts[value] ?? 0) + 1;
+      if (value != null) keys.putIfAbsent(value, () => []).add(comparison.key);
     }
     return {
-      for (final entry in counts.entries)
-        if (entry.value >= AppMetric.duplicateThreshold) entry.key,
+      for (final entry in keys.entries)
+        if (entry.value.length >= AppMetric.duplicateThreshold)
+          entry.key: entry.value,
     };
   }
+
+  /// The line of each top-level key of the ARB [content], from 1.
+  static Map<String, int> keyLinesOf(String content) {
+    final lines = content.split('\n');
+    return {
+      for (var index = 0; index < lines.length; index++)
+        if (_keyLine.firstMatch(lines[index]) case final match?)
+          match.group(1)!: index + 1,
+    };
+  }
+
+  /// A line starting with a JSON key, which it captures.
+  static final RegExp _keyLine = RegExp(r'^\s*"([^"]+)"\s*:');
 
   /// Loads every ARB file under [directoryPath], splitting the ones that
   /// parsed from the paths of the malformed ones.
@@ -185,7 +205,12 @@ class ArbService {
     final languageCode =
         L10nConfig.localeOf(p.basename(path)) ?? ArbFile.unknownLanguageCode;
 
-    return ArbFile(path: path, languageCode: languageCode, entries: entries);
+    return ArbFile(
+      path: path,
+      languageCode: languageCode,
+      entries: entries,
+      keyLines: keyLinesOf(content),
+    );
   }
 
   /// Compares [arbFiles] against the one of [templateLocale] (the first

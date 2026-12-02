@@ -9,31 +9,34 @@ import 'package:material_ui/material_ui.dart';
 /// An expanded [SectionPanel] titled [title] listing [issues] as
 /// [IssueRow]s, or [emptyLabel] as a success when there are none.
 class IssueSection extends StatelessWidget {
-  /// Creates the section listing [issues].
+/// Creates the section listing [issues].
   const IssueSection({
     super.key,
     required this.title,
     required this.issues,
     required this.emptyLabel,
     this.rightWidget,
+    this.icon,
+    this.count,
   });
-
-  /// Shown as a success when [issues] is empty.
+/// Shown as a counter at the end of the header; none when null.
+  final int? count;
+/// Shown as a success when [issues] is empty.
   final String emptyLabel;
-
-  /// The issues listed.
+/// Glyph before the title; none when null.
+  final IconData? icon;
+/// The issues listed.
   final List<QualityIssue> issues;
-
-  /// Shown at the end of the header, such as a score.
+/// Shown at the end of the header, such as a score.
   final Widget? rightWidget;
-
-  /// The section heading.
+/// The section heading.
   final String title;
-
-  @override
+@override
   Widget build(BuildContext context) {
     return SectionPanel(
       title: title,
+      icon: icon,
+      count: count,
       isExpanded: true,
       rightWidget: rightWidget,
       child: Column(

@@ -20,13 +20,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// The project's [spelling] in the Strings tab: its
+/// The project's [spelling] on the Status screen and the Strings tab's
+/// Spelling view: its
 /// score, the count of unknown words and the files they are in, a sort and
 /// a filter, then each unknown word with Accept to list it as right in
 /// `.fide-words` and a tap opening its first place to fix it there.
 class SpellingCard extends ConsumerStatefulWidget {
   /// Creates the card showing [spelling].
-  const SpellingCard(this.spelling, {super.key});
+  const SpellingCard(this.spelling, {super.key, this.isExpanded = false});
+
+  /// Whether the card starts open, as it does alone in its view.
+  final bool isExpanded;
 
   /// The score and the words shown.
   final SpellingReport spelling;
@@ -109,6 +113,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     final files = {for (final f in spelling.findings) f.path}.length;
     return SectionPanel(
       title: 'Spelling',
+      isExpanded: widget.isExpanded,
       icon: Icons.spellcheck,
       count: spelling.misspelled.length,
       rightWidget: Row(
