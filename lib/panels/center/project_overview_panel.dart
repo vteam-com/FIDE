@@ -50,10 +50,14 @@ class ProjectOverviewPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final analysis = ref.watch(projectOverviewProvider);
-    // The project's identity reads from its pubspec and icon in a moment,
-    // so it shows at once while the first analysis runs
+    // The project's identity shows at once, named after its folder while it
+    // loads, then read from its pubspec and icon while the first analysis
+    // runs
     final isFirstAnalysis = analysis.value == null && !analysis.hasError;
-    if (isFirstAnalysis && ref.watch(currentProjectPathProvider) != null) {
+    final hasProject =
+        ref.watch(currentProjectPathProvider) != null ||
+        ref.watch(projectLoadingProvider);
+    if (isFirstAnalysis && hasProject) {
       return _analyzing(ref);
     }
     return ProjectAnalysisView(
@@ -64,7 +68,8 @@ class ProjectOverviewPanel extends ConsumerWidget {
     );
   }
 
-  /// The project's header over a busy bar, while its first analysis runs.
+  /// The project's header over a busy bar, while it loads and its first
+  /// analysis runs.
   Widget _analyzing(WidgetRef ref) {
     return PageScrollView(children: [_header(ref), const LoadingIndicator()]);
   }

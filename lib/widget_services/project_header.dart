@@ -12,7 +12,8 @@ import 'package:path/path.dart' as p;
 /// project overview and the Info tab: its app icon, name, version and
 /// description, then the button checking it again and [actions].
 /// Hero-sized once it has the width of two overview cards, compact in a
-/// narrower panel; nothing without an open project.
+/// narrower panel; the folder's name while the project loads, nothing
+/// without a project.
 class ProjectHeader extends ConsumerWidget {
   /// Creates the header of the open project.
   const ProjectHeader({
@@ -31,7 +32,9 @@ class ProjectHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final projectPath = ref.watch(currentProjectPathProvider);
+    final openPath = ref.watch(currentProjectPathProvider);
+    // While a project loads, its folder already names it
+    final projectPath = openPath ?? ref.watch(loadingProjectPathProvider);
     if (projectPath == null) return const SizedBox.shrink();
     final metrics = ref.watch(projectMetricsProvider);
     final version = metrics.version;
@@ -64,7 +67,7 @@ class ProjectHeader extends ConsumerWidget {
                 ],
               ),
             ),
-            ProjectRefreshButton(isRinged: isRinged),
+            if (openPath != null) ProjectRefreshButton(isRinged: isRinged),
             ...actions,
           ],
         );

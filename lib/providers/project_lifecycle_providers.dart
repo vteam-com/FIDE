@@ -27,8 +27,14 @@ final currentProjectRootProvider = StateProvider<ProjectNode?>((_) => null);
 /// the same.
 final projectTreeRevisionProvider = StateProvider<int>((_) => 0);
 
+/// Root folder of the project loading, or null while none is: the panels
+/// waiting on it name it.
+final loadingProjectPathProvider = StateProvider<String?>((_) => null);
+
 /// Whether a project is loading, for the panels waiting on it.
-final projectLoadingProvider = StateProvider<bool>((_) => false);
+final projectLoadingProvider = Provider<bool>(
+  (ref) => ref.watch(loadingProjectPathProvider) != null,
+);
 
 /// Provides the [ProjectService] doing `ProjectManager`'s loading steps;
 /// it stops watching the project when the provider is disposed.

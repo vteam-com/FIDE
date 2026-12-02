@@ -16,8 +16,8 @@ final projectManagerProvider = Provider<ProjectManager>(
     recentFolders: ref.watch(mruFoldersProvider.notifier),
     documents: ref.watch(openDocumentsProvider.notifier),
     isLoaded: () => ref.read(projectLoadedProvider),
-    setLoading: (loading) =>
-        ref.read(projectLoadingProvider.notifier).state = loading,
+    setLoading: (path) =>
+        ref.read(loadingProjectPathProvider.notifier).state = path,
   ),
 );
 
@@ -30,7 +30,7 @@ class ProjectManager {
   /// Creates the manager loading projects with [_service], reporting the
   /// steps to [_progress], remembering opened ones in [_recentFolders] and
   /// closing [_documents] with the project; [_isLoaded] says whether one
-  /// is open and [_setLoading] whether one is loading.
+  /// is open and [_setLoading] which one is loading, if any.
   ProjectManager({
     required this._service,
     required this._progress,
@@ -55,8 +55,8 @@ class ProjectManager {
   /// Does the loading steps.
   final ProjectService _service;
 
-  /// Marks a project as loading, or done loading.
-  final void Function(bool loading) _setLoading;
+  /// Marks the project at a path as loading, or none with null.
+  final void Function(String? path) _setLoading;
 
   /// Unloads the open project, then loads the one at [directoryPath],
   /// logging the steps for the loading screen; a project that opens moves
@@ -67,7 +67,7 @@ class ProjectManager {
   /// feature gets.
   Future<bool> loadProject(String directoryPath) async {
     final projectPath = p.normalize(p.absolute(directoryPath));
-    _setLoading(true);
+    _setLoading(projectPath);
     try {
       if (_isLoaded()) unloadProject();
       _progress.start();
@@ -78,7 +78,7 @@ class ProjectManager {
       _logger.severe('Error loading project: $e');
       return false;
     } finally {
-      _setLoading(false);
+      _setLoading(null);
     }
   }
 
