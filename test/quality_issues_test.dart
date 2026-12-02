@@ -104,4 +104,14 @@ String greeting(String name) => 'Welcome to the app, \$name';
     expect(issue.guidance, contains('private (`_FooState`)'));
     expect(issue.guidance, contains('// ignore: fcheck_one_class_per_file'));
   });
+
+  test('dead code is removed by code, not the AI', () {
+    final issue = analyzed({
+      'lib/main.dart': 'void main() {}\n',
+      'lib/unused.dart': 'void unused() {}\n',
+    }).issueFor(AnalyzerDomain.deadCode)!;
+
+    expect(issue.quickFixes, [QuickFix.removeDeadCode]);
+    expect(issue.aiActionLabel, isNull);
+  });
 }

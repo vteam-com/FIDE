@@ -57,6 +57,15 @@ enum QuickFix {
     localizationProblems: {'unusedKey'},
   ),
 
+  /// Remove the dead code fCheck finds: the files nothing reaches, with
+  /// the tests testing only them, and the declarations nothing uses.
+  removeDeadCode(
+    'Remove Dead Code',
+    AppStrings.removesTheDeadFilesClasses,
+    topics: {'dead code', 'unused code', 'dead file'},
+    domain: fcheck.AnalyzerDomain.deadCode,
+  ),
+
   /// Sort the members of widget and `State` classes, and imports, in the
   /// order fCheck checks, with fCheck's own sorter.
   sortMembers(

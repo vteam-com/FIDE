@@ -167,6 +167,8 @@ extension QualityIssues on fcheck.ProjectMetrics {
         fcheck.AnalyzerDomain.sourceSorting => null,
         // So is splitting: Split Classes does it, State classes too
         fcheck.AnalyzerDomain.oneClassPerFile => null,
+        // And removing what nothing uses: Remove Dead Code does it
+        fcheck.AnalyzerDomain.deadCode => null,
         _ => AppStrings.fix,
       };
 

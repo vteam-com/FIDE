@@ -286,6 +286,10 @@ class AppStrings {
   /// The `Removed` text.
   static const String removed = 'Removed';
 
+  /// The `deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods and local variables nothing uses, with the imports only they used` text.
+  static const String removesTheDeadFilesClasses =
+      'deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods and local variables nothing uses, with the imports only they used';
+
   /// The `removes the ARB keys the code never uses from every ARB file, with their metadata, and regenerates the classes` text.
   static const String removesTheArbKeysThe =
       'removes the ARB keys the code never uses from every ARB file, with their metadata, and regenerates the classes';

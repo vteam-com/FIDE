@@ -5,6 +5,7 @@ import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/class_split_service.dart';
+import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/services/reference_finder.dart';
@@ -35,6 +36,20 @@ final stringLookupPasserProvider = Provider<StringLookupPasser?>((ref) {
     finder,
     ref.read(l10nGeneratorProvider),
     ref.read(codeFormatterProvider),
+  );
+});
+
+/// Provides the [DeadCodeRemover] behind the Remove Dead Code quick fix,
+/// checking through the open project's resolved analysis; null while no
+/// project is open.
+final deadCodeRemoverProvider = Provider<DeadCodeRemover?>((ref) {
+  final finder = ref.watch(referenceFinderProvider);
+  if (finder == null) return null;
+  return DeadCodeRemover(
+    finder,
+    ref.read(codeFormatterProvider),
+    ref.read(processRunnerProvider),
+    () => ref.read(bundledDartProvider.future),
   );
 });
 
@@ -70,6 +85,10 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     QuickFix.migrateToArb: MigrateToArbHandler(ref.read(arbMigratorProvider)),
     QuickFix.removeUnusedKeys: RemoveUnusedKeysHandler(
       ref.read(arbKeyRemoverProvider),
+    ),
+    QuickFix.removeDeadCode: RemoveDeadCodeHandler(
+      // Read when it runs: the finder is the open project's
+      () => ref.read(deadCodeRemoverProvider),
     ),
     QuickFix.sortMembers: SortMembersHandler(ref.read(codeReviewProvider)),
     QuickFix.splitClasses: SplitClassesHandler(
