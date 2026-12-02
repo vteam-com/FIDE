@@ -415,7 +415,7 @@ void main() {
     {
       await tester.tap(find.byKey(const Key('keyTabInfo')));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.tap(find.byKey(const Key('keyTabLocalize')));
+      await tester.tap(find.byKey(const Key('keyTabStrings')));
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.byKey(const Key('keyTabAI')));
       await tester.pump(const Duration(milliseconds: 50));

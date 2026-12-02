@@ -1,23 +1,23 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/providers/active_editor.dart';
+import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
-import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
-import 'package:fide/providers/project_lifecycle_providers.dart';
-import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/rename_prompt.dart';
+import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What the light bulb at the editor's caret offers for the name there:
 /// go to its declaration, rename it across the project, search the
-/// project for it; [menuItems] adds where to reveal the file.
+/// project for it, accept its unknown word; [menuItems] adds where to
+/// reveal the file.
 enum CaretAction {
   /// Shows where the project declares the name, as ⌘-click does.
   goToDefinition(AppStrings.goToDefinition, Icons.arrow_outward),
@@ -26,7 +26,11 @@ enum CaretAction {
   rename(AppStrings.rename2, RenamePrompt.icon),
 
   /// Searches the project for the name, in the left panel's Search tab.
-  searchInFiles('Search in Files', Icons.search_outlined);
+  searchInFiles(AppStrings.searchInFiles, Icons.search_outlined),
+
+  /// Lists the name's word the Spelling check doesn't know as right, in
+  /// the project's `.fide-words`, as the Strings tab's Accept Word does.
+  acceptWord(AppStrings.acceptWord, Icons.check);
 
   const CaretAction(this.label, this.icon);
 
@@ -37,11 +41,13 @@ enum CaretAction {
   final String label;
 
   /// Whether the action applies to [caret]: the declaration actions to a
-  /// name of a Dart file, in an open project; the search to any text.
+  /// name of a Dart file, in an open project; the search to any text;
+  /// Accept Word to a name holding a word the Spelling check flags there.
   bool appliesTo(EditorCaret caret, WidgetRef ref) =>
       caret.name.isNotEmpty &&
       switch (this) {
         searchInFiles => true,
+        acceptWord => _unknownWord(ref, caret) != null,
         goToDefinition || rename =>
           FileTypeUtils.isDartFile(caret.filePath) &&
               ref.read(referenceFinderProvider) != null,
@@ -96,7 +102,31 @@ enum CaretAction {
         goToDefinition => ref.read(activeEditorProvider).goToDefinition(),
         rename => _rename(context, ref, caret),
         searchInFiles => _search(ref, caret),
+        acceptWord => _accept(ref, caret),
       };
+
+  /// The first word of [caret]'s name the Spelling check flags on its
+  /// line, or null when it flags none there.
+  static String? _unknownWord(WidgetRef ref, EditorCaret caret) {
+    final name = caret.name.toLowerCase();
+    final findings = ref.read(spellingProvider).value?.findings ?? const [];
+    for (final finding in findings) {
+      if (finding.path == caret.filePath &&
+          finding.line == caret.line &&
+          name.contains(finding.word)) {
+        return finding.word;
+      }
+    }
+    return null;
+  }
+
+  /// Accepts the unknown word of [caret]'s name, as the Strings tab does.
+  static Future<void> _accept(WidgetRef ref, EditorCaret caret) async {
+    final word = _unknownWord(ref, caret);
+    final rootPath = ref.read(spellingProvider).value?.rootPath;
+    if (word == null || rootPath == null) return;
+    SpellingCard.acceptWord(ref, rootPath, word);
+  }
 
   /// Asks for a new name and renames the declaration of [caret]'s name,
   /// saving the open files first.

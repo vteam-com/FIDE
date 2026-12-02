@@ -21,6 +21,7 @@ import 'package:fide/services/arb_service.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
 import 'package:fide/widget_services/quick_fix_prompts.dart';
+import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/bullet_list.dart';
@@ -43,7 +44,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// Shows the open project's localization setup, locales and ARB keys,
+/// Shows the open project's strings: its localization setup, locales and
+/// ARB keys, its unlocalized and repeated strings and its spelling,
 /// rendering [localizationControllerProvider] and calling its actions.
 class LocalizationPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
@@ -156,12 +158,15 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       if (issues != null &&
           (issues.isNotEmpty || (metrics?.usesLocalization ?? false)))
         IssueSection(
-          title: 'Strings',
+          title: 'Unlocalized Strings',
           issues: issues,
           emptyLabel: 'Every string is localized',
         ),
       if (metrics != null)
         RepeatedStringsSection(projectPath: projectRoot.path, metrics: metrics),
+      // The project's spelling, once its words are checked
+      if (ref.watch(spellingProvider).value case final spelling?)
+        SpellingCard(spelling),
     ];
     if (sections.isEmpty) return statusView;
     return Column(

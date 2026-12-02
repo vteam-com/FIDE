@@ -170,6 +170,16 @@ class AppStrings {
   /// The `Localize` text.
   static const String localize = 'Localize';
 
+  /// The right panel's tab of the project's strings: localization,
+  /// unlocalized and repeated strings, spelling.
+  static const String strings = 'Strings';
+
+  /// The action listing an unknown word as right in `.fide-words`.
+  static const String acceptWord = 'Accept Word';
+
+  /// The action searching the project for a name.
+  static const String searchInFiles = 'Search in Files';
+
   /// The `localize it, getting a BuildContext where it is shown if needed` text.
   static const String localizeItGettingABuildcontext =
       'localize it, getting a BuildContext where it is shown if needed';

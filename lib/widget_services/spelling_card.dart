@@ -20,7 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// The project's [spelling] on the Status screen and the Info tab: its
+/// The project's [spelling] in the Strings tab: its
 /// score, the count of unknown words and the files they are in, a sort and
 /// a filter, then each unknown word with Accept to list it as right in
 /// `.fide-words` and a tap opening its first place to fix it there.
@@ -30,6 +30,14 @@ class SpellingCard extends ConsumerStatefulWidget {
 
   /// The score and the words shown.
   final SpellingReport spelling;
+
+  /// Lists [word] as right in the `.fide-words` of the project at
+  /// [rootPath] and checks the spelling again, as Accept Word does here
+  /// and at the editor's caret.
+  static void acceptWord(WidgetRef ref, String rootPath, String word) {
+    SpellingAnalyzer.allow(rootPath, word);
+    ref.invalidate(spellingProvider);
+  }
 
   @override
   ConsumerState<SpellingCard> createState() => _SpellingCardState();
@@ -134,33 +142,44 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
             style: AppTextStyle.secondary(context),
           ),
           FilterField(controller: _filter, hintText: 'Filter words…'),
-          for (final MapEntry(key: word, value: found) in places)
-            Row(
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxHeight: AppSize.sectionListMaxHeight,
+            ),
+            child: ListView(
+              shrinkWrap: true,
               children: [
-                Expanded(
-                  child: FileLocationRow(
-                    name: '$word (${found.length})',
-                    path: found.first.path,
-                    line: found.first.line,
-                    rootPath: spelling.rootPath,
-                    icon: Icons.spellcheck,
+                for (final MapEntry(key: word, value: found) in places)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FileLocationRow(
+                          name: '$word (${found.length})',
+                          path: found.first.path,
+                          line: found.first.line,
+                          rootPath: spelling.rootPath,
+                          icon: Icons.spellcheck,
+                        ),
+                      ),
+                      CompactIconButton(
+                        icon: Icons.edit,
+                        tooltip: 'Fix Word',
+                        onPressed: () => _fix(word, found.first.suggestion),
+                      ),
+                      CompactIconButton(
+                        icon: Icons.check,
+                        tooltip: AppStrings.acceptWord,
+                        onPressed: () => SpellingCard.acceptWord(
+                          ref,
+                          spelling.rootPath,
+                          word,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                CompactIconButton(
-                  icon: Icons.edit,
-                  tooltip: 'Fix Word',
-                  onPressed: () => _fix(word, found.first.suggestion),
-                ),
-                CompactIconButton(
-                  icon: Icons.check,
-                  tooltip: 'Accept Word',
-                  onPressed: () {
-                    SpellingAnalyzer.allow(spelling.rootPath, word);
-                    ref.invalidate(spellingProvider);
-                  },
-                ),
               ],
             ),
+          ),
         ],
       ),
     );

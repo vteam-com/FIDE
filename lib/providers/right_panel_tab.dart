@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 enum RightPanelTab implements PanelTab {
   info(Key('keyTabInfo'), 'Info', icon: Icons.info_outline),
   preview(Key('keyTabPreview'), 'Preview', icon: Icons.preview_outlined),
-  localize(Key('keyTabLocalize'), AppStrings.localize, icon: Icons.translate),
+  strings(Key('keyTabStrings'), AppStrings.strings, icon: Icons.text_fields),
   analyzer(Key('keyTabAnalyzer'), 'Analyzer', icon: Icons.repeat),
   ai(Key('keyTabAI'), 'AI', svgAsset: 'assets/ollama.svg');
 

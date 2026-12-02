@@ -27,7 +27,7 @@ final List<PanelTabSpec<RightPanelTab>> rightPanelTabs = [
     ),
   ),
   PanelTabSpec(
-    RightPanelTab.localize,
+    RightPanelTab.strings,
     build: LocalizationPanel.new,
     badge: stringIssueCountProvider,
   ),
