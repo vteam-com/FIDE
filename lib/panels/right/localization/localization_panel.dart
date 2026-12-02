@@ -11,6 +11,7 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/right/localization/localization_entry_widget.dart';
 import 'package:fide/panels/right/localization/localization_setup_widget.dart';
+import 'package:fide/panels/right/localization/repeated_strings_section.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
@@ -146,6 +147,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
 
     final statusView = _buildStatusContent(state);
     final issues = ref.watch(stringIssuesProvider);
+    final metrics = ref.watch(projectOverviewProvider).value?.code;
     final sections = [
       if (state.arbFiles.isNotEmpty) _localesSection(state),
       if (issues != null)
@@ -154,6 +156,8 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           issues: issues,
           emptyLabel: 'Every string is localized',
         ),
+      if (metrics != null)
+        RepeatedStringsSection(projectPath: projectRoot.path, metrics: metrics),
     ];
     if (sections.isEmpty) return statusView;
     return Column(

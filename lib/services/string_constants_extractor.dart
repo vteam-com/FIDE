@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/constants_plan.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_string_literal.dart';
@@ -30,11 +31,8 @@ class StringConstantsExtractor {
   /// Reason for strings with interpolations, which cannot be constant.
   static const String interpolated = 'with interpolations';
 
-  /// The class holding the constants.
-  static const String _className = 'DataKeys';
-
-  /// The file declaring [_className], relative to `lib`.
-  static const String _fileInLib = 'constants/data_keys.dart';
+  /// Reason for strings left out by a plan's `only`.
+  static const String notPicked = 'not picked';
 
   /// A constant [_declare] writes, with its `name` and quoted `value`.
   static final RegExp _declaration = RegExp(
@@ -46,22 +44,29 @@ class StringConstantsExtractor {
   final ProjectConfigReader _config;
 
   /// The strings [metrics] found in the project at [projectPath] that can
-  /// become constants, for the user to pick from.
+  /// become constants of [into], for the user to pick from; with [only],
+  /// just the strings it keeps.
   Future<ConstantsPlan> plan(
     String projectPath,
-    fcheck.ProjectMetrics metrics,
-  ) async {
+    fcheck.ProjectMetrics metrics, {
+    ConstantsClass into = ConstantsClass.dataKeys,
+    bool Function(HardcodedString string)? only,
+  }) async {
     final paths = ProjectPaths(projectPath);
     final packageName = await _config.requirePackageName(projectPath);
     final found = await HardcodedStringFinder.find(
       metrics,
-      reject: (string) =>
-          string.site.interpolations.isEmpty ? null : interpolated,
+      reject: (string) => string.site.interpolations.isNotEmpty
+          ? interpolated
+          : only == null || only(string)
+          ? null
+          : notPicked,
     );
     return ConstantsPlan(
-      className: _className,
-      constantsPath: p.join(paths.libDir, _fileInLib),
-      importUri: packageUriOf(packageName, _fileInLib),
+      className: into.name,
+      constantsClass: into,
+      constantsPath: p.join(paths.libDir, into.fileInLib),
+      importUri: packageUriOf(packageName, into.fileInLib),
       candidates: found.candidates,
       rejected: found.rejected,
       skipped: found.skipped,
@@ -74,47 +79,46 @@ class StringConstantsExtractor {
   Future<StringRewrite> apply(
     ConstantsPlan plan,
     Iterable<HardcodedString> selected,
-  ) async {
-    final existing = await ProjectConfigReader.readIfExists(plan.constantsPath);
-    final nameByValue = {
-      for (final match in _declaration.allMatches(existing ?? ''))
-        DartStringLiteral.valueOf(match.namedGroup('value')!): match.namedGroup(
-          'name',
-        )!,
-    };
-    final names = nameByValue.values.toSet();
-    final added = <String, String>{};
-    String nameFor(HardcodedString string) {
-      final value = string.site.textParts.single;
-      final known = nameByValue[value];
-      if (known != null) return known;
-      final name = uniqueName(
-        safeIdentifier(
-          string.message.keyBase,
-          suffix: 'Key',
-          reserved: objectMembers,
-        ),
-        names.contains,
-      );
-      names.add(name);
-      return nameByValue[value] = added[value] = name;
-    }
+  ) => applyAll([(plan: plan, selected: selected)]);
 
-    final (:byFile, :skipped) = HardcodedStringFinder.selection(
-      plan.candidates,
-      plan.skipped,
-      selected,
-    );
+  /// [apply] for each of [picks] at once, planned from the same files, so
+  /// one pass rewrites every file, each string into its plan's class.
+  Future<StringRewrite> applyAll(
+    List<({ConstantsPlan plan, Iterable<HardcodedString> selected})> picks,
+  ) async {
+    final skipped = <String, int>{};
+    final byFile = <String, List<(HardcodedString, _Namer)>>{};
+    final namers = <_Namer>[];
+    for (final (:plan, :selected) in picks) {
+      final namer = _Namer(
+        plan,
+        await ProjectConfigReader.readIfExists(plan.constantsPath),
+      );
+      namers.add(namer);
+      final picked = HardcodedStringFinder.selection(
+        plan.candidates,
+        plan.skipped,
+        selected,
+      );
+      for (final MapEntry(:key, :value) in picked.skipped.entries) {
+        HardcodedStringFinder.count(skipped, key, value);
+      }
+      for (final MapEntry(key: path, value: strings) in picked.byFile.entries) {
+        (byFile[path] ??= []).addAll([
+          for (final string in strings) (string, namer),
+        ]);
+      }
+    }
 
     var rewritten = 0;
     final changedFiles = <String>[];
     for (final MapEntry(key: path, value: strings) in byFile.entries) {
       final file = File(path);
       final original = await file.readAsString();
-      final kept = <HardcodedString>[];
-      for (final string in strings) {
-        if (HardcodedStringFinder.isStringAt(original, string.site)) {
-          kept.add(string);
+      final kept = <(HardcodedString, _Namer)>[];
+      for (final entry in strings) {
+        if (HardcodedStringFinder.isStringAt(original, entry.$1.site)) {
+          kept.add(entry);
         } else {
           HardcodedStringFinder.count(
             skipped,
@@ -124,27 +128,35 @@ class StringConstantsExtractor {
       }
       if (kept.isEmpty) continue;
       // Named from the end of the file, so the names are the same each run
-      kept.sort((a, b) => b.site.offset - a.site.offset);
-      final content = withImport(
-        TextOffsets.applyEdits(original, {
-          for (final string in kept)
-            string.site.offset: (
-              string.site.length,
-              '${plan.className}.${nameFor(string)}',
-            ),
-        }),
-        plan.importUri,
-        isImported: (uri) => p.url.basename(uri) == p.basename(_fileInLib),
-      );
+      kept.sort((a, b) => b.$1.site.offset - a.$1.site.offset);
+      var content = TextOffsets.applyEdits(original, {
+        for (final (string, namer) in kept)
+          string.site.offset: (string.site.length, namer.referenceTo(string)),
+      });
+      for (final plan in {for (final (_, namer) in kept) namer.plan}) {
+        content = withImport(
+          content,
+          plan.importUri,
+          isImported: (uri) =>
+              p.url.basename(uri) == p.basename(plan.constantsClass.fileInLib),
+        );
+      }
       await file.writeAsString(content);
       changedFiles.add(path);
       rewritten += kept.length;
     }
 
-    if (added.isNotEmpty) {
+    for (final namer in namers) {
+      if (namer.added.isEmpty) continue;
+      final plan = namer.plan;
       await const FileContentReader().write(
         plan.constantsPath,
-        _declare(existing, plan.className, added),
+        _declare(
+          namer.existing,
+          plan.className,
+          plan.constantsClass,
+          namer.added,
+        ),
       );
       changedFiles.add(plan.constantsPath);
     }
@@ -158,25 +170,68 @@ class StringConstantsExtractor {
     );
   }
 
-  /// The constants file [existing] (a new one declaring [className] when
-  /// null) with a field for each value → name of [added], by name.
+  /// The constants file [existing] (a new one declaring [className], of
+  /// [kind], when null) with a field for each value → name of [added], by
+  /// name.
   static String _declare(
     String? existing,
     String className,
+    ConstantsClass kind,
     Map<String, String> added,
   ) {
     final fields = [
       for (final MapEntry(key: value, value: name)
           in added.entries.toList()..sort((a, b) => a.value.compareTo(b.value)))
-        "  /// The `${value.replaceAll('`', "'")}` data id.\n"
+        "  /// The `${value.replaceAll('`', "'")}` ${kind.fieldNoun}.\n"
             '  static const String $name = ${DartStringLiteral.quote(value)};',
     ].join('\n\n');
     if (existing == null) {
-      return '/// Identifiers the app uses as data, such as Firestore '
-          'collection and\n/// field names: named once here and never '
-          'translated.\nclass $className {\n  $className._();\n\n$fields\n}\n';
+      return '/// ${kind.doc}\nclass $className {\n  $className._();\n\n$fields\n}\n';
     }
     final end = existing.lastIndexOf('}');
     return '${existing.substring(0, end).trimRight()}\n\n$fields\n}\n';
+  }
+}
+
+/// Names the constants of one [ConstantsPlan]'s class: a value already
+/// declared in its [existing] file keeps its name, a new one gets a free
+/// name, kept in [added].
+class _Namer {
+  _Namer(this.plan, this.existing) {
+    for (final match in StringConstantsExtractor._declaration.allMatches(
+      existing ?? '',
+    )) {
+      _nameByValue[DartStringLiteral.valueOf(match.namedGroup('value')!)] =
+          match.namedGroup('name')!;
+    }
+    _names.addAll(_nameByValue.values);
+  }
+
+  /// The plan whose class this names.
+  final ConstantsPlan plan;
+
+  /// The class's file before the rewrite; null when there is none yet.
+  final String? existing;
+
+  /// The constants to declare, name by value.
+  final Map<String, String> added = {};
+
+  final Map<String, String> _nameByValue = {};
+
+  final Set<String> _names = {};
+
+  /// The code referring to [string]'s constant, such as `DataKeys.users`.
+  String referenceTo(HardcodedString string) {
+    final value = string.site.textParts.single;
+    final name = _nameByValue[value] ??= added[value] = uniqueName(
+      safeIdentifier(
+        string.message.keyBase,
+        suffix: 'Key',
+        reserved: objectMembers,
+      ),
+      _names.contains,
+    );
+    _names.add(name);
+    return '${plan.className}.$name';
   }
 }

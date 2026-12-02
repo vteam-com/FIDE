@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/constants_plan.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/services/code_formatter.dart';
@@ -97,6 +98,56 @@ final venues = db.collection(DataKeys.venues).orderBy(DataKeys.name);
     expect(
       constants.indexOf("name = 'name'"),
       lessThan(constants.indexOf("venues = 'venues'")),
+    );
+  });
+
+  test('rewrites data ids and text into their classes in one pass', () async {
+    const screen = """
+final title = Text('Settings');
+final users = db.collection('users');
+""";
+    final screenPath = p.join(root.path, 'lib', 'screen.dart');
+    File(screenPath)
+      ..createSync(recursive: true)
+      ..writeAsStringSync(screen);
+    ConstantsPlan planOf(ConstantsClass into, String literal) {
+      final string = stringIn(screenPath, screen, literal);
+      return ConstantsPlan(
+        className: into.name,
+        constantsClass: into,
+        constantsPath: p.join(root.path, 'lib', into.fileInLib),
+        importUri: 'package:app/${into.fileInLib}',
+        candidates: [string],
+        skipped: const {},
+      );
+    }
+
+    final data = planOf(ConstantsClass.dataKeys, "'users'");
+    final text = planOf(ConstantsClass.appStrings, "'Settings'");
+    final result =
+        await const StringConstantsExtractor(
+          CodeFormatter(ProcessRunner()),
+          ProjectConfigReader(),
+        ).applyAll([
+          (plan: data, selected: data.candidates),
+          (plan: text, selected: text.candidates),
+        ]);
+
+    expect(result.rewritten, 2);
+    final rewritten = File(screenPath).readAsStringSync();
+    expect(rewritten, contains('Text(AppStrings.settings)'));
+    expect(rewritten, contains('db.collection(DataKeys.users)'));
+    expect(
+      rewritten,
+      contains("import 'package:app/constants/app_strings.dart';"),
+    );
+    expect(
+      rewritten,
+      contains("import 'package:app/constants/data_keys.dart';"),
+    );
+    expect(
+      File(text.constantsPath).readAsStringSync(),
+      contains("/// The `Settings` text.\n  static const String settings"),
     );
   });
 }

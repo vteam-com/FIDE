@@ -104,6 +104,11 @@ class AppSize {
   /// Tallest the Go to File palette's result list grows.
   static const double quickOpenMaxListHeight = 400;
 
+  /// Most height of a long list inside a side panel's section, which
+  /// scrolls past it, so the section never pushes the panel's other
+  /// content out of view.
+  static const double sectionListMaxHeight = 400;
+
   /// Narrowest an issue's best practice and findings dialog gets, and the
   /// dialogs sharing its width ([dialogWidth]).
   static const double dialogMinWidth = 600;

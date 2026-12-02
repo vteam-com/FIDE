@@ -1,3 +1,4 @@
+import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/hardcoded_string.dart';
 
 /// What making a project's hardcoded strings constants would do, for the
@@ -7,6 +8,7 @@ class ConstantsPlan {
   /// Creates the plan for strings going to [className] in [constantsPath].
   const ConstantsPlan({
     required this.className,
+    this.constantsClass = ConstantsClass.dataKeys,
     required this.constantsPath,
     required this.importUri,
     required this.candidates,
@@ -29,6 +31,9 @@ class ConstantsPlan {
 
   /// The class holding the constants.
   final String className;
+
+  /// The kind of class [className] is, which documents it.
+  final ConstantsClass constantsClass;
 
   /// Absolute path of the file declaring [className].
   final String constantsPath;
