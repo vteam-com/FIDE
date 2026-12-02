@@ -237,7 +237,9 @@ class PreviewScanner {
         for (final parameter in constructor?.parameters.parameters ?? [])
           if (parameter.name case final token?)
             PreviewParameter(
-              name: token.lexeme,
+              name: parameter.isNamed
+                  ? _argumentName(token.lexeme)
+                  : token.lexeme,
               type: parameter.type?.toSource() ?? _fieldType(node, parameter),
               isNamed: parameter.isNamed,
               isRequired: parameter.isRequired,
@@ -245,6 +247,11 @@ class PreviewScanner {
       ],
     );
   }
+
+  /// The name a call passes the named parameter [name] by: a private
+  /// named parameter, such as `this._name`, is passed as `name`.
+  static String _argumentName(String name) =>
+      name.replaceFirst(RegExp('^_+'), '');
 
   /// The declared type of the field a `this.` [parameter] initializes.
   String? _fieldType(ClassDeclaration node, FormalParameter parameter) {

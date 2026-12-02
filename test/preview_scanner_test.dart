@@ -168,6 +168,20 @@ typedef void OnDrop(int index);
     expect(scan.parts, ['models.part.dart']);
   });
 
+  test('names a private named parameter as calls pass it', () {
+    const source = '''
+class Layer {
+  Layer({required this._name, required String size});
+  final String _name;
+}
+''';
+    final layer = const PreviewScanner().scan(source).classNamed('Layer')!;
+    expect(layer.requiredParameters.map((p) => '${p.name}: ${p.type}'), [
+      'name: String',
+      'size: String',
+    ]);
+  });
+
   test('tells a part file', () {
     expect(const PreviewScanner().scan("part of 'a.dart';").isPart, isTrue);
     expect(scan.isPart, isFalse);

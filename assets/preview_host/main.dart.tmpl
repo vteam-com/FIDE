@@ -451,7 +451,16 @@ class _PreviewHostState extends State<_PreviewHost> {
 
   @override
   Widget build(BuildContext context) {
+    // The project's localizations for the routes previews push, such as a
+    // dialog or a bottom sheet opened by a click, which the host's
+    // navigator shows outside each preview's own Localizations
+    final localizations = registry.fideLocalizations();
     return MaterialApp(
+      localizationsDelegates: localizations?.localizationsDelegates,
+      supportedLocales:
+          localizations?.supportedLocales ?? const [Locale('en', 'US')],
+      locale: localizations?.locale ??
+          localizations?.supportedLocales.firstOrNull,
       home: Stack(
         clipBehavior: Clip.none,
         children: [
