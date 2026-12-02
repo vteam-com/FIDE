@@ -52,6 +52,44 @@ void main() {
     expect(report.wordsChecked, 0);
   });
 
+  test('files whose header says they are generated are not checked', () {
+    write(
+      'lib/models/version.dart',
+      '// GENERATED FILE. DO NOT EDIT.\n\n// landsacpe\nconst x = 1;\n',
+    );
+    write(
+      'lib/models/deps.dart',
+      '// Copyright\n// GENERATED CODE - DO NOT MODIFY BY HAND\n// landsacpe\n',
+    );
+    write('lib/a.dart', '// Generated in a landsacpe\nconst y = 2;\n');
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    expect(report.findings.map((finding) => finding.path), [
+      endsWith('a.dart'),
+    ]);
+  });
+
+  test('names the project calls into but does not declare are skipped', () {
+    write('pubspec.yaml', 'name: paint\n');
+    write(
+      'lib/a.dart',
+      "import 'package:staggerd_grid/staggerd_grid.dart';\n"
+          "import 'package:paint/servcies/loader.dart';\n"
+          'class Page extends Basse {\n'
+          '  @override\n'
+          '  void onTapp() => StaggerdGrid(celCount: 2);\n'
+          '  void loadDta() => loadDta();\n'
+          '}\n',
+    );
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    // The package's grid, its parameter and the overridden method are
+    // not the project's; its own misspelled method and folder are
+    expect(report.misspelled, unorderedEquals(['dta', 'servcies']));
+  });
+
   test('the English template ARB is checked, other locales are not', () {
     write('l10n.yaml', 'arb-dir: lib/l10n\ntemplate-arb-file: app_en.arb\n');
     write('lib/l10n/app_en.arb', '{\n  "title": "The landsacpe"\n}\n');

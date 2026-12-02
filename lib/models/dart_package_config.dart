@@ -78,8 +78,8 @@ class DartPackageConfig {
   /// package of the Flutter SDK, such as `package:flutter/material.dart`.
   bool isSdk(String uri) {
     if (uri.startsWith(_dartScheme)) return true;
-    if (!uri.startsWith(packageScheme)) return false;
-    final name = uri.substring(packageScheme.length).split('/').first;
+    final name = packageOfUri(uri);
+    if (name == null) return false;
     final folder = libFolders[name];
     return folder != null && _isInSdk(folder);
   }

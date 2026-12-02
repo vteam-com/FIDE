@@ -1064,7 +1064,7 @@
 <g class="packageMetadataPill"><title>Dart &gt;=3.13.0 &lt;4.0.0</title><rect x="450.0" y="427.0" width="94.0" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="497.0" y="432" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart &gt;=3.13.0 &lt;4.0.0</text></g>
 <g class="platformBadge platformBadge--dart"><title>Dart SDK &gt;=3.13.0 &lt;4.0.0</title><rect x="483.0" y="411.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="497.0" y="417.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
 <text x="497.0" y="392.0" class="packageLabelNodeName packageLabelCaption" text-anchor="middle">fcheck</text>
-<text x="497.0" y="405.0" class="packageLabelNodeVersion" text-anchor="middle">v1.6.5</text>
+<text x="497.0" y="405.0" class="packageLabelNodeVersion" text-anchor="middle">v1.6.6</text>
 </g>
 <g class="badge outgoingBadge">
   <path d="M 391.0,406.0 L 403.0,399.0 Q 406.0,399.0 406.0,402.0 L 406.0,410.0 Q 406.0,413.0 403.0,413.0 Z" fill="#10b981"/>
@@ -1326,7 +1326,7 @@
 <g class="platformBadge platformBadge--macos"><title>macOS</title><rect x="490.5" y="2347.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#475569" stroke="#334155" stroke-width="0.6"/><text x="497.0" y="2354.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">M</text></g>
 <g class="platformBadge platformBadge--windows"><title>Windows</title><rect x="507.5" y="2347.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.6"/><text x="514.0" y="2354.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">W</text></g>
 <text x="497.0" y="2328.0" class="packageLabelNodeName packageLabelCaption" text-anchor="middle">window_manager</text>
-<text x="497.0" y="2341.0" class="packageLabelNodeVersion" text-anchor="middle">v0.7.1</text>
+<text x="497.0" y="2341.0" class="packageLabelNodeVersion" text-anchor="middle">v0.7.2</text>
 </g>
 <g class="badge outgoingBadge">
   <path d="M 391.0,2342.0 L 403.0,2335.0 Q 406.0,2335.0 406.0,2338.0 L 406.0,2346.0 Q 406.0,2349.0 403.0,2349.0 Z" fill="#10b981"/>

@@ -11,12 +11,10 @@ import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
-import 'package:fide/widgets/expansion_chevron.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
-import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -163,17 +161,11 @@ class _RepeatedStringsSectionState
     required List<Widget> children,
   }) {
     final isExpanded = _expanded.contains(id);
-    return TreeBranch(
-      header: TreeRow(
-        icon: ExpansionChevron(isExpanded: isExpanded),
-        name: name,
-        nameStyle: AppTextStyle.code,
-        highlighted: isExpanded,
-        onTap: () => setState(
-          () => isExpanded ? _expanded.remove(id) : _expanded.add(id),
-        ),
-      ),
+    return TreeBranch.toggled(
+      name: name,
       isExpanded: isExpanded,
+      onToggle: () =>
+          setState(() => isExpanded ? _expanded.remove(id) : _expanded.add(id)),
       children: children,
     );
   }

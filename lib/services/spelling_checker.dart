@@ -215,7 +215,7 @@ class SpellingChecker {
   static final RegExp _word = RegExp(r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+');
 
   /// A name: letters, digits and underscores, starting with a letter.
-  static final RegExp _name = RegExp(r'[A-Za-z][A-Za-z0-9_]*');
+  static final RegExp namePattern = RegExp(r'[A-Za-z][A-Za-z0-9_]*');
 
   /// The words a match of [known] is taken from, lowercase.
   final Set<String> known;
@@ -231,20 +231,24 @@ class SpellingChecker {
 
   /// The unknown words of [text], the file at [path]: each word of each
   /// name at least [AppMetric.spellingMinWordChars] long that no known
-  /// word matches, with its line and the closest known word.
+  /// word matches, with its line and the closest known word; the names in
+  /// [external], which the project calls into but can't rename, are not
+  /// checked.
   ///
   /// Returns the findings, how many words were checked and the distinct
   /// ones among them.
   ({List<SpellingFinding> findings, int checked, Set<String> words}) check(
     String path,
-    String text,
-  ) {
+    String text, {
+    Set<String> external = const {},
+  }) {
     final findings = <SpellingFinding>[];
     final words = <String>{};
     var checked = 0;
     final lines = text.split('\n');
     for (var index = 0; index < lines.length; index++) {
-      for (final name in _name.allMatches(lines[index])) {
+      for (final name in namePattern.allMatches(lines[index])) {
+        if (external.contains(name[0])) continue;
         for (final word in _word.allMatches(name.group(0)!)) {
           final written = word.group(0)!;
           final lower = written.toLowerCase();

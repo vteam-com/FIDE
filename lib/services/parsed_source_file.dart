@@ -32,6 +32,14 @@ class ParsedSourceFile {
     '.pb.dart',
   ];
 
+  /// What the comments a generated file starts with say, in any case:
+  /// `// GENERATED FILE. DO NOT EDIT.`, build_runner's `// GENERATED CODE -
+  /// DO NOT MODIFY BY HAND`, Flutter's `// Generated file. Do not edit.`
+  static final RegExp _generatedHeader = RegExp(
+    r'\bgenerated\b[\s\S]*\bdo not (edit|modify)\b',
+    caseSensitive: false,
+  );
+
   /// A comment skipping analyzers on its line, the names after the colon.
   static final RegExp _lineIgnore = RegExp(r'//\s*ignore\s*:(.*)$');
 
@@ -88,8 +96,22 @@ class ParsedSourceFile {
     return false;
   }
 
-  /// Whether the file at [path] holds generated code.
-  static bool isGenerated(String path) => generatedSuffixes.any(path.endsWith);
+  /// Whether the file at [path] holds generated code: its name ends as
+  /// generated code's does, or its first comments say it is generated and
+  /// not to be edited.
+  static bool isGenerated(String path) =>
+      generatedSuffixes.any(path.endsWith) ||
+      startsAsGenerated(File(path).readAsLinesSync());
+
+  /// Whether the comments [lines] start with say the file is generated
+  /// and not to be edited.
+  static bool startsAsGenerated(List<String> lines) =>
+      _generatedHeader.hasMatch(_leadingComments(lines).join('\n'));
+
+  /// The comments [lines] start with, before any code.
+  static Iterable<String> _leadingComments(List<String> lines) => lines
+      .map((line) => line.trim())
+      .takeWhile((line) => line.isEmpty || line.startsWith('//'));
 
   /// The hand-written Dart files under [libPath], by path, for the
   /// analyzer named [ignoreName]; none when there is no such folder.

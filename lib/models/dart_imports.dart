@@ -23,6 +23,12 @@ const String _dartUriGroup = '0';
 const String _packageUriGroup = '1';
 const String _relativeUriGroup = '2';
 
+/// The package the `package:` [uri] names a library of, such as `fide`
+/// for `package:fide/main.dart`; null for any other URI.
+String? packageOfUri(String uri) => uri.startsWith(packageScheme)
+    ? uri.substring(packageScheme.length).split('/').first
+    : null;
+
 /// The `package:` URI of [packageName]'s file at [pathInLib], a path
 /// relative to the package's `lib` folder, with `/` separators on every
 /// platform.

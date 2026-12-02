@@ -462,43 +462,39 @@ class _GitPanelState extends ConsumerState<GitPanel> {
           movedFrom: origin == null ? null : p.join(widget.projectPath, origin),
         );
 
-        return Row(
-          children: [
-            Expanded(
-              // Selecting a file rebuilds its row and the one it leaves,
-              // not the whole list
-              child: SelectedFileBuilder(
-                path: item.path,
-                builder: (_, isSelected) => FileNameWidget(
-                  fileItem: item,
-                  isSelected: isSelected,
-                  showGitBadge: false,
-                  showPath: true,
-                  rootPath: widget.projectPath,
-                  trailing: DiffCounter(gitStats: stats[file]),
-                  onTap: () => openFileDiff(ref, item),
+        // Selecting a file rebuilds its row and the one it leaves, not the
+        // whole list
+        return SelectedFileBuilder(
+          path: item.path,
+          builder: (_, isSelected) => FileNameWidget(
+            fileItem: item,
+            isSelected: isSelected,
+            showGitBadge: false,
+            showPath: true,
+            rootPath: widget.projectPath,
+            trailing: DiffCounter(gitStats: stats[file]),
+            onTap: () => openFileDiff(ref, item),
+            actions: [
+              if (onStage != null)
+                CompactIconButton(
+                  icon: Icons.add,
+                  onPressed: () => onStage([file]),
+                  tooltip: 'Stage',
                 ),
-              ),
-            ),
-            if (onStage != null)
-              CompactIconButton(
-                icon: Icons.add,
-                onPressed: () => onStage([file]),
-                tooltip: 'Stage',
-              ),
-            if (onUnstage != null)
-              CompactIconButton(
-                icon: Icons.remove,
-                onPressed: () => onUnstage([file]),
-                tooltip: 'Unstage',
-              ),
-            if (canDiscard && onDiscard != null)
-              CompactIconButton(
-                icon: _discardIcon,
-                onPressed: () => onDiscard([file]),
-                tooltip: 'Discard Changes',
-              ),
-          ],
+              if (onUnstage != null)
+                CompactIconButton(
+                  icon: Icons.remove,
+                  onPressed: () => onUnstage([file]),
+                  tooltip: 'Unstage',
+                ),
+              if (canDiscard && onDiscard != null)
+                CompactIconButton(
+                  icon: _discardIcon,
+                  onPressed: () => onDiscard([file]),
+                  tooltip: 'Discard Changes',
+                ),
+            ],
+          ),
         );
       }).toList(),
     );

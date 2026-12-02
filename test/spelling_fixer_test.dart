@@ -35,6 +35,25 @@ void main() {
     );
   });
 
+  test('names of other packages keep their spelling, so calls still work', () {
+    File(p.join(project.path, 'lib', 'b.dart')).writeAsStringSync(
+      "import 'package:pickers/pickers.dart';\n"
+      'final avaiableColor = AvaiablePicker(showAvaiable: true);\n',
+    );
+
+    final changed = const SpellingFixer().plan(
+      project.path,
+      'avaiable',
+      'available',
+    );
+
+    expect(
+      changed[p.join(project.path, 'lib', 'b.dart')],
+      "import 'package:pickers/pickers.dart';\n"
+      'final availableColor = AvaiablePicker(showAvaiable: true);\n',
+    );
+  });
+
   test('a file without the word is left out', () {
     final changed = const SpellingFixer().plan(project.path, 'zzzz', 'x');
 

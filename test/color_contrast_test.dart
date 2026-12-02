@@ -72,6 +72,30 @@ void main() {
       }
     });
 
+    test('list rows read hovered and selected on every $brightness '
+        'surface', () {
+      for (final MapEntry(key: name, value: surface) in surfaces.entries) {
+        for (final MapEntry(key: state, value: fill) in {
+          'hovered': AppTheme.hoverFillIn(colorScheme),
+          'selected': AppTheme.selectedFillIn(colorScheme),
+        }.entries) {
+          final row = Color.alphaBlend(fill, surface);
+          for (final MapEntry(key: text, value: color) in {
+            'name': colorScheme.onSurface,
+            'selected name': colorScheme.primary,
+            'detail': colorScheme.onSurfaceVariant,
+          }.entries) {
+            expectContrast(
+              color,
+              row,
+              AppTheme.minTextContrast,
+              '$text, $state row on $name',
+            );
+          }
+        }
+      }
+    });
+
     test('every $brightness syntax color reads in the editor', () {
       final surface = colorScheme.surfaceContainerHighest;
       for (final MapEntry(key: token, value: style) in AppTheme.codeTheme(

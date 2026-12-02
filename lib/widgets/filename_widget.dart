@@ -22,7 +22,11 @@ class FileNameWidget extends StatelessWidget {
     this.onTap,
     this.onContextMenu,
     this.trailing,
+    this.actions = const [],
   });
+
+  /// Buttons acting on the file, at the row's end, such as Stage.
+  final List<Widget> actions;
 
   final FileSystemItem fileItem;
 
@@ -79,6 +83,7 @@ class FileNameWidget extends StatelessWidget {
       showMenuButton: isSelected,
       onTap: onTap,
       onContextMenu: onContextMenu,
+      actions: actions,
       trailing: [
         ?trailing,
         if (badgeText.isNotEmpty)

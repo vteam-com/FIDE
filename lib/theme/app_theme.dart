@@ -184,6 +184,15 @@ class AppTheme {
   static Color selectedFillIn(ColorScheme colorScheme) =>
       colorScheme.primaryContainer.withValues(alpha: AppOpacity.divider);
 
+  /// The fill of the list, tree or grid entry under the pointer, neutral
+  /// so it reads apart from [selectedFill].
+  static Color hoverFill(BuildContext context) =>
+      hoverFillIn(Theme.of(context).colorScheme);
+
+  /// [hoverFill] in [colorScheme].
+  static Color hoverFillIn(ColorScheme colorScheme) =>
+      colorScheme.onSurface.withValues(alpha: AppOpacity.hover);
+
   /// Radial gradient the workspace panel islands float on.
   ///
   /// The panels' surface tinted with the primary color, strongest in a

@@ -9,9 +9,12 @@ import 'package:fide/widgets/priority_row.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// One row of a tree (files, folders, outline symbols, search results):
-/// [icon], [name] with its path as a tooltip, then [trailing] indicators.
-class TreeRow extends StatelessWidget {
+/// One row of a tree or list (files, folders, outline symbols, search
+/// results, findings): [icon], [name] with its path as a tooltip, then
+/// [trailing] indicators and the row's [actions]. The row fills while the
+/// pointer is over it, actions included, so the user sees which entry a
+/// button at the far end acts on.
+class TreeRow extends StatefulWidget {
   /// Creates the row for [name].
   const TreeRow({
     super.key,
@@ -28,6 +31,7 @@ class TreeRow extends StatelessWidget {
     this.showMenuButton = false,
     this.showPath = false,
     this.trailing = const [],
+    this.actions = const [],
     this.onTap,
     this.onContextMenu,
   });
@@ -51,6 +55,11 @@ class TreeRow extends StatelessWidget {
          showPath: true,
          onTap: onTap,
        );
+
+  /// Buttons acting on the entry, at the row's end: kept within reach
+  /// when the row narrows, [trailing] hiding and the name ellipsizing
+  /// first.
+  final List<Widget> actions;
 
   /// Nesting level; each level indents the row by one step.
   final int depth;
@@ -100,9 +109,30 @@ class TreeRow extends StatelessWidget {
 
   /// Indicators after the name, such as counts, badges or status icons.
   final List<Widget> trailing;
+
+  @override
+  State<TreeRow> createState() => _TreeRowState();
+}
+
+/// The row's state: whether the pointer is over it.
+class _TreeRowState extends State<TreeRow> {
+  bool _isHovered = false;
   @override
   Widget build(BuildContext context) {
-    final path = this.path;
+    final TreeRow(
+      :path,
+      :rootPath,
+      :note,
+      :highlighted,
+      :nameStyle,
+      :showPath,
+      :movedFrom,
+      :match,
+      :onContextMenu,
+      :trailing,
+      :actions,
+      :showMenuButton,
+    ) = widget;
     final root = rootPath;
     final shownPath = path == null ? null : PathText.shownPath(path, root);
     final tooltipLines = [?shownPath, ?_movedNote(path), ?note];
@@ -117,33 +147,41 @@ class TreeRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             maxLines: 1,
           );
-    final onContextMenu = this.onContextMenu;
-    final extras = [
-      ...trailing,
+    final buttons = [
+      ...actions,
       if (showMenuButton && onContextMenu != null)
         MoreMenuButton(onPressed: onContextMenu),
     ];
-    return InkWell(
-      onTap: onTap,
-      onSecondaryTapDown: (details) =>
-          onContextMenu?.call(details.globalPosition),
-      child: Container(
-        color: highlighted ? AppTheme.selectedFill(context) : null,
-        padding: AppPadding.listItem.add(
-          EdgeInsets.only(left: AppSpacing.xLarge * depth),
-        ),
-        // In a narrow panel the name keeps its room; the indicators hide
-        child: PriorityRow(
-          spacing: AppSpacing.tiny,
-          leading: icon,
-          title: OptionalTooltip(message: tooltip, child: text),
-          trailing: extras.isEmpty
-              ? null
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.tiny,
-                  children: extras,
-                ),
+    final extras = [...trailing, ...buttons];
+    // The fill is painted here, not as ink, which the surfaces between
+    // the row and its Material would hide
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        hoverColor: Colors.transparent,
+        onSecondaryTapDown: (details) =>
+            onContextMenu?.call(details.globalPosition),
+        child: Container(
+          color: highlighted
+              ? AppTheme.selectedFill(context)
+              : _isHovered
+              ? AppTheme.hoverFill(context)
+              : null,
+          padding: AppPadding.listItem.add(
+            EdgeInsets.only(left: AppSpacing.xLarge * widget.depth),
+          ),
+          // In a narrow panel the name keeps its room; the indicators hide,
+          // the buttons staying within reach
+          child: PriorityRow(
+            spacing: AppSpacing.tiny,
+            leading: widget.icon,
+            title: OptionalTooltip(message: tooltip, child: text),
+            // Buttons alone are built once, as the part that stays
+            trailing: trailing.isEmpty ? null : _inRow(extras),
+            essentialTrailing: _inRow(buttons),
+          ),
         ),
       ),
     );
@@ -151,6 +189,7 @@ class TreeRow extends StatelessWidget {
 
   /// [name] with the part in [match] highlighted as a search match.
   TextSpan _highlighted(BuildContext context, TextRange? match) {
+    final name = widget.name;
     if (match == null || !match.isValid || match.end > name.length) {
       return TextSpan(text: name);
     }
@@ -166,14 +205,23 @@ class TreeRow extends StatelessWidget {
     );
   }
 
+  /// [children] side by side, null when there are none.
+  static Widget? _inRow(List<Widget> children) => children.isEmpty
+      ? null
+      : Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.tiny,
+          children: children,
+        );
+
   /// Where the entry at [path] moved from, said for the tooltip: renamed
   /// in its folder, or moved from another; null when it didn't move.
   String? _movedNote(String? path) {
-    final movedFrom = this.movedFrom;
+    final movedFrom = widget.movedFrom;
     if (movedFrom == null) return null;
     final verb = path != null && p.dirname(path) == p.dirname(movedFrom)
         ? AppStrings.renamed
         : 'Moved';
-    return '$verb from ${PathText.shownPath(movedFrom, rootPath)}';
+    return '$verb from ${PathText.shownPath(movedFrom, widget.rootPath)}';
   }
 }

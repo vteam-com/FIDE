@@ -5,6 +5,10 @@ class AppOpacity {
   static const double prominent = 0.9;
   static const double faint = 0.4;
   static const double subtle = 0.1;
+
+  /// Fill of the row under the pointer: the most a fill can darken the
+  /// light theme's surfaces with primary text still reading at AA.
+  static const double hover = 0.05;
   static const double selected = 0.2;
   static const double divider = 0.3;
   static const double disabled = 0.5;

@@ -8,8 +8,8 @@ import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_name.dart';
 import 'package:fide/models/project_paths.dart';
-import 'package:fide/models/pubspec.dart';
 import 'package:fide/services/parsed_source_file.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/widget_creation.dart';
 import 'package:path/path.dart' as p;
 
@@ -151,7 +151,7 @@ class FileLayoutAnalyzer {
   /// Reviews the `lib` folder of the project at [projectPath]; synchronous,
   /// so run it off the UI thread.
   FileLayoutReview analyze(String projectPath) {
-    final packageName = _packageName(projectPath);
+    final packageName = ProjectConfigReader.packageNameIn(projectPath);
     final libraries = _librariesOf(projectPath, packageName);
     final kinds = _Kinds(libraries.values);
     final readsState = _tainted(
@@ -262,7 +262,10 @@ class FileLayoutAnalyzer {
   /// its parts; ignored files too, as the comment only keeps a file where
   /// it is. Synchronous, so run it off the UI thread.
   Set<String> viewsOf(String projectPath) {
-    final libraries = _librariesOf(projectPath, _packageName(projectPath));
+    final libraries = _librariesOf(
+      projectPath,
+      ProjectConfigReader.packageNameIn(projectPath),
+    );
     final kinds = _Kinds(libraries.values);
     return {
       for (final library in libraries.values)
@@ -460,25 +463,11 @@ class FileLayoutAnalyzer {
   static bool _isPlainDart(String uri) =>
       uri == _flutterFoundation ||
       _plainDartLibraries.contains(uri) ||
-      _plainDartPackages.contains(_packageOf(uri));
+      _plainDartPackages.contains(packageOfUri(uri));
 
   /// Whether the library at [uri] is a state management package's.
   static bool _isStatePackage(String uri) =>
-      _statePackages.contains(_packageOf(uri));
-
-  /// The package of the `package:` [uri]; null for another URI.
-  static String? _packageOf(String uri) => uri.startsWith(packageScheme)
-      ? uri.substring(packageScheme.length).split('/').first
-      : null;
-
-  /// The package name of the project at [projectPath], from its pubspec;
-  /// null without one.
-  static String? _packageName(String projectPath) {
-    final pubspec = File(ProjectPaths(projectPath).pubspec);
-    return pubspec.existsSync()
-        ? Pubspec.parse(pubspec.readAsStringSync()).name
-        : null;
-  }
+      _statePackages.contains(packageOfUri(uri));
 
   /// The paths of [libraries] that [isTainted] accepts, or that import or
   /// export one of them or a project file not read, at any depth.

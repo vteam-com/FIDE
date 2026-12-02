@@ -16,6 +16,7 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/section_panel.dart';
+import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -23,8 +24,8 @@ import 'package:path/path.dart' as p;
 /// The project's [spelling] on the Status screen and the Strings tab's
 /// Spelling view: its
 /// score, the count of unknown words and the files they are in, a sort and
-/// a filter, then each unknown word with Accept to list it as right in
-/// `.fide-words` and a tap opening its first place to fix it there.
+/// a filter, then each unknown word with Fix Word, Accept to list it as
+/// right in `.fide-words`, and a tap listing its places, each a click away.
 class SpellingCard extends ConsumerStatefulWidget {
   /// Creates the card showing [spelling].
   const SpellingCard(this.spelling, {super.key, this.isExpanded = false});
@@ -47,8 +48,10 @@ class SpellingCard extends ConsumerStatefulWidget {
   ConsumerState<SpellingCard> createState() => _SpellingCardState();
 }
 
-/// The Spelling card's state: the sort and the filter the user picked.
+/// The Spelling card's state: the sort and the filter the user picked,
+/// and the words whose places are shown.
 class _SpellingCardState extends ConsumerState<SpellingCard> {
+  final Set<String> _expanded = {};
   final TextEditingController _filter = TextEditingController();
   SpellingSort _sort = SpellingSort.mostUsed;
 
@@ -142,8 +145,9 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           Text(
             '${spelling.misspelled.length} unknown words in $files files, '
             '${spelling.findings.length} places, of ${spelling.distinctWords} '
-            'distinct words checked. Tap a word to open its first place and '
-            'fix it there; Accept lists a right word in .fide-words.',
+            'distinct words checked. Tap a word to list its places; Fix Word '
+            'replaces it everywhere, Accept lists a right word in '
+            '.fide-words.',
             style: AppTextStyle.secondary(context),
           ),
           FilterField(controller: _filter, hintText: 'Filter words…'),
@@ -155,38 +159,48 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
               shrinkWrap: true,
               children: [
                 for (final MapEntry(key: word, value: found) in places)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FileLocationRow(
-                          name: '$word (${found.length})',
-                          path: found.first.path,
-                          line: found.first.line,
-                          rootPath: spelling.rootPath,
-                          icon: Icons.spellcheck,
-                        ),
-                      ),
-                      CompactIconButton(
-                        icon: Icons.edit,
-                        tooltip: 'Fix Word',
-                        onPressed: () => _fix(word, found.first.suggestion),
-                      ),
-                      CompactIconButton(
-                        icon: Icons.check,
-                        tooltip: AppStrings.acceptWord,
-                        onPressed: () => SpellingCard.acceptWord(
-                          ref,
-                          spelling.rootPath,
-                          word,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _branchOf(word, found),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  /// [word] and how often it is written, toggling the rows of its
+  /// [places], with Fix Word and Accept Word.
+  Widget _branchOf(String word, List<SpellingFinding> places) {
+    final root = widget.spelling.rootPath;
+    final isExpanded = _expanded.contains(word);
+    return TreeBranch.toggled(
+      name: '$word (${places.length})',
+      isExpanded: isExpanded,
+      onToggle: () => setState(
+        () => isExpanded ? _expanded.remove(word) : _expanded.add(word),
+      ),
+      actions: [
+        CompactIconButton(
+          icon: Icons.edit,
+          tooltip: 'Fix Word',
+          onPressed: () => _fix(word, places.first.suggestion),
+        ),
+        CompactIconButton(
+          icon: Icons.check,
+          tooltip: AppStrings.acceptWord,
+          onPressed: () => SpellingCard.acceptWord(ref, root, word),
+        ),
+      ],
+      children: [
+        for (final place in places)
+          FileLocationRow(
+            name: p.relative(place.path, from: root),
+            path: place.path,
+            line: place.line,
+            rootPath: root,
+            icon: Icons.spellcheck,
+          ),
+      ],
     );
   }
 

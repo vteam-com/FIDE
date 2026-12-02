@@ -21,6 +21,15 @@ class ProjectConfigReader {
     return content == null ? const L10nConfig() : L10nConfig.parse(content);
   }
 
+  /// The package name of the project at [projectPath], read at once, as
+  /// analyses running in an isolate do; null without a pubspec.
+  static String? packageNameIn(String projectPath) {
+    final pubspec = File(ProjectPaths(projectPath).pubspec);
+    return pubspec.existsSync()
+        ? Pubspec.parse(pubspec.readAsStringSync()).name
+        : null;
+  }
+
   /// The package name of the project at [projectPath]; null without a
   /// pubspec or a name in it.
   Future<String?> packageName(String projectPath) async =>

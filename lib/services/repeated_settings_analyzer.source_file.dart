@@ -21,9 +21,7 @@ class _SourceFile {
   final List<LibraryImport> _imports;
 
   /// The project's package name; null without a package configuration.
-  String? get package => libraryUri.startsWith(packageScheme)
-      ? libraryUri.substring(packageScheme.length).split('/').first
-      : null;
+  String? get package => packageOfUri(libraryUri);
 
   /// The URI another project file imports to see [element]: an unprefixed
   /// import of this file providing it, else its own library when it is

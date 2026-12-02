@@ -1,5 +1,7 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/empty_label.dart';
+import 'package:fide/widgets/expansion_chevron.dart';
+import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A tree entry that holds others, such as a folder: its [header] row and,
@@ -14,6 +16,30 @@ class TreeBranch extends StatelessWidget {
     required this.children,
     this.isEmpty = false,
   });
+
+  /// A branch named [name] in code style, such as a finding's value, its
+  /// row filled while open, that [onToggle] opens and closes, with the
+  /// [actions] acting on it.
+  TreeBranch.toggled({
+    Key? key,
+    required String name,
+    required bool isExpanded,
+    required VoidCallback onToggle,
+    required List<Widget> children,
+    List<Widget> actions = const [],
+  }) : this(
+         key: key,
+         header: TreeRow(
+           icon: ExpansionChevron(isExpanded: isExpanded),
+           name: name,
+           nameStyle: AppTextStyle.code,
+           highlighted: isExpanded,
+           actions: actions,
+           onTap: onToggle,
+         ),
+         isExpanded: isExpanded,
+         children: children,
+       );
 
   /// Entries shown under the header when expanded.
   final List<Widget> children;

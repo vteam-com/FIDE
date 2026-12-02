@@ -1,13 +1,14 @@
-import 'dart:io';
-
 import 'package:fide/services/spelling_analyzer.dart';
+import 'package:fide/services/spelling_checker.dart';
 
 /// Replaces a misspelled word with its correction across a project's Dart
 /// files, deterministically, keeping the casing of each occurrence.
 ///
 /// A word matches where it starts a name or a part of one, as `avaiable`
 /// in `avaiable` and `isAvaiable`, and not inside a longer word, as
-/// `avaiables`.
+/// `avaiables`. A name the project calls into without declaring it, in
+/// the SDK or another package, is left as it is, so the code still calls
+/// it.
 class SpellingFixer {
   /// Creates the fixer.
   const SpellingFixer();
@@ -21,19 +22,35 @@ class SpellingFixer {
     String replacement,
   ) {
     final changed = <String, String>{};
-    for (final path in SpellingAnalyzer.checkedFiles(projectPath)) {
-      final text = File(path).readAsStringSync();
-      final updated = _replace(text, word, replacement);
+    final contents = SpellingAnalyzer.readChecked(projectPath);
+    final external = SpellingAnalyzer.externalNames(projectPath, contents);
+    for (final MapEntry(key: path, value: text) in contents.entries) {
+      final updated = _replace(text, word, replacement, external);
       if (updated != text) changed[path] = updated;
     }
     return changed;
   }
 
-  /// [text] with each match of [word] replaced by [replacement].
-  static String _replace(String text, String word, String replacement) {
+  /// [text] with each match of [word] replaced by [replacement], but in
+  /// the names of [external].
+  static String _replace(
+    String text,
+    String word,
+    String replacement,
+    Set<String> external,
+  ) {
+    final kept = [
+      for (final name in SpellingChecker.namePattern.allMatches(text))
+        if (external.contains(name[0])) name,
+    ];
     final matches = RegExp(RegExp.escape(word), caseSensitive: false)
         .allMatches(text)
         .where((match) => _isWhole(text, match.start, match.end))
+        .where(
+          (match) => !kept.any(
+            (name) => match.start >= name.start && match.end <= name.end,
+          ),
+        )
         .toList();
     if (matches.isEmpty) return text;
     final out = StringBuffer();
