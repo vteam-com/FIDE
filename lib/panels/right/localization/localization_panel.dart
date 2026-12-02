@@ -151,7 +151,10 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     final metrics = ref.watch(projectOverviewProvider).value?.code;
     final sections = [
       if (state.arbFiles.isNotEmpty) _localesSection(state),
-      if (issues != null)
+      // Without localization, no string issue means nothing: the setup says
+      // what to do
+      if (issues != null &&
+          (issues.isNotEmpty || (metrics?.usesLocalization ?? false)))
         IssueSection(
           title: 'Strings',
           issues: issues,

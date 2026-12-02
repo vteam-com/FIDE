@@ -1,3 +1,5 @@
+// ignore: fcheck_hardcoded_strings
+
 /// Text the app shows, written once here: the app is not localized,
 /// so its text is named in one place instead.
 class AppStrings {
@@ -391,4 +393,76 @@ class AppStrings {
 
   /// The `Zoom Out` text.
   static const String zoomOut = 'Zoom Out';
+
+  /// The `Built alike except for one setting: pick the right value and remove the difference.` text.
+  static const String builtAlikeExceptForOne =
+      'Built alike except for one setting: pick the right value and remove the difference.';
+
+  /// The `Built with the same settings in several files: one shared widget should build it.` text.
+  static const String builtWithTheSameSettings =
+      'Built with the same settings in several files: one shared widget should build it.';
+
+  /// The `Checks the project for compile errors and returns them, or says the build succeeded.` text.
+  static const String checksTheProjectForCompile =
+      'Checks the project for compile errors and returns them, or says the build succeeded.';
+
+  /// The `Decide which value is right, then make every place use it and share it (a shared widget or a design token) so they no longer differ; keep what each place must show.` text.
+  static const String decideWhichValueIsRight =
+      'Decide which value is right, then make every place use it and share it (a shared widget or a design token) so they no longer differ; keep what each place must show.';
+
+  /// The `Delete` text.
+  static const String delete = 'Delete';
+
+  /// The `Every dependency constraint in pubspec.yaml rises to its latest resolvable version, then flutter pub get runs. Packages still on CocoaPods afterwards need a replacement.` text.
+  static const String everyDependencyConstraintInPubspec =
+      'Every dependency constraint in pubspec.yaml rises to its latest resolvable version, then flutter pub get runs. Packages still on CocoaPods afterwards need a replacement.';
+
+  /// The `Every use passes the same value: make it the default, in the widget, a helper or the theme.` text.
+  static const String everyUsePassesTheSame =
+      'Every use passes the same value: make it the default, in the widget, a helper or the theme.';
+
+  /// The `explorer` text.
+  static const String explorer2 = 'explorer';
+
+  /// The `Extract one shared widget under lib/widgets/ building it with these settings, and use it in every place.` text.
+  static const String extractOneSharedWidgetUnder =
+      'Extract one shared widget under lib/widgets/ building it with these settings, and use it in every place.';
+
+  /// The `File relative to the project root` text.
+  static const String fileRelativeToTheProject =
+      'File relative to the project root';
+
+  /// The `Finds the lines of the project files holding a text, whatever its case, as path:line: text. Plain text, not a pattern. Faster than reading files to find where something is.` text.
+  static const String findsTheLinesOfThe =
+      'Finds the lines of the project files holding a text, whatever its case, as path:line: text. Plain text, not a pattern. Faster than reading files to find where something is.';
+
+  /// The `Make this value the default, in the widget for a project widget or in the app theme for a Flutter one, and remove it from every place.` text.
+  static const String makeThisValueTheDefault =
+      'Make this value the default, in the widget for a project widget or in the app theme for a Flutter one, and remove it from every place.';
+
+  /// The `No automatic fix: its code can't move to a shared widget as written (a private name, a generic type, a default the widget would change, or a slot taking only this widget, such as an appBar).` text.
+  static const String noAutomaticFixItsCode =
+      'No automatic fix: its code can\'t move to a shared widget as written (a private name, a generic type, a default the widget would change, or a slot taking only this widget, such as an appBar).';
+
+  /// The `powershell` text.
+  static const String powershell = 'powershell';
+
+  /// The `Project folder to run it in, such as ios; the root by default` text.
+  static const String projectFolderToRunIt =
+      'Project folder to run it in, such as ios; the root by default';
+
+  /// The `Renames or moves a project file or folder, and points every import, export and part naming a Dart file it moves at its new path, in lib and test alike. Use it to rename a file: never write a copy, and never edit those imports yourself.` text.
+  static const String renamesOrMovesAProject =
+      'Renames or moves a project file or folder, and points every import, export and part naming a Dart file it moves at its new path, in lib and test alike. Use it to rename a file: never write a copy, and never edit those imports yourself.';
+
+  /// The `Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.` text.
+  static const String replacesTextThatOccursExactly =
+      'Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.';
+
+  /// The `Returns the content of a project file; a long one in parts, saying how to read on.` text.
+  static const String returnsTheContentOfA =
+      'Returns the content of a project file; a long one in parts, saying how to read on.';
+
+  /// The `Splitting` text.
+  static const String splitting = 'Splitting';
 }

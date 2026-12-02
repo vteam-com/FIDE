@@ -103,7 +103,7 @@ class _SchemeDefinition {
     };
     final (given, unread) = _rolesOf(call, colors, isDark);
     final roles = switch (call.fullName) {
-      'ColorScheme' => ColorRoles.complete(given, isDark: isDark),
+      DataKeys.colorscheme => ColorRoles.complete(given, isDark: isDark),
       'ColorScheme.light' ||
       'ColorScheme.dark' => ColorRoles.legacy(given, isDark: isDark),
       'ColorScheme.fromSeed' => _fromSeed(
@@ -129,7 +129,7 @@ class _SchemeDefinition {
       _valuesOf(call),
       unread,
       switch (call.fullName) {
-        'ColorScheme' => 'Written out with ColorScheme(…)',
+        DataKeys.colorscheme => 'Written out with ColorScheme(…)',
         'ColorScheme.light' ||
         'ColorScheme.dark' => 'The Material 2 defaults of ${call.fullName}()',
         _ =>

@@ -235,7 +235,8 @@ class _ProjectTheme {
   }
 
   /// The name of the dark theme when [isDark], else the light one's.
-  static String themeName(bool isDark) => isDark ? 'dark' : 'light';
+  static String themeName(bool isDark) =>
+      isDark ? DataKeys.dark : DataKeys.light;
 
   /// Whether the code of the class [declaration] paints a fill, reading
   /// constants with [colors].
@@ -250,9 +251,9 @@ class _ProjectTheme {
   /// constant, such as a parameter of a function building both.
   static List<bool> _brightnessesOf(_Call call, _ColorEvaluator colors) {
     switch (call.member) {
-      case 'dark':
+      case DataKeys.dark:
         return const [true];
-      case 'light':
+      case DataKeys.light:
         return const [false];
     }
     if (call['brightness'] case final brightness?) {

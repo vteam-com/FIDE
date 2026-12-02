@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/class_split_result.dart';
 import 'package:fide/models/locale_number.dart';

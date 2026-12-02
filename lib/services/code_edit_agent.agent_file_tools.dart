@@ -159,7 +159,7 @@ class AgentFileTools {
       annotated.add(error);
       final match = _errorLocation.firstMatch(error);
       if (match == null) continue;
-      final path = match.namedGroup('path')!;
+      final path = match.namedGroup(DataKeys.path)!;
       final lines = contents[path] ??= await _linesOf(path);
       final number = int.parse(match.namedGroup('line')!);
       if (lines != null && number >= 1 && number <= lines.length) {

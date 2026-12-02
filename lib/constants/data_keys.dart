@@ -38,4 +38,16 @@ class DataKeys {
 
   /// The `Widget` data id.
   static const String widget = 'Widget';
+
+  /// The `alpha` data id.
+  static const String alpha = 'alpha';
+
+  /// The `ColorScheme` data id.
+  static const String colorscheme = 'ColorScheme';
+
+  /// The `dark` data id.
+  static const String dark = 'dark';
+
+  /// The `light` data id.
+  static const String light = 'light';
 }

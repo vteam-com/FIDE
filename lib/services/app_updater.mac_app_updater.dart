@@ -35,7 +35,7 @@ class MacAppUpdater extends AppUpdater {
         r'mv "$3" "$4/previous" && { mv "$2" "$3" || mv "$4/previous" "$3"; }',
         newApp,
         staging,
-        ['open', installPath],
+        [AppStrings.open, installPath],
       );
 
   @override

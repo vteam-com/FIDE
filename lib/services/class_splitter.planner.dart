@@ -789,7 +789,7 @@ class _Planner {
     await _analysis.checkNoNewErrors(
       _changed.keys,
       _baselineErrors,
-      action: 'Splitting',
+      action: AppStrings.splitting,
       failure: ClassSplitException.new,
     );
   }

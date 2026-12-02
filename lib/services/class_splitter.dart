@@ -8,6 +8,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/class_split_result.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/import_graph.dart';

@@ -40,10 +40,10 @@ class FileOperations {
   ) async {
     final confirmed = await MessageBox.confirm(
       context,
-      title: 'Delete',
+      title: AppStrings.delete,
       message:
           'Are you sure you want to delete "${node.name}"? This action cannot be undone.',
-      confirmLabel: 'Delete',
+      confirmLabel: AppStrings.delete,
     );
 
     if (!context.mounted || !confirmed) return;
@@ -66,10 +66,10 @@ class FileOperations {
   ) async {
     final result = await MessageBox.promptForText(
       context,
-      title: 'Rename',
+      title: AppStrings.rename2,
       labelText: 'New name',
       hintText: 'Enter new ${node.isDirectory ? 'folder' : 'file'} name',
-      confirmLabel: 'Rename',
+      confirmLabel: AppStrings.rename2,
       initialText: node.name,
     );
 
@@ -107,7 +107,7 @@ class FileOperations {
   }) async {
     if (!parent.isDirectory) return;
 
-    final kind = isDirectory ? 'folder' : 'file';
+    final kind = isDirectory ? 'folder' : AppStrings.file2;
     final result = await MessageBox.promptForText(
       context,
       title: isDirectory ? 'New Folder' : 'New File',

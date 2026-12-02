@@ -146,7 +146,7 @@ class _ColorEvaluator {
       if (base == null) return null;
       final amount = first();
       // Only an alpha: a changed channel or color space is not read
-      final alpha = call.named.length == 1 ? named('alpha') : null;
+      final alpha = call.named.length == 1 ? named(DataKeys.alpha) : null;
       return switch (call.member) {
         _withOpacity when amount != null => base.withOpacity(amount),
         _withAlpha when amount != null => base.withAlpha(amount.toInt()),
@@ -178,7 +178,8 @@ class _ColorEvaluator {
           b.toInt(),
         ),
       ('from', _) => switch ([
-        for (final name in ['alpha', 'red', 'green', 'blue']) named(name),
+        for (final name in [DataKeys.alpha, 'red', 'green', 'blue'])
+          named(name),
       ]) {
         [final a?, final r?, final g?, final b?] => WcagColor.fromChannels(
           byte(a),

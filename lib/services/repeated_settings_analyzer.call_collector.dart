@@ -462,7 +462,8 @@ class _CallCollector {
 
   static bool _isLayout(InterfaceType type) => _isA(type, _layoutWidgets);
 
-  static bool _isWidget(InterfaceType type) => _isA(type, const {'Widget'});
+  static bool _isWidget(InterfaceType type) =>
+      _isA(type, const {DataKeys.widget});
 
   /// Whether [type] or a supertype of it is named in [names].
   static bool _isA(InterfaceType type, Set<String> names) =>

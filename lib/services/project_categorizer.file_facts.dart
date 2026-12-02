@@ -42,7 +42,7 @@ class _FileFacts {
         .any(
           (match) => match
               .group(AppMetric.regexBaseClassGroupIndex)!
-              .endsWith('Widget'),
+              .endsWith(DataKeys.widget),
         );
   }
 }

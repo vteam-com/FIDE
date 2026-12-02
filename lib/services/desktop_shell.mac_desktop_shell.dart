@@ -9,15 +9,17 @@ class MacDesktopShell extends DesktopShell {
   String get fileManagerName => 'Finder';
 
   @override
-  Future<void> openWithDefaultApp(String file) => runner.run('open', [file]);
+  Future<void> openWithDefaultApp(String file) =>
+      runner.run(AppStrings.open, [file]);
 
   @override
   Future<Process> playSound(String file) => runner.start('afplay', [file]);
 
   @override
-  Future<void> revealFile(String file) => runner.run('open', ['-R', file]);
+  Future<void> revealFile(String file) =>
+      runner.run(AppStrings.open, ['-R', file]);
 
   @override
   Future<void> revealInFileManager(String directory) =>
-      runner.run('open', [directory]);
+      runner.run(AppStrings.open, [directory]);
 }

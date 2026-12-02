@@ -28,7 +28,7 @@ class SplitClassesHandler implements QuickFixHandler {
       return null;
     }
     final splits = _SplitRun(_splitter, _files, request);
-    await splits.run(paths, verb: 'Splitting');
+    await splits.run(paths, verb: AppStrings.splitting);
     return splits.outcome('Split ${splits.results.length.count('file')}');
   }
 }

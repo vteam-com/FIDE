@@ -40,30 +40,25 @@ class AgentSkills {
       icon: '📂',
       description: 'Lists the files under a project folder, recursively.',
       parameters: {'path': 'Folder relative to the project root, or "."'},
-      run: (args) => _tools.listFiles(_argument(args, 'path')),
+      run: (args) => _tools.listFiles(_argument(args, DataKeys.path)),
     ),
     AiSkill(
       name: 'search',
       icon: '🔍',
-      description:
-          'Finds the lines of the project files holding a text, whatever '
-          'its case, as path:line: text. Plain text, not a pattern. Faster '
-          'than reading files to find where something is.',
+      description: AppStrings.findsTheLinesOfThe,
       parameters: {'text': 'Text to find, such as a class or method name'},
-      run: (args) => _tools.search(_argument(args, 'text')),
+      run: (args) => _tools.search(_argument(args, DataKeys.text)),
     ),
     AiSkill(
       name: 'read_file',
       icon: '👓',
-      description:
-          'Returns the content of a project file; a long one in parts, '
-          'saying how to read on.',
-      parameters: {'path': 'File relative to the project root'},
+      description: AppStrings.returnsTheContentOfA,
+      parameters: {'path': AppStrings.fileRelativeToTheProject},
       optionalParameters: {
         'start_line': 'First line to return, from 1; the default',
       },
       run: (args) => _tools.readFile(
-        _argument(args, 'path'),
+        _argument(args, DataKeys.path),
         startLine: int.tryParse('${args['start_line']}') ?? 1,
       ),
     ),
@@ -74,12 +69,9 @@ class AgentSkills {
     AiSkill(
       name: 'replace_in_file',
       icon: '✏️',
-      description:
-          'Replaces text that occurs exactly once in a project file, or '
-          'every occurrence with replace_all. Prefer it to write_file for '
-          'small fixes. Answers with the lines it changed.',
+      description: AppStrings.replacesTextThatOccursExactly,
       parameters: {
-        'path': 'File relative to the project root',
+        'path': AppStrings.fileRelativeToTheProject,
         'old_text': 'Exact text to replace, including whitespace',
         'new_text': 'Replacement text',
       },
@@ -88,7 +80,7 @@ class AgentSkills {
       },
       changesProject: true,
       run: (args) => _tools.replaceInFile(
-        _argument(args, 'path'),
+        _argument(args, DataKeys.path),
         _argument(args, 'old_text'),
         _argument(args, 'new_text'),
         all: '${args['replace_all']}'.toLowerCase() == 'true',
@@ -99,12 +91,12 @@ class AgentSkills {
       icon: '✏️',
       description: 'Creates or overwrites a project file with new content.',
       parameters: {
-        'path': 'File relative to the project root',
+        'path': AppStrings.fileRelativeToTheProject,
         'content': 'The complete new file content',
       },
       changesProject: true,
       run: (args) async {
-        final path = _argument(args, 'path');
+        final path = _argument(args, DataKeys.path);
         final content = _argument(args, 'content');
         if (await _tools.copiedFrom(path, content) case final original?) {
           throw FormatException(
@@ -118,9 +110,7 @@ class AgentSkills {
     AiSkill(
       name: 'check_build',
       icon: '🔨',
-      description:
-          'Checks the project for compile errors and returns them, or says '
-          'the build succeeded.',
+      description: AppStrings.checksTheProjectForCompile,
       // A parameter, as qwen3-coder can leave a call with none unclosed,
       // which Ollama then fails to read
       parameters: {'changes': 'What you changed, in a few words'},
@@ -144,18 +134,14 @@ class AgentSkills {
     return AiSkill(
       name: renameName,
       icon: '🏷️',
-      description:
-          'Renames or moves a project file or folder, and points every '
-          'import, export and part naming a Dart file it moves at its new '
-          'path, in lib and test alike. Use it to rename a file: never '
-          'write a copy, and never edit those imports yourself.',
+      description: AppStrings.renamesOrMovesAProject,
       parameters: {
         'path': 'File or folder relative to the project root',
         'new_path': 'Its new path, relative to the project root',
       },
       changesProject: true,
       run: (args) async {
-        final from = files.resolve(_argument(args, 'path'));
+        final from = files.resolve(_argument(args, DataKeys.path));
         final to = files.resolve(_argument(args, 'new_path'));
         final written = await renameFile(from, to);
         final others = written
@@ -185,11 +171,7 @@ class AgentSkills {
           'change needs yourself: never ask the user to. Allowed: '
           '${ProjectCommand.allowed}.',
       parameters: {'command': 'The command line, such as flutter pub get'},
-      optionalParameters: {
-        'folder':
-            'Project folder to run it in, such as ios; the root '
-            'by default',
-      },
+      optionalParameters: {'folder': AppStrings.projectFolderToRunIt},
       changesProject: true,
       run: (args) => runCommand(
         ProjectCommand.parse(_argument(args, 'command')),

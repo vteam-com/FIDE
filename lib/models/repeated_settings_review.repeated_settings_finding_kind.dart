@@ -5,39 +5,25 @@ enum RepeatedSettingsFindingKind {
   /// The same widget built with the same settings in several files.
   clone(
     'Same settings',
-    'Built with the same settings in several files: one shared widget '
-        'should build it.',
-    noFix:
-        'No automatic fix: its code can\'t move to a shared widget as '
-        'written (a private name, a generic type, a default the widget '
-        'would change, or a slot taking only this widget, such as an '
-        'appBar).',
-    aiTask:
-        'Extract one shared widget under lib/widgets/ building it with these '
-        'settings, and use it in every place.',
+    AppStrings.builtWithTheSameSettings,
+    noFix: AppStrings.noAutomaticFixItsCode,
+    aiTask: AppStrings.extractOneSharedWidgetUnder,
   ),
 
   /// The same widget built alike except for one setting.
   drift(
     'Drifted copies',
-    'Built alike except for one setting: pick the right value and remove '
-        'the difference.',
+    AppStrings.builtAlikeExceptForOne,
     noFix: 'No automatic fix: which value is right is yours to choose.',
-    aiTask:
-        'Decide which value is right, then make every place use it and '
-        'share it (a shared widget or a design token) so they no longer '
-        'differ; keep what each place must show.',
+    aiTask: AppStrings.decideWhichValueIsRight,
   ),
 
   /// One setting given the same value by every use of a widget.
   sameEverywhere(
     'Same value everywhere',
-    'Every use passes the same value: make it the default, in the widget, '
-        'a helper or the theme.',
+    AppStrings.everyUsePassesTheSame,
     noFix: 'No automatic fix yet: do as suggested.',
-    aiTask:
-        'Make this value the default, in the widget for a project widget or '
-        'in the app theme for a Flutter one, and remove it from every place.',
+    aiTask: AppStrings.makeThisValueTheDefault,
   ),
 
   /// A number equal to a constant the project defines.

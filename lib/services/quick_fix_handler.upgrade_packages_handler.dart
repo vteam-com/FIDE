@@ -12,11 +12,7 @@ class UpgradePackagesHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
-    if (!await request.confirm(
-      'Every dependency constraint in pubspec.yaml rises to its latest '
-      'resolvable version, then flutter pub get runs. Packages still on '
-      'CocoaPods afterwards need a replacement.',
-    )) {
+    if (!await request.confirm(AppStrings.everyDependencyConstraintInPubspec)) {
       return null;
     }
     final outcome = await _upgrade();
