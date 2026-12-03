@@ -23,9 +23,10 @@ class CountBadge extends StatelessWidget {
       children: [
         child,
         if (count > 0)
+          // Over the child's top end corner, leaving most of it in view
           PositionedDirectional(
-            top: -AppSpacing.tiny,
-            end: -AppSpacing.small,
+            top: -AppSpacing.medium,
+            start: AppSpacing.large,
             child: BadgeStatus.warning(text: '$count'),
           ),
       ],

@@ -170,7 +170,7 @@ class PackagesSection extends ConsumerWidget {
         children: [
           Text(
             label,
-            style: AppTextStyle.badge.copyWith(
+            style: AppTextStyle.caption.copyWith(
               color: isProblematic || hasIncompatibleVersion
                   ? StatusTone.error.readableIn(colorScheme)
                   : (isOutdated

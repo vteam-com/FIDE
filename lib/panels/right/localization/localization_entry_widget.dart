@@ -108,7 +108,10 @@ class LocalizationEntryWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.tiny,
       children: [
-        Text(LanguageCatalog.badgeOf(locale), style: AppTextStyle.badgeStrong),
+        Text(
+          LanguageCatalog.badgeOf(locale),
+          style: AppTextStyle.captionStrong,
+        ),
         Expanded(child: value),
       ],
     );

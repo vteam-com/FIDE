@@ -21,8 +21,8 @@ class StepHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: AppIconSize.xLarge,
-          height: AppIconSize.xLarge,
+          width: AppIconSize.large,
+          height: AppIconSize.large,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: colorScheme.primary,

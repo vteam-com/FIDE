@@ -85,7 +85,7 @@ class _RepeatedStringsSectionState
             ),
       builder: (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.small,
+        spacing: AppSpacing.medium,
         children: [
           if (repeated.isEmpty && arbRepeats.isEmpty)
             Text(

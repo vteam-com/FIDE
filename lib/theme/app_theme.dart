@@ -35,6 +35,24 @@ class AppTheme {
       ? Colors.white
       : Colors.black;
 
+  /// The shape of every control and box: a rounded rectangle with the
+  /// medium corner, never a stadium.
+  static const RoundedRectangleBorder _controlShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
+  );
+
+  /// The style shared by the filled, outlined and text buttons.
+  static const ButtonStyle _buttonStyle = ButtonStyle(
+    shape: WidgetStatePropertyAll(_controlShape),
+    minimumSize: WidgetStatePropertyAll(Size(AppSize.control, AppSize.control)),
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: AppSpacing.large),
+    ),
+    iconSize: WidgetStatePropertyAll(AppIconSize.medium),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    visualDensity: VisualDensity.standard,
+  );
+
   /// Builds the shared theme configuration used by both theme modes.
   static ThemeData _buildTheme({
     required Brightness brightness,
@@ -44,10 +62,28 @@ class AppTheme {
       seedColor: _seedColor,
       brightness: brightness,
     );
-    return ThemeData.from(
-      colorScheme: colorScheme,
-      useMaterial3: true,
-    ).copyWith(
+    final base = ThemeData.from(colorScheme: colorScheme, useMaterial3: true);
+    return base.copyWith(
+      textTheme: AppTextStyle.textTheme(base.textTheme),
+      // An icon given no size takes the default, not Flutter's 24 px
+      iconTheme: base.iconTheme.copyWith(size: AppIconSize.medium),
+      // One shape and height for every labeled button: the boxes' corner,
+      // the standalone control height, the body text
+      filledButtonTheme: const FilledButtonThemeData(style: _buttonStyle),
+      outlinedButtonTheme: const OutlinedButtonThemeData(style: _buttonStyle),
+      textButtonTheme: const TextButtonThemeData(style: _buttonStyle),
+      segmentedButtonTheme: const SegmentedButtonThemeData(
+        style: ButtonStyle(shape: WidgetStatePropertyAll(_controlShape)),
+      ),
+      menuTheme: const MenuThemeData(
+        style: MenuStyle(shape: WidgetStatePropertyAll(_controlShape)),
+      ),
+      dialogTheme: const DialogThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.large)),
+        ),
+        titleTextStyle: AppTextStyle.title,
+      ),
       // One color for every line: dividers, header strips and box outlines
       dividerColor: colorScheme.outline.withValues(alpha: AppOpacity.divider),
       dividerTheme: DividerThemeData(
@@ -60,15 +96,13 @@ class AppTheme {
         unselectedLabelColor: colorScheme.onSurfaceVariant,
         indicatorColor: colorScheme.primary,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelStyle: AppTextStyle.badgeStrong,
-        unselectedLabelStyle: AppTextStyle.badge,
+        labelStyle: AppTextStyle.captionStrong,
+        unselectedLabelStyle: AppTextStyle.caption,
       ),
-      cardTheme: CardThemeData(
+      cardTheme: const CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
-        ),
+        shape: _controlShape,
       ),
       appBarTheme: const AppBarTheme(
         elevation: 0,
@@ -82,10 +116,10 @@ class AppTheme {
       ),
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
           side: BorderSide(color: popupBorderColor, width: AppBorderWidth.thin),
         ),
-        elevation: AppSpacing.small,
+        elevation: AppSpacing.medium,
       ),
     );
   }

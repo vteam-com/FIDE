@@ -42,7 +42,7 @@ class FileActions extends ConsumerWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.small,
+      spacing: AppSpacing.medium,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,7 +65,7 @@ class FileActions extends ConsumerWidget {
           ],
         ),
         Wrap(
-          spacing: AppSpacing.small,
+          spacing: AppSpacing.medium,
           runSpacing: AppSpacing.tiny,
           children: [
             for (final action in actions)

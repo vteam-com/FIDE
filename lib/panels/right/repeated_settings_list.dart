@@ -64,7 +64,7 @@ class RepeatedSettingsList
           '${finding.suggestion == null ? '' : ': ${finding.suggestion}'}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.small,
+        spacing: AppSpacing.medium,
         children: [
           if (finding.fixes.isEmpty)
             Text(finding.noFix, style: AppTextStyle.secondary(context)),
@@ -159,7 +159,7 @@ class RepeatedSettingsList
     }
     return Wrap(
       spacing: AppSpacing.medium,
-      runSpacing: AppSpacing.small,
+      runSpacing: AppSpacing.medium,
       children: [
         for (final fix in finding.fixes)
           PrimaryButton(

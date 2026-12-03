@@ -120,7 +120,7 @@ class _MessageWidgetState extends State<MessageWidget>
                         Expanded(
                           child: Text(
                             widget.message,
-                            style: AppTextStyle.label.copyWith(
+                            style: AppTextStyle.body.copyWith(
                               color: foregroundColor,
                             ),
                           ),

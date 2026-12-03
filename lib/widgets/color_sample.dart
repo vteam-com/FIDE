@@ -23,7 +23,7 @@ class ColorSample extends StatelessWidget {
         height: AppIconSize.medium,
         decoration: BoxDecoration(
           color: Color(argb),
-          borderRadius: BorderRadius.circular(AppRadius.small),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
           border: Border.all(
             color: Theme.of(context).colorScheme.outline,
             width: AppBorderWidth.thin,

@@ -233,7 +233,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
                   : '${platform.displayName} (not configured)',
               child: PlatformIcon(
                 platform: platform,
-                size: AppIconSize.xLarge,
+                size: AppIconSize.large,
                 isSupported: platforms.contains(platform),
                 isSelected: platforms.contains(platform),
               ),

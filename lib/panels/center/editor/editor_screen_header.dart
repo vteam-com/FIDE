@@ -220,7 +220,7 @@ class EditorScreenHeader extends ConsumerWidget {
       labelWidget: PathText(
         filePath,
         rootPath: projectPath,
-        style: AppTextStyle.label,
+        style: AppTextStyle.body,
       ),
       trailing: DiffCounter(gitStats: diffStats[filePath]),
     );

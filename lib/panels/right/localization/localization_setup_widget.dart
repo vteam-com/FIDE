@@ -26,13 +26,13 @@ class LocalizationSetupWidget extends StatelessWidget {
         const SectionTitle('Setup Localization'),
         Text(
           'Your Flutter project needs localization setup.',
-          style: AppTextStyle.label,
+          style: AppTextStyle.body,
         ),
         initializeCard(onInitializeLocalization),
         const SectionTitle(AppStrings.nextSteps),
         Text(
           'After setup, use AppLocalizations.of(context) to display localized strings in your widgets.',
-          style: AppTextStyle.label,
+          style: AppTextStyle.body,
         ),
       ],
     );

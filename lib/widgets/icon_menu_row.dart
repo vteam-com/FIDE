@@ -69,7 +69,7 @@ class IconMenuRow extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.label.copyWith(color: color),
+            style: AppTextStyle.body.copyWith(color: color),
           ),
       trailing: trailing,
     );

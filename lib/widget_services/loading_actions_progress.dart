@@ -32,7 +32,7 @@ class LoadingActionsProgress extends ConsumerWidget {
         if (hasFailed)
           Text(
             failureMessage,
-            style: AppTextStyle.label.copyWith(
+            style: AppTextStyle.body.copyWith(
               color: StatusTone.error.readableIn(Theme.of(context).colorScheme),
             ),
             textAlign: TextAlign.center,

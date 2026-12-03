@@ -22,7 +22,7 @@ class DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Row(
-      spacing: AppSpacing.small,
+      spacing: AppSpacing.medium,
       children: [
         ?leading,
         SizedBox(

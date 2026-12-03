@@ -81,7 +81,7 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.small,
+        spacing: AppSpacing.medium,
         children: [
           if (blocker != null)
             Text(blocker, style: AppTextStyle.secondary(context)),

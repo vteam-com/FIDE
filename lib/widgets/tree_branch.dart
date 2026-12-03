@@ -65,7 +65,7 @@ class TreeBranch extends StatelessWidget {
           Padding(
             // The empty label lines up with the name, past the chevron
             padding: EdgeInsets.only(
-              left: isEmpty ? AppSize.compactActionButton : AppSpacing.xLarge,
+              left: isEmpty ? AppSize.control : AppSpacing.xLarge,
             ),
             child: isEmpty
                 ? const EmptyLabel('empty folder')

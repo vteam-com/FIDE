@@ -28,7 +28,7 @@ class PanelIsland extends ConsumerWidget {
     this.isClear = false,
   });
   static const BorderRadius _radius = BorderRadius.all(
-    Radius.circular(AppRadius.island),
+    Radius.circular(AppRadius.large),
   );
 
   /// The panel content, clipped to the island's rounded corners.

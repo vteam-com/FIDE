@@ -142,7 +142,7 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
         CheckListTile(
           title: Text(
             'Use AI-powered app generation (requires Ollama)',
-            style: AppTextStyle.label,
+            style: AppTextStyle.body,
           ),
           value: draft.useAi,
           onChanged: aiReady ? _notifier.setUseAi : null,

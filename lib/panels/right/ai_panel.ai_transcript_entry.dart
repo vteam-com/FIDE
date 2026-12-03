@@ -61,7 +61,7 @@ class _AiTranscriptEntryState extends State<AiTranscriptEntry> {
         width: double.infinity,
         child: OutlinedSurface(
           padding: SurfacePadding.dense,
-          child: Text(message.content, style: AppTextStyle.label),
+          child: Text(message.content, style: AppTextStyle.body),
         ),
       );
     }
@@ -85,7 +85,11 @@ class _AiTranscriptEntryState extends State<AiTranscriptEntry> {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: AppSpacing.tiny),
-          child: Icon(Icons.circle, size: AppIconSize.tiny, color: markerColor),
+          child: Icon(
+            Icons.circle,
+            size: AppIconSize.small,
+            color: markerColor,
+          ),
         ),
         Expanded(child: child),
       ],

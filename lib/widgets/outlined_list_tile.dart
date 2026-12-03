@@ -53,7 +53,7 @@ class OutlinedListTile extends StatelessWidget {
             vertical: AppSpacing.tiny,
           ),
           leading: leading,
-          title: TruncatedText(title, style: AppTextStyle.label),
+          title: TruncatedText(title, style: AppTextStyle.body),
           subtitle: Text(
             subtitle,
             style: AppTextStyle.secondary(context),

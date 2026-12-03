@@ -53,7 +53,7 @@ class AppMenuBar extends StatelessWidget {
           widgets.add(
             SubmenuButton(
               menuChildren: _buildItems(menus),
-              child: Text(label, style: AppTextStyle.label),
+              child: Text(label, style: AppTextStyle.body),
             ),
           );
         case PlatformMenuItemGroup(:final members):
@@ -65,7 +65,7 @@ class AppMenuBar extends StatelessWidget {
             MenuItemButton(
               shortcut: item.shortcut,
               onPressed: item.onSelected,
-              child: Text(item.label, style: AppTextStyle.label),
+              child: Text(item.label, style: AppTextStyle.body),
             ),
           );
       }

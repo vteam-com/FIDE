@@ -22,28 +22,19 @@ class AppTextStyle {
     'monospace',
   ];
 
-  /// Badges, counters, tab labels and timestamps.
-  static const TextStyle badge = TextStyle(
-    fontSize: AppFontSize.badge,
-    fontWeight: FontWeight.w500,
-  );
-
-  /// [badge] emphasized, such as the selected tab.
-  static const TextStyle badgeStrong = TextStyle(
-    fontSize: AppFontSize.badge,
-    fontWeight: _strong,
-  );
-
-  /// Small text: status bars, notes, buttons inside rows.
+  /// Small text: badges, counters, tab labels, status bars, notes and
+  /// buttons inside rows.
   static const TextStyle caption = TextStyle(fontSize: AppFontSize.caption);
 
-  /// [caption] emphasized: status labels, small headings.
+  /// [caption] emphasized: the selected tab, status labels, small
+  /// headings.
   static const TextStyle captionStrong = TextStyle(
     fontSize: AppFontSize.caption,
     fontWeight: _strong,
   );
 
-  /// Tree rows and text fields.
+  /// The reading text: tree rows, text fields, paragraphs, menu entries
+  /// and list titles.
   static const TextStyle body = TextStyle(fontSize: AppFontSize.body);
 
   /// [body] emphasized, such as the selected tree row or a section
@@ -52,9 +43,6 @@ class AppTextStyle {
     fontSize: AppFontSize.body,
     fontWeight: _strong,
   );
-
-  /// Regular reading text: paragraphs, menu entries, list titles.
-  static const TextStyle label = TextStyle(fontSize: AppFontSize.label);
 
   /// Dialog titles and headings inside text, such as markdown's.
   static const TextStyle title = TextStyle(
@@ -85,7 +73,7 @@ class AppTextStyle {
   /// The code editor's text: its size and line spacing, in CodeForge's
   /// own font and colors, set by FIDE so it knows how tall a line is.
   static const TextStyle editor = TextStyle(
-    fontSize: AppFontSize.label,
+    fontSize: AppFontSize.editor,
     height: AppLineHeight.code,
   );
 
@@ -96,6 +84,31 @@ class AppTextStyle {
     fontFamilyFallback: _monoFallback,
     fontSize: AppFontSize.caption,
     height: AppLineHeight.compact,
+  );
+
+  /// Material's text theme with every role on this scale, so the stock
+  /// widgets (buttons, menus, list tiles, dialogs, fields) draw no size of
+  /// their own: [display], [headline] and [title] for the large roles,
+  /// [body] for reading text and labeled buttons, [caption] for the small
+  /// ones.
+  static TextTheme textTheme(TextTheme base) => base.merge(
+    const TextTheme(
+      displayLarge: display,
+      displayMedium: display,
+      displaySmall: display,
+      headlineLarge: headline,
+      headlineMedium: headline,
+      headlineSmall: title,
+      titleLarge: title,
+      titleMedium: bodyStrong,
+      titleSmall: bodyStrong,
+      bodyLarge: body,
+      bodyMedium: body,
+      bodySmall: caption,
+      labelLarge: bodyStrong,
+      labelMedium: caption,
+      labelSmall: caption,
+    ),
   );
 
   /// Text drawn in a font file's own [family] at [fontSize] by the font

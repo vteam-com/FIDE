@@ -169,6 +169,8 @@ class _TreeRowState extends State<TreeRow> {
               : _isHovered
               ? AppTheme.hoverFill(context)
               : null,
+          constraints: const BoxConstraints(minHeight: AppSize.rowHeight),
+          alignment: AlignmentDirectional.centerStart,
           padding: AppPadding.listItem.add(
             EdgeInsets.only(left: AppSpacing.xLarge * widget.depth),
           ),

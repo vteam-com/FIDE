@@ -82,7 +82,7 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
       padding: SurfacePadding.dense,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.small,
+        spacing: AppSpacing.medium,
         children: [
           Row(
             children: [

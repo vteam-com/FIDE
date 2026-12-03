@@ -33,6 +33,7 @@ class PanelTabHeader extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Tab(
+        height: AppSize.panelTabHeight,
         icon: TaskRing(
           size: AppSize.panelTabRing,
           spinning: busy,

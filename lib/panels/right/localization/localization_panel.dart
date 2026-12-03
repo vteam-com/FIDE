@@ -259,14 +259,14 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         const SectionTitle('Localization Partially Set Up'),
         Text(
           'Your Flutter project has some localization components set up, but others are missing. Localization requires three main components:',
-          style: AppTextStyle.label,
+          style: AppTextStyle.body,
         ),
         const BulletList([
           'ARB files (translation files in lib/l10n/)',
           'Generated AppLocalizations class',
           'Integration in the app widget',
         ]),
-        Text('Here\'s the current status:', style: AppTextStyle.label),
+        Text('Here\'s the current status:', style: AppTextStyle.body),
 
         // Status checks
         _buildStatusCheck(

@@ -47,12 +47,12 @@ class EditorPopupStyle {
 
   /// How high the popups float: as a popup menu.
   static double _elevation(ThemeData theme) =>
-      theme.popupMenuTheme.elevation ?? AppSpacing.small;
+      theme.popupMenuTheme.elevation ?? AppSpacing.medium;
 
   /// The popups' outline: a popup menu's.
   static ShapeBorder _shape(ThemeData theme) =>
       theme.popupMenuTheme.shape ??
       const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
       );
 }

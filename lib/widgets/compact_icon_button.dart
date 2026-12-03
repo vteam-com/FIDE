@@ -15,7 +15,7 @@ class CompactIconButton extends StatelessWidget {
     this.selected = false,
   }) : svgAsset = null,
        iconSize = AppIconSize.medium,
-       size = AppSize.compactIconButton;
+       size = AppSize.compactControl;
 
   /// Creates a button for the strip atop a panel, its icon as large as
   /// the side panels' tab icons and as tall as the strip.
@@ -40,7 +40,7 @@ class CompactIconButton extends StatelessWidget {
   }) : icon = null,
        color = null,
        iconSize = AppIconSize.medium,
-       size = AppSize.compactIconButton;
+       size = AppSize.compactControl;
 
   /// Icon color; the theme's when null.
   final Color? color;
@@ -77,6 +77,8 @@ class CompactIconButton extends StatelessWidget {
       tooltip: tooltip,
       padding: EdgeInsets.zero,
       constraints: BoxConstraints(minWidth: size, minHeight: size),
+      // As drawn, on every platform: no touch target padding around it
+      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
     );
   }
 }

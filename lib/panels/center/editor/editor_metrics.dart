@@ -24,7 +24,7 @@ class EditorMetrics {
       AppTextStyle.editor.fontSize! * AppTextStyle.editor.height!;
 
   /// The light bulb's size, its strip's width.
-  static const double bulbSize = AppSize.compactIconButton;
+  static const double bulbSize = AppSize.compactControl;
 
   /// The space before the code: the light bulb's strip.
   static const EdgeInsets codePadding = EdgeInsets.only(left: bulbSize);

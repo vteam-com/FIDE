@@ -31,7 +31,7 @@ class EditorConfig {
   /// Sizes the font viewer draws its sample sentence at, smallest first.
   static const List<double> fontSampleSizes = [
     AppFontSize.caption,
-    AppFontSize.label,
+    AppFontSize.body,
     AppFontSize.title,
     AppFontSize.headline,
     AppFontSize.display,

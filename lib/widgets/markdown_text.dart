@@ -38,7 +38,7 @@ class MarkdownText extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final codeBackground = theme.colorScheme.surface;
-    final baseStyle = AppTextStyle.label.copyWith(color: color);
+    final baseStyle = AppTextStyle.body.copyWith(color: color);
     final codeStyle = AppTextStyle.code.copyWith(
       color: color,
       backgroundColor: codeBackground,
@@ -80,7 +80,7 @@ class MarkdownText extends StatelessWidget {
         codeblockPadding: const EdgeInsets.all(AppSpacing.medium),
         codeblockDecoration: BoxDecoration(
           color: codeBackground,
-          borderRadius: BorderRadius.circular(AppRadius.tiny),
+          borderRadius: BorderRadius.circular(AppRadius.small),
         ),
         blockquoteDecoration: BoxDecoration(
           border: Border(

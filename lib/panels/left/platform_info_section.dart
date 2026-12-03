@@ -121,7 +121,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
             ],
           ),
 
-          const SizedBox(height: AppSpacing.small),
+          const SizedBox(height: AppSpacing.medium),
 
           DetailSection('Build Info', [
             DetailRow('Last Build', _artifacts.lastBuildTime),
@@ -148,7 +148,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.small),
+                  const SizedBox(height: AppSpacing.medium),
                   Text(
                     _getEnableInstructions(),
                     style: AppTextStyle.secondary(context),
@@ -209,10 +209,10 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
   Widget _buildIcon() {
     return AppIconImage(
       path: _artifacts.appIconPath,
-      size: AppIconSize.xLarge,
+      size: AppIconSize.large,
       fallback: PlatformIcon(
         platform: widget.selectedPlatform,
-        size: AppIconSize.xLarge,
+        size: AppIconSize.large,
         isSupported: widget.isSupported,
       ),
     );

@@ -91,7 +91,9 @@ class AppTextField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: labelText,
           hintText: hintText,
-          prefixIcon: icon == null ? null : Icon(icon, size: AppIconSize.large),
+          prefixIcon: icon == null
+              ? null
+              : Icon(icon, size: AppIconSize.medium),
           suffixIcon: _inset(
             clearable && value.text.isNotEmpty
                 ? CompactIconButton(
@@ -106,7 +108,7 @@ class AppTextField extends StatelessWidget {
           ),
           isDense: true,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.small),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.large,

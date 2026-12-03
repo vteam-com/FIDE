@@ -108,7 +108,7 @@ class _SectionPanelState extends State<SectionPanel> {
                 spacing: AppSpacing.tiny,
                 leading: Row(
                   mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.small,
+                  spacing: AppSpacing.medium,
                   children: [
                     ExpansionChevron(isExpanded: _isExpanded),
                     if (widget.icon case final icon?)

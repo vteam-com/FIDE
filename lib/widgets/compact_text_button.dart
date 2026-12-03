@@ -44,7 +44,7 @@ class CompactTextButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.tiny),
       minimumSize: const Size(
         AppSize.compactTextButtonMinWidth,
-        AppSize.compactTextButtonHeight,
+        AppSize.compactControl,
       ),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       textStyle: AppTextStyle.caption,

@@ -39,7 +39,7 @@ class LoadingActionsLog extends StatelessWidget {
                 Expanded(
                   child: Text(
                     action.text,
-                    style: AppTextStyle.label.copyWith(
+                    style: AppTextStyle.body.copyWith(
                       color: action.status == LoadingStatus.failed
                           ? StatusTone.error.readableIn(colorScheme)
                           : null,

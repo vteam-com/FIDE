@@ -125,28 +125,25 @@ class BadgeStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fontSize = large ? AppFontSize.title : AppFontSize.badge;
+    final fontSize = large ? AppFontSize.title : AppFontSize.caption;
     final textColor = AppTheme.onFill(color);
     final icon = this.icon;
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.small,
-        vertical: AppSpacing.micro,
-      ),
+      padding: AppPadding.badge,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(AppRadius.tiny),
+        borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.narrow,
+        spacing: AppSpacing.micro,
         children: [
           if (icon != null)
             Icon(icon, size: fontSize * _iconScale, color: textColor),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: (large ? AppTextStyle.title : AppTextStyle.badge).copyWith(
+            style: (large ? AppTextStyle.title : AppTextStyle.caption).copyWith(
               color: textColor,
             ),
           ),

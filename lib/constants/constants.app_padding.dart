@@ -10,9 +10,18 @@ class AppPadding {
     horizontal: AppSpacing.medium,
     vertical: AppSpacing.micro,
   );
+
+  /// Inset of a badge's text from its fill.
   static const EdgeInsets badge = EdgeInsets.symmetric(
     horizontal: AppSpacing.tiny,
-    vertical: AppSpacing.micro / 2,
+    vertical: AppSpacing.micro,
+  );
+
+  /// Inset of the strip atop a panel or a section (`HeaderBar`), at
+  /// least [AppSize.panelHeaderHeight] tall.
+  static const EdgeInsets header = EdgeInsets.symmetric(
+    horizontal: AppSpacing.medium,
+    vertical: AppSpacing.tiny,
   );
 
   /// Inset of a full screen's content (welcome, create project, loading).
@@ -23,7 +32,7 @@ class AppPadding {
 
   /// Insets of an action's details, aligned under its title.
   static const EdgeInsets actionRowDetails = EdgeInsets.only(
-    left: AppSpacing.medium + AppIconSize.large + AppSpacing.medium,
+    left: AppSpacing.medium + AppIconSize.medium + AppSpacing.medium,
     right: AppSpacing.medium,
     bottom: AppSpacing.medium,
   );
@@ -37,18 +46,18 @@ class AppPadding {
 
   /// Inset of a side panel's content, such as its header bar, from the
   /// panel's edges; its stacked sections take [panelSections].
-  static const EdgeInsets panelContent = EdgeInsets.all(AppSpacing.medium);
+  static const EdgeInsets panelContent = EdgeInsets.all(AppSpacing.large);
 
   /// Inset of a side panel's stacked sections from its edges, and of a
   /// section's content from its card: a section gap above and below, as
   /// between the sections, and the content padding at the sides, where a
   /// side panel has no width to spare.
   static const EdgeInsets panelSections = EdgeInsets.symmetric(
-    horizontal: AppSpacing.medium,
+    horizontal: AppSpacing.large,
     vertical: AppSpacing.sectionGap,
   );
   static const EdgeInsets chipLabel = EdgeInsets.symmetric(
-    horizontal: AppSpacing.small,
+    horizontal: AppSpacing.medium,
   );
 
   const AppPadding._();

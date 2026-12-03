@@ -6,7 +6,29 @@ class AppSize {
 
   /// Height of the strip atop each panel (the side panels' tab bars, the
   /// editor header), so the three line up.
-  static const double panelHeaderHeight = 48;
+  static const double panelHeaderHeight = titleBarHeight;
+
+  /// Height of a side panel's tab, leaving the strip room for the
+  /// selected tab's underline.
+  static const double panelTabHeight =
+      panelHeaderHeight - AppBorderWidth.medium;
+
+  /// Height of a `SubTabBar`'s tab, as tall as the [control] beside it
+  /// with its underline.
+  static const double subTabHeight = control - AppBorderWidth.medium;
+
+  /// Every control inside a row, a header or a toolbar: icon buttons,
+  /// compact text buttons, menu buttons and one-of-N pickers.
+  static const double compactControl = 24;
+
+  /// Every standalone control: filled and outlined buttons, task buttons
+  /// and text fields.
+  static const double control = 32;
+
+  /// Least height of a list or tree row: a [compactControl] in its
+  /// `actions` with a hairline of room, so rows with and without buttons
+  /// are equally tall.
+  static const double rowHeight = compactControl + AppSpacing.tiny;
   static const double terminalDefaultHeight = 200;
   static const double terminalMinHeight = 100;
   static const double terminalMaxHeight = 400;
@@ -21,26 +43,22 @@ class AppSize {
   /// Width expanded side panels always leave the editor between them.
   static const double editorMinWidth = 320;
   static const double folderPanelFallbackHeight = 400;
-  static const double compactIconButton = 24;
   static const double detailLabelWidth = 90;
   static const double diffLineNumberWidth = 40;
-  static const double compactActionButton = 32;
 
-  /// Size of the progress ring around an action's run button.
-  static const double actionButtonRing =
-      compactActionButton + AppSpacing.medium;
+  /// Size of the progress ring around a task's button.
+  static const double actionButtonRing = control;
 
   /// Size of the progress ring around a side panel tab's icon while the
   /// panel's work runs.
   static const double panelTabRing =
       AppIconSize.panelHeader + AppSpacing.medium;
   static const double panelFallbackHeight = 600;
-  static const double compactContextButton = 20;
   static const double macWindowControlsSpacing = 80;
   static const double desktopWindowControlsSpacing = 120;
 
   /// Size of the main window at launch.
-  static const Size initialWindowSize = Size(1200, 800);
+  static const Size initialWindowSize = Size(1440, 900);
 
   /// Smallest the main window can be resized to.
   static const Size minWindowSize = Size(800, 600);
@@ -59,7 +77,7 @@ class AppSize {
   static const double diffLineNumberColumnWidth = 60;
 
   /// Gap between workspace panel islands and around the workspace edge.
-  static const double islandGap = 6;
+  static const double islandGap = AppSpacing.medium;
   static const double splitterThickness = islandGap;
   static const double splitterGripLength = 40;
   static const double splitterGripThickness = 4;
@@ -74,12 +92,11 @@ class AppSize {
   static const double appIconSlotMinDrawn = 16;
   static const double transparencySquare = 6;
   static const double compactTextButtonMinWidth = 50;
-  static const double compactTextButtonHeight = 28;
 
   /// Height of one completion in the code editor's list: a tree row, as
   /// the outline draws its symbols, with room around it.
-  static const double completionRowHeight = 28;
-  static const double initialSidePanelWidth = 250;
+  static const double completionRowHeight = rowHeight;
+  static const double initialSidePanelWidth = 300;
 
   /// Narrowest the left and right panels can be dragged.
   static const double minSidePanelWidth = 150;

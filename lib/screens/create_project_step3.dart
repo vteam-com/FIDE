@@ -30,7 +30,7 @@ class CreateProjectStep3 extends ConsumerWidget {
               PathText(
                 draft.projectPath ?? '',
                 selectable: true,
-                style: AppTextStyle.label,
+                style: AppTextStyle.body,
               ),
             ],
           ),

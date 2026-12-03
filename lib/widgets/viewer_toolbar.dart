@@ -41,7 +41,7 @@ class ViewerToolbar extends StatelessWidget {
     return Wrap(
       alignment: alignment,
       spacing: AppSpacing.medium,
-      runSpacing: AppSpacing.small,
+      runSpacing: AppSpacing.medium,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: children,
     );

@@ -64,7 +64,7 @@ class RepeatedSettingsAnalyzer {
   static const int minSettings = 2;
 
   /// A setting picking one value of the design system: a token such as
-  /// `AppTextStyle.label` or `AppTextStyle.secondary($)`, an enum value,
+  /// `AppTextStyle.body` or `AppTextStyle.secondary($)`, an enum value,
   /// a number, or a constant named for its place, such as `_logoSize`. Variants made only of these are choices, not drift.
   static final RegExp _tokenPattern = RegExp(
     r'^(?:[A-Z]\w*(?:\.\w+)+(?:\(\$\))?|-?[\d.]+|_?[a-z]\w*)$',

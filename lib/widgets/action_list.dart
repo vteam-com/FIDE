@@ -60,7 +60,7 @@ class _ActionRowState extends State<_ActionRow> {
     final colorScheme = Theme.of(context).colorScheme;
     final liveControls = _buildLiveControls();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.small),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
       child: Material(
         color: action.isRunning
             ? colorScheme.primary.withValues(alpha: AppOpacity.subtle)
@@ -83,7 +83,7 @@ class _ActionRowState extends State<_ActionRow> {
                         Expanded(
                           child: TruncatedText(
                             action.title,
-                            style: AppTextStyle.label,
+                            style: AppTextStyle.body,
                           ),
                         ),
                         CompactToggleButton(

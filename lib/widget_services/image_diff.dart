@@ -301,7 +301,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
   /// The line of facts under a canvas.
   Widget _buildCaption(String text) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.small),
+      padding: const EdgeInsets.all(AppSpacing.medium),
       child: Text(text, style: AppTextStyle.secondary(context)),
     );
   }

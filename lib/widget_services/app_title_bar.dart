@@ -171,7 +171,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
           Flexible(
             child: TruncatedText(
               p.basename(currentProjectPath),
-              style: AppTextStyle.label,
+              style: AppTextStyle.body,
             ),
           ),
         ],
@@ -181,7 +181,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
 
   /// Builds the centred app title text widget.
   Widget _buildAppTitle() {
-    return TruncatedText('The Flutter IDE', style: AppTextStyle.label);
+    return TruncatedText('The Flutter IDE', style: AppTextStyle.body);
   }
 
   /// The light bulb telling the project's [quality] needs attention, its

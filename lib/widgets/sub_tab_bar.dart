@@ -85,9 +85,10 @@ class _SubTabBarState<T extends SubTabView> extends State<SubTabBar<T>>
   Widget _tabOf(T value) {
     final count = widget.count?.call(value) ?? 0;
     return Tab(
+      height: AppSize.subTabHeight,
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.small,
+        spacing: AppSpacing.medium,
         children: [
           Icon(value.icon, size: AppIconSize.small),
           Text(value.label),

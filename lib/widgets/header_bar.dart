@@ -35,7 +35,18 @@ class HeaderBar extends StatelessWidget {
         border: isFooter ? Border(top: divider) : Border(bottom: divider),
       ),
       child: height == null
-          ? Padding(padding: AppPadding.panelContent, child: child)
+          ? ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppSize.panelHeaderHeight,
+              ),
+              child: Padding(
+                padding: AppPadding.header,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: child,
+                ),
+              ),
+            )
           : SizedBox(height: height, child: child),
     );
   }

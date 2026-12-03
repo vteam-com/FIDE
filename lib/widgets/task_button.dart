@@ -60,8 +60,8 @@ class TaskButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const constraints = BoxConstraints.tightFor(
-      width: AppSize.compactActionButton,
-      height: AppSize.compactActionButton,
+      width: AppSize.compactControl,
+      height: AppSize.compactControl,
     );
     final onStop = this.onStop;
     final button = running && onStop != null
@@ -71,10 +71,11 @@ class TaskButton extends StatelessWidget {
             constraints: constraints,
             padding: EdgeInsets.zero,
             style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               backgroundColor: StatusTone.error.color,
               foregroundColor: AppTheme.onFill(StatusTone.error.color),
             ),
-            icon: const Icon(Icons.stop_rounded, size: AppIconSize.mediumLarge),
+            icon: const Icon(Icons.stop_rounded, size: AppIconSize.medium),
           )
         // Both styles take the same arguments
         : (prominent ? IconButton.filled : IconButton.filledTonal)(
@@ -82,7 +83,10 @@ class TaskButton extends StatelessWidget {
             tooltip: tooltip,
             constraints: constraints,
             padding: EdgeInsets.zero,
-            icon: Icon(icon, size: AppIconSize.mediumLarge),
+            style: const ButtonStyle(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: Icon(icon, size: AppIconSize.medium),
           );
     return TaskRing(
       size: AppSize.actionButtonRing,

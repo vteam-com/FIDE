@@ -70,7 +70,7 @@ class EmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyle.label.copyWith(color: muted),
+              style: AppTextStyle.body.copyWith(color: muted),
             ),
             ?child,
           ],

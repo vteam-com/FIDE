@@ -15,12 +15,12 @@ class MoreMenuButton extends StatelessWidget {
     return GestureDetector(
       onTapDown: (details) => onPressed(details.globalPosition),
       child: Container(
-        width: AppSize.compactContextButton,
-        height: AppSize.compactContextButton,
+        width: AppSize.compactControl,
+        height: AppSize.compactControl,
         alignment: Alignment.center,
         child: Icon(
           Icons.more_vert,
-          size: AppIconSize.small,
+          size: AppIconSize.medium,
           color: Theme.of(context).colorScheme.primary,
         ),
       ),

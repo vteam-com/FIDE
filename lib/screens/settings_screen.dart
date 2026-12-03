@@ -233,7 +233,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       title: menu,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.small,
+        spacing: AppSpacing.medium,
         children: [
           for (final entry in entries)
             Row(

@@ -55,7 +55,7 @@ class AppIconSlotTile extends StatelessWidget {
     ];
     final empty = Icon(
       Icons.add_photo_alternate_outlined,
-      size: AppIconSize.xLarge,
+      size: AppIconSize.large,
       color: Theme.of(context).colorScheme.outline,
     );
 

@@ -200,7 +200,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
           isFooter: true,
           child: Wrap(
             spacing: AppSpacing.xLarge,
-            runSpacing: AppSpacing.small,
+            runSpacing: AppSpacing.medium,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _buildLabel(
@@ -261,7 +261,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
   Widget _buildLabel(String title, String value, [Widget? control]) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.small,
+      spacing: AppSpacing.medium,
       children: [
         Text(title, style: AppTextStyle.secondary(context)),
         ?control,

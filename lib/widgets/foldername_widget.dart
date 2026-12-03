@@ -100,7 +100,7 @@ class FolderNameWidget extends StatelessWidget {
     return Icon(
       icon,
       color: node.gitStatus.foreground(Theme.of(context).colorScheme),
-      size: AppIconSize.tiny,
+      size: AppIconSize.small,
     );
   }
 }

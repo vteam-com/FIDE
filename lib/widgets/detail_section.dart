@@ -19,7 +19,7 @@ class DetailSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.small,
+      spacing: AppSpacing.medium,
       children: [
         SectionTitle(title),
         Column(

@@ -54,7 +54,7 @@ class ActionCard extends StatelessWidget {
               Expanded(child: SectionTitle(title)),
             ],
           ),
-          if (description != null) Text(description, style: AppTextStyle.label),
+          if (description != null) Text(description, style: AppTextStyle.body),
           if (steps.isNotEmpty) BulletList(steps),
           ?child,
           if (action != null)

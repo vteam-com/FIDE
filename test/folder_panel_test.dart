@@ -125,6 +125,10 @@ void main() {
   testWidgets('revealing a file far down scrolls its row into view', (
     tester,
   ) async {
+    // Tall enough to show every closed folder at once
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final container = await _pumpExplorer(tester);
     const target = '/p/dir15/file15_40.dart';
 

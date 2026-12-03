@@ -87,7 +87,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
                   ? PathText(
                       projectPath,
                       selectable: true,
-                      style: AppTextStyle.label,
+                      style: AppTextStyle.body,
                     )
                   : null,
             ),

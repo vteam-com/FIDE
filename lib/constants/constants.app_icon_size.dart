@@ -1,23 +1,27 @@
 part of 'constants.dart';
 
-/// Standard icon sizes used throughout the UI.
+/// Standard icon sizes: three steps for the UI, plus the logos and the
+/// empty state's illustration.
 class AppIconSize {
-  static const double tiny = 12;
-  static const double small = 14;
+  /// Inline with caption text: compact buttons, tab labels, dots.
+  static const double small = 12;
+
+  /// The default: rows, buttons, fields and section headers.
   static const double medium = 16;
-  static const double mediumLarge = 18;
+
+  /// Prominent glyphs: the strip atop each panel, messages, steps.
   static const double large = 20;
-  static const double largeCompact = 22;
-  static const double xLarge = 24;
-  static const double emptyState = 48;
 
   /// The project's app icon leading a compact `ProjectHeader`, about as
   /// tall as its title and a subtitle line.
   static const double headerLogo = 32;
 
+  /// The illustration of an empty or error state.
+  static const double emptyState = 48;
+
   /// Icons in the strip atop each panel: the side panels' tabs and the
   /// editor header's buttons, so they read alike.
-  static const double panelHeader = xLarge;
+  static const double panelHeader = large;
 
   const AppIconSize._();
 }
