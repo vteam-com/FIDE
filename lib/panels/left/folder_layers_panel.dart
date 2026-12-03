@@ -1,9 +1,10 @@
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_folder_arrangement.dart';
 import 'package:fide/models/architecture_graph.dart';
+import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
 import 'package:fide/panels/center/architecture/architecture_hover.dart';
+import 'package:fide/panels/center/architecture/architecture_viewport.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
@@ -16,7 +17,8 @@ import 'package:material_ui/material_ui.dart';
 /// the same [ArchitectureCanvas] as the Architecture view, the top folder
 /// open at first and the folders holding the file open in the editor, a
 /// file opened by pressing it, its imports shown while it is hovered or
-/// open; fitted to the panel's width once per project.
+/// open; the view glides to the file open in the editor each time another
+/// opens, else fits the panel's width, once per project.
 class FolderLayersPanel extends ConsumerStatefulWidget {
   /// Creates the view.
   const FolderLayersPanel({super.key});
@@ -25,7 +27,8 @@ class FolderLayersPanel extends ConsumerStatefulWidget {
   ConsumerState<FolderLayersPanel> createState() => _FolderLayersPanelState();
 }
 
-class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel> {
+class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel>
+    with SingleTickerProviderStateMixin {
   /// The folders open, and their layout.
   final ArchitectureFolderArrangement _folders =
       ArchitectureFolderArrangement();
@@ -33,12 +36,12 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel> {
   /// The file under the pointer.
   final ArchitectureHover _hovered = ArchitectureHover();
 
-  /// Zoom and pan of the canvas.
-  final TransformationController _transformation = TransformationController();
+  /// Zoom and pan of the canvas, gliding to the open file.
+  late final ArchitectureViewport _viewport = ArchitectureViewport(vsync: this);
 
-  /// The graph the folders were last fitted to the width for, so they fit
-  /// once per project, not after each re-analysis.
-  String? _fittedFor;
+  /// The project and open file the view was last framed for, so it frames
+  /// once for each, not after each re-analysis.
+  (String, String?)? _framed;
 
   /// The file whose folders were last opened, so closing one of them
   /// sticks while the same file stays open.
@@ -50,7 +53,7 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel> {
   @override
   void dispose() {
     _hovered.dispose();
-    _transformation.dispose();
+    _viewport.dispose();
     super.dispose();
   }
 
@@ -78,12 +81,13 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel> {
     final focus = _focus = ArchitectureFocus.reused(_focus, graph);
     return LayoutBuilder(
       builder: (_ /*context*/, constraints) {
-        _fitOnce(graph.rootPath, layout.size, constraints.maxWidth);
+        _viewport.size = constraints.biggest;
+        _frameOnce(layout, shown);
         return ArchitectureCanvas(
           layout: layout,
           filter: focus,
           hovered: _hovered,
-          controller: _transformation,
+          controller: _viewport.transformation,
           selected: shown,
           showAllImports: true,
           onHover: _hovered.onHover,
@@ -92,28 +96,27 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel> {
           },
           onOpen: (file) => openFile(ref, file),
           onToggleFolder: (path) => setState(() => _folders.toggle(path)),
+          onInteractionStart: _viewport.stop,
         );
       },
     );
   }
 
-  /// Once per project, after the frame, zooms out so the graph of [size]
-  /// fits the panel's [panelWidth], never past actual size.
-  void _fitOnce(String project, Size size, double panelWidth) {
-    if (_fittedFor == project || size.isEmpty) return;
-    _fittedFor = project;
-    final scale = ArchitectureCanvas.fitScale(
-      size,
-      Size(panelWidth, double.infinity),
-    );
+  /// Frames [layout] after the frame, once for each project and [file]
+  /// open: around [file], else, for a new project, as wide as the panel.
+  void _frameOnce(ArchitectureLayout layout, String? file) {
+    final project = layout.graph.rootPath;
+    final key = (project, file);
+    if (_framed == key) return;
+    final isNewProject = _framed?.$1 != project;
+    _framed = key;
+    // Closing the file keeps the view where it is
+    if (file == null && !isNewProject) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _transformation.value = Matrix4.diagonal3Values(
-          scale,
-          scale,
-          AppZoom.actualSize,
-        );
-      }
+      if (!mounted) return;
+      file == null
+          ? _viewport.fitWidth(layout)
+          : _viewport.reveal(layout, file);
     });
   }
 }

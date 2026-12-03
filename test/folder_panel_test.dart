@@ -2,6 +2,7 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/project_node.dart';
+import 'package:fide/panels/center/architecture/architecture_node.dart';
 import 'package:fide/panels/left/folder_panel.dart';
 import 'package:fide/panels/left/folder_layers_panel.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -163,5 +164,30 @@ void main() {
         '/p/dir0/file0_0.dart';
     await tester.pumpAndSettle();
     expect(find.byType(FolderLayersPanel), findsNothing);
+  });
+
+  testWidgets('the Layers view glides to each file opened in the editor', (
+    tester,
+  ) async {
+    final container = await _pumpExplorer(tester);
+    await tester.tap(find.text('Layers'));
+    await tester.pumpAndSettle();
+
+    for (final file in ['file1_0.dart', 'file2_0.dart']) {
+      final folder = file.substring('file'.length, file.indexOf('_'));
+      container.read(selectedFileProvider.notifier).state =
+          FileSystemItem.fromPath('/p/dir$folder/$file');
+      await tester.pumpAndSettle();
+
+      final box = tester.getRect(
+        find.ancestor(
+          of: find.text(file),
+          matching: find.byType(ArchitectureNode),
+        ),
+      );
+      final view = tester.getRect(find.byType(FolderLayersPanel));
+      // Centered in the view
+      expect((box.center - view.center).distance, lessThan(1));
+    }
   });
 }

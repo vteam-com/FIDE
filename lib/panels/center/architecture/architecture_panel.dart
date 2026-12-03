@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
@@ -12,6 +10,7 @@ import 'package:fide/panels/center/architecture/architecture_canvas.dart';
 import 'package:fide/panels/center/architecture/architecture_details.dart';
 import 'package:fide/panels/center/architecture/architecture_edge_style_buttons.dart';
 import 'package:fide/panels/center/architecture/architecture_hover.dart';
+import 'package:fide/panels/center/architecture/architecture_viewport.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
@@ -52,15 +51,6 @@ class ArchitecturePanel extends ConsumerStatefulWidget {
 
 class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     with SingleTickerProviderStateMixin {
-  /// Glides the view from one zoom and pan to another.
-  late final AnimationController _glide = AnimationController(
-    vsync: this,
-    duration: AppDuration.graphPan,
-  )..addListener(_onGlide);
-
-  /// The zoom and pan [_glide] moves through; null before the first glide.
-  Animation<Matrix4>? _glideAnimation;
-
   /// The project and orientation the view was last framed for, so it
   /// frames once for each, not after each re-analysis.
   (String, ArchitectureOrientation)? _framed;
@@ -89,11 +79,8 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// Whether every import is drawn, or only the focused file's.
   bool _showAllImports = true;
 
-  /// Zoom and pan of the graph.
-  final TransformationController _transformation = TransformationController();
-
-  /// Size of the graph's viewport in the last layout.
-  Size _viewport = Size.zero;
+  /// Zoom and pan of the graph, gliding to a file or to the whole graph.
+  late final ArchitectureViewport _viewport = ArchitectureViewport(vsync: this);
 
   @override
   void initState() {
@@ -104,10 +91,9 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
 
   @override
   void dispose() {
-    _glide.dispose();
     _hovered.dispose();
     _query.dispose();
-    _transformation.dispose();
+    _viewport.dispose();
     super.dispose();
   }
 
@@ -119,31 +105,6 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
           ? ArchitectureCanvas.empty
           : _view(layout),
     );
-  }
-
-  /// Glides to [scale], the graph's top left corner at [offset] in the
-  /// view.
-  void _glideTo(Offset offset, double scale) {
-    _glideAnimation = Matrix4Tween(
-      begin: _transformation.value,
-      end: Matrix4.identity()
-        ..translateByDouble(offset.dx, offset.dy, 0, 1)
-        ..scaleByDouble(scale, scale, scale, 1),
-    ).animate(CurvedAnimation(parent: _glide, curve: Curves.easeOut));
-    _glide.forward(from: 0);
-  }
-
-  /// Glides to [layout] whole, centered, at most at actual size.
-  void _fit(ArchitectureLayout layout) {
-    final size = layout.size;
-    if (_viewport.isEmpty || size.isEmpty) return;
-    final scale = ArchitectureCanvas.fitScale(size, _viewport);
-    // Centered, or from the top left when larger than the view
-    final fitted = Alignment.center.inscribe(
-      size * scale,
-      Offset.zero & _viewport,
-    );
-    _glideTo(Offset(math.max(0, fitted.left), math.max(0, fitted.top)), scale);
   }
 
   /// Selects the first file matching the Find File box, and shows it.
@@ -165,15 +126,10 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     _framed = key;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      selected == null ? _fit(layout) : _reveal(layout, selected);
+      selected == null
+          ? _viewport.fit(layout)
+          : _viewport.reveal(layout, selected);
     });
-  }
-
-  /// Moves the view along the running glide.
-  void _onGlide() {
-    if (_glideAnimation case final animation?) {
-      _transformation.value = animation.value;
-    }
   }
 
   /// Opens [file] in the editor; closing it returns to this view.
@@ -199,17 +155,6 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     onSelected: ref.read(architectureOrientationProvider.notifier).select,
   );
 
-  /// Glides to [file] in [layout], centered, at least at actual size.
-  void _reveal(ArchitectureLayout layout, String file) {
-    final rect = layout.nodes[file];
-    if (rect == null) return;
-    final scale = math.max(
-      _transformation.value.getMaxScaleOnAxis(),
-      AppZoom.actualSize,
-    );
-    _glideTo(_viewport.center(Offset.zero) - rect.center * scale, scale);
-  }
-
   /// Selects [file], or clears the selection with null; [reveal] also
   /// glides to it.
   void _select(ArchitectureLayout layout, String? file, {bool reveal = false}) {
@@ -224,7 +169,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     // After the frame: opening the details narrows the graph's viewport,
     // and opening folders lays the graph out again
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _reveal(_shown ?? layout, file);
+      if (mounted) _viewport.reveal(_shown ?? layout, file);
     });
   }
 
@@ -324,14 +269,14 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
             onChanged: (on) => setState(() => _showAllImports = on),
           ),
           ZoomButtons.canvas(
-            controller: _transformation,
-            onZoomOut: () => _zoomBy(1 / AppZoom.canvasStep),
-            onZoomIn: () => _zoomBy(AppZoom.canvasStep),
+            controller: _viewport.transformation,
+            onZoomOut: () => _viewport.zoomBy(1 / AppZoom.canvasStep),
+            onZoomIn: () => _viewport.zoomBy(AppZoom.canvasStep),
           ),
           CompactIconButton.header(
             icon: Icons.fit_screen_outlined,
             tooltip: 'Fit to View',
-            onPressed: () => _fit(layout),
+            onPressed: () => _viewport.fit(layout),
           ),
           // The graph is drawn from the project overview's analysis
           const ProjectRefreshButton(),
@@ -360,20 +305,20 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
               Expanded(
                 child: LayoutBuilder(
                   builder: (_ /*context*/, constraints) {
-                    _viewport = constraints.biggest;
+                    _viewport.size = constraints.biggest;
                     _frameOnce(layout, selected);
                     return ArchitectureCanvas(
                       layout: layout,
                       filter: _filterOf(layout.graph),
                       hovered: _hovered,
-                      controller: _transformation,
+                      controller: _viewport.transformation,
                       selected: selected,
                       showAllImports: _showAllImports,
                       onHover: _hovered.onHover,
                       onSelect: (file) => _select(layout, file),
                       onOpen: _open,
                       onToggleFolder: _toggleFolder,
-                      onInteractionStart: _glide.stop,
+                      onInteractionStart: _viewport.stop,
                     );
                   },
                 ),
@@ -394,19 +339,5 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
         ),
       ],
     );
-  }
-
-  /// Zooms by [factor] around the middle of the view.
-  void _zoomBy(double factor) {
-    final current = _transformation.value.getMaxScaleOnAxis();
-    final scale = (current * factor).clamp(
-      ArchitectureCanvas.minScale,
-      ArchitectureCanvas.maxScale,
-    );
-    final translation = _transformation.value.getTranslation();
-    final offset = Offset(translation.x, translation.y);
-    // The point of the graph in the middle of the view stays there
-    final center = _viewport.center(Offset.zero);
-    _glideTo(center - (center - offset) * (scale / current), scale);
   }
 }
