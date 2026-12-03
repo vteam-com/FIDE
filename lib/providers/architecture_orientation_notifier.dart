@@ -4,7 +4,7 @@ import 'package:fide/providers/persisted_notifier.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Which way the Architecture view stacks its layers, persisted; see
+/// How the Architecture view arranges the files, persisted; see
 /// [ArchitectureOrientationNotifier].
 final architectureOrientationProvider =
     StateNotifierProvider<
@@ -16,8 +16,8 @@ final architectureOrientationProvider =
       ),
     );
 
-/// The Architecture view's top down or left to right choice, persisted to
-/// preferences.
+/// The Architecture view's arrangement, file layers top down or left to
+/// right, or folder layers, persisted to preferences.
 class ArchitectureOrientationNotifier
     extends PersistedEnumNotifier<ArchitectureOrientation> {
   /// Starts top down, as layers of a cake; call [load] to restore the
@@ -29,12 +29,4 @@ class ArchitectureOrientationNotifier
         PrefKeys.architectureOrientation,
         ArchitectureOrientation.values,
       );
-
-  /// Switches between top down and left to right, and saves the choice
-  /// for the next launch.
-  Future<void> toggle() => select(
-    state == ArchitectureOrientation.topDown
-        ? ArchitectureOrientation.leftToRight
-        : ArchitectureOrientation.topDown,
-  );
 }

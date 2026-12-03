@@ -16,6 +16,7 @@ import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/project_refresh_button.dart';
 import 'package:fide/widgets/app_text_field.dart';
+import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/empty_state.dart';
@@ -24,6 +25,7 @@ import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,7 +36,8 @@ import 'package:material_ui/material_ui.dart';
 /// Hovering or selecting a file highlights what it imports and what
 /// imports it; the selected file's details list both, each a jump to that
 /// file in the graph or to its source. Double-clicking a file opens it.
-/// The toolbar stacks the layers top down or left to right, finds a file,
+/// The toolbar arranges the files in fCheck's file layers, top down or
+/// left to right, or in its folder layers, finds a file,
 /// zooms, fits the graph to the view, and shows or hides the imports away
 /// from the focused file; saving a file lays the graph out again from the
 /// new analysis.
@@ -61,9 +64,22 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// frames once for each, not after each re-analysis.
   (String, ArchitectureOrientation)? _framed;
 
+  /// The folders open in the folder layers, by path in fCheck's folder
+  /// layers; null until the first folder layers, which open the top
+  /// folder alone.
+  Set<String>? _expanded;
+
   /// The files matching the Find File box, kept while the graph and the
   /// box's text stay the same so each file is matched once.
   ArchitectureFocus? _filter;
+
+  /// The folder layers last laid out, with what they were laid out for,
+  /// reused while those stay the same.
+  ({ArchitectureGraph graph, Set<String> open, ArchitectureLayout layout})?
+  _folderLayout;
+
+  /// The layout last shown, which the glides after a frame go by.
+  ArchitectureLayout? _shown;
 
   /// The file under the pointer, null for none; only the graph listens,
   /// so hovering rebuilds neither the toolbar nor the details.
@@ -107,7 +123,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   Widget build(BuildContext context) {
     return ProjectAnalysisView(
       analysis: ref.watch(architectureLayoutProvider),
-      builder: (layout) => layout == null || layout.nodes.isEmpty
+      builder: (layout) => layout == null || layout.graph.files.isEmpty
           ? const EmptyState(
               icon: Icons.account_tree_outlined,
               message: 'No Dart files import one another yet',
@@ -196,20 +212,25 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// Opens [file] in the editor; closing it returns to this view.
   void _open(String file) => openFile(ref, file);
 
-  /// The button switching the layers between top down and left to right,
-  /// showing how they are stacked now.
-  Widget _orientationButton() {
-    final isTopDown =
-        ref.watch(architectureOrientationProvider) ==
-        ArchitectureOrientation.topDown;
-    return CompactIconButton.header(
-      icon: isTopDown ? Icons.view_agenda_outlined : Icons.view_week_outlined,
-      tooltip: isTopDown
-          ? 'Layers top down; stack them left to right'
-          : 'Layers left to right; stack them top down',
-      onPressed: ref.read(architectureOrientationProvider.notifier).toggle,
-    );
-  }
+  /// The buttons picking how the files are arranged: fCheck's file layers
+  /// top down or left to right, or its folder layers.
+  Widget _arrangementButtons() => ChoiceButtons<ArchitectureOrientation>(
+    values: ArchitectureOrientation.values,
+    selected: ref.watch(architectureOrientationProvider),
+    icon: (arrangement) => Icon(switch (arrangement) {
+      ArchitectureOrientation.topDown => Icons.view_agenda_outlined,
+      ArchitectureOrientation.leftToRight => Icons.view_week_outlined,
+      ArchitectureOrientation.folders => Icons.folder_outlined,
+    }),
+    label: (arrangement) => switch (arrangement) {
+      ArchitectureOrientation.topDown => 'File layers, top down',
+      ArchitectureOrientation.leftToRight => 'File layers, left to right',
+      ArchitectureOrientation.folders =>
+        'Folder layers: folders nested as in the project, upward imports '
+            'flagged',
+    },
+    onSelected: ref.read(architectureOrientationProvider.notifier).select,
+  );
 
   /// Glides to [file] in [layout], centered, at least at actual size.
   void _reveal(ArchitectureLayout layout, String file) {
@@ -225,12 +246,52 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// Selects [file], or clears the selection with null; [reveal] also
   /// glides to it.
   void _select(ArchitectureLayout layout, String? file, {bool reveal = false}) {
-    setState(() => _selected = file);
-    if (!reveal || file == null) return;
-    // After the frame: opening the details narrows the graph's viewport
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _reveal(layout, file);
+    setState(() {
+      _selected = file;
+      // A file shown in the folder layers opens the folders holding it
+      if (reveal && file != null && !layout.nodes.containsKey(file)) {
+        _expanded = {...?_expanded, ...?layout.graph.foldersHolding[file]};
+      }
     });
+    if (!reveal || file == null) return;
+    // After the frame: opening the details narrows the graph's viewport,
+    // and opening folders lays the graph out again
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reveal(_shown ?? layout, file);
+    });
+  }
+
+  /// Expands the folder at [path] of the folder layers, or collapses it.
+  void _toggleFolder(String path) => setState(() {
+    final expanded = {...?_expanded};
+    if (!expanded.remove(path)) expanded.add(path);
+    _expanded = expanded;
+  });
+
+  /// [layout], or, in the folder layers, its graph laid out with the
+  /// folders open: those the user opened, and those holding the files
+  /// matching the Find File box.
+  ArchitectureLayout _arranged(ArchitectureLayout layout) {
+    if (layout.orientation != ArchitectureOrientation.folders) return layout;
+    final graph = layout.graph;
+    final expanded = _expanded ??= {?graph.folderLayers.root?.path};
+    final open = {
+      ...expanded,
+      if (_query.text.isNotEmpty)
+        for (final file in _filterOf(graph).matches)
+          ...?graph.foldersHolding[file],
+    };
+    if (_folderLayout case final last?
+        when last.graph == graph && setEquals(last.open, open)) {
+      return last.layout;
+    }
+    final arranged = ArchitectureLayout(
+      graph,
+      orientation: ArchitectureOrientation.folders,
+      expanded: open,
+    );
+    _folderLayout = (graph: graph, open: open, layout: arranged);
+    return arranged;
   }
 
   /// The project's name and size, the Find File box and the view's
@@ -303,7 +364,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
               ),
             ),
           ),
-          _orientationButton(),
+          _arrangementButtons(),
           CompactToggleButton.header(
             icon: Icons.polyline_outlined,
             tooltip: 'Every import',
@@ -330,9 +391,13 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
 
   /// The toolbar over the graph of [layout], the selected file's details
   /// beside it.
-  Widget _view(ArchitectureLayout layout) {
-    // A file gone after a re-analysis is no longer selected
-    final selected = layout.nodes.containsKey(_selected) ? _selected : null;
+  Widget _view(ArchitectureLayout analyzed) {
+    final layout = _shown = _arranged(analyzed);
+    // A file gone after a re-analysis is no longer selected; one in a
+    // closed folder stays selected
+    final selected = layout.graph.layers.containsKey(_selected)
+        ? _selected
+        : null;
     return Column(
       children: [
         HeaderBar.top(child: _toolbar(layout)),
@@ -355,6 +420,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
                       onHover: _onHover,
                       onSelect: (file) => _select(layout, file),
                       onOpen: _open,
+                      onToggleFolder: _toggleFolder,
                       onInteractionStart: _glide.stop,
                     );
                   },

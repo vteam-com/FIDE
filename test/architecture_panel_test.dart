@@ -1,3 +1,4 @@
+import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_layout.dart';
@@ -110,7 +111,7 @@ void main() {
     ));
   });
 
-  testWidgets('the orientation button stacks the layers the other way', (
+  testWidgets('the arrangement buttons pick file or folder layers', (
     tester,
   ) async {
     final container = await pumpPanel(tester);
@@ -119,14 +120,69 @@ void main() {
       ArchitectureOrientation.topDown,
     );
 
-    await tester.tap(find.byIcon(Icons.view_agenda_outlined));
+    await tester.tap(find.byIcon(Icons.view_week_outlined));
     await tester.pumpAndSettle();
-
     expect(
       container.read(architectureOrientationProvider),
       ArchitectureOrientation.leftToRight,
     );
-    expect(find.byIcon(Icons.view_week_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.folder_outlined));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(architectureOrientationProvider),
+      ArchitectureOrientation.folders,
+    );
+  });
+
+  group('folder layers', () {
+    const callees = {
+      '/p/lib/main.dart': ['/p/lib/ui/home.dart'],
+      '/p/lib/ui/home.dart': ['/p/lib/model.dart'],
+    };
+    final folders = ArchitectureLayout(
+      ArchitectureGraph(
+        rootPath: '/p',
+        files: ['/p/lib/main.dart', '/p/lib/ui/home.dart', '/p/lib/model.dart'],
+        callees: callees,
+        layers: {
+          '/p/lib/main.dart': 1,
+          '/p/lib/ui/home.dart': 2,
+          '/p/lib/model.dart': 3,
+        },
+        folderLayers: fcheck.folderLayersOf(callees),
+      ),
+      orientation: ArchitectureOrientation.folders,
+    );
+
+    testWidgets('open the top folder alone; a folder opens when tapped', (
+      tester,
+    ) async {
+      await pumpPanel(tester, layout: folders);
+
+      expect(find.text('lib', findRichText: true), findsOneWidget);
+      expect(find.text('lib/ui', findRichText: true), findsOneWidget);
+      expect(find.text('home.dart'), findsNothing);
+
+      await tester.tap(find.text('lib/ui', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('home.dart'), findsOneWidget);
+
+      await tester.tap(find.text('lib/ui', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('home.dart'), findsNothing);
+    });
+
+    testWidgets('open the folders holding the files Find File matches', (
+      tester,
+    ) async {
+      await pumpPanel(tester, layout: folders);
+
+      await tester.enterText(find.byType(TextField), 'home');
+      await tester.pumpAndSettle();
+
+      expect(find.text('home.dart'), findsOneWidget);
+    });
   });
 
   for (final width in [1600.0, 600.0]) {

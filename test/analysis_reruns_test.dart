@@ -6,6 +6,7 @@ import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
@@ -245,7 +246,9 @@ void main() {
       final graph = await container.read(architectureGraphProvider.future);
       final layout = await container.read(architectureLayoutProvider.future);
 
-      await container.read(architectureOrientationProvider.notifier).toggle();
+      await container
+          .read(architectureOrientationProvider.notifier)
+          .select(ArchitectureOrientation.leftToRight);
 
       final turned = await container.read(architectureLayoutProvider.future);
       expect(turned, isNot(same(layout)));

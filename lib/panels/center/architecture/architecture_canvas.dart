@@ -1,14 +1,21 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_layout.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_edge_painter.dart';
 import 'package:fide/panels/center/architecture/architecture_node.dart';
+import 'package:fide/widgets/expansion_chevron.dart';
+import 'package:fide/widgets/outlined_surface.dart';
+import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/surface_padding.dart';
+import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The architecture graph of [layout], zoomed by a trackpad pinch or the
-/// mouse wheel and panned by dragging: the layer and folder captions, the
-/// imports, and one [ArchitectureNode] per file, highlighted around the
+/// mouse wheel and panned by dragging: the folder boxes of the folder
+/// layers, each header expanding or collapsing its folder, the layer and folder captions, the imports (the upward ones of
+/// the folder layers always), and one [ArchitectureNode] per file, highlighted around the
 /// [hovered] file, else the [selected] one, else the files matching
 /// [filter]. Pressing the background clears the selection.
 ///
@@ -30,6 +37,7 @@ class ArchitectureCanvas extends StatefulWidget {
     required this.onSelect,
     required this.onOpen,
     this.onInteractionStart,
+    this.onToggleFolder,
   });
 
   /// Zoom and pan of the canvas.
@@ -62,6 +70,9 @@ class ArchitectureCanvas extends StatefulWidget {
 
   /// Selects a file, or clears the selection with null.
   final ValueChanged<String?> onSelect;
+
+  /// Expands or collapses the folder at a path of fCheck's folder layers.
+  final ValueChanged<String>? onToggleFolder;
 
   /// The selected file; null for none.
   final String? selected;
@@ -108,11 +119,33 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
             size: layout.size,
             child: Stack(
               children: [
+                for (final folder in layout.folders)
+                  Positioned.fromRect(
+                    rect: folder.rect,
+                    child: OutlinedSurface(
+                      padding: SurfacePadding.none,
+                      highlight: folder.isInCycle
+                          ? StatusTone.error.readableIn(theme.colorScheme)
+                          : null,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
                 if (widget.showAllImports)
                   Positioned.fill(
                     child: RepaintBoundary(
                       child: CustomPaint(
                         painter: ArchitectureEdgePainter.all(
+                          layout: layout,
+                          theme: theme,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (layout.orientation == ArchitectureOrientation.folders)
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: ArchitectureEdgePainter.folders(
                           layout: layout,
                           theme: theme,
                         ),
@@ -131,6 +164,24 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
                         _focused(theme, hovered),
                   ),
                 ),
+                // Last, so the painted imports above the boxes don't take
+                // their taps
+                for (final folder in layout.folders)
+                  Positioned.fromRect(
+                    rect: folder.header,
+                    child: TreeRow(
+                      icon: ExpansionChevron(isExpanded: folder.isExpanded),
+                      name: folder.label,
+                      nameStyle: AppTextStyle.captionStrong,
+                      trailing: [
+                        Text(
+                          folder.detail,
+                          style: AppTextStyle.secondary(context),
+                        ),
+                      ],
+                      onTap: () => widget.onToggleFolder?.call(folder.path),
+                    ),
+                  ),
               ],
             ),
           ),

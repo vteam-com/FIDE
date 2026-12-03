@@ -1,11 +1,16 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:path/path.dart' as p;
 
 part 'architecture_layout.architecture_caption.dart';
+part 'architecture_layout.architecture_folder_box.dart';
+part 'architecture_layout.architecture_folder_link.dart';
+part 'architecture_layout.folder_placement.dart';
 part 'architecture_layout.architecture_orientation.dart';
 
 /// Where the architecture view draws each file of [graph], its layers
@@ -16,7 +21,27 @@ part 'architecture_layout.architecture_orientation.dart';
 /// one under the other in a column ([ArchitectureOrientation.leftToRight]),
 /// or side by side in blocks of at most [folderBlockRows] rows in a band
 /// ([ArchitectureOrientation.topDown]).
+///
+/// In fCheck's folder layers ([ArchitectureOrientation.folders]), each
+/// folder is a box nested in its parent's, as fCheck orders them: its
+/// header row, then, when expanded, its files and its sub folders; as in
+/// fCheck's folders diagram, the folder dependencies loop in
+/// [folderLinksWidth] on the left, the imports in [folderImportsWidth] on
+/// the right.
 class ArchitectureLayout {
+  /// Room on the right of the folder boxes, where the imports loop.
+  static const double folderImportsWidth = 320;
+
+  /// Room on the left of the folder boxes, where the folder dependencies
+  /// loop.
+  static const double folderLinksWidth = 160;
+
+  /// How far a sub folder's box is inset from its parent's on the left.
+  static const double folderIndent = 24;
+
+  /// Room between a folder box's outline and what it holds.
+  static const double folderPadding = 8;
+
   /// Room between two folders' blocks side by side in a band.
   static const double folderBlockGap = 24;
 
@@ -51,6 +76,14 @@ class ArchitectureLayout {
   /// The layer and folder captions.
   final List<ArchitectureCaption> captions;
 
+  /// The dependencies between the folders shown; none but in the folder
+  /// layers.
+  final List<ArchitectureFolderLink> folderLinks;
+
+  /// The boxes of the folders shown, parents before their sub folders;
+  /// none but in the folder layers.
+  final List<ArchitectureFolderBox> folders;
+
   /// The files laid out.
   final ArchitectureGraph graph;
 
@@ -63,11 +96,17 @@ class ArchitectureLayout {
   /// The size of the whole graph, margins included.
   final Size size;
 
-  /// Lays out [graph], its layers stacked in [orientation].
+  /// Lays out [graph], its layers stacked in [orientation]; in the folder
+  /// layers, the folders [expanded] open, by path in fCheck's folder
+  /// layers.
   factory ArchitectureLayout(
     ArchitectureGraph graph, {
     ArchitectureOrientation orientation = ArchitectureOrientation.topDown,
+    Set<String> expanded = const {},
   }) {
+    if (orientation == ArchitectureOrientation.folders) {
+      return ArchitectureLayout._folders(graph, expanded);
+    }
     final isTopDown = orientation == ArchitectureOrientation.topDown;
     final captions = <ArchitectureCaption>[];
     final nodes = <String, Rect>{};
@@ -121,7 +160,42 @@ class ArchitectureLayout {
     required this.nodes,
     required this.captions,
     required this.size,
+    this.folders = const [],
+    this.folderLinks = const [],
   });
+
+  /// Lays out [graph] in fCheck's folder layers, the folders [expanded]
+  /// open: the top folder's box holding every other, the folder
+  /// dependencies' room on its left, the imports' on its right.
+  factory ArchitectureLayout._folders(
+    ArchitectureGraph graph,
+    Set<String> expanded,
+  ) {
+    final root = graph.folderLayers.root;
+    final placement = _FolderPlacement(graph, expanded);
+    var size = const Size(margin + margin, margin + margin);
+    if (root != null) {
+      final width = _FolderPlacement.widthOf(root);
+      final height = placement.place(
+        root,
+        const Offset(margin + folderLinksWidth, margin),
+        width,
+      );
+      size = Size(
+        margin + folderLinksWidth + width + folderImportsWidth + margin,
+        margin + height + margin,
+      );
+    }
+    return ArchitectureLayout._(
+      graph: graph,
+      orientation: ArchitectureOrientation.folders,
+      nodes: placement.nodes,
+      captions: const [],
+      folders: placement.folders,
+      folderLinks: placement.links,
+      size: size,
+    );
+  }
 
   /// Places one layer's [folders] side by side from [origin], each its
   /// caption over its files in columns of at most [folderBlockRows];

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_layout.dart';
@@ -165,6 +166,172 @@ void main() {
       expect(small.left, greaterThan(wrapped.right));
       expect(small.top, first.top);
       expect(layout.size.width, greaterThan(small.right));
+    });
+  });
+
+  group('ArchitectureLayout folders', () {
+    const main = '/p/lib/main.dart';
+    const home = '/p/lib/ui/home.dart';
+    const model = '/p/lib/core/model.dart';
+
+    /// fCheck's folder layers of `lib` holding `main.dart` in its virtual
+    /// folder, then `ui` and `core`, `core` in a cycle; [upward] marks
+    /// `home` importing `model` upward.
+    ArchitectureGraph folderGraph({bool upward = false}) => ArchitectureGraph(
+      rootPath: '/p',
+      files: [main, home, model],
+      callees: {
+        main: [home],
+        home: [model],
+      },
+      layers: {main: 1, home: 2, model: 3},
+      folderLayers: fcheck.FolderLayers(
+        root: const fcheck.FolderLayersFolder(
+          name: '.',
+          path: '.',
+          directory: '/p/lib',
+          level: 0,
+          isVirtual: false,
+          isInCycle: false,
+          files: [],
+          children: [
+            fcheck.FolderLayersFolder(
+              name: '...',
+              path: '...',
+              directory: '/p/lib',
+              level: 0,
+              isVirtual: true,
+              isInCycle: false,
+              files: [main],
+              children: [],
+            ),
+            fcheck.FolderLayersFolder(
+              name: 'ui',
+              path: 'ui',
+              directory: '/p/lib/ui',
+              level: 1,
+              isVirtual: false,
+              isInCycle: false,
+              files: [home],
+              children: [],
+            ),
+            fcheck.FolderLayersFolder(
+              name: 'core',
+              path: 'core',
+              directory: '/p/lib/core',
+              level: 2,
+              isVirtual: false,
+              isInCycle: true,
+              files: [model],
+              children: [],
+            ),
+          ],
+        ),
+        dependencies: [
+          fcheck.FolderLayersDependency(
+            source: 'ui',
+            target: 'core',
+            imports: [
+              fcheck.FolderLayersImport(
+                sourceFile: home,
+                targetFile: model,
+                isUpward: upward,
+              ),
+            ],
+            isUpward: upward,
+            isInCycle: true,
+          ),
+        ],
+      ),
+    );
+
+    test('nests folder boxes in fCheck\'s order, files atop sub folders', () {
+      final layout = ArchitectureLayout(
+        folderGraph(),
+        orientation: ArchitectureOrientation.folders,
+        expanded: {'.', '...', 'ui', 'core'},
+      );
+
+      final [root, loose, ui, core] = layout.folders;
+      expect(layout.folders.map((folder) => folder.label), [
+        'lib',
+        '...',
+        'lib/ui',
+        'lib/core',
+      ]);
+      expect(root.rect.contains(core.rect.bottomRight), isTrue);
+      expect(loose.rect.top, lessThan(ui.rect.top));
+      expect(ui.rect.top, lessThan(core.rect.top));
+      expect(ui.rect.left, greaterThan(root.rect.left));
+      expect(core.isInCycle, isTrue);
+      expect(ui.isInCycle, isFalse);
+      expect(ui.rect.contains(layout.nodes[home]!.center), isTrue);
+      expect(layout.nodes[home]!.top, greaterThan(ui.header.bottom));
+      // Folder dependencies loop on the left, imports on the right
+      expect(
+        root.rect.left,
+        greaterThanOrEqualTo(ArchitectureLayout.folderLinksWidth),
+      );
+      expect(
+        layout.size.width,
+        greaterThan(root.rect.right + ArchitectureLayout.folderImportsWidth),
+      );
+    });
+
+    test('shows a collapsed folder as its header alone', () {
+      final layout = ArchitectureLayout(
+        folderGraph(),
+        orientation: ArchitectureOrientation.folders,
+        expanded: {'.'},
+      );
+
+      expect(layout.folders, hasLength(4));
+      expect(layout.nodes, isEmpty);
+      final ui = layout.folders[2];
+      expect(ui.isExpanded, isFalse);
+      expect(ui.detail, '1 file');
+      expect(
+        ui.rect.bottom,
+        ui.header.bottom + ArchitectureLayout.folderPadding,
+      );
+      // Collapsing keeps the boxes' width
+      final open = ArchitectureLayout(
+        folderGraph(),
+        orientation: ArchitectureOrientation.folders,
+        expanded: {'.', 'ui'},
+      );
+      expect(open.folders[2].rect.width, ui.rect.width);
+      expect(open.nodes.keys, [home]);
+    });
+
+    test('links the folders shown, flagged as fCheck reports them', () {
+      ArchitectureLayout laid(Set<String> expanded, {bool upward = false}) =>
+          ArchitectureLayout(
+            folderGraph(upward: upward),
+            orientation: ArchitectureOrientation.folders,
+            expanded: expanded,
+          );
+
+      final link = laid({'.'}, upward: true).folderLinks.single;
+      final layout = laid({'.'});
+      expect(link.from, layout.folders[2].header);
+      expect(link.to, layout.folders[3].header);
+      expect(link.isUpward, isTrue);
+      expect(link.isInCycle, isTrue);
+      expect(laid({'.'}).folderLinks.single.isUpward, isFalse);
+      // Inside a collapsed folder, nothing is linked
+      expect(laid({}).folderLinks, isEmpty);
+    });
+
+    test('knows the folders holding each file', () {
+      expect(folderGraph().foldersHolding[home], ['.', 'ui']);
+      expect(folderGraph().foldersHolding[main], ['.', '...']);
+    });
+
+    test('knows the imports fCheck reports upward', () {
+      expect(folderGraph().isUpward(home, model), isFalse);
+      expect(folderGraph(upward: true).isUpward(home, model), isTrue);
+      expect(folderGraph(upward: true).isUpward(main, home), isFalse);
     });
   });
 

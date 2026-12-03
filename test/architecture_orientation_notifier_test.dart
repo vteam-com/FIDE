@@ -28,17 +28,14 @@ void main() {
     expect(stateOf(restored), ArchitectureOrientation.leftToRight);
   });
 
-  test('toggle flips the orientation and saves it', () async {
+  test('select picks the arrangement and saves it', () async {
     final notifier = ArchitectureOrientationNotifier(
       SharedPreferences.getInstance(),
     );
 
-    await notifier.toggle();
-    expect(stateOf(notifier), ArchitectureOrientation.leftToRight);
+    await notifier.select(ArchitectureOrientation.folders);
+    expect(stateOf(notifier), ArchitectureOrientation.folders);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(PrefKeys.architectureOrientation), 'leftToRight');
-
-    await notifier.toggle();
-    expect(stateOf(notifier), ArchitectureOrientation.topDown);
+    expect(prefs.getString(PrefKeys.architectureOrientation), 'folders');
   });
 }
