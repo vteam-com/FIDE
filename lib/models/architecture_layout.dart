@@ -15,6 +15,11 @@ part 'architecture_layout.architecture_folder_link.dart';
 part 'architecture_layout.folder_placement.dart';
 part 'architecture_layout.architecture_orientation.dart';
 
+/// One edge of the file in focus in the folder layers: where it ends, at
+/// the other file's box or at the header of the closed folder hiding it,
+/// whether the file in focus imports that end, and the x of its lane.
+typedef ArchitectureFocusedLink = ({Offset end, bool isImport, double lane});
+
 /// Where the architecture view draws each file of [graph], its layers
 /// stacked one after the other in [orientation], from the entry points to
 /// the files everything builds on, each headed by its layer's caption.
@@ -35,8 +40,12 @@ class ArchitectureLayout {
   /// out of it.
   static const double laneCornerRadius = 6;
 
-  /// Room between two lanes side by side.
+  /// Room between two lanes side by side, for edges at rest, drawn thin.
   static const double laneGap = 2;
+
+  /// Room between two lanes side by side, for the focused file's edges,
+  /// drawn thicker: room enough for a visible gap between them.
+  static const double focusedLaneGap = 6;
 
   /// Room between the boxes and the lane closest to them.
   static const double laneInset = 12;
@@ -94,6 +103,11 @@ class ArchitectureLayout {
 
   /// How the edges of the folder layers are drawn along their lanes.
   final ArchitectureEdgeStyle edgeStyle;
+
+  /// The edges of each file shown while it is in focus, in the folder
+  /// layers, the files hidden in a closed folder rolled up to its header;
+  /// empty in the file layers.
+  final Map<String, List<ArchitectureFocusedLink>> focusedLinks;
 
   /// The x of each import's lane in the folder layers, by importing then
   /// imported file; empty in the file layers.
@@ -176,6 +190,7 @@ class ArchitectureLayout {
     this.folders = const [],
     this.folderLinks = const [],
     this.importLanes = const {},
+    this.focusedLinks = const {},
     this.edgeStyle = ArchitectureEdgeStyle.elbows,
   });
 
@@ -218,19 +233,30 @@ class ArchitectureLayout {
       folderLinks: placement.linksLeftOf(left),
       edgeStyle: edgeStyle,
       importLanes: placement.importLanesRightOf(left + width),
+      focusedLinks: placement.focusedLinksRightOf(left + width),
+      // Room for the lanes of every import, or of the file in focus,
+      // farther apart
       size: Size(
-        left + width + _laneRoom(placement.importLaneCount) + margin,
+        left +
+            width +
+            math.max(
+              _laneRoom(placement.importLaneCount),
+              _laneRoom(placement.focusedLaneCount, gap: focusedLaneGap),
+            ) +
+            margin,
         margin + height + margin,
       ),
     );
   }
 
-  /// How far from the boxes' edge the line of [lane] runs, 0 the closest.
-  static double laneOffset(int lane) => laneInset + lane * laneGap;
+  /// How far from the boxes' edge the line of [lane] runs, 0 the closest,
+  /// lanes [gap] apart.
+  static double laneOffset(int lane, {double gap = laneGap}) =>
+      laneInset + lane * gap;
 
-  /// The room [laneCount] lanes take beside the boxes.
-  static double _laneRoom(int laneCount) =>
-      laneCount == 0 ? 0 : laneOffset(laneCount - 1);
+  /// The room [laneCount] lanes, [gap] apart, take beside the boxes.
+  static double _laneRoom(int laneCount, {double gap = laneGap}) =>
+      laneCount == 0 ? 0 : laneOffset(laneCount - 1, gap: gap);
 
   /// Places one layer's [folders] side by side from [origin], each its
   /// caption over its files in columns of at most [folderBlockRows];

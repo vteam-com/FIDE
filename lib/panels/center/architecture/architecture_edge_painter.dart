@@ -116,11 +116,8 @@ class ArchitectureEdgePainter extends CustomPainter {
     final file = focus.file;
     if (file == null) return;
     paint.strokeWidth = AppBorderWidth.medium;
-    for (final edge in edges.touching(file)) {
-      final role = edge.source == file
-          ? ArchitectureRole.callee
-          : ArchitectureRole.caller;
-      canvas.drawPath(edge.path, paint..color = role.color(theme));
+    for (final (:role, :path) in edges.focusedOn(file)) {
+      canvas.drawPath(path, paint..color = role.color(theme));
     }
   }
 

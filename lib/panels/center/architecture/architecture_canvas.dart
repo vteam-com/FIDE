@@ -89,25 +89,28 @@ class ArchitectureCanvas extends StatefulWidget {
 typedef _NodeLook = ({ArchitectureRole role, bool isSelected, bool isMatch});
 
 class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
-/// The folder whose header the pointer is over, a path of fCheck's
+  /// The folder whose header the pointer is over, a path of fCheck's
   /// folder layers; null for none. Only its dependencies' layer listens,
   /// so hovering a folder repaints those alone.
   final ValueNotifier<String?> _hoveredFolder = ValueNotifier(null);
-/// Each file's box as last built, with how it looks, reused while its
+
+  /// Each file's box as last built, with how it looks, reused while its
   /// look stays the same.
   final Map<String, (_NodeLook, Widget)> _nodes = {};
-@override
+  @override
   void dispose() {
     _hoveredFolder.dispose();
     super.dispose();
   }
-@override
+
+  @override
   void didUpdateWidget(ArchitectureCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
     // New boxes for another layout, which may lack some files
     if (oldWidget.layout != widget.layout) _nodes.clear();
   }
-@override
+
+  @override
   Widget build(BuildContext context) {
     final layout = widget.layout;
     final theme = Theme.of(context);
@@ -225,7 +228,8 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
       ),
     );
   }
-/// A layer's name and file count, or a folder's path, at the bottom of
+
+  /// A layer's name and file count, or a folder's path, at the bottom of
   /// its box.
   Widget _caption(BuildContext context, ArchitectureCaption caption) {
     final detail = caption.detail;
@@ -250,7 +254,8 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
       ),
     );
   }
-/// The focused file's imports and every file's box, highlighted around
+
+  /// The focused file's imports and every file's box, highlighted around
   /// [hovered], else the selected file.
   Widget _focused(ThemeData theme, String? hovered) {
     final layout = widget.layout;
@@ -276,7 +281,8 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
       ],
     );
   }
-/// The box of [file] around [focus], the one built before while it
+
+  /// The box of [file] around [focus], the one built before while it
   /// looks the same.
   Widget _node(String file, ArchitectureFocus focus) {
     final look = (
@@ -302,7 +308,8 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
     _nodes[file] = (look, node);
     return node;
   }
-/// [layer], the resting edges, shown while no file or folder is
+
+  /// [layer], the resting edges, shown while no file or folder is
   /// hovered, so the hovered one's edges read alone; hidden, it keeps its
   /// painted layer for when it shows again.
   Widget _whileResting(Widget layer) => ListenableBuilder(

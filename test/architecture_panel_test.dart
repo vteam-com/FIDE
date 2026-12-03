@@ -156,6 +156,41 @@ void main() {
       orientation: ArchitectureOrientation.folders,
     );
 
+    test('roll a file\'s imports up to the closed folders hiding them', () {
+      final open = ArchitectureLayout(
+        folders.graph,
+        orientation: ArchitectureOrientation.folders,
+        expanded: {'.', 'ui'},
+      );
+      // main imports home, home imports model: both hidden in a closed
+      // `...` folder
+      expect(open.nodes.keys, ['/p/lib/ui/home.dart']);
+      final loose = open.folders.firstWhere((folder) => folder.path == '...');
+
+      final edges = ArchitectureEdgePaths.of(open)
+          .focusedOn('/p/lib/ui/home.dart');
+
+      expect(edges.map((edge) => edge.role), [
+        ArchitectureRole.callee,
+        ArchitectureRole.caller,
+      ]);
+      for (final edge in edges) {
+        final bounds = edge.path.getBounds();
+        expect(bounds.top, lessThanOrEqualTo(loose.header.center.dy));
+        expect(bounds.right, greaterThan(open.folders.first.rect.right));
+      }
+      // Drawn thicker, focused edges keep a visible gap between lanes
+      final [first, second] = [
+        for (final edge in edges) edge.path.getBounds().right,
+      ]..sort();
+      expect(second - first, ArchitectureLayout.focusedLaneGap);
+      // Without a box, a file has no edges in focus
+      expect(
+        ArchitectureEdgePaths.of(open).focusedOn('/p/lib/main.dart'),
+        isEmpty,
+      );
+    });
+
     testWidgets('open the top folder alone; a folder opens when tapped', (
       tester,
     ) async {
@@ -206,6 +241,42 @@ void main() {
       await tester.pump();
       expect(highlighted, findsNothing);
       expect(restingShown(), isTrue);
+    });
+
+    test("keep room on the right for a hovered file's edges", () {
+      // hub imports one file in each of six folders, all closed
+      const targets = [
+        '/p/lib/a/one.dart',
+        '/p/lib/b/two.dart',
+        '/p/lib/c/three.dart',
+        '/p/lib/d/four.dart',
+        '/p/lib/e/five.dart',
+        '/p/lib/f/six.dart',
+      ];
+      const hub = '/p/lib/hub.dart';
+      const callees = {hub: targets};
+      final files = [hub, ...targets];
+      final graph = ArchitectureGraph(
+        rootPath: '/p',
+        files: files,
+        callees: callees,
+        layers: {for (final file in files) file: file == hub ? 1 : 2},
+        folderLayers: fcheck.folderLayersOf(callees),
+      );
+      final layout = ArchitectureLayout(
+        graph,
+        orientation: ArchitectureOrientation.folders,
+        expanded: {...?graph.foldersHolding[hub]},
+      );
+      expect(layout.nodes.keys, contains(hub));
+
+      final edges = ArchitectureEdgePaths.of(layout).focusedOn(hub);
+
+      expect(edges, hasLength(targets.length));
+      // No edge runs past the canvas, which clips what does
+      for (final edge in edges) {
+        expect(edge.path.getBounds().right, lessThan(layout.size.width));
+      }
     });
 
     testWidgets('offer elbow or curved edges, in the folder layers only', (

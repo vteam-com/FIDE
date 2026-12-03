@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_layout.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -72,6 +73,9 @@ class ArchitectureEdgePaths {
   /// The largest share of a lane's run each of its two corners takes.
   static const double _cornerShare = 0.5;
 
+  /// The edges [focusedOn] built, by file.
+  final Map<String, List<({ArchitectureRole role, Path path})>> _focused = {};
+
   /// The layout the curves are drawn for.
   final ArchitectureLayout _layout;
 
@@ -99,6 +103,46 @@ class ArchitectureEdgePaths {
   ) => folderLinks.where(
     (link) => link.link.source == folder || link.link.target == folder,
   );
+
+  /// The edges drawn while [file] is in focus, each in its role: in the
+  /// file layers, its imports; in the folder layers, also those whose
+  /// other file is hidden in a closed folder, rolled up to that folder's
+  /// header, one per folder and role, every edge in a lane of its own
+  /// beside the boxes, as no other edge shows meanwhile.
+  List<({ArchitectureRole role, Path path})> focusedOn(String file) =>
+      _focused[file] ??= _layout.orientation == ArchitectureOrientation.folders
+      ? _focusedInFolders(file)
+      : [
+          for (final edge in touching(file))
+            (
+              role: edge.source == file
+                  ? ArchitectureRole.callee
+                  : ArchitectureRole.caller,
+              path: edge.path,
+            ),
+        ];
+
+  /// The edges of [file] in the folder layers, for [focusedOn], each
+  /// from the importing end to the imported one.
+  List<({ArchitectureRole role, Path path})> _focusedInFolders(String file) {
+    final from = _layout.nodes[file];
+    if (from == null) return const [];
+    final start = from.centerRight;
+    final style = _layout.edgeStyle;
+    return [
+      for (final (:end, :isImport, :lane)
+          in _layout.focusedLinks[file] ?? const <ArchitectureFocusedLink>[])
+        isImport
+            ? (
+                role: ArchitectureRole.callee,
+                path: _laned(start, end, lane, style),
+              )
+            : (
+                role: ArchitectureRole.caller,
+                path: _laned(end, start, lane, style),
+              ),
+    ];
+  }
 
   /// The imports into and out of [file].
   List<ArchitectureEdge> touching(String file) => _byFile[file] ?? const [];

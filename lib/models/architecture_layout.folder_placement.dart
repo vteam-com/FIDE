@@ -57,6 +57,32 @@ class _FolderPlacement {
     for (final import in _imports) (import.from.center.dy, import.to.center.dy),
   ]);
 
+  /// Where each shown file's imports and importers end while it is in
+  /// focus, whether it imports them: at the other file's box, or at the
+  /// header of the closed folder hiding it, one end per folder and
+  /// direction.
+  late final Map<String, List<({bool isImport, Offset end})>> _focusedEnds = {
+    for (final file in nodes.keys) file: _focusedEndsOf(file),
+  };
+
+  /// The lane of each of [_focusedEnds]' ends, by file, 0 the closest to
+  /// the boxes: every edge in a lane of its own, as no other edge shows
+  /// meanwhile.
+  late final Map<String, List<int>> _focusedLanes = {
+    for (final MapEntry(key: file, value: ends) in _focusedEnds.entries)
+      file: ArchitectureLanes.assign([
+        for (final (isImport: _, :end) in ends)
+          (nodes[file]!.center.dy, end.dy),
+      ]),
+  };
+
+  /// How many lanes the imports of the file in focus take on the right,
+  /// at most.
+  int get focusedLaneCount => _focusedLanes.values.fold(
+    0,
+    (most, lanes) => math.max(most, ArchitectureLanes.countOf(lanes)),
+  );
+
   /// How many lanes the folder dependencies take on the left.
   int get dependencyLaneCount => ArchitectureLanes.countOf(_dependencyLanes);
 
@@ -74,6 +100,62 @@ class _FolderPlacement {
     }
     return lanes;
   }
+
+  /// The edges of each file shown while it is in focus, their lanes on the
+  /// right of [right], the boxes' right edge, as far apart as
+  /// [ArchitectureLayout.focusedLaneGap].
+  Map<String, List<ArchitectureFocusedLink>> focusedLinksRightOf(
+    double right,
+  ) => {
+    for (final MapEntry(key: file, value: ends) in _focusedEnds.entries)
+      file: [
+        for (final (index, (:isImport, :end)) in ends.indexed)
+          (
+            isImport: isImport,
+            end: end,
+            lane:
+                right +
+                ArchitectureLayout.laneOffset(
+                  _focusedLanes[file]![index],
+                  gap: ArchitectureLayout.focusedLaneGap,
+                ),
+          ),
+      ],
+  };
+
+  /// The ends of [file]'s edges in focus, for [_focusedEnds].
+  List<({bool isImport, Offset end})> _focusedEndsOf(String file) {
+    // By a key telling files and folders apart, so the files of one
+    // closed folder make one edge
+    final ends = <(bool, String), Offset>{};
+    void reach(String other, bool isImport) {
+      if (nodes[other] case final node?) {
+        ends[(isImport, other)] = node.centerRight;
+        return;
+      }
+      for (final folder in (graph.foldersHolding[other] ?? const []).reversed) {
+        if (headers[folder] case final header?) {
+          ends[(isImport, '$_folderKey$folder')] = header.centerRight;
+          return;
+        }
+      }
+    }
+
+    for (final callee in graph.callees[file] ?? const <String>[]) {
+      reach(callee, true);
+    }
+    for (final caller in graph.callers[file] ?? const <String>[]) {
+      reach(caller, false);
+    }
+    return [
+      for (final MapEntry(key: (isImport, _), value: end) in ends.entries)
+        (isImport: isImport, end: end),
+    ];
+  }
+
+  /// What starts the key of an edge's end that is a folder, unlike any
+  /// file path.
+  static const String _folderKey = 'folder:';
 
   /// The dependencies between the folders shown, each drawn between their
   /// headers in its lane on the left of [left], the boxes' left edge.
