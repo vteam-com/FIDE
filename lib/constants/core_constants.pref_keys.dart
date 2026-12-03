@@ -5,8 +5,12 @@ class PrefKeys {
   /// Which review the Analyzer tab shows: `layout` or `repeated`.
   static const String analyzerReview = 'analyzer_review';
 
-  /// Which way the Architecture view stacks its layers: `topDown` or
-  /// `leftToRight`.
+  /// How the Architecture view draws the edges of its folder layers:
+  /// `elbows` or `curves`.
+  static const String architectureEdgeStyle = 'architecture_edge_style';
+
+  /// How the Architecture view arranges the files: `topDown`,
+  /// `leftToRight` or `folders`.
   static const String architectureOrientation = 'architecture_orientation';
 
   /// Which view the Strings tab shows: `localization` or `spelling`.

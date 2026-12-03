@@ -10,6 +10,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
 import 'package:fide/panels/center/architecture/architecture_details.dart';
+import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -75,7 +76,12 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
 
   /// The folder layers last laid out, with what they were laid out for,
   /// reused while those stay the same.
-  ({ArchitectureGraph graph, Set<String> open, ArchitectureLayout layout})?
+  ({
+    ArchitectureGraph graph,
+    Set<String> open,
+    ArchitectureEdgeStyle style,
+    ArchitectureLayout layout,
+  })?
   _folderLayout;
 
   /// The layout last shown, which the glides after a frame go by.
@@ -108,6 +114,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   void initState() {
     super.initState();
     ref.read(architectureOrientationProvider.notifier).load();
+    ref.read(architectureEdgeStyleProvider.notifier).load();
   }
 
   @override
@@ -268,6 +275,22 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     _expanded = expanded;
   });
 
+  /// The buttons picking how the folder layers draw their edges: elbows
+  /// or curves.
+  Widget _edgeStyleButtons() => ChoiceButtons<ArchitectureEdgeStyle>(
+    values: ArchitectureEdgeStyle.values,
+    selected: ref.watch(architectureEdgeStyleProvider),
+    icon: (style) => Icon(switch (style) {
+      ArchitectureEdgeStyle.elbows => Icons.subdirectory_arrow_right,
+      ArchitectureEdgeStyle.curves => Icons.gesture,
+    }),
+    label: (style) => switch (style) {
+      ArchitectureEdgeStyle.elbows => 'Elbow edges',
+      ArchitectureEdgeStyle.curves => 'Curved edges',
+    },
+    onSelected: ref.read(architectureEdgeStyleProvider.notifier).select,
+  );
+
   /// [layout], or, in the folder layers, its graph laid out with the
   /// folders open: those the user opened, and those holding the files
   /// matching the Find File box.
@@ -281,16 +304,20 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
         for (final file in _filterOf(graph).matches)
           ...?graph.foldersHolding[file],
     };
+    final style = ref.watch(architectureEdgeStyleProvider);
     if (_folderLayout case final last?
-        when last.graph == graph && setEquals(last.open, open)) {
+        when last.graph == graph &&
+            last.style == style &&
+            setEquals(last.open, open)) {
       return last.layout;
     }
     final arranged = ArchitectureLayout(
       graph,
       orientation: ArchitectureOrientation.folders,
       expanded: open,
+      edgeStyle: style,
     );
-    _folderLayout = (graph: graph, open: open, layout: arranged);
+    _folderLayout = (graph: graph, open: open, style: style, layout: arranged);
     return arranged;
   }
 
@@ -365,6 +392,8 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
             ),
           ),
           _arrangementButtons(),
+          if (layout.orientation == ArchitectureOrientation.folders)
+            _edgeStyleButtons(),
           CompactToggleButton.header(
             icon: Icons.polyline_outlined,
             tooltip: 'Every import',

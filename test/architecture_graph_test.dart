@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
+import 'package:fide/models/architecture_lanes.dart';
 import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -267,14 +268,15 @@ void main() {
       expect(ui.isInCycle, isFalse);
       expect(ui.rect.contains(layout.nodes[home]!.center), isTrue);
       expect(layout.nodes[home]!.top, greaterThan(ui.header.bottom));
-      // Folder dependencies loop on the left, imports on the right
-      expect(
-        root.rect.left,
-        greaterThanOrEqualTo(ArchitectureLayout.folderLinksWidth),
-      );
+      // Folder dependencies run in lanes on the left, imports on the right
+      final lane = layout.folderLinks.single.lane;
+      expect(lane, lessThan(root.rect.left));
+      expect(lane, greaterThanOrEqualTo(ArchitectureLayout.margin));
+      final importLane = layout.importLanes[home]![model]!;
+      expect(importLane, greaterThan(root.rect.right));
       expect(
         layout.size.width,
-        greaterThan(root.rect.right + ArchitectureLayout.folderImportsWidth),
+        greaterThanOrEqualTo(importLane + ArchitectureLayout.margin),
       );
     });
 
@@ -332,6 +334,30 @@ void main() {
       expect(folderGraph().isUpward(home, model), isFalse);
       expect(folderGraph(upward: true).isUpward(home, model), isTrue);
       expect(folderGraph(upward: true).isUpward(main, home), isFalse);
+    });
+  });
+
+  group('ArchitectureLanes', () {
+    test('never lets two runs share a lane, ends included', () {
+      final runs = [(0.0, 100.0), (10.0, 20.0), (20.0, 30.0), (40.0, 50.0)];
+      final lanes = ArchitectureLanes.assign(runs);
+
+      // The short runs sit closest; touching ends take separate lanes
+      expect(lanes, [2, 0, 1, 0]);
+      expect(ArchitectureLanes.countOf(lanes), 3);
+      for (var a = 0; a < runs.length; a++) {
+        for (var b = a + 1; b < runs.length; b++) {
+          if (lanes[a] != lanes[b]) continue;
+          final (startA, endA) = runs[a];
+          final (startB, endB) = runs[b];
+          expect(endA < startB || endB < startA, isTrue);
+        }
+      }
+    });
+
+    test('takes a run going up as its span', () {
+      expect(ArchitectureLanes.assign([(50.0, 10.0), (20.0, 30.0)]), [1, 0]);
+      expect(ArchitectureLanes.countOf(const []), 0);
     });
   });
 

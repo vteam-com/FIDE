@@ -3,8 +3,9 @@ part of 'architecture_layout.dart';
 /// Places fCheck's folder layers of [graph] for [ArchitectureLayout]: each
 /// folder a box nested in its parent's, as fCheck orders them, its header
 /// row, then, when [expanded], its files and its sub folders' boxes; the
-/// folder dependencies on the left, between the headers of the folders
-/// shown.
+/// folder dependencies in lanes on the left, between the headers of the
+/// folders shown, and the imports in lanes on the right, between the files
+/// shown, each lane given by [ArchitectureLanes].
 class _FolderPlacement {
   _FolderPlacement(this.graph, this.expanded);
 
@@ -23,22 +24,72 @@ class _FolderPlacement {
   /// The box of each file shown.
   final Map<String, Rect> nodes = {};
 
-  /// The dependencies between folders shown, each drawn between their
-  /// headers.
-  List<ArchitectureFolderLink> get links => [
+  /// The dependencies between the folders shown, with their headers.
+  late final List<
+    ({fcheck.FolderLayersDependency dependency, Rect from, Rect to})
+  >
+  _dependencies = [
     for (final dependency in graph.folderLayers.dependencies)
       if ((headers[dependency.source], headers[dependency.target]) case (
         final from?,
         final to?,
       ))
-        ArchitectureFolderLink(
-          from: from,
-          to: to,
-          isUpward:
-              dependency.isUpward ||
-              dependency.imports.any((import) => import.isUpward),
-          isInCycle: dependency.isInCycle,
-        ),
+        (dependency: dependency, from: from, to: to),
+  ];
+
+  /// The lane of each of [_dependencies], 0 the closest to the boxes.
+  late final List<int> _dependencyLanes = ArchitectureLanes.assign([
+    for (final link in _dependencies) (link.from.center.dy, link.to.center.dy),
+  ]);
+
+  /// The imports between files shown, with their boxes.
+  late final List<({String source, String target, Rect from, Rect to})>
+  _imports = [
+    for (final MapEntry(key: source, value: targets) in graph.callees.entries)
+      if (nodes[source] case final from?)
+        for (final target in targets)
+          if (nodes[target] case final to?)
+            (source: source, target: target, from: from, to: to),
+  ];
+
+  /// The lane of each of [_imports], 0 the closest to the boxes.
+  late final List<int> _importLanes = ArchitectureLanes.assign([
+    for (final import in _imports) (import.from.center.dy, import.to.center.dy),
+  ]);
+
+  /// How many lanes the folder dependencies take on the left.
+  int get dependencyLaneCount => ArchitectureLanes.countOf(_dependencyLanes);
+
+  /// How many lanes the imports take on the right.
+  int get importLaneCount => ArchitectureLanes.countOf(_importLanes);
+
+  /// The x of each import's lane, by importing then imported file, its
+  /// lanes on the right of [right], the boxes' right edge.
+  Map<String, Map<String, double>> importLanesRightOf(double right) {
+    final lanes = <String, Map<String, double>>{};
+    for (final (index, (:source, :target, from: _, to: _))
+        in _imports.indexed) {
+      (lanes[source] ??= {})[target] =
+          right + ArchitectureLayout.laneOffset(_importLanes[index]);
+    }
+    return lanes;
+  }
+
+  /// The dependencies between the folders shown, each drawn between their
+  /// headers in its lane on the left of [left], the boxes' left edge.
+  List<ArchitectureFolderLink> linksLeftOf(double left) => [
+    for (final (index, (:dependency, :from, :to)) in _dependencies.indexed)
+      ArchitectureFolderLink(
+        source: dependency.source,
+        target: dependency.target,
+        from: from,
+        to: to,
+        lane: left - ArchitectureLayout.laneOffset(_dependencyLanes[index]),
+        isUpward:
+            dependency.isUpward ||
+            dependency.imports.any((import) => import.isUpward),
+        isInCycle: dependency.isInCycle,
+      ),
   ];
 
   /// The width [folder]'s box takes, expanded or not, so boxes keep their

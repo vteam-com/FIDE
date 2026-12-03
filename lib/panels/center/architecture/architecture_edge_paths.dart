@@ -10,9 +10,10 @@ typedef ArchitectureEdge = ({String source, String target, Path path});
 /// The curves of an [ArchitectureLayout]'s imports, built once per layout
 /// and reused by every paint: each runs from the importing file to the
 /// imported one along the layers' stacking (bottom to top when top down,
-/// right to left when left to right), or loops on the right of the folder
-/// boxes in the folder layers, where the folder dependencies loop on the
-/// left; only the imports between files shown are drawn.
+/// right to left when left to right), or, in the folder layers, along its
+/// own lane on the right of the folder boxes, the folder dependencies along
+/// theirs on the left, as fCheck's diagrams route them; only the imports
+/// between files shown are drawn.
 class ArchitectureEdgePaths {
   /// Builds the curves of every import of [layout].
   ArchitectureEdgePaths._(ArchitectureLayout layout)
@@ -26,11 +27,28 @@ class ArchitectureEdgePaths {
                 (
                   source: source,
                   target: target,
-                  path: _edge(from, to, layout.orientation),
+                  path: switch (layout.importLanes[source]?[target]) {
+                    final lane? => _laned(
+                      from.centerRight,
+                      to.centerRight,
+                      lane,
+                      layout.edgeStyle,
+                    ),
+                    null => _edge(from, to, layout.orientation),
+                  },
                 ),
       ],
       folderLinks = [
-        for (final link in layout.folderLinks) (link: link, path: _link(link)),
+        for (final link in layout.folderLinks)
+          (
+            link: link,
+            path: _laned(
+              link.from.centerLeft,
+              link.to.centerLeft,
+              link.lane,
+              layout.edgeStyle,
+            ),
+          ),
       ];
 
   /// The curves of [layout]'s imports, built the first time they are
@@ -51,13 +69,11 @@ class ArchitectureEdgePaths {
       if (_layout.graph.isUpward(edge.source, edge.target)) edge,
   ];
 
+  /// The largest share of a lane's run each of its two corners takes.
+  static const double _cornerShare = 0.5;
+
   /// The layout the curves are drawn for.
   final ArchitectureLayout _layout;
-
-  /// Share of the vertical span between two files that a loop on the
-  /// right of the folder boxes reaches out, so longer imports loop wider
-  /// and stay apart.
-  static const double _loopShare = 0.25;
 
   /// Share of the span between two files, or of a layer gap when shorter,
   /// that a curve runs straight out before bending toward its end.
@@ -76,6 +92,14 @@ class ArchitectureEdgePaths {
     return byFile;
   }();
 
+  /// The dependencies of and on the folder at [folder], a path of fCheck's
+  /// folder layers.
+  Iterable<({ArchitectureFolderLink link, Path path})> linksTouching(
+    String folder,
+  ) => folderLinks.where(
+    (link) => link.link.source == folder || link.link.target == folder,
+  );
+
   /// The imports into and out of [file].
   List<ArchitectureEdge> touching(String file) => _byFile[file] ?? const [];
 
@@ -85,7 +109,6 @@ class ArchitectureEdgePaths {
   /// left to right; bent at least [_bendShare] of a layer gap, so an
   /// import within one layer still loops out and back.
   static Path _edge(Rect from, Rect to, ArchitectureOrientation orientation) {
-    if (orientation == ArchitectureOrientation.folders) return _loop(from, to);
     final isTopDown = orientation == ArchitectureOrientation.topDown;
     final start = isTopDown ? from.bottomCenter : from.centerRight;
     final end = isTopDown ? to.topCenter : to.centerLeft;
@@ -106,42 +129,36 @@ class ArchitectureEdgePaths {
       );
   }
 
-  /// The loop of [link] from the left middle of its depending folder's
-  /// header to the left middle of the header it depends on, reaching left
-  /// [_loopShare] of their vertical span, within the layout's room for
-  /// folder dependencies.
-  static Path _link(ArchitectureFolderLink link) {
-    final start = link.from.centerLeft;
-    final end = link.to.centerLeft;
-    final reach = math.min(
-      math.max(
-        ArchitectureLayout.nodeGap,
-        (end.dy - start.dy).abs() * _loopShare,
-      ),
-      ArchitectureLayout.folderLinksWidth,
+  /// The edge from [start] to [end] along the vertical line at [lane]: as
+  /// fCheck's diagrams route theirs, straight across to the lane, down or
+  /// up it, and straight back, turning with rounded corners
+  /// ([ArchitectureEdgeStyle.elbows]), or one smooth bend reaching out to
+  /// the lane ([ArchitectureEdgeStyle.curves]).
+  static Path _laned(
+    Offset start,
+    Offset end,
+    double lane,
+    ArchitectureEdgeStyle style,
+  ) {
+    if (style == ArchitectureEdgeStyle.curves) {
+      return Path()
+        ..moveTo(start.dx, start.dy)
+        ..cubicTo(lane, start.dy, lane, end.dy, end.dx, end.dy);
+    }
+    final across = lane < start.dx ? -1.0 : 1.0;
+    final down = end.dy < start.dy ? -1.0 : 1.0;
+    // Corners no larger than half the run, so short edges still turn
+    final radius = math.min(
+      ArchitectureLayout.laneCornerRadius,
+      (end.dy - start.dy).abs() * _cornerShare,
     );
-    final left = math.min(start.dx, end.dx) - reach;
+    final turnX = lane - across * radius;
     return Path()
       ..moveTo(start.dx, start.dy)
-      ..cubicTo(left, start.dy, left, end.dy, end.dx, end.dy);
-  }
-
-  /// The loop from the right middle of [from] to the right middle of [to],
-  /// reaching right [_loopShare] of their vertical span, within the
-  /// layout's room for imports.
-  static Path _loop(Rect from, Rect to) {
-    final start = from.centerRight;
-    final end = to.centerRight;
-    final reach = math.min(
-      math.max(
-        ArchitectureLayout.nodeGap,
-        (end.dy - start.dy).abs() * _loopShare,
-      ),
-      ArchitectureLayout.folderImportsWidth,
-    );
-    final right = math.max(start.dx, end.dx) + reach;
-    return Path()
-      ..moveTo(start.dx, start.dy)
-      ..cubicTo(right, start.dy, right, end.dy, end.dx, end.dy);
+      ..lineTo(turnX, start.dy)
+      ..quadraticBezierTo(lane, start.dy, lane, start.dy + down * radius)
+      ..lineTo(lane, end.dy - down * radius)
+      ..quadraticBezierTo(lane, end.dy, turnX, end.dy)
+      ..lineTo(end.dx, end.dy);
   }
 }

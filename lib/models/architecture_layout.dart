@@ -4,10 +4,12 @@ import 'dart:ui';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/architecture_graph.dart';
+import 'package:fide/models/architecture_lanes.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:path/path.dart' as p;
 
 part 'architecture_layout.architecture_caption.dart';
+part 'architecture_layout.architecture_edge_style.dart';
 part 'architecture_layout.architecture_folder_box.dart';
 part 'architecture_layout.architecture_folder_link.dart';
 part 'architecture_layout.folder_placement.dart';
@@ -25,16 +27,19 @@ part 'architecture_layout.architecture_orientation.dart';
 /// In fCheck's folder layers ([ArchitectureOrientation.folders]), each
 /// folder is a box nested in its parent's, as fCheck orders them: its
 /// header row, then, when expanded, its files and its sub folders; as in
-/// fCheck's folders diagram, the folder dependencies loop in
-/// [folderLinksWidth] on the left, the imports in [folderImportsWidth] on
-/// the right.
+/// fCheck's folders diagram, the folder dependencies run on the left, the
+/// imports on the right, each along its own vertical lane, [laneGap]
+/// apart, with rounded corners.
 class ArchitectureLayout {
-  /// Room on the right of the folder boxes, where the imports loop.
-  static const double folderImportsWidth = 320;
+  /// Radius of the rounded corners where an edge turns into its lane and
+  /// out of it.
+  static const double laneCornerRadius = 6;
 
-  /// Room on the left of the folder boxes, where the folder dependencies
-  /// loop.
-  static const double folderLinksWidth = 160;
+  /// Room between two lanes side by side.
+  static const double laneGap = 2;
+
+  /// Room between the boxes and the lane closest to them.
+  static const double laneInset = 12;
 
   /// How far a sub folder's box is inset from its parent's on the left.
   static const double folderIndent = 24;
@@ -87,6 +92,13 @@ class ArchitectureLayout {
   /// The files laid out.
   final ArchitectureGraph graph;
 
+  /// How the edges of the folder layers are drawn along their lanes.
+  final ArchitectureEdgeStyle edgeStyle;
+
+  /// The x of each import's lane in the folder layers, by importing then
+  /// imported file; empty in the file layers.
+  final Map<String, Map<String, double>> importLanes;
+
   /// The box of each file.
   final Map<String, Rect> nodes;
 
@@ -98,14 +110,15 @@ class ArchitectureLayout {
 
   /// Lays out [graph], its layers stacked in [orientation]; in the folder
   /// layers, the folders [expanded] open, by path in fCheck's folder
-  /// layers.
+  /// layers, the edges drawn in [edgeStyle].
   factory ArchitectureLayout(
     ArchitectureGraph graph, {
     ArchitectureOrientation orientation = ArchitectureOrientation.topDown,
     Set<String> expanded = const {},
+    ArchitectureEdgeStyle edgeStyle = ArchitectureEdgeStyle.elbows,
   }) {
     if (orientation == ArchitectureOrientation.folders) {
-      return ArchitectureLayout._folders(graph, expanded);
+      return ArchitectureLayout._folders(graph, expanded, edgeStyle);
     }
     final isTopDown = orientation == ArchitectureOrientation.topDown;
     final captions = <ArchitectureCaption>[];
@@ -162,40 +175,62 @@ class ArchitectureLayout {
     required this.size,
     this.folders = const [],
     this.folderLinks = const [],
+    this.importLanes = const {},
+    this.edgeStyle = ArchitectureEdgeStyle.elbows,
   });
 
   /// Lays out [graph] in fCheck's folder layers, the folders [expanded]
   /// open: the top folder's box holding every other, the folder
-  /// dependencies' room on its left, the imports' on its right.
+  /// dependencies' lanes on its left, the imports' on its right.
   factory ArchitectureLayout._folders(
     ArchitectureGraph graph,
     Set<String> expanded,
+    ArchitectureEdgeStyle edgeStyle,
   ) {
     final root = graph.folderLayers.root;
-    final placement = _FolderPlacement(graph, expanded);
-    var size = const Size(margin + margin, margin + margin);
-    if (root != null) {
-      final width = _FolderPlacement.widthOf(root);
-      final height = placement.place(
-        root,
-        const Offset(margin + folderLinksWidth, margin),
-        width,
-      );
-      size = Size(
-        margin + folderLinksWidth + width + folderImportsWidth + margin,
-        margin + height + margin,
+    if (root == null) {
+      return ArchitectureLayout._(
+        graph: graph,
+        orientation: ArchitectureOrientation.folders,
+        nodes: const {},
+        captions: const [],
+        size: const Size(margin + margin, margin + margin),
       );
     }
+    final width = _FolderPlacement.widthOf(root);
+    // The lanes depend on the rows alone: a first placement tells how much
+    // room they take on the left, where the boxes then start
+    final linkRoom = _laneRoom(
+      (_FolderPlacement(
+        graph,
+        expanded,
+      )..place(root, const Offset(margin, margin), width)).dependencyLaneCount,
+    );
+    final placement = _FolderPlacement(graph, expanded);
+    final left = margin + linkRoom;
+    final height = placement.place(root, Offset(left, margin), width);
     return ArchitectureLayout._(
       graph: graph,
       orientation: ArchitectureOrientation.folders,
       nodes: placement.nodes,
       captions: const [],
       folders: placement.folders,
-      folderLinks: placement.links,
-      size: size,
+      folderLinks: placement.linksLeftOf(left),
+      edgeStyle: edgeStyle,
+      importLanes: placement.importLanesRightOf(left + width),
+      size: Size(
+        left + width + _laneRoom(placement.importLaneCount) + margin,
+        margin + height + margin,
+      ),
     );
   }
+
+  /// How far from the boxes' edge the line of [lane] runs, 0 the closest.
+  static double laneOffset(int lane) => laneInset + lane * laneGap;
+
+  /// The room [laneCount] lanes take beside the boxes.
+  static double _laneRoom(int laneCount) =>
+      laneCount == 0 ? 0 : laneOffset(laneCount - 1);
 
   /// Places one layer's [folders] side by side from [origin], each its
   /// caption over its files in columns of at most [folderBlockRows];

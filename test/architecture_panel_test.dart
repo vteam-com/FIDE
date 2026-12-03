@@ -7,6 +7,7 @@ import 'package:fide/panels/center/architecture/architecture_edge_paths.dart';
 import 'package:fide/panels/center/architecture/architecture_node.dart';
 import 'package:fide/panels/center/architecture/architecture_panel.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/center_view.dart';
@@ -171,6 +172,57 @@ void main() {
       await tester.tap(find.text('lib/ui', findRichText: true));
       await tester.pumpAndSettle();
       expect(find.text('home.dart'), findsNothing);
+    });
+
+    testWidgets("hovering a folder highlights the folder's dependencies", (
+      tester,
+    ) async {
+      await pumpPanel(tester, layout: folders);
+      final highlighted = find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter is ArchitectureEdgePainter &&
+            (widget.painter! as ArchitectureEdgePainter).folder == 'ui',
+      );
+      expect(highlighted, findsNothing);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      bool restingShown() => tester
+          .widgetList<Visibility>(find.byType(Visibility))
+          .every((visibility) => visibility.visible);
+      expect(restingShown(), isTrue);
+
+      await mouse.moveTo(
+        tester.getCenter(find.text('lib/ui', findRichText: true)),
+      );
+      await tester.pump();
+      expect(highlighted, findsOneWidget);
+      // Only the hovered folder's edges show
+      expect(restingShown(), isFalse);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      expect(highlighted, findsNothing);
+      expect(restingShown(), isTrue);
+    });
+
+    testWidgets('offer elbow or curved edges, in the folder layers only', (
+      tester,
+    ) async {
+      final container = await pumpPanel(tester, layout: folders);
+      expect(find.byIcon(Icons.gesture), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.gesture));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(architectureEdgeStyleProvider),
+        ArchitectureEdgeStyle.curves,
+      );
+
+      await pumpPanel(tester);
+      expect(find.byIcon(Icons.gesture), findsNothing);
     });
 
     testWidgets('open the folders holding the files Find File matches', (

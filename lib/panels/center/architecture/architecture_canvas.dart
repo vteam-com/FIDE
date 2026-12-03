@@ -14,7 +14,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// The architecture graph of [layout], zoomed by a trackpad pinch or the
 /// mouse wheel and panned by dragging: the folder boxes of the folder
-/// layers, each header expanding or collapsing its folder, the layer and folder captions, the imports (the upward ones of
+/// layers, each header expanding or collapsing its folder and, while
+/// hovered, highlighting the folder's dependencies alone, the layer and folder captions, the imports (the upward ones of
 /// the folder layers always), and one [ArchitectureNode] per file, highlighted around the
 /// [hovered] file, else the [selected] one, else the files matching
 /// [filter]. Pressing the background clears the selection.
@@ -88,18 +89,25 @@ class ArchitectureCanvas extends StatefulWidget {
 typedef _NodeLook = ({ArchitectureRole role, bool isSelected, bool isMatch});
 
 class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
-  /// Each file's box as last built, with how it looks, reused while its
+/// The folder whose header the pointer is over, a path of fCheck's
+  /// folder layers; null for none. Only its dependencies' layer listens,
+  /// so hovering a folder repaints those alone.
+  final ValueNotifier<String?> _hoveredFolder = ValueNotifier(null);
+/// Each file's box as last built, with how it looks, reused while its
   /// look stays the same.
   final Map<String, (_NodeLook, Widget)> _nodes = {};
-
-  @override
+@override
+  void dispose() {
+    _hoveredFolder.dispose();
+    super.dispose();
+  }
+@override
   void didUpdateWidget(ArchitectureCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
     // New boxes for another layout, which may lack some files
     if (oldWidget.layout != widget.layout) _nodes.clear();
   }
-
-  @override
+@override
   Widget build(BuildContext context) {
     final layout = widget.layout;
     final theme = Theme.of(context);
@@ -132,8 +140,8 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
                   ),
                 if (widget.showAllImports)
                   Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
+                    child: _whileResting(
+                      CustomPaint(
                         painter: ArchitectureEdgePainter.all(
                           layout: layout,
                           theme: theme,
@@ -143,12 +151,32 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
                   ),
                 if (layout.orientation == ArchitectureOrientation.folders)
                   Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
+                    child: _whileResting(
+                      CustomPaint(
                         painter: ArchitectureEdgePainter.folders(
                           layout: layout,
                           theme: theme,
                         ),
+                      ),
+                    ),
+                  ),
+                if (layout.folderLinks.isNotEmpty)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ValueListenableBuilder(
+                        valueListenable: _hoveredFolder,
+                        builder: (_ /*context*/, folder, _ /*child*/) =>
+                            folder == null
+                            ? const SizedBox.shrink()
+                            : RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: ArchitectureEdgePainter.folder(
+                                    layout: layout,
+                                    folder: folder,
+                                    theme: theme,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -169,17 +197,25 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
                 for (final folder in layout.folders)
                   Positioned.fromRect(
                     rect: folder.header,
-                    child: TreeRow(
-                      icon: ExpansionChevron(isExpanded: folder.isExpanded),
-                      name: folder.label,
-                      nameStyle: AppTextStyle.captionStrong,
-                      trailing: [
-                        Text(
-                          folder.detail,
-                          style: AppTextStyle.secondary(context),
-                        ),
-                      ],
-                      onTap: () => widget.onToggleFolder?.call(folder.path),
+                    child: MouseRegion(
+                      onEnter: (_) => _hoveredFolder.value = folder.path,
+                      onExit: (_) {
+                        if (_hoveredFolder.value == folder.path) {
+                          _hoveredFolder.value = null;
+                        }
+                      },
+                      child: TreeRow(
+                        icon: ExpansionChevron(isExpanded: folder.isExpanded),
+                        name: folder.label,
+                        nameStyle: AppTextStyle.captionStrong,
+                        trailing: [
+                          Text(
+                            folder.detail,
+                            style: AppTextStyle.secondary(context),
+                          ),
+                        ],
+                        onTap: () => widget.onToggleFolder?.call(folder.path),
+                      ),
                     ),
                   ),
               ],
@@ -189,8 +225,7 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
       ),
     );
   }
-
-  /// A layer's name and file count, or a folder's path, at the bottom of
+/// A layer's name and file count, or a folder's path, at the bottom of
   /// its box.
   Widget _caption(BuildContext context, ArchitectureCaption caption) {
     final detail = caption.detail;
@@ -215,8 +250,7 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
       ),
     );
   }
-
-  /// The focused file's imports and every file's box, highlighted around
+/// The focused file's imports and every file's box, highlighted around
   /// [hovered], else the selected file.
   Widget _focused(ThemeData theme, String? hovered) {
     final layout = widget.layout;
@@ -242,8 +276,7 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
       ],
     );
   }
-
-  /// The box of [file] around [focus], the one built before while it
+/// The box of [file] around [focus], the one built before while it
   /// looks the same.
   Widget _node(String file, ArchitectureFocus focus) {
     final look = (
@@ -269,4 +302,15 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
     _nodes[file] = (look, node);
     return node;
   }
+/// [layer], the resting edges, shown while no file or folder is
+  /// hovered, so the hovered one's edges read alone; hidden, it keeps its
+  /// painted layer for when it shows again.
+  Widget _whileResting(Widget layer) => ListenableBuilder(
+    listenable: Listenable.merge([widget.hovered, _hoveredFolder]),
+    builder: (_ /*context*/, child) => Visibility.maintain(
+      visible: widget.hovered.value == null && _hoveredFolder.value == null,
+      child: child!,
+    ),
+    child: RepaintBoundary(child: layer),
+  );
 }
