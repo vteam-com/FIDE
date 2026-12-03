@@ -1,15 +1,17 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
+import 'package:fide/models/architecture_folder_arrangement.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
 import 'package:fide/panels/center/architecture/architecture_details.dart';
+import 'package:fide/panels/center/architecture/architecture_edge_style_buttons.dart';
+import 'package:fide/panels/center/architecture/architecture_hover.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
@@ -20,13 +22,11 @@ import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
-import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,35 +65,20 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// frames once for each, not after each re-analysis.
   (String, ArchitectureOrientation)? _framed;
 
-  /// The folders open in the folder layers, by path in fCheck's folder
-  /// layers; null until the first folder layers, which open the top
-  /// folder alone.
-  Set<String>? _expanded;
+  /// The folders open in the folder layers, and their layout.
+  final ArchitectureFolderArrangement _folders =
+      ArchitectureFolderArrangement();
 
   /// The files matching the Find File box, kept while the graph and the
   /// box's text stay the same so each file is matched once.
   ArchitectureFocus? _filter;
 
-  /// The folder layers last laid out, with what they were laid out for,
-  /// reused while those stay the same.
-  ({
-    ArchitectureGraph graph,
-    Set<String> open,
-    ArchitectureEdgeStyle style,
-    ArchitectureLayout layout,
-  })?
-  _folderLayout;
-
   /// The layout last shown, which the glides after a frame go by.
   ArchitectureLayout? _shown;
 
-  /// The file under the pointer, null for none; only the graph listens,
-  /// so hovering rebuilds neither the toolbar nor the details.
-  final ValueNotifier<String?> _hovered = ValueNotifier(null);
-
-  /// The file the pointer is in as the hover events come, handed to
-  /// [_hovered] once they are all in.
-  String? _pointed;
+  /// The file under the pointer; only the graph listens, so hovering
+  /// rebuilds neither the toolbar nor the details.
+  final ArchitectureHover _hovered = ArchitectureHover();
 
   /// The Find File box's text, filtering the files.
   final TextEditingController _query = TextEditingController();
@@ -131,10 +116,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     return ProjectAnalysisView(
       analysis: ref.watch(architectureLayoutProvider),
       builder: (layout) => layout == null || layout.graph.files.isEmpty
-          ? const EmptyState(
-              icon: Icons.account_tree_outlined,
-              message: 'No Dart files import one another yet',
-            )
+          ? ArchitectureCanvas.empty
           : _view(layout),
     );
   }
@@ -201,21 +183,6 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     }
   }
 
-  /// Focuses [file] while the pointer is inside it, and lets go of it
-  /// when the pointer leaves it.
-  void _onHover(String file, bool isInside) {
-    if (isInside) {
-      _pointed = file;
-    } else if (_pointed == file) {
-      _pointed = null;
-    }
-    // Moving from one file to the next leaves one and enters the other in
-    // a row: focus the next file at once, not nothing in between
-    scheduleMicrotask(() {
-      if (mounted) _hovered.value = _pointed;
-    });
-  }
-
   /// Opens [file] in the editor; closing it returns to this view.
   void _open(String file) => openFile(ref, file);
 
@@ -257,7 +224,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
       _selected = file;
       // A file shown in the folder layers opens the folders holding it
       if (reveal && file != null && !layout.nodes.containsKey(file)) {
-        _expanded = {...?_expanded, ...?layout.graph.foldersHolding[file]};
+        _folders.openTo(layout.graph, file);
       }
     });
     if (!reveal || file == null) return;
@@ -269,27 +236,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   }
 
   /// Expands the folder at [path] of the folder layers, or collapses it.
-  void _toggleFolder(String path) => setState(() {
-    final expanded = {...?_expanded};
-    if (!expanded.remove(path)) expanded.add(path);
-    _expanded = expanded;
-  });
-
-  /// The buttons picking how the folder layers draw their edges: elbows
-  /// or curves.
-  Widget _edgeStyleButtons() => ChoiceButtons<ArchitectureEdgeStyle>(
-    values: ArchitectureEdgeStyle.values,
-    selected: ref.watch(architectureEdgeStyleProvider),
-    icon: (style) => Icon(switch (style) {
-      ArchitectureEdgeStyle.elbows => Icons.subdirectory_arrow_right,
-      ArchitectureEdgeStyle.curves => Icons.gesture,
-    }),
-    label: (style) => switch (style) {
-      ArchitectureEdgeStyle.elbows => 'Elbow edges',
-      ArchitectureEdgeStyle.curves => 'Curved edges',
-    },
-    onSelected: ref.read(architectureEdgeStyleProvider.notifier).select,
-  );
+  void _toggleFolder(String path) => setState(() => _folders.toggle(path));
 
   /// [layout], or, in the folder layers, its graph laid out with the
   /// folders open: those the user opened, and those holding the files
@@ -297,28 +244,11 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   ArchitectureLayout _arranged(ArchitectureLayout layout) {
     if (layout.orientation != ArchitectureOrientation.folders) return layout;
     final graph = layout.graph;
-    final expanded = _expanded ??= {?graph.folderLayers.root?.path};
-    final open = {
-      ...expanded,
-      if (_query.text.isNotEmpty)
-        for (final file in _filterOf(graph).matches)
-          ...?graph.foldersHolding[file],
-    };
-    final style = ref.watch(architectureEdgeStyleProvider);
-    if (_folderLayout case final last?
-        when last.graph == graph &&
-            last.style == style &&
-            setEquals(last.open, open)) {
-      return last.layout;
-    }
-    final arranged = ArchitectureLayout(
+    return _folders.layoutOf(
       graph,
-      orientation: ArchitectureOrientation.folders,
-      expanded: open,
-      edgeStyle: style,
+      ref.watch(architectureEdgeStyleProvider),
+      showing: _query.text.isEmpty ? const [] : _filterOf(graph).matches,
     );
-    _folderLayout = (graph: graph, open: open, style: style, layout: arranged);
-    return arranged;
   }
 
   /// The project's name and size, the Find File box and the view's
@@ -393,7 +323,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
           ),
           _arrangementButtons(),
           if (layout.orientation == ArchitectureOrientation.folders)
-            _edgeStyleButtons(),
+            const ArchitectureEdgeStyleButtons(),
           CompactToggleButton.header(
             icon: Icons.polyline_outlined,
             tooltip: 'Every import',
@@ -446,7 +376,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
                       controller: _transformation,
                       selected: selected,
                       showAllImports: _showAllImports,
-                      onHover: _onHover,
+                      onHover: _hovered.onHover,
                       onSelect: (file) => _select(layout, file),
                       onOpen: _open,
                       onToggleFolder: _toggleFolder,

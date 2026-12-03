@@ -1,13 +1,18 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
+import 'package:fide/models/folder_view.dart';
 import 'package:fide/models/project_node.dart';
+import 'package:fide/panels/center/architecture/architecture_edge_style_buttons.dart';
+import 'package:fide/panels/left/folder_layers_panel.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
 import 'package:fide/panels/left/tree_filter.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/folder_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/file_tree_row.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/folder_node.dart';
+import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:fide/widgets/tree_list_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,8 +20,10 @@ import 'package:path/path.dart' as p;
 
 part 'folder_panel.node_builder.dart';
 
-/// The Explorer tab: the project's folders and files as they are on disk,
-/// filtered by name from the field at the bottom.
+/// The Explorer tab, showing one of two views picked from its sub tabs:
+/// the project's folders and files as they are on disk, filtered by name
+/// from the field at the bottom, or fCheck's folder layers
+/// ([FolderLayersPanel]).
 class FolderPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
   const FolderPanel({super.key});
@@ -93,6 +100,8 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
   /// then highlights its row and scrolls to it.
   Future<void> _reveal(String path) async {
     ref.read(explorerRevealPathProvider.notifier).state = null;
+    // Revealed in the folders as on disk
+    ref.read(folderViewProvider.notifier).select(FolderView.tree);
     _filter.clear();
     await _expandTo(path);
     if (!mounted) return;
@@ -132,6 +141,7 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
   @override
   void initState() {
     super.initState();
+    ref.read(folderViewProvider.notifier).load();
     _expandToSelectedAfterBuild();
   }
 
@@ -170,7 +180,31 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
       });
     }
 
-    return buildPanelContent();
+    // Built whatever the view, so the tree keeps following the project
+    final tree = buildPanelContent();
+    if (!ref.watch(projectLoadedProvider)) return tree;
+    final view = ref.watch(folderViewProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SubTabBar<FolderView>(
+          values: FolderView.values,
+          selected: view,
+          icon: (view) => view.icon,
+          label: (view) => view.label,
+          onSelected: ref.read(folderViewProvider.notifier).select,
+          actions: [
+            if (view == FolderView.layers) const ArchitectureEdgeStyleButtons(),
+          ],
+        ),
+        Expanded(
+          child: switch (view) {
+            FolderView.tree => tree,
+            FolderView.layers => const FolderLayersPanel(),
+          },
+        ),
+      ],
+    );
   }
 
   @override

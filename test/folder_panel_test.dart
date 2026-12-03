@@ -1,7 +1,11 @@
+import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/panels/left/folder_panel.dart';
+import 'package:fide/panels/left/folder_layers_panel.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widgets/filename_widget.dart';
 import 'package:fide/widgets/filter_field.dart';
@@ -38,6 +42,30 @@ ProjectNode _project() => ProjectNode(
   ],
 );
 
+/// The imports between three files of [_project]: `file0_0` imports
+/// `file1_0`, which imports `file2_0`.
+final ArchitectureGraph _graph = () {
+  const callees = {
+    '/p/dir0/file0_0.dart': ['/p/dir1/file1_0.dart'],
+    '/p/dir1/file1_0.dart': ['/p/dir2/file2_0.dart'],
+  };
+  return ArchitectureGraph(
+    rootPath: '/p',
+    files: const [
+      '/p/dir0/file0_0.dart',
+      '/p/dir1/file1_0.dart',
+      '/p/dir2/file2_0.dart',
+    ],
+    callees: callees,
+    layers: const {
+      '/p/dir0/file0_0.dart': 1,
+      '/p/dir1/file1_0.dart': 2,
+      '/p/dir2/file2_0.dart': 3,
+    },
+    folderLayers: fcheck.folderLayersOf(callees),
+  );
+}();
+
 /// Shows the Explorer of [_project], returning its provider container.
 Future<ProviderContainer> _pumpExplorer(WidgetTester tester) async {
   await tester.pumpWidget(
@@ -45,6 +73,7 @@ Future<ProviderContainer> _pumpExplorer(WidgetTester tester) async {
       overrides: [
         currentProjectRootProvider.overrideWith((_) => _project()),
         projectLoadedProvider.overrideWith((_) => true),
+        architectureGraphProvider.overrideWith((_) => _graph),
       ],
       child: const MaterialApp(home: Scaffold(body: FolderPanel())),
     ),
@@ -111,5 +140,28 @@ void main() {
     final row = tester.getRect(find.text('file15_40.dart'));
     final screen = tester.getRect(find.byType(FolderPanel));
     expect(screen.contains(row.center), isTrue);
+  });
+
+  testWidgets('the Layers sub tab shows the folder layers, opened down to '
+      'the open file, elbows first; revealing a file goes back to the '
+      'folders', (tester) async {
+    final container = await _pumpExplorer(tester);
+    expect(find.byType(FolderLayersPanel), findsNothing);
+
+    await tester.tap(find.text('Layers'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FolderLayersPanel), findsOneWidget);
+    expect(find.byIcon(Icons.subdirectory_arrow_right), findsOneWidget);
+    expect(find.text('file1_0.dart'), findsNothing);
+
+    container.read(selectedFileProvider.notifier).state =
+        FileSystemItem.fromPath('/p/dir1/file1_0.dart');
+    await tester.pumpAndSettle();
+    expect(find.text('file1_0.dart'), findsOneWidget);
+
+    container.read(explorerRevealPathProvider.notifier).state =
+        '/p/dir0/file0_0.dart';
+    await tester.pumpAndSettle();
+    expect(find.byType(FolderLayersPanel), findsNothing);
   });
 }

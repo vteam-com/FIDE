@@ -20,6 +20,9 @@ class AppStrings {
   /// The `Architecture` text.
   static const String architecture = 'Architecture';
 
+  /// What the architecture views say when no Dart file imports another.
+  static const String noImports = 'No Dart files import one another yet';
+
   /// The `Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.` text.
   static const String belowAreTheDuplicateCode =
       'Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.';

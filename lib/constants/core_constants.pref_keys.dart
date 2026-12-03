@@ -13,6 +13,9 @@ class PrefKeys {
   /// `leftToRight` or `folders`.
   static const String architectureOrientation = 'architecture_orientation';
 
+  /// Which view the Folder tab shows: `tree` or `layers`.
+  static const String folderView = 'folder_view';
+
   /// Which view the Strings tab shows: `localization` or `spelling`.
   static const String stringsView = 'strings_view';
 
