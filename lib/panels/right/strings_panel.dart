@@ -44,8 +44,6 @@ class _StringsPanelState extends ConsumerState<StringsPanel> {
         SubTabBar<StringsView>(
           values: StringsView.values,
           selected: shown,
-          icon: (view) => view.icon,
-          label: (view) => view.label,
           count: (view) => switch (view) {
             StringsView.localization => ref.watch(stringIssueCountProvider),
             StringsView.spelling => ref.watch(spellingCountProvider),

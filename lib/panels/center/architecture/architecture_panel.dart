@@ -137,9 +137,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   void _fit(ArchitectureLayout layout) {
     final size = layout.size;
     if (_viewport.isEmpty || size.isEmpty) return;
-    final scale = math
-        .min(_viewport.width / size.width, _viewport.height / size.height)
-        .clamp(ArchitectureCanvas.minScale, AppZoom.actualSize);
+    final scale = ArchitectureCanvas.fitScale(size, _viewport);
     // Centered, or from the top left when larger than the view
     final fitted = Alignment.center.inscribe(
       size * scale,
@@ -155,13 +153,8 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   }
 
   /// The files of [graph] matching the Find File box.
-  ArchitectureFocus _filterOf(ArchitectureGraph graph) {
-    if (_filter case final filter?
-        when filter.graph == graph && filter.query == _query.text) {
-      return filter;
-    }
-    return _filter = ArchitectureFocus(graph, query: _query.text);
-  }
+  ArchitectureFocus _filterOf(ArchitectureGraph graph) =>
+      _filter = ArchitectureFocus.reused(_filter, graph, query: _query.text);
 
   /// Frames [layout] the first time its project shows in its orientation:
   /// around the [selected] file, kept in view when the orientation

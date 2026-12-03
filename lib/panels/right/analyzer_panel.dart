@@ -88,8 +88,6 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
         SubTabBar<AnalyzerReview>(
           values: AnalyzerReview.values,
           selected: shown,
-          icon: (choice) => choice.icon,
-          label: (choice) => choice.label,
           // Each review's count, as the tab's badge sums them
           count: (choice) => counts[choice] ?? 0,
           onSelected: ref.read(analyzerReviewProvider.notifier).select,

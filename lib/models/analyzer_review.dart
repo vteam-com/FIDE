@@ -1,8 +1,9 @@
+import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The reviews the Analyzer tab shows, one at a time; each value's `name`
 /// is how the choice is saved.
-enum AnalyzerReview {
+enum AnalyzerReview implements SubTabView {
   /// The files outside the folder their kind belongs in.
   layout('File Layout', Icons.drive_file_move_outline),
 
@@ -11,9 +12,9 @@ enum AnalyzerReview {
 
   const AnalyzerReview(this.label, this.icon);
 
-  /// The review's name, atop the tab and as its choice's tooltip.
+  @override
   final String label;
 
-  /// The review's choice's icon.
+  @override
   final IconData icon;
 }

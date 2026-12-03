@@ -27,6 +27,16 @@ class ArchitectureFocus {
   /// filter and every [focusing] copy of it.
   final Map<String, bool> _matched;
 
+  /// [last] when it already filters [graph] by [query], so each file is
+  /// matched once, else a new filter of [graph].
+  static ArchitectureFocus reused(
+    ArchitectureFocus? last,
+    ArchitectureGraph graph, {
+    String query = '',
+  }) => last != null && last.graph == graph && last.query == query
+      ? last
+      : ArchitectureFocus(graph, query: query);
+
   /// This filter focusing [file] instead, null for none; the files' match
   /// results are shared, so they are scored once whatever the focus.
   ArchitectureFocus focusing(String? file) =>

@@ -190,8 +190,6 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
         SubTabBar<FolderView>(
           values: FolderView.values,
           selected: view,
-          icon: (view) => view.icon,
-          label: (view) => view.label,
           onSelected: ref.read(folderViewProvider.notifier).select,
           actions: [
             if (view == FolderView.layers) const ArchitectureEdgeStyleButtons(),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
@@ -27,7 +29,7 @@ import 'package:material_ui/material_ui.dart';
 /// rebuilds only the boxes whose look changes and repaints only the
 /// focused file's imports.
 class ArchitectureCanvas extends StatefulWidget {
-  /// Creates the canvas of [layout].
+/// Creates the canvas of [layout].
   const ArchitectureCanvas({
     super.key,
     required this.layout,
@@ -42,55 +44,45 @@ class ArchitectureCanvas extends StatefulWidget {
     this.onInteractionStart,
     this.onToggleFolder,
   });
-
-  /// Zoom and pan of the canvas.
+/// Zoom and pan of the canvas.
   final TransformationController controller;
-
-  /// What shows in place of the canvas when no Dart file imports another.
+/// What shows in place of the canvas when no Dart file imports another.
   static const Widget empty = EmptyState(
     icon: Icons.account_tree_outlined,
     message: AppStrings.noImports,
   );
-
-  /// The files matching the Find File box, with no file in focus.
+/// The files matching the Find File box, with no file in focus.
   final ArchitectureFocus filter;
-
-  /// The file under the pointer; null for none.
+/// The file under the pointer; null for none.
   final ValueListenable<String?> hovered;
-
-  /// Where each file and caption is.
+/// Where each file and caption is.
   final ArchitectureLayout layout;
-
-  /// Largest zoom.
+/// Largest zoom.
   static const double maxScale = 3;
-
-  /// Smallest zoom, showing a large project whole.
+/// Smallest zoom, showing a large project whole.
   static const double minScale = 0.05;
-
-  /// Called with a file and true when the pointer enters its box, false
+/// Called with a file and true when the pointer enters its box, false
   /// when it leaves.
   final void Function(String file, bool isInside) onHover;
-
-  /// Called when the user starts zooming or panning.
+/// Called when the user starts zooming or panning.
   final VoidCallback? onInteractionStart;
-
-  /// Opens a file in the editor.
+/// Opens a file in the editor.
   final ValueChanged<String> onOpen;
-
-  /// Selects a file, or clears the selection with null.
+/// Selects a file, or clears the selection with null.
   final ValueChanged<String?> onSelect;
-
-  /// Expands or collapses the folder at a path of fCheck's folder layers.
+/// Expands or collapses the folder at a path of fCheck's folder layers.
   final ValueChanged<String>? onToggleFolder;
-
-  /// The selected file; null for none.
+/// The selected file; null for none.
   final String? selected;
-
-  /// Whether every import is drawn, or only the focused file's.
+/// Whether every import is drawn, or only the focused file's.
   final bool showAllImports;
-
-  @override
+@override
   State<ArchitectureCanvas> createState() => _ArchitectureCanvasState();
+/// The zoom showing [content] whole in [view], never past actual size;
+  /// an infinite [view] side leaves that side out of the fit.
+  static double fitScale(Size content, Size view) => math
+      .min(view.width / content.width, view.height / content.height)
+      .clamp(minScale, AppZoom.actualSize);
 }
 
 /// How one file's box looks; a box looking the same is not built again.

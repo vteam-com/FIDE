@@ -1,8 +1,9 @@
+import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The views the Strings tab shows, one at a time; each value's `name` is
 /// how the choice is saved.
-enum StringsView {
+enum StringsView implements SubTabView {
   /// The project's localization: its setup, locales, unlocalized and
   /// repeated strings, and ARB keys.
   localization('Localization', Icons.translate),
@@ -13,9 +14,9 @@ enum StringsView {
 
   const StringsView(this.label, this.icon);
 
-  /// The view's name, as its sub tab's label.
+  @override
   final String label;
 
-  /// The view's sub tab's icon.
+  @override
   final IconData icon;
 }

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_folder_arrangement.dart';
@@ -77,12 +75,10 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel> {
       graph,
       ref.watch(architectureEdgeStyleProvider),
     );
-    final focus = _focus?.graph == graph
-        ? _focus!
-        : _focus = ArchitectureFocus(graph);
+    final focus = _focus = ArchitectureFocus.reused(_focus, graph);
     return LayoutBuilder(
       builder: (_ /*context*/, constraints) {
-        _fitOnce(graph.rootPath, layout.size.width, constraints.maxWidth);
+        _fitOnce(graph.rootPath, layout.size, constraints.maxWidth);
         return ArchitectureCanvas(
           layout: layout,
           filter: focus,
@@ -101,18 +97,22 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel> {
     );
   }
 
-  /// Once per project, after the frame, zooms out so the graph of [width]
+  /// Once per project, after the frame, zooms out so the graph of [size]
   /// fits the panel's [panelWidth], never past actual size.
-  void _fitOnce(String project, double width, double panelWidth) {
-    if (_fittedFor == project || width <= 0) return;
+  void _fitOnce(String project, Size size, double panelWidth) {
+    if (_fittedFor == project || size.isEmpty) return;
     _fittedFor = project;
-    final scale = math.max(
-      ArchitectureCanvas.minScale,
-      math.min(AppZoom.actualSize, panelWidth / width),
+    final scale = ArchitectureCanvas.fitScale(
+      size,
+      Size(panelWidth, double.infinity),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _transformation.value = Matrix4.diagonal3Values(scale, scale, 1);
+        _transformation.value = Matrix4.diagonal3Values(
+          scale,
+          scale,
+          AppZoom.actualSize,
+        );
       }
     });
   }
