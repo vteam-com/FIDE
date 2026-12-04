@@ -84,7 +84,7 @@ class _MessageWidgetState extends State<MessageWidget>
                 margin: AppPadding.messageMargin,
                 decoration: BoxDecoration(
                   color: backgroundColor,
-                  borderRadius: BorderRadius.circular(AppRadius.medium),
+                  borderRadius: AppRadius.box,
                   border: Border.all(
                     color: foregroundColor.withValues(
                       alpha: AppOpacity.selected,

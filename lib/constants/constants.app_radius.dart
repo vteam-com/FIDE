@@ -12,5 +12,9 @@ class AppRadius {
   /// The floating workspace panels and dialogs.
   static const double large = 12;
 
+  /// The corners of every box and control, [medium] all around: one
+  /// shape for `OutlinedSurface`, fields, menus, buttons and fills.
+  static const BorderRadius box = BorderRadius.all(Radius.circular(medium));
+
   const AppRadius._();
 }

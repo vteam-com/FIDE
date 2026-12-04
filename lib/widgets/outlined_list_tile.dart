@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/surface_padding.dart';
 import 'package:fide/widgets/truncated_text.dart';
@@ -45,9 +46,7 @@ class OutlinedListTile extends StatelessWidget {
         child: ListTile(
           enabled: onTap != null,
           dense: true,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.medium),
-          ),
+          shape: AppTheme.boxShape,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.xLarge,
             vertical: AppSpacing.tiny,

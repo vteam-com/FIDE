@@ -1,8 +1,9 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/outline_kind.dart';
-import 'package:fide/widgets/outline_kind_style.dart';
+import 'package:fide/widgets/outline_kind_icon.dart';
 import 'package:fide/widgets/tree_row.dart';
+import 'package:fide/widgets/truncated_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One completion of the Dart language server in the code editor's list,
@@ -29,24 +30,13 @@ class CompletionRow extends StatelessWidget {
     return TreeRow(
       icon: SizedBox.square(
         dimension: AppIconSize.medium,
-        child: kind == null
-            ? null
-            : Icon(
-                kind.icon,
-                color: kind.colorIn(Theme.of(context).colorScheme),
-                size: AppIconSize.medium,
-              ),
+        child: kind == null ? null : OutlineKindIcon(kind),
       ),
       name: completion.label,
       highlighted: isSelected,
       trailing: [
         if (detail != null)
-          Text(
-            detail,
-            style: AppTextStyle.secondary(context),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-          ),
+          TruncatedText(detail, style: AppTextStyle.secondary(context)),
       ],
     );
   }

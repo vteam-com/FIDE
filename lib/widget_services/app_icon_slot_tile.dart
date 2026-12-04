@@ -69,7 +69,7 @@ class AppIconSlotTile extends StatelessWidget {
           // The fill of the picked row in trees
           decoration: BoxDecoration(
             color: isSelected ? AppTheme.selectedFill(context) : null,
-            borderRadius: BorderRadius.circular(AppRadius.medium),
+            borderRadius: AppRadius.box,
           ),
           child: Column(
             spacing: AppSpacing.tiny,

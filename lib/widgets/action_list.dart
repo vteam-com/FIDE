@@ -60,7 +60,7 @@ class _ActionRowState extends State<_ActionRow> {
     final colorScheme = Theme.of(context).colorScheme;
     final liveControls = _buildLiveControls();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.medium),
+      borderRadius: AppRadius.box,
       child: Material(
         color: action.isRunning
             ? colorScheme.primary.withValues(alpha: AppOpacity.subtle)

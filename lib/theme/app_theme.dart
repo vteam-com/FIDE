@@ -36,14 +36,14 @@ class AppTheme {
       : Colors.black;
 
   /// The shape of every control and box: a rounded rectangle with the
-  /// medium corner, never a stadium.
-  static const RoundedRectangleBorder _controlShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
+  /// box corner, never a stadium.
+  static const RoundedRectangleBorder boxShape = RoundedRectangleBorder(
+    borderRadius: AppRadius.box,
   );
 
   /// The style shared by the filled, outlined and text buttons.
   static const ButtonStyle _buttonStyle = ButtonStyle(
-    shape: WidgetStatePropertyAll(_controlShape),
+    shape: WidgetStatePropertyAll(boxShape),
     minimumSize: WidgetStatePropertyAll(Size(AppSize.control, AppSize.control)),
     padding: WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: AppSpacing.large),
@@ -73,10 +73,10 @@ class AppTheme {
       outlinedButtonTheme: const OutlinedButtonThemeData(style: _buttonStyle),
       textButtonTheme: const TextButtonThemeData(style: _buttonStyle),
       segmentedButtonTheme: const SegmentedButtonThemeData(
-        style: ButtonStyle(shape: WidgetStatePropertyAll(_controlShape)),
+        style: ButtonStyle(shape: WidgetStatePropertyAll(boxShape)),
       ),
       menuTheme: const MenuThemeData(
-        style: MenuStyle(shape: WidgetStatePropertyAll(_controlShape)),
+        style: MenuStyle(shape: WidgetStatePropertyAll(boxShape)),
       ),
       dialogTheme: const DialogThemeData(
         shape: RoundedRectangleBorder(
@@ -102,7 +102,7 @@ class AppTheme {
       cardTheme: const CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: _controlShape,
+        shape: boxShape,
       ),
       appBarTheme: const AppBarTheme(
         elevation: 0,
@@ -116,7 +116,7 @@ class AppTheme {
       ),
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
+          borderRadius: AppRadius.box,
           side: BorderSide(color: popupBorderColor, width: AppBorderWidth.thin),
         ),
         elevation: AppSpacing.medium,

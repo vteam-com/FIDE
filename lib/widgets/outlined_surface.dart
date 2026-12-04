@@ -33,7 +33,7 @@ class OutlinedSurface extends StatelessWidget {
       padding: padding.insets,
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
+        borderRadius: AppRadius.box,
         border: Border.all(
           color: highlight ?? Theme.of(context).dividerColor,
           width: highlight == null

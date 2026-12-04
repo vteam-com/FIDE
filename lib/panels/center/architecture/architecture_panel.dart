@@ -25,6 +25,7 @@ import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/status_indicator.dart';
+import 'package:fide/widgets/truncated_text.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -208,15 +209,13 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
               spacing: AppSpacing.medium,
               children: [
                 Flexible(
-                  child: Text(
+                  child: TruncatedText(
                     AppStrings.architecture,
                     style: AppTextStyle.title,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
                   ),
                 ),
                 Flexible(
-                  child: Text(
+                  child: TruncatedText(
                     [
                       graph.files.length.count(AppStrings.file2),
                       graph.edgeCount.count('import'),
@@ -224,8 +223,6 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
                         graph.layerNumbers.length.count(AppStrings.layer),
                     ].join(' • '),
                     style: AppTextStyle.secondary(context),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
                   ),
                 ),
                 if (!graph.isLayered)

@@ -1,5 +1,4 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/readable_error.dart';
@@ -19,7 +18,7 @@ import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/inline_spinner.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/more_menu_button.dart';
-import 'package:fide/widgets/outline_kind_style.dart';
+import 'package:fide/widgets/outline_kind_icon.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,11 +100,7 @@ class FileOutline extends ConsumerWidget {
         .read(activeEditorProvider)
         .navigateToLine(node.line, column: node.column);
     return TreeRow(
-      icon: Icon(
-        kind.icon,
-        color: kind.colorIn(Theme.of(context).colorScheme),
-        size: AppIconSize.medium,
-      ),
+      icon: OutlineKindIcon(kind),
       name: node.name,
       depth: node.level,
       highlighted: outline.isHighlighted(node),

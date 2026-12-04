@@ -95,7 +95,7 @@ class _ArchitectureNodeState extends State<ArchitectureNode> {
           color: role == ArchitectureRole.dimmed
               ? theme.colorScheme.surface.withValues(alpha: _dimmedVeilAlpha)
               : null,
-          borderRadius: BorderRadius.circular(AppRadius.medium),
+          borderRadius: AppRadius.box,
         ),
         child: OutlinedSurface(
           padding: SurfacePadding.none,

@@ -1,5 +1,6 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The look of the code editor's popups, those of the Dart language
@@ -51,8 +52,5 @@ class EditorPopupStyle {
 
   /// The popups' outline: a popup menu's.
   static ShapeBorder _shape(ThemeData theme) =>
-      theme.popupMenuTheme.shape ??
-      const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
-      );
+      theme.popupMenuTheme.shape ?? AppTheme.boxShape;
 }

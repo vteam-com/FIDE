@@ -107,9 +107,7 @@ class AppTextField extends StatelessWidget {
                 : trailing,
           ),
           isDense: true,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppRadius.medium),
-          ),
+          border: OutlineInputBorder(borderRadius: AppRadius.box),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.large,
             vertical: AppSpacing.medium,
