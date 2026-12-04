@@ -2,6 +2,31 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.7.0 - 2026-12-04
+
+- DRY: one box corner (AppRadius.box, AppTheme.boxShape) for every box, field, menu and list tile; OutlineKindIcon shared by the outline and completions; TruncatedText in the architecture toolbar and completions; color swatches back to the small corner
+- UX: one size scale for the app (text 11/13/16/24/32, icons 12/16/20, controls 24/32, 40 px headers, 28 px rows, 4 px spacing grid, radii 4/8/12), Material's text, buttons, menus and dialogs themed onto it, roomier panels and a larger default window
+- Explorer: the Layers view glides to each file opened in the editor, through ArchitectureViewport (zoom, pan, fit and reveal) shared with the Architecture view; architecture_canvas formatted
+- DRY: sub tab views share SubTabView (SubTabBar reads their icon and label), ArchitectureCanvas.fitScale and ArchitectureFocus.reused shared by the Architecture view and the Explorer's Layers
+- Explorer: Folders and Layers sub tabs, Layers showing fCheck's folder layers on the Architecture canvas, opened down to the open file, elbows by default; folder arrangement, hover and edge style buttons shared with the Architecture view
+- Architecture: the folder layers keep room on the right for a hovered file's edges, laid out with the folders, so the canvas no longer clips their lanes
+- Architecture: folder layers view from fCheck's folderLayersOf: folders nested and ranked as fCheck does, collapsed by default and opened by tapping their header (and by Find File or a selection inside), folder dependencies on the left and imports on the right, each along its own non-overlapping 2 px lane, as elbows (fCheck's) or curves, thin at rest, hovering a file or folder showing its edges alone, upward ones and folder cycles flagged; the arrangement is a one-of-three pick
+- Architecture: folder layers view from fCheck's folderLayersOf: folders nested and ranked as fCheck does, collapsed by default and opened by tapping their header (and by Find File or a selection inside), folder dependencies looping on the left, imports on the right, upward ones and folder cycles flagged; the arrangement is a one-of-three pick
+- Previews: the host app gives the project's localizations to the dialogs and sheets previews open; generated previews pass a private named parameter (this._name) by its public name
+- Previews: the host app gives the project's localizations to the dialogs and sheets previews open; generated previews pass a private named parameter (this._name) by its public name
+- Previews: a preview laid out empty says it renders nothing instead of "Not rendered yet"; the registry hides the previewed file's own names from its imports, so two files' previewScopes no longer clash
+- Quality: Remove Dead Code deletes the files nothing reaches (with the tests testing only them) and removes unused declarations, variables and the imports only they used, checked to compile, instead of offering Fix with AI; AGENTS: always prefer deterministic code to the AI
+- Previews: a successful reload no longer reports "The app is not running"; generated previews provide the scopes the app provides (the project's inherited widgets as its code builds them, those passing down objects built without arguments) through a wrapper, for widgets whose imports reach them; sample a widget argument as a Text naming it, not a 400-pixel Placeholder overflowing rows and tiles
+- Spelling: accepted words live in cSpell's word list, shared with VS Code (cspell.json, else .vscode/settings.json cSpell.words, edited in place), with Accept All and Open Word List; Dart's keywords are known words; skip generated files and names the project calls into but doesn't declare; each word opens into its places; App: list and tree rows fill on hover, their buttons inside the row
+- Spelling: skip Dart files whose header says they are generated and not to be edited, as ParsedSourceFile.isGenerated now reads it Spelling: skip generated files and the names the project calls into but doesn't declare (ExternalNames), which Fix Word leaves alone; each word opens into its places; App: list and tree rows fill on hover, their buttons inside the row (TreeRow.actions)
+- Deps: fCheck 1.6.6, skipping hardcoded strings and magic numbers in @Preview code;
+- App: while a project loads, the overview shows its header named after its folder, with its known app icon, and the side panels show its name over a spinner
+- Strings: split the tab into Localization and Spelling sub tabs and spell-check the English template ARB; list ARB keys sharing an English text under Repeated Strings instead of a separate banner, each key opening at its line; give Unlocalized Strings an icon and count
+- App: rename the Localize tab to Strings and move Spelling into it, its word list capped; add Accept Word to the caret's ⌘. menu for a word the Spelling check flags, sharing the Strings tab's action; rename the Strings section to Unlocalized Strings
+- Localization: add Repeated Strings, hardcoded values written in several places, each a collapsed branch, with Share Strings naming each once in DataKeys or AppStrings, part files included through their library's import; hide the Strings section's "every string is localized" when the project doesn't localize; share FIDE's own repeated strings
+- Localization: add Repeated Strings, hardcoded values written in several places, each a collapsed branch, with Share Strings naming each once in DataKeys or AppStrings, part files included through their library's import; share FIDE's own repeated strings
+- App: add a Repeated Strings panel to the Localization tab, listing the project's hardcoded strings written in several places and offering Share Strings to name each one once as a constant; StringConstantsExtractor now rewrites data ids and text into ConstantsClass.dataKeys or ConstantsClass.appStrings in one pass, with tests grouping values across files and keeping only data ids for localized projects
+
 ## 1.6.0 - 2026-12-01
 
 - App: run flutter in a shell from ProcessRunner alone; the no-project placeholder says the project is loading without a busy bar, the overview alone showing its first analysis
