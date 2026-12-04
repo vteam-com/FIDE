@@ -2,6 +2,10 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.7.1 - 2026-12-04
+
+- fcheck 1.6.7
+
 ## 1.7.0 - 2026-12-04
 
 - DRY: one box corner (AppRadius.box, AppTheme.boxShape) for every box, field, menu and list tile; OutlineKindIcon shared by the outline and completions; TruncatedText in the architecture toolbar and completions; color swatches back to the small corner
