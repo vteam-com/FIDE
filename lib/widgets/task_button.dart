@@ -16,7 +16,7 @@ import 'package:material_ui/material_ui.dart';
 /// [onStop]), the disabled [icon]; the ring stops once the task is
 /// [live], such as an app that has launched and runs until stopped.
 class TaskButton extends StatelessWidget {
-/// Creates the button starting the task with [onRun] and stopping it
+  /// Creates the button starting the task with [onRun] and stopping it
   /// with [onStop].
   const TaskButton({
     super.key,
@@ -29,31 +29,40 @@ class TaskButton extends StatelessWidget {
     this.prominent = false,
     this.stopTooltip = 'Stop (Esc)',
   });
-/// Both buttons as drawn, on every platform: no touch target padding
+
+  /// Both buttons as drawn, on every platform: no touch target padding
   /// around them.
   static const ButtonStyle _shrinkWrapped = ButtonStyle(
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
-/// Glyph of the idle button, naming the task.
+
+  /// Glyph of the idle button, naming the task.
   final IconData icon;
-/// Whether the running task is past its startup, which stops the ring.
+
+  /// Whether the running task is past its startup, which stops the ring.
   final bool live;
-/// Starts the task; the idle button is disabled when null.
+
+  /// Starts the task; the idle button is disabled when null.
   final VoidCallback? onRun;
-/// Stops the task; null for a task that can't be stopped, which shows
+
+  /// Stops the task; null for a task that can't be stopped, which shows
   /// its disabled [icon] while it runs.
   final VoidCallback? onStop;
-/// Whether the idle button asks for attention, filled with the theme's
+
+  /// Whether the idle button asks for attention, filled with the theme's
   /// accent color rather than tonal, for a task waiting for the user,
   /// such as installing a newer release.
   final bool prominent;
-/// Whether the task is in progress, showing Stop.
+
+  /// Whether the task is in progress, showing Stop.
   final bool running;
-/// Hover text of the Stop button.
+
+  /// Hover text of the Stop button.
   final String stopTooltip;
-/// Hover text of the idle button, naming the task.
+
+  /// Hover text of the idle button, naming the task.
   final String tooltip;
-@override
+  @override
   Widget build(BuildContext context) {
     const constraints = BoxConstraints.tightFor(
       width: AppSize.compactControl,

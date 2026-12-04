@@ -347,7 +347,7 @@
     font-weight: 900;
   }
 </style>
-<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.6.0+20</text>
+<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.7.0+21</text>
 <g class="packageMetadataPill"><title>Dart ^3.14.0</title><rect x="644.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="675.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.0</text></g>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.0</title><rect x="711.8" y="36.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="750.5999999999999" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.0</text></g>
 <text x="397.0" y="70.0" class="packageLabelSection">dependencies (30 items)</text>
@@ -686,7 +686,7 @@
 </g>
 <g>
   <path d="M 397.0 2254.0 H 142.0 Q 136.0 2254.0 136.0 2260.0 V 7378.0 Q 136.0 7384.0 142.0 7384.0 H 577.0" class="edgeVertical"/>
-  <title>url_launcher -> url_launcher_windows v3.1.6</title>
+  <title>url_launcher -> url_launcher_windows v3.1.7</title>
 </g>
 <g>
   <path d="M 397.0 142.0 H 139.0 Q 133.0 142.0 133.0 148.0 V 5394.0 Q 133.0 5400.0 139.0 5400.0 H 577.0" class="edgeVertical"/>
@@ -1014,7 +1014,7 @@
 </g>
 <g>
   <path d="M 857.0 9832.0 H 869.0 Q 875.0 9832.0 875.0 9838.0 V 10150.0 Q 875.0 10156.0 869.0 10156.0 H 577.0" class="edgeVertical"/>
-  <title>webdriver -> sync_http v0.3.1</title>
+  <title>webdriver -> sync_http v0.3.2</title>
 </g>
 <g>
   <path d="M 857.0 9640.0 H 872.0 Q 878.0 9640.0 878.0 9646.0 V 10022.0 Q 878.0 10028.0 872.0 10028.0 H 577.0" class="edgeVertical"/>
@@ -1064,7 +1064,7 @@
 <g class="packageMetadataPill"><title>Dart &gt;=3.13.0 &lt;4.0.0</title><rect x="450.0" y="427.0" width="94.0" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="497.0" y="432" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart &gt;=3.13.0 &lt;4.0.0</text></g>
 <g class="platformBadge platformBadge--dart"><title>Dart SDK &gt;=3.13.0 &lt;4.0.0</title><rect x="483.0" y="411.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="497.0" y="417.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
 <text x="497.0" y="392.0" class="packageLabelNodeName packageLabelCaption" text-anchor="middle">fcheck</text>
-<text x="497.0" y="405.0" class="packageLabelNodeVersion" text-anchor="middle">v1.6.6</text>
+<text x="497.0" y="405.0" class="packageLabelNodeVersion" text-anchor="middle">v1.6.7</text>
 </g>
 <g class="badge outgoingBadge">
   <path d="M 391.0,406.0 L 403.0,399.0 Q 406.0,399.0 406.0,402.0 L 406.0,410.0 Q 406.0,413.0 403.0,413.0 Z" fill="#10b981"/>
@@ -2163,10 +2163,10 @@
   <path d="M 583.0,7320.0 L 571.0,7313.0 Q 568.0,7313.0 568.0,7316.0 L 568.0,7324.0 Q 568.0,7327.0 571.0,7327.0 Z" fill="#3b82f6"/>
   <text x="572.68" y="7321.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">1</text><title>1. url_launcher</title></g><g class="packageNode">
 <rect x="577.0" y="7358.0" width="280.0" height="52.0" rx="8.0" ry="8.0" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="4,2"/>
-<g class="packageMetadataPill"><title>Flutter &gt;=3.38.0</title><rect x="678.2" y="7397.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="717.0" y="7402" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.38.0</text></g>
+<g class="packageMetadataPill"><title>Flutter &gt;=3.44.0</title><rect x="678.2" y="7397.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="717.0" y="7402" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.44.0</text></g>
 <g class="platformBadge platformBadge--windows"><title>Windows</title><rect x="710.5" y="7381.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.6"/><text x="717.0" y="7388.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">W</text></g>
 <text x="585.0" y="7376.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">url_launcher_windows</text>
-<text x="849.0" y="7376.0" class="packageLabelDerivedVersion" text-anchor="end">^3.1.6</text>
+<text x="849.0" y="7376.0" class="packageLabelDerivedVersion" text-anchor="end">^3.1.7</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 583.0,7384.0 L 571.0,7377.0 Q 568.0,7377.0 568.0,7380.0 L 568.0,7388.0 Q 568.0,7391.0 571.0,7391.0 Z" fill="#3b82f6"/>
@@ -2576,10 +2576,10 @@
   <path d="M 851.0,10092.0 L 863.0,10085.0 Q 866.0,10085.0 866.0,10088.0 L 866.0,10096.0 Q 866.0,10099.0 863.0,10099.0 Z" fill="#3b82f6"/>
   <text x="861.32" y="10093.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">1</text><title>1. jni</title></g><g class="packageNode">
 <rect x="577.0" y="10130.0" width="280.0" height="52.0" rx="8.0" ry="8.0" fill="#f8fafc" stroke="#64748b" stroke-width="1" stroke-dasharray="4,2"/>
-<g class="packageMetadataPill"><title>Dart &gt;=2.12.0 &lt;3.0.0</title><rect x="670.0" y="10169.0" width="94.0" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="717.0" y="10174" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart &gt;=2.12.0 &lt;3.0.0</text></g>
-<g class="platformBadge platformBadge--dart"><title>Dart SDK &gt;=2.12.0 &lt;3.0.0</title><rect x="703.0" y="10153.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="717.0" y="10159.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
+<g class="packageMetadataPill"><title>Dart ^3.7.0</title><rect x="688.45" y="10169.0" width="57.099999999999994" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="717.0" y="10174" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.7.0</text></g>
+<g class="platformBadge platformBadge--dart"><title>Dart SDK ^3.7.0</title><rect x="703.0" y="10153.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="717.0" y="10159.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
 <text x="585.0" y="10148.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">sync_http</text>
-<text x="849.0" y="10148.0" class="packageLabelDerivedVersion" text-anchor="end">^0.3.1</text>
+<text x="849.0" y="10148.0" class="packageLabelDerivedVersion" text-anchor="end">^0.3.2</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 851.0,10156.0 L 863.0,10149.0 Q 866.0,10149.0 866.0,10152.0 L 866.0,10160.0 Q 866.0,10163.0 863.0,10163.0 Z" fill="#3b82f6"/>
