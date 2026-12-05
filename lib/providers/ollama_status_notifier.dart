@@ -24,14 +24,12 @@ final ollamaSetupRunningProvider = StateProvider<bool>((_ /*ref*/) => false);
 class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
   OllamaInstaller get _installer => ref.read(ollamaInstallerProvider);
 
-  /// The model picked, which the setup downloads.
-  LocalModel get _picked => ref.read(localModelProvider);
+  /// Tag of the model picked, which the setup downloads.
+  String get _picked => ref.read(localModelProvider);
 
   @override
   Future<OllamaStep> build() {
-    ref.read(ollamaClientProvider).preferred = ref
-        .watch(localModelProvider)
-        .tag;
+    ref.read(ollamaClientProvider).preferred = ref.watch(localModelProvider);
     return _check();
   }
 
@@ -40,36 +38,37 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
   /// what was done; throws when the action fails. Does nothing while a
   /// step runs or once ready.
   Future<String?> fix() async {
-    final model = _picked;
+    final tag = _picked;
     return switch (state.value) {
       OllamaStep.notInstalled => _run(
-        () => _installer.install(model.tag),
-        'Ollama installed, ${model.label} downloaded, and service started.',
+        () => _installer.install(tag),
+        'Ollama installed, ${LocalModel.labelOf(tag)} downloaded, and '
+        'service started.',
       ),
       OllamaStep.notRunning => _run(_installer.start, 'Ollama started.'),
-      OllamaStep.noModel => _download(model),
+      OllamaStep.noModel => _download(tag),
       _ => null,
     };
   }
 
-  /// Makes [model] the one the AI answers with, saved for the next
-  /// launch, downloading it first when Ollama runs without it. Returns
-  /// what was done, null when there was nothing to download; throws when
-  /// the download fails.
-  Future<String?> use(LocalModel model) async {
+  /// Makes the model tagged [tag] the one the AI answers with, saved for
+  /// the next launch, downloading it first when Ollama runs without it.
+  /// Returns what was done, null when there was nothing to download;
+  /// throws when the download fails.
+  Future<String?> use(String tag) async {
     final step = state.value;
     // Checks the setup again with it
-    await ref.read(localModelProvider.notifier).select(model);
+    await ref.read(localModelProvider.notifier).select(tag);
     final canDownload = step == OllamaStep.ready || step == OllamaStep.noModel;
     final client = ref.read(ollamaClientProvider);
-    if (!canDownload || client.downloaded.contains(model.tag)) return null;
-    return _download(model);
+    if (!canDownload || client.downloaded.contains(tag)) return null;
+    return _download(tag);
   }
 
-  /// Downloads [model]; see [_run].
-  Future<String?> _download(LocalModel model) => _run(
-    () => _installer.downloadModel(model.tag),
-    '${model.label} downloaded.',
+  /// Downloads the model tagged [tag]; see [_run].
+  Future<String?> _download(String tag) => _run(
+    () => _installer.downloadModel(tag),
+    '${LocalModel.labelOf(tag)} downloaded.',
   );
 
   /// Runs [action], shown running through [ollamaSetupRunningProvider],

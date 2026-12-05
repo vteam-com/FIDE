@@ -7,13 +7,18 @@ import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/widget_services/ollama_setup_action.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
+import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/open_url.dart';
 import 'package:fide/widgets/truncated_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The local model the AI answers with, as a menu of the models FIDE
-/// offers ([LocalModel]), each with the memory it needs: the one in use
-/// checked, those not downloaded marked, picking one downloading it.
+/// The local model the AI answers with, as a menu: the one in use
+/// checked on top, then the others Ollama has downloaded, then those FIDE
+/// recommends ([LocalModel]) not yet downloaded, each with the memory it
+/// needs, picking one downloading it; last, Search Models opens Ollama's
+/// list of the models that call tools, and Download Model downloads and
+/// picks the one named, as `ollama pull` does.
 class LocalModelMenu extends ConsumerWidget {
   /// Creates the menu.
   const LocalModelMenu({super.key});
@@ -24,35 +29,88 @@ class LocalModelMenu extends ConsumerWidget {
     final model = ref.watch(ollamaModelProvider);
     final isReady = ref.watch(ollamaStatusProvider).value == OllamaStep.ready;
     final isSettingUp = ref.watch(ollamaSetupRunningProvider);
+    // The model requests go to once known, else the one picked
+    final active = isReady ? model.name : picked;
+    final others = [
+      for (final tag in model.downloaded)
+        if (tag != active) tag,
+    ]..sort();
+    final toDownload = [
+      for (final recommended in LocalModel.values)
+        if (recommended.tag != active &&
+            !model.downloaded.contains(recommended.tag))
+          recommended.tag,
+    ];
     final style = AppTextStyle.secondary(context);
-    return DropdownMenuButton<LocalModel>(
-      tooltip: 'Model',
-      initialValue: picked,
-      itemBuilder: (_) => [
-        for (final offered in LocalModel.values)
-          IconMenuItem(
-            value: offered,
-            enabled: !isSettingUp,
-            icon: isReady && model.isInUse(offered)
-                ? Icons.check
-                : model.isDownloaded(offered)
-                ? null
-                : Icons.download,
-            label: offered.label,
-            trailing: Text('${offered.minMemoryGb} GB+ RAM', style: style),
-          ),
-      ],
-      onSelected: (offered) => OllamaSetupAction.report(
+
+    /// Makes the model tagged [tag] the one in use, downloading it first
+    /// when Ollama hasn't, telling how it went.
+    Future<void> pick(String tag) => OllamaSetupAction.report(
+      context,
+      () => ref.read(ollamaStatusProvider.notifier).use(tag),
+      OllamaStep.noModel.errorPrefix,
+    );
+
+    /// Asks for a model's name, as ollama.com shows it, then picks it.
+    Future<void> download() async {
+      final input = await MessageBox.promptForText(
         context,
-        () => ref.read(ollamaStatusProvider.notifier).use(offered),
-        OllamaStep.noModel.errorPrefix,
-      ),
+        title: 'Download Model',
+        labelText: 'Model name',
+        hintText: 'As ollama.com shows it, such as qwen3-coder:30b',
+        confirmLabel: 'Download',
+      );
+      if (!context.mounted || input == null || input.trim().isEmpty) return;
+      final tag = LocalModel.tagFrom(input);
+      if (tag == null) {
+        MessageBox.showError(context, '"$input" is not an Ollama model name');
+        return;
+      }
+      await pick(tag);
+    }
+
+    /// The entry picking the model tagged [tag], showing [icon] and the
+    /// memory it needs when FIDE recommends it.
+    PopupMenuEntry<VoidCallback> entry(String tag, IconData icon) {
+      final memory = LocalModel.ofTag(tag)?.minMemoryGb;
+      return IconMenuItem(
+        value: () => pick(tag),
+        enabled: !isSettingUp,
+        icon: icon,
+        label: LocalModel.labelOf(tag),
+        trailing: memory == null ? null : Text('$memory GB+ RAM', style: style),
+      );
+    }
+
+    return DropdownMenuButton<VoidCallback>(
+      tooltip: 'Model',
+      itemBuilder: (_) => [
+        entry(active, Icons.check_box),
+        for (final tag in others) entry(tag, Icons.check_box_outline_blank),
+        if (toDownload.isNotEmpty) ...[
+          const PopupMenuDivider(),
+          for (final tag in toDownload) entry(tag, Icons.download),
+        ],
+        const PopupMenuDivider(),
+        IconMenuItem(
+          value: () => openUrl(context, LocalModel.searchUrl),
+          icon: Icons.search,
+          label: 'Search Models…',
+        ),
+        IconMenuItem(
+          value: download,
+          enabled: !isSettingUp,
+          icon: Icons.add,
+          label: 'Download Model…',
+        ),
+      ],
+      onSelected: (action) => action(),
       label: TruncatedText(
         isSettingUp
-            ? 'Setting up ${picked.label}…'
+            ? 'Setting up ${LocalModel.labelOf(picked)}…'
             : isReady
             ? model.label
-            : picked.label,
+            : LocalModel.labelOf(picked),
         style: AppTextStyle.caption,
       ),
     );

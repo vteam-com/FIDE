@@ -1,7 +1,7 @@
 import 'package:fide/constants/core_constants.dart';
 
-/// The local Ollama models the AI panel offers, lightest first; each
-/// value's `name` is how the choice is saved.
+/// The local Ollama models FIDE recommends, lightest first, offered in the
+/// AI panel's model menu after those downloaded.
 ///
 /// Each one calls tools, which editing files needs, and was measured with
 /// `test/ai_agent_benchmark_test.dart` before joining: a model added here
@@ -28,6 +28,18 @@ enum LocalModel {
 
   const LocalModel(this.tag, this.label, this.minMemoryGb);
 
+  /// Ollama's list of the models that call tools, as FIDE's agent needs,
+  /// for finding models beyond those offered.
+  static const String searchUrl = 'https://ollama.com/search?c=tools';
+
+  /// A model's Ollama tag: letters, digits and `_ . - / :`, as in
+  /// `flint-1.1` or `hf.co/user/model:q4`.
+  static final RegExp _tag = RegExp(r'^[\w.\-/:]+$');
+
+  /// The command a model's page on ollama.com shows, which a pasted tag
+  /// may start with: `ollama pull` or `ollama run`.
+  static final RegExp _command = RegExp(r'^ollama\s+(pull|run)\s+');
+
   /// The model FIDE answers with until another is picked: the lightest.
   static const LocalModel defaultModel = mimo;
 
@@ -44,6 +56,14 @@ enum LocalModel {
   /// The offered model downloaded as [tag], or null for any other model.
   static LocalModel? ofTag(String tag) =>
       values.where((model) => model.tag == tag).firstOrNull;
+
+  /// The Ollama tag [input] names, as typed or pasted from a model's page
+  /// on ollama.com, such as `flint-1.1` or `ollama pull flint-1.1`; null
+  /// when it names none.
+  static String? tagFrom(String input) {
+    final tag = input.trim().replaceFirst(_command, '');
+    return _tag.hasMatch(tag) ? tag : null;
+  }
 
   /// The AI panel's name of the model downloaded as [tag]: its [label]
   /// when offered, else the tag itself.

@@ -4,23 +4,38 @@ import 'package:fide/providers/persisted_notifier.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The local model picked in the AI panel, persisted; see
-/// [LocalModelNotifier].
-final localModelProvider =
-    StateNotifierProvider<LocalModelNotifier, LocalModel>(
-      (ref) => LocalModelNotifier(ref.watch(sharedPreferencesProvider.future)),
-    );
+/// The Ollama tag of the local model picked in the AI panel, persisted;
+/// see [LocalModelNotifier].
+final localModelProvider = StateNotifierProvider<LocalModelNotifier, String>(
+  (ref) => LocalModelNotifier(ref.watch(sharedPreferencesProvider.future)),
+);
 
-/// The local model the AI answers with, picked in the AI panel's footer
-/// and persisted to preferences.
-class LocalModelNotifier extends PersistedEnumNotifier<LocalModel> {
+/// The local model the AI answers with, by Ollama tag: one FIDE
+/// recommends ([LocalModel]) or any other downloaded, picked in the AI
+/// panel's footer and persisted to preferences.
+class LocalModelNotifier extends PersistedNotifier<String> {
   /// Starts at [LocalModel.defaultModel]; call [load] to restore the
   /// saved choice.
   LocalModelNotifier(Future<SharedPreferences> prefs)
-    : super(
-        prefs,
-        LocalModel.defaultModel,
-        PrefKeys.localModel,
-        LocalModel.values,
-      );
+    : super(prefs, LocalModel.defaultModel.tag);
+
+  /// The saved tag; a [LocalModel] name, as earlier versions saved, reads
+  /// as its tag.
+  @override
+  String? read(SharedPreferences prefs) {
+    final saved = prefs.getString(PrefKeys.localModel);
+    if (saved == null || saved.isEmpty) return null;
+    return LocalModel.values
+            .where((model) => model.name == saved)
+            .firstOrNull
+            ?.tag ??
+        saved;
+  }
+
+  /// Makes [tag] the model picked, saved for the next launch.
+  Future<void> select(String tag) => persist(tag);
+
+  @override
+  Future<void> write(SharedPreferences prefs, String value) =>
+      prefs.setString(PrefKeys.localModel, value);
 }

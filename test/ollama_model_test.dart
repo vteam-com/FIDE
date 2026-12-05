@@ -76,10 +76,6 @@ void main() {
       ),
     );
     expect(preferred.hashCode, isNot(fallback.hashCode));
-    expect(preferred.isInUse(LocalModel.mimo), isTrue);
-    expect(fallback.isInUse(LocalModel.mimo), isFalse);
-    expect(preferred.isDownloaded(LocalModel.mimo), isTrue);
-    expect(fallback.isDownloaded(LocalModel.qwenCoder), isFalse);
   });
 
   test('the provider follows the model each setup check resolves', () async {

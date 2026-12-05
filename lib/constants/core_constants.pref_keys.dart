@@ -19,7 +19,8 @@ class PrefKeys {
   /// Which view the Strings tab shows: `localization` or `spelling`.
   static const String stringsView = 'strings_view';
 
-  /// Local model the AI panel answers with, as a `LocalModel` name.
+  /// Local model the AI panel answers with, as its Ollama tag; a
+  /// `LocalModel` name, as earlier versions saved, reads as its tag.
   static const String localModel = 'local_model';
 
   /// Absolute path of the file last opened in the editor.

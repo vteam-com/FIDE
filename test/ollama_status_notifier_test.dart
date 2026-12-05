@@ -136,7 +136,7 @@ void main() {
 
     await container
         .read(localModelProvider.notifier)
-        .select(LocalModel.qwenCoder);
+        .select(LocalModel.qwenCoder.tag);
     await container.read(ollamaStatusProvider.future);
 
     expect(ai.preferred, LocalModel.qwenCoder.tag);
@@ -152,14 +152,14 @@ void main() {
 
     final done = await container
         .read(ollamaStatusProvider.notifier)
-        .use(LocalModel.qwen38);
+        .use(LocalModel.qwen38.tag);
 
     expect(done, '${LocalModel.qwen38.label} downloaded.');
     expect(installer.pulls, [LocalModel.qwen38.tag]);
-    expect(container.read(localModelProvider), LocalModel.qwen38);
+    expect(container.read(localModelProvider), LocalModel.qwen38.tag);
     expect(container.read(ollamaStatusProvider).value, OllamaStep.ready);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(PrefKeys.localModel), LocalModel.qwen38.name);
+    expect(prefs.getString(PrefKeys.localModel), LocalModel.qwen38.tag);
   });
 
   test('use only picks a model downloaded, or with Ollama off', () async {
@@ -168,8 +168,8 @@ void main() {
     final notifier = container.read(ollamaStatusProvider.notifier);
 
     // Not installed: the install downloads the model picked
-    expect(await notifier.use(LocalModel.qwen38), isNull);
-    expect(container.read(localModelProvider), LocalModel.qwen38);
+    expect(await notifier.use(LocalModel.qwen38.tag), isNull);
+    expect(container.read(localModelProvider), LocalModel.qwen38.tag);
 
     installer
       ..installed = true
@@ -178,8 +178,35 @@ void main() {
     container.invalidate(ollamaStatusProvider);
     await container.read(ollamaStatusProvider.future);
 
-    expect(await notifier.use(LocalModel.qwenCoder), isNull);
+    expect(await notifier.use(LocalModel.qwenCoder.tag), isNull);
     expect(installer.pulls, isEmpty);
-    expect(container.read(localModelProvider), LocalModel.qwenCoder);
+    expect(container.read(localModelProvider), LocalModel.qwenCoder.tag);
+  });
+
+  test(
+    'a model saved by name, as earlier versions did, reads as its tag',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        PrefKeys.localModel: LocalModel.qwenCoder.name,
+      });
+      final notifier = LocalModelNotifier(SharedPreferences.getInstance());
+      addTearDown(notifier.dispose);
+
+      await notifier.load();
+
+      expect(notifier.state, LocalModel.qwenCoder.tag);
+    },
+  );
+
+  test('any downloaded model can be picked, saved by its tag', () async {
+    SharedPreferences.setMockInitialValues({});
+    final notifier = LocalModelNotifier(SharedPreferences.getInstance());
+    addTearDown(notifier.dispose);
+
+    await notifier.select('llama3:8b');
+
+    expect(notifier.state, 'llama3:8b');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(PrefKeys.localModel), 'llama3:8b');
   });
 }

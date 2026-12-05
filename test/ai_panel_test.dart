@@ -26,21 +26,24 @@ import 'fake_chat_model.dart';
 /// An Ollama setup found ready, without checking the machine, recording
 /// the models picked instead of downloading them.
 class _Ready extends OllamaStatusNotifier {
-  /// The models picked, in order.
-  static final List<LocalModel> picked = [];
+  /// Tags of the models picked, in order.
+  static final List<String> picked = [];
 
   @override
   Future<OllamaStep> build() async => OllamaStep.ready;
 
   @override
-  Future<String?> use(LocalModel model) async {
-    picked.add(model);
+  Future<String?> use(String tag) async {
+    picked.add(tag);
     return null;
   }
 }
 
 /// Tag of the model the panel answers with.
 final String _mimo = LocalModel.defaultModel.tag;
+
+/// Tag of a model downloaded that FIDE doesn't recommend.
+const String _llama = 'llama3:8b';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -56,7 +59,7 @@ void main() {
             name: _mimo,
             isFallback: false,
             preferred: _mimo,
-            downloaded: {_mimo},
+            downloaded: {_mimo, _llama},
           ),
         ),
       ],
@@ -113,7 +116,7 @@ void main() {
     expect(model.chats, isEmpty);
   });
 
-  testWidgets('picks the local model from a menu of those offered', (
+  testWidgets('downloads the model named, as pasted from ollama.com', (
     tester,
   ) async {
     _Ready.picked.clear();
@@ -121,18 +124,53 @@ void main() {
 
     await tester.tap(find.text(LocalModel.mimo.label));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Download Model…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'ollama pull flint-1.1',
+    );
+    await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
 
-    // Each with the memory it needs; the one in use checked, those not
-    // downloaded marked
+    expect(_Ready.picked, ['flint-1.1']);
+  });
+
+  testWidgets('lists the model in use, the others downloaded, then those '
+      'recommended', (tester) async {
+    _Ready.picked.clear();
+    await pump(tester, FakeChatModel());
+
+    await tester.tap(find.text(LocalModel.mimo.label));
+    await tester.pumpAndSettle();
+
+    // The one in use checked on top, then the other one downloaded
+    expect(find.byIcon(Icons.check_box), findsOneWidget);
+    expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
+    expect(find.text(_llama), findsOneWidget);
+    // Then those recommended not downloaded, with the memory they need
     for (final model in LocalModel.values) {
       expect(find.text('${model.minMemoryGb} GB+ RAM'), findsWidgets);
     }
-    expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.byIcon(Icons.download), findsNWidgets(2));
+    expect(find.text('Search Models…'), findsOneWidget);
+    final top = tester.getTopLeft(find.byIcon(Icons.check_box)).dy;
+    final other = tester.getTopLeft(find.text(_llama)).dy;
+    final recommended = tester
+        .getTopLeft(find.text(LocalModel.qwen38.label))
+        .dy;
+    expect(top < other && other < recommended, isTrue);
 
+    await tester.tap(find.text(_llama));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(LocalModel.mimo.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(LocalModel.qwen38.label));
     await tester.pumpAndSettle();
-    expect(_Ready.picked, [LocalModel.qwen38]);
+    expect(_Ready.picked, [_llama, LocalModel.qwen38.tag]);
   });
 
   testWidgets('shows the reply as it streams in', (tester) async {

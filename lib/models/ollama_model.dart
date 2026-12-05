@@ -35,12 +35,6 @@ class OllamaModel {
         : shown;
   }
 
-  /// Whether [model] is the one requests go to.
-  bool isInUse(LocalModel model) => model.tag == name;
-
-  /// Whether [model] is downloaded.
-  bool isDownloaded(LocalModel model) => downloaded.contains(model.tag);
-
   @override
   bool operator ==(Object other) =>
       other is OllamaModel &&
