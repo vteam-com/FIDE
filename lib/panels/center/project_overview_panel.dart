@@ -7,12 +7,16 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/models/test_view.dart';
 import 'package:fide/panels/center/accessibility_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/coverage_providers.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
+import 'package:fide/widget_services/coverage_card.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widget_services/project_header.dart';
 import 'package:fide/widget_services/project_quality_card.dart';
@@ -271,10 +275,15 @@ class ProjectOverviewPanel extends ConsumerWidget {
               : AppStrings.stillOnCocoapods,
         );
 
+  /// Shows the left panel's Test tab on its Coverage view.
+  static void _showCoverage(WidgetRef ref) {
+    ref.read(testViewProvider.notifier).state = TestView.coverage;
+    showLeftPanelTab(ref.read, LeftPanelTab.test);
+  }
+
   /// The header and one card per measure.
   Widget _overview(WidgetRef ref, ProjectOverview overview) {
     final code = overview.code;
-    final coverage = overview.coverage;
 
     return PageScrollView(
       children: [
@@ -319,23 +328,19 @@ class ProjectOverviewPanel extends ConsumerWidget {
                       '${code.testDartFilesCount.localized} test files',
                       '${code.testConsumedFilesCount.localized} of '
                           '${code.totalDartFiles.localized} files reached',
+                      'Reachable from tests: ${overview.testReachPercent}%',
                     ]
                   : ['No tests yet'],
             ),
-            StatCard(
-              icon: Icons.track_changes,
-              title: 'Code coverage',
-              value: coverage == null
-                  ? StatCard.text('No report')
-                  : BadgeStatus.score(coverage.percent, large: true),
-              details: [
-                if (coverage == null)
-                  'Run tests with coverage in the Test panel'
-                else
-                  '${coverage.linesHit.localized} of ${coverage.linesFound.localized} lines hit',
-                'Reachable from tests: ${overview.testReachPercent}%',
-              ],
-            ),
+            if (ref.watch(coverageProvider).value case final coverage?)
+              CoverageCard(
+                coverage,
+                action: SecondaryButton(
+                  icon: TestView.coverage.icon,
+                  label: AppStrings.review,
+                  onPressed: () => _showCoverage(ref),
+                ),
+              ),
             _localizationCard(overview),
             _appIconsCard(ref),
             _architectureCard(ref, overview),

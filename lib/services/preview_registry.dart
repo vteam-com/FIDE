@@ -1,7 +1,6 @@
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/preview_scan.dart';
-import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:path/path.dart' as p;
 
@@ -145,19 +144,19 @@ class PreviewRegistry {
   /// [uri] as imported by [filePath], as the host imports it: a relative
   /// URI becomes the package URI of a `lib` file, else a path relative to
   /// the host; any other URI is kept.
-  String _uriOf(String filePath, String uri) {
-    if (Uri.parse(uri).hasScheme) return uri;
-    final target = p.normalize(
-      p.join(p.dirname(filePath), p.fromUri(Uri.parse(uri))),
-    );
-    return _uriOfFile(target);
-  }
+  String _uriOf(String filePath, String uri) => movedImportUri(
+    uri,
+    declaredIn: filePath,
+    from: _registryPath,
+    projectPath: projectPath,
+    packageName: packageName,
+  );
 
   /// How the host imports the file at absolute [path].
-  String _uriOfFile(String path) {
-    final lib = ProjectPaths(projectPath).libDir;
-    return p.isWithin(lib, path)
-        ? packageUriOf(packageName, p.relative(path, from: lib))
-        : relativeUriOf(path, from: _registryPath);
-  }
+  String _uriOfFile(String path) => importUriOfFile(
+    path,
+    from: _registryPath,
+    projectPath: projectPath,
+    packageName: packageName,
+  );
 }

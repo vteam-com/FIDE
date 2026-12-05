@@ -6,12 +6,14 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
+import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/editor_search.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/panels/center/editor/caret_light_bulb.dart';
 import 'package:fide/panels/center/editor/code_folding.dart';
 import 'package:fide/panels/center/editor/completion_row.dart';
+import 'package:fide/panels/center/editor/editor_coverage.dart';
 import 'package:fide/panels/center/editor/editor_diagnostics.dart';
 import 'package:fide/panels/center/editor/editor_metrics.dart';
 import 'package:fide/panels/center/editor/editor_popup_style.dart';
@@ -29,6 +31,7 @@ import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/panels/center/editor/no_hover_card.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -139,6 +142,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _codeController,
     server: widget.languageServer?.diagnostics,
   );
+
+  /// The marks of the lines the last full test run never ran.
+  late final EditorCoverage _coverage = EditorCoverage(_codeController);
+
+  /// What [_coverage] last marked: the file's coverage, whether it had
+  /// unsaved edits, and the theme's colors.
+  Object? _coverageMarked;
 
   /// What the caret is on, for the light bulb beside it; null while no
   /// code shows.
@@ -380,6 +390,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   /// The code editor with its find bar and status bar.
   Widget _buildCodeView() {
+    final coverage = ref.watch(
+      coverageProvider.select(
+        (report) => report.value?.fileAt(p.normalize(_currentFile)),
+      ),
+    );
+    _markCoverage(coverage, Theme.of(context).colorScheme);
     // CodeForge reads its popups' styles once, so a new theme makes a new
     // one, styled by the theme a theme change animates to, not by a frame
     // of the animation
@@ -474,6 +490,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
               currentLineNumber: _getCurrentLineNumber(),
               currentColumnNumber: _getCurrentColumnNumber(),
               findings: _diagnostics.onLine(_getCurrentLineNumber() - 1),
+              coverage: EditorCoverage.statusOf(coverage),
               currentMatchIndex: _search.currentIndex,
               matchCount: _search.matchCount,
               canFormat: !_showDiffView && _session.canFormat,
@@ -744,6 +761,22 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   /// Rebuilds for the find bar's visibility, query and matches.
   void _onSearchChanged() {
     if (mounted && !_isDisposed) setState(() {});
+  }
+
+  /// Marks [coverage]'s lines never run in [colors] after this frame,
+  /// when it, the unsaved edits or the colors changed since the last
+  /// marks: CodeForge repaints as its marks change, which it can't while
+  /// the editor builds.
+  void _markCoverage(FileCoverage? coverage, ColorScheme colors) {
+    final isDirty = _session.isDirty;
+    final marked = (coverage, isDirty, colors);
+    if (marked == _coverageMarked) return;
+    _coverageMarked = marked;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isDisposed) {
+        _coverage.show(coverage, isDirty: isDirty, colors: colors);
+      }
+    });
   }
 
   /// Rebuilds when the session's dirty flag changes (the status bar

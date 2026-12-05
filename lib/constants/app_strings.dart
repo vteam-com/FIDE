@@ -5,6 +5,15 @@
 class AppStrings {
   AppStrings._();
 
+  /// The `Ignore in Coverage` text.
+  static const String ignoreInCoverage = 'Ignore in Coverage';
+
+  /// The `Remove Dead Code` text.
+  static const String removeDeadCode = 'Remove Dead Code';
+
+  /// The `Write Test` text.
+  static const String writeTest = 'Write Test';
+
   /// The `add` text.
   static const String add = 'add';
 

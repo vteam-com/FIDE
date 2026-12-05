@@ -8,6 +8,7 @@ import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_tab_badges.dart';
 import 'package:fide/widget_services/project_scoped.dart';
+import 'package:fide/widget_services/test_runs.dart';
 import 'package:fide/widgets/panel_tab_spec.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,8 +35,6 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
   PanelTabSpec(
     LeftPanelTab.test,
     build: () => ProjectScoped((path) => TestPanel(projectPath: path)),
-    busy: commandRunnerProvider.select(
-      (runs) => runs.isAnyBusy(TestPanel.actionIds),
-    ),
+    busy: TestRuns.coverageBusyProvider,
   ),
 ];

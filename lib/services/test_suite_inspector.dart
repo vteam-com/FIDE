@@ -11,9 +11,6 @@ class TestSuiteInspector {
   /// Folder holding a project's integration tests.
   static const String integrationTestFolder = 'integration_test';
 
-  /// Suffix `flutter test` looks for in test file names.
-  static const String testFileSuffix = '_test.dart';
-
   /// Call that marks a test file as a widget test.
   static const String _widgetTestCall = 'testWidgets(';
 
@@ -31,7 +28,7 @@ class TestSuiteInspector {
     final otherFiles = <String>[];
     await for (final file in ProjectFiles.walk(testDir.path)) {
       final path = p.relative(file.path, from: projectPath);
-      if (!path.endsWith(testFileSuffix)) {
+      if (!path.endsWith(ProjectPaths.testSuffix)) {
         otherFiles.add(path);
       } else if ((await file.readAsString()).contains(_widgetTestCall)) {
         widgetTests.add(path);

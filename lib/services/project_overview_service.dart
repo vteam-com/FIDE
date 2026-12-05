@@ -1,7 +1,5 @@
-import 'package:fide/models/code_coverage.dart';
 import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/project_overview.dart';
-import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/cocoa_pods_migrator.dart';
 import 'package:fide/services/code_review.dart';
@@ -27,11 +25,9 @@ class ProjectOverviewService {
   /// Reads the overview of the project at [projectPath], analyzing it
   /// with fCheck on a background isolate.
   Future<ProjectOverview> load(String projectPath) async {
-    final paths = ProjectPaths(projectPath);
-    final (code, arbFiles, coverage) = await (
+    final (code, arbFiles) = await (
       _codeReview.analyze(projectPath),
       _arbService.loadProject(projectPath),
-      _readCoverage(paths.coverageLcov),
     ).wait;
     final platforms = _config.platforms(projectPath);
     return ProjectOverview(
@@ -45,13 +41,6 @@ class ProjectOverviewService {
         code.packagePlatformWarnings,
       ),
       translations: arbFiles.comparisons,
-      coverage: coverage,
     );
-  }
-
-  /// Coverage from the lcov report at [lcovPath], or null when absent.
-  Future<CodeCoverage?> _readCoverage(String lcovPath) async {
-    final report = await ProjectConfigReader.readIfExists(lcovPath);
-    return report == null ? null : CodeCoverage.fromLcov(report);
   }
 }

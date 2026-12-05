@@ -60,7 +60,7 @@ enum QuickFix {
   /// Remove the dead code fCheck finds: the files nothing reaches, with
   /// the tests testing only them, and the declarations nothing uses.
   removeDeadCode(
-    'Remove Dead Code',
+    AppStrings.removeDeadCode,
     AppStrings.removesTheDeadFilesClasses,
     topics: {'dead code', 'unused code', 'dead file'},
     domain: fcheck.AnalyzerDomain.deadCode,

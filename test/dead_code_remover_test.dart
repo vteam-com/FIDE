@@ -6,6 +6,7 @@ import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/reference_finder.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -115,10 +116,12 @@ int neverCalled() => max(1, 2);
     addTearDown(finder.dispose);
     const runner = ProcessRunner();
     final remover = DeadCodeRemover(
-      finder,
-      const CodeFormatter(runner),
-      runner,
-      FlutterSdk.dartOnPath,
+      SourceWriter(
+        finder,
+        const CodeFormatter(runner),
+        runner,
+        FlutterSdk.dartOnPath,
+      ),
     );
     final plan = await DeadCodeRemover.plan(
       project.path,

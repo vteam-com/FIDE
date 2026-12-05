@@ -62,6 +62,41 @@ String? projectFileOfUri(
 String packageUriOf(String packageName, String pathInLib) =>
     '$packageScheme$packageName/${p.url.joinAll(p.split(pathInLib))}';
 
+/// How the Dart file at [from] imports the file at [path] of the project
+/// at [projectPath], the package [packageName]: the `package:` URI of a
+/// file of `lib`, else a URI relative to [from].
+String importUriOfFile(
+  String path, {
+  required String from,
+  required String projectPath,
+  required String packageName,
+}) {
+  final lib = ProjectPaths(projectPath).libDir;
+  return p.isWithin(lib, path)
+      ? packageUriOf(packageName, p.relative(path, from: lib))
+      : relativeUriOf(path, from: from);
+}
+
+/// [uri], as the file at [declaredIn] imports it, as the file at [from]
+/// imports the same library (see [importUriOfFile]); a URI with a scheme
+/// is kept.
+String movedImportUri(
+  String uri, {
+  required String declaredIn,
+  required String from,
+  required String projectPath,
+  required String packageName,
+}) {
+  final parsed = Uri.parse(uri);
+  if (parsed.hasScheme) return uri;
+  return importUriOfFile(
+    p.normalize(p.join(p.dirname(declaredIn), p.fromUri(parsed))),
+    from: from,
+    projectPath: projectPath,
+    packageName: packageName,
+  );
+}
+
 /// The relative URI the Dart file at [from] imports the file at [target]
 /// with, with `/` separators on every platform.
 String relativeUriOf(String target, {required String from}) =>

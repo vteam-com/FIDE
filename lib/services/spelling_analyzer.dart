@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:fide/models/l10n_config.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/services/cspell_words.dart';
@@ -103,29 +102,6 @@ class SpellingAnalyzer {
 
   /// The Dart files of the checked folders, leaving out generated ones and
   /// those in skipped folders.
-  static List<String> dartFiles(String projectPath) => [
-    for (final folder in checkedFolders)
-      if (Directory(p.join(projectPath, folder)).existsSync())
-        for (final entity in Directory(
-          p.join(projectPath, folder),
-        ).listSync(recursive: true, followLinks: false))
-          if (entity is File &&
-              entity.path.endsWith(ProjectFiles.dartExtension) &&
-              !_isSkipped(p.relative(entity.path, from: projectPath)) &&
-              !ParsedSourceFile.isGenerated(entity.path) &&
-              !_isGeneratedLocalizations(entity.path))
-            entity.path,
-  ];
-
-  /// Whether the file at [path] is generated localizations, whose words
-  /// are the translated languages', not English.
-  static bool _isGeneratedLocalizations(String path) {
-    final name = p.basename(path);
-    return name.startsWith('app_localizations') ||
-        p.split(path).contains('generated');
-  }
-
-  /// Whether any folder of the relative [path] is skipped.
-  static bool _isSkipped(String path) =>
-      p.split(path).any(ProjectFiles.isSkipped);
+  static List<String> dartFiles(String projectPath) =>
+      ParsedSourceFile.handWritten(projectPath, checkedFolders);
 }

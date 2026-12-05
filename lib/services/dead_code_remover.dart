@@ -10,9 +10,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_offsets.dart';
-import 'package:fide/services/code_formatter.dart';
-import 'package:fide/services/process_runner.dart';
-import 'package:fide/services/reference_finder.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
 
 /// What [DeadCodeRemover.plan] found to do, by absolute path: the files
@@ -38,53 +36,21 @@ typedef _Cut = ({int offset, int end, String text});
 /// still imports, a declaration a test names, an override, a parameter
 /// (its callers pass it).
 class DeadCodeRemover {
-  /// Creates the remover checking through [_finder], formatting through
-  /// [_formatter] and running `dart fix` through [_runner] with the Dart
-  /// tool [_dart] resolves.
-  const DeadCodeRemover(
-    this._finder,
-    this._formatter,
-    this._runner,
-    this._dart,
-  );
+  /// Creates the remover writing the files it edits through [_writer].
+  const DeadCodeRemover(this._writer);
 
-  final ReferenceFinder _finder;
-
-  final CodeFormatter _formatter;
-
-  final ProcessRunner _runner;
-
-  final Future<String> Function() _dart;
-
-  /// The words a test file's path ends with.
-  static const String _testSuffix = '_test.dart';
+  final SourceWriter _writer;
 
   /// Deletes and edits the files of [plan], once its edits compile no
   /// worse than the files do now, then drops the imports the edits left
   /// unused and formats them again; returns the changed files. Throws, writing nothing, when
   /// they don't compile.
   Future<List<String>> apply(DeadCodePlan plan) async {
-    final edited = await _formatter.formatAllOrKeep(plan.edited);
-    if (edited.isNotEmpty) {
-      await _finder.checkCompiles(edited, 'Removing dead code');
-    }
+    final edited = await _writer.checked(plan.edited, 'Removing dead code');
     for (final path in plan.deleted) {
       await File(path).delete();
     }
-    for (final MapEntry(key: path, value: content) in edited.entries) {
-      await File(path).writeAsString(content);
-    }
-    final dart = await _dart();
-    for (final path in edited.keys) {
-      await _runner.run(dart, [
-        'fix',
-        '--apply',
-        '--code=unused_import',
-        path,
-      ], workingDirectory: p.dirname(path));
-    }
-    // dart fix leaves the line an import took blank
-    await _formatter.formatFiles(edited.keys);
+    await _writer.write(edited);
     return [...plan.deleted, ...edited.keys];
   }
 
@@ -172,7 +138,7 @@ class DeadCodeRemover {
         for (final target in targets)
           if (p.posix.split(target).first == ProjectPaths.libFolder) target,
       ];
-      if (path.endsWith(_testSuffix) &&
+      if (path.endsWith(ProjectPaths.testSuffix) &&
           libTargets.isNotEmpty &&
           libTargets.every(deleted.contains)) {
         deleted.add(path);

@@ -30,7 +30,6 @@ Future<void> _pump(
     platforms: platforms,
     cocoaPods: cocoaPods,
     translations: const [],
-    coverage: null,
   );
   await tester.pumpWidget(
     ProviderScope(

@@ -142,14 +142,16 @@ void main() {
   });
 
   group('FlutterBuildService.test', () {
-    test('runs the given test files with coverage', () async {
+    test('runs the given test files with line and branch coverage', () async {
       final runner = FakeProcessRunner([const FakeReply(0)]);
 
       final exitCode = await FlutterBuildService(runner)
           .test('/p', sink, paths: ['test/a_test.dart'], coverage: true);
 
       expect(exitCode, 0);
-      expect(runner.commands, ['flutter test --coverage test/a_test.dart']);
+      expect(runner.commands, [
+        'flutter test --coverage --branch-coverage test/a_test.dart',
+      ]);
     });
   });
 }

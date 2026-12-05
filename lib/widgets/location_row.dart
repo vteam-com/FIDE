@@ -14,11 +14,15 @@ class LocationRow extends StatelessWidget {
     required this.name,
     required this.path,
     required this.line,
+    this.actions = const [],
     this.rootPath,
     this.match,
     this.note,
     this.onTap,
   });
+
+  /// Buttons acting on the place, at the row's end.
+  final List<Widget> actions;
 
   /// The place's glyph.
   final Widget icon;
@@ -62,6 +66,7 @@ class LocationRow extends StatelessWidget {
           style: AppTextStyle.secondary(context),
         ),
       ],
+      actions: actions,
       onTap: onTap,
     );
   }

@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 /// The strip atop a side panel showing one of several views of its
 /// content: a tab per [values], showing its [SubTabView] icon and label
 /// with its [count] beside it (hidden at zero), the [selected] one
-/// underlined, and the panel's [actions] at the end, such as a `RefreshButton`. It takes the
-/// place of a `PanelHeader`, the selected tab naming what is shown.
+/// underlined, and the panel's [actions] at the end, such as a
+/// `RefreshButton`, the selected tab naming what is shown.
 class SubTabBar<T extends SubTabView> extends StatefulWidget {
   /// Creates the tabs of [values], [selected] underlined.
   const SubTabBar({

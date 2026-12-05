@@ -347,7 +347,7 @@
     font-weight: 900;
   }
 </style>
-<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.7.0+21</text>
+<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.7.1+22</text>
 <g class="packageMetadataPill"><title>Dart ^3.14.0</title><rect x="644.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="675.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.0</text></g>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.0</title><rect x="711.8" y="36.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="750.5999999999999" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.0</text></g>
 <text x="397.0" y="70.0" class="packageLabelSection">dependencies (30 items)</text>
@@ -1044,7 +1044,7 @@
 9. watcher</title></g><g class="packageNode">
 <rect x="397.0" y="196.0" width="200.0" height="68.0" rx="8.0" ry="8.0" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
 <text x="497.0" y="216.0" class="packageLabelNodeName packageLabelCaption" text-anchor="middle">code_forge</text>
-<text x="497.0" y="229.0" class="packageLabelNodeVersion" text-anchor="middle">v12.0.0</text>
+<text x="497.0" y="229.0" class="packageLabelNodeVersion" text-anchor="middle">v12.1.0</text>
 </g>
 <g class="badge outgoingBadge">
   <path d="M 391.0,230.0 L 403.0,223.0 Q 406.0,223.0 406.0,226.0 L 406.0,234.0 Q 406.0,237.0 403.0,237.0 Z" fill="#10b981"/>

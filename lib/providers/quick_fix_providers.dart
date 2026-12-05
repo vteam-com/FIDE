@@ -9,6 +9,7 @@ import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/services/reference_finder.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_fixer.dart';
 import 'package:fide/services/string_lookup_passer.dart';
 import 'package:fide/services/string_rewriter.dart';
@@ -39,18 +40,25 @@ final stringLookupPasserProvider = Provider<StringLookupPasser?>((ref) {
   );
 });
 
-/// Provides the [DeadCodeRemover] behind the Remove Dead Code quick fix,
-/// checking through the open project's resolved analysis; null while no
-/// project is open.
-final deadCodeRemoverProvider = Provider<DeadCodeRemover?>((ref) {
+/// Provides the [SourceWriter] fixes made by code write Dart files with,
+/// checked to compile; null until the project is open.
+final sourceWriterProvider = Provider<SourceWriter?>((ref) {
   final finder = ref.watch(referenceFinderProvider);
   if (finder == null) return null;
-  return DeadCodeRemover(
+  return SourceWriter(
     finder,
     ref.read(codeFormatterProvider),
     ref.read(processRunnerProvider),
     () => ref.read(bundledDartProvider.future),
   );
+});
+
+/// Provides the [DeadCodeRemover] behind the Remove Dead Code quick fix,
+/// checking through the open project's resolved analysis; null while no
+/// project is open.
+final deadCodeRemoverProvider = Provider<DeadCodeRemover?>((ref) {
+  final writer = ref.watch(sourceWriterProvider);
+  return writer == null ? null : DeadCodeRemover(writer);
 });
 
 /// Provides the rewriter of each [StringFix]: a new fix registers its

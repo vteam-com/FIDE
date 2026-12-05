@@ -85,8 +85,8 @@ class FlutterBuildService {
   }
 
   /// Runs `flutter test` in [projectPath] on [paths] (every test when
-  /// empty), collecting coverage when [coverage] is set; returns the exit
-  /// code.
+  /// empty), collecting line and branch coverage when [coverage] is set;
+  /// returns the exit code.
   Future<int> test(
     String projectPath,
     BuildOutput output, {
@@ -95,7 +95,11 @@ class FlutterBuildService {
   }) {
     return _stream(
       FlutterSdk.executable,
-      ['test', if (coverage) '--coverage', ...paths],
+      [
+        'test',
+        if (coverage) ...['--coverage', '--branch-coverage'],
+        ...paths,
+      ],
       output,
       workingDirectory: projectPath,
     );

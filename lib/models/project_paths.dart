@@ -47,6 +47,17 @@ class ProjectPaths {
     }
   }
 
+  /// The test mirroring the file at [path] of `lib`, such as
+  /// `test/widgets/card_test.dart` for `lib/widgets/card.dart`.
+  String mirrorTestOf(String path) => p.join(
+    root,
+    testFolder,
+    '${p.withoutExtension(p.relative(path, from: libDir))}$testSuffix',
+  );
+
+  /// What a test file's name ends with.
+  static const String testSuffix = '_test.dart';
+
   /// The `lib/` source directory.
   String get libDir => p.join(root, libFolder);
 

@@ -1,0 +1,57 @@
+import 'dart:io';
+
+import 'package:fide/services/code_formatter.dart';
+import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/reference_finder.dart';
+import 'package:path/path.dart' as p;
+
+/// Writes Dart files a fix made by code once they compile: formats them,
+/// checks they give no file more compile errors than it has now, writes
+/// them, then drops the imports they left unused with `dart fix` and
+/// formats them again.
+class SourceWriter {
+  /// Creates the writer checking through [_finder], formatting through
+  /// [_formatter] and running `dart fix` through [_runner] with the Dart
+  /// tool [_dart] resolves.
+  const SourceWriter(this._finder, this._formatter, this._runner, this._dart);
+
+  final Future<String> Function() _dart;
+
+  final ReferenceFinder _finder;
+
+  final CodeFormatter _formatter;
+
+  final ProcessRunner _runner;
+
+  /// [contents], by absolute path, formatted, once they compile no worse
+  /// than the files do now; throws, saying what breaks, naming the change
+  /// [action], such as `Removing dead code`.
+  Future<Map<String, String>> checked(
+    Map<String, String> contents,
+    String action,
+  ) async {
+    final formatted = await _formatter.formatAllOrKeep(contents);
+    if (formatted.isNotEmpty) await _finder.checkCompiles(formatted, action);
+    return formatted;
+  }
+
+  /// Writes [contents], by absolute path, as [checked] returned them,
+  /// then drops the imports they leave unused and formats them again.
+  Future<void> write(Map<String, String> contents) async {
+    for (final MapEntry(key: path, value: content) in contents.entries) {
+      await File(path).create(recursive: true);
+      await File(path).writeAsString(content);
+    }
+    final dart = await _dart();
+    for (final path in contents.keys) {
+      await _runner.run(dart, [
+        'fix',
+        '--apply',
+        '--code=unused_import',
+        path,
+      ], workingDirectory: p.dirname(path));
+    }
+    // dart fix leaves the line an import took blank
+    await _formatter.formatFiles(contents.keys);
+  }
+}

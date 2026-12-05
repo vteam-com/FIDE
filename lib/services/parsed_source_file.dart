@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/project_files.dart';
+import 'package:path/path.dart' as p;
 
 /// A Dart file of a project, parsed without resolving it, as fCheck's
 /// analyzers read code, with what the `// ignore:` comments naming an
@@ -102,6 +104,31 @@ class ParsedSourceFile {
   static bool isGenerated(String path) =>
       generatedSuffixes.any(path.endsWith) ||
       startsAsGenerated(File(path).readAsLinesSync());
+
+  /// The hand-written Dart files of the [folders] of the project at
+  /// [projectPath], normalized and in order: generated code and the
+  /// folders [ProjectFiles] skips left out; none for a missing folder.
+  static List<String> handWritten(String projectPath, List<String> folders) => [
+    for (final folder in folders)
+      if (Directory(p.join(projectPath, folder)).existsSync())
+        for (final entity in Directory(
+          p.join(projectPath, folder),
+        ).listSync(recursive: true, followLinks: false))
+          if (entity is File &&
+              entity.path.endsWith(ProjectFiles.dartExtension) &&
+              !p
+                  .split(p.relative(entity.path, from: projectPath))
+                  .any(ProjectFiles.isSkipped) &&
+              !isGenerated(entity.path) &&
+              !isGeneratedLocalizations(entity.path))
+            p.normalize(entity.path),
+  ]..sort();
+
+  /// Whether the file at [path] is localizations `flutter gen-l10n`
+  /// generated, which say nothing of it in their comments.
+  static bool isGeneratedLocalizations(String path) =>
+      p.basename(path).startsWith('app_localizations') ||
+      p.split(path).contains('generated');
 
   /// Whether the comments [lines] start with say the file is generated
   /// and not to be edited.

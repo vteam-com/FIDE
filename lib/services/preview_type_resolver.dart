@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_package_config.dart';
 import 'package:fide/models/preview_scan.dart';
+import 'package:fide/models/project_files.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/preview_scanner.dart';
 import 'package:path/path.dart' as p;
 
@@ -64,6 +66,27 @@ class PreviewTypeResolver {
           ? const DartPackageConfig()
           : DartPackageConfig.parse(config, configPath: configPath),
       projectFiles: projectFiles,
+      contents: contents,
+    );
+  }
+
+  /// The resolver of the project at [projectPath] ([PreviewTypeResolver.
+  /// ofProject]) searching every Dart file of its `lib` folder, reading
+  /// [contents] in place of the files they are of.
+  static Future<PreviewTypeResolver> ofProjectLib(
+    String projectPath, {
+    Map<String, String> contents = const {},
+  }) async {
+    final lib = ProjectPaths(projectPath).libDir;
+    final files = Directory(lib).existsSync()
+        ? await ProjectFiles.walk(
+            lib,
+            extension: ProjectFiles.dartExtension,
+          ).map((file) => file.path).toList()
+        : <String>[];
+    return PreviewTypeResolver.ofProject(
+      projectPath,
+      projectFiles: files..sort(),
       contents: contents,
     );
   }

@@ -1,9 +1,6 @@
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:fide/models/dart_imports.dart';
-import 'package:fide/models/project_files.dart';
-import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/preview_sampler.dart';
@@ -58,16 +55,8 @@ class PreviewGenerator {
     required String path,
     required String content,
   }) => Isolate.run(() async {
-    final lib = ProjectPaths(projectPath).libDir;
-    final files = Directory(lib).existsSync()
-        ? await ProjectFiles.walk(
-            lib,
-            extension: ProjectFiles.dartExtension,
-          ).map((file) => file.path).toList()
-        : <String>[];
-    final resolver = PreviewTypeResolver.ofProject(
+    final resolver = await PreviewTypeResolver.ofProjectLib(
       projectPath,
-      projectFiles: files..sort(),
       contents: {path: content},
     );
     return const PreviewGenerator().generate(path, resolver);
@@ -84,7 +73,9 @@ class PreviewGenerator {
     final added = <String>[];
     final skipped = <PreviewSkip>[];
     final widgets = scan.widgetsWithoutPreview;
-    final wrapper = widgets.isEmpty ? null : _wrapper(path, resolver, imports);
+    final wrapper = widgets.isEmpty
+        ? null
+        : scopesWrapper(path, resolver, imports);
     String? wrapperName;
     if (wrapper != null) {
       wrapperName = uniqueName(_wrapperName, names.contains);
@@ -130,10 +121,11 @@ class PreviewGenerator {
   }
 
   /// The body of the wrapper providing the app's scopes around the
-  /// previews of the file at [path], one scope per line, adding the
+  /// widgets of the file at [path], previewed or tested, one scope per
+  /// line, the widget being the wrapper's parameter `child`, adding the
   /// libraries it uses to [imports]; null when the file can't read any of
   /// them or code can't build one.
-  static String? _wrapper(
+  static String? scopesWrapper(
     String path,
     PreviewTypeResolver resolver,
     Set<String> imports,

@@ -2,7 +2,6 @@ import 'package:fide/models/action_status.dart';
 import 'package:fide/models/command_runs.dart';
 import 'package:fide/panels/left/execute_panel.dart';
 import 'package:fide/panels/left/left_panel_tabs.dart';
-import 'package:fide/panels/left/test_panel.dart';
 import 'package:fide/panels/right/right_panel_tabs.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -11,6 +10,7 @@ import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_tab_header.dart';
 import 'package:fide/widgets/panel_tab_spec.dart';
 import 'package:fide/widget_services/project_scoped.dart';
+import 'package:fide/widget_services/test_runs.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -78,18 +78,18 @@ void main() {
 
   test('Run and Test ring for their own runs, until an app is live, and '
       'while it reloads', () {
-    final testRun = TestPanel.actionIds.first;
+    final testRun = TestRuns.ids.first;
     final build = ExecutePanel.actionIds.firstWhere((id) => id != 'clean');
     CommandRuns runs(Map<String, ActionStatus> statuses) =>
         CommandRuns(statuses: statuses);
 
     final testing = runs({testRun: ActionStatus.running});
-    expect(testing.isAnyBusy(TestPanel.actionIds), isTrue);
+    expect(testing.isAnyBusy(TestRuns.ids), isTrue);
     expect(testing.isAnyBusy(ExecutePanel.actionIds), isFalse);
 
     final building = runs({build: ActionStatus.running});
     expect(building.isAnyBusy(ExecutePanel.actionIds), isTrue);
-    expect(building.isAnyBusy(TestPanel.actionIds), isFalse);
+    expect(building.isAnyBusy(TestRuns.ids), isFalse);
 
     final live = runs({'debug': ActionStatus.live});
     expect(live.isAnyBusy(ExecutePanel.actionIds), isFalse);
@@ -97,10 +97,7 @@ void main() {
     final reloading = runs({'debug': ActionStatus.reloading});
     expect(reloading.isAnyBusy(ExecutePanel.actionIds), isTrue);
     expect(reloading.isRunning('debug'), isTrue);
-    expect(
-      TestPanel.actionIds.toSet().intersection(ExecutePanel.actionIds),
-      isEmpty,
-    );
+    expect(TestRuns.ids.toSet().intersection(ExecutePanel.actionIds), isEmpty);
   });
 
   testWidgets('a busy tab rings its icon, an idle one does not', (

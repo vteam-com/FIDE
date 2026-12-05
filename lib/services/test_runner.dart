@@ -1,6 +1,12 @@
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/test_suite.dart';
+import 'package:fide/services/coverage_harness.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/test_suite_inspector.dart';
+import 'package:path/path.dart' as p;
 
 /// Picks the test files of a project's suite to run.
 typedef TestSelection = List<String> Function(TestSuite suite);
@@ -19,16 +25,30 @@ class TestRunner {
   const TestRunner(this._builds, this._inspector);
 
   /// Runs `flutter test` in [projectPath] on the files [select] picks from
-  /// the suite (every test when null), streaming to [output]; returns the
-  /// exit code, [noTestsExitCode] when [select] picks none.
+  /// the suite, streaming to [output]; returns the exit code,
+  /// [noTestsExitCode] when [select] picks none.
+  ///
+  /// With no [select], runs every test with coverage, adding the
+  /// [CoverageHarness] test so the report counts the libraries no test
+  /// imports: only a full run writes the report, as a part of the tests
+  /// would report too little.
   Future<int> run(
     String projectPath,
     BuildOutput output, {
     TestSelection? select,
-    bool coverage = false,
   }) async {
     if (select == null) {
-      return _builds.test(projectPath, output, coverage: coverage);
+      final harness = await Isolate.run(
+        () => const CoverageHarness().write(projectPath),
+      );
+      final hasTests = Directory(p.join(projectPath, ProjectPaths.testFolder))
+          .existsSync();
+      return _builds.test(
+        projectPath,
+        output,
+        paths: [if (hasTests) ProjectPaths.testFolder, ?harness],
+        coverage: true,
+      );
     }
     final suite = await _inspector.inspect(projectPath) ?? const TestSuite();
     final paths = select(suite);
@@ -36,7 +56,7 @@ class TestRunner {
       output.onError('No matching test files found under test/');
       return noTestsExitCode;
     }
-    return _builds.test(projectPath, output, paths: paths, coverage: coverage);
+    return _builds.test(projectPath, output, paths: paths);
   }
 
   /// Writes the structure of the suite in [projectPath] to [output];

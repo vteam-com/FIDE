@@ -19,10 +19,15 @@ class EditorScreenStatusBar extends StatelessWidget {
     required this.canFormat,
     required this.fileLanguage,
     this.findings,
+    this.coverage,
     required this.onToggleAllRegions,
     required this.onFormatFile,
   });
   final bool canFormat;
+
+  /// The file's coverage from the last full test run, with its tone;
+  /// none when null, for a file coverage doesn't count.
+  final ({StatusTone tone, String label})? coverage;
   final int currentColumnNumber;
   final int currentLineNumber;
   final int currentMatchIndex;
@@ -31,6 +36,7 @@ class EditorScreenStatusBar extends StatelessWidget {
   /// The diagnostics on the cursor line, the Dart language server's and
   /// the quality findings, with their most severe tone; none when null.
   final ({StatusTone tone, String message})? findings;
+
   final int matchCount;
   final VoidCallback onFormatFile;
   final VoidCallback onToggleAllRegions;
@@ -71,6 +77,10 @@ class EditorScreenStatusBar extends StatelessWidget {
               onPressed: onFormatFile,
               tooltip: 'Format File',
             ),
+          if (coverage case (:final tone, :final label)) ...[
+            const SizedBox(width: AppSpacing.medium),
+            StatusIndicator.tone(tone, label: label),
+          ],
           const SizedBox(width: AppSpacing.medium),
           Text(fileLanguage, style: AppTextStyle.caption),
         ],

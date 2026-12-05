@@ -1,13 +1,12 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
-import 'package:fide/models/code_coverage.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/quick_fix.dart';
 
 /// What the center panel shows about the project when no file is open:
-/// fCheck's analysis, platforms, translations and test coverage.
+/// fCheck's analysis, platforms and translations.
 class ProjectOverview {
   /// fCheck's analysis: name, version, score, code size and tests.
   final fcheck.ProjectMetrics code;
@@ -28,10 +27,6 @@ class ProjectOverview {
   /// Every translation key compared across [languages].
   final List<ArbComparison> translations;
 
-  /// Coverage from the last `flutter test --coverage`, or null when the
-  /// project has no report.
-  final CodeCoverage? coverage;
-
   /// Creates the overview of one project.
   const ProjectOverview({
     required this.code,
@@ -40,7 +35,6 @@ class ProjectOverview {
     required this.platforms,
     required this.cocoaPods,
     required this.translations,
-    required this.coverage,
   });
 
   /// The translations fCheck finds missing or still to make, as Translate

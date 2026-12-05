@@ -1,47 +1,25 @@
-import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:fide/widget_services/command_action_list.dart';
 import 'package:fide/widget_services/command_output.dart';
-import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widget_services/coverage_refresh_button.dart';
+import 'package:fide/widget_services/coverage_view.dart';
+import 'package:fide/widget_services/test_runs.dart';
 import 'package:fide/widgets/panel_action.dart';
-import 'package:fide/widgets/panel_header.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
+import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Runs the project's tests, or a kind of them, and checks how they are
-/// organized. The runs belong to [commandRunnerProvider], so they keep
-/// going while the panel is hidden.
+/// The left panel's Test tab: its views as sub tabs atop, Tests running
+/// the project's tests, or a kind of them, and checking how they are
+/// organized ([TestRuns], which keep going while the panel is hidden), and
+/// Coverage, the coverage of the last full run and the path to complete it
+/// ([CoverageView]).
 class TestPanel extends ConsumerWidget {
-  /// Key of the log every test action writes to.
-  static const String _logKey = 'test';
-
-  /// Id of the action running every test.
-  static const String _allTestsId = 'run_all_tests';
-
-  /// Id of the action running the unit tests.
-  static const String _unitTestsId = 'run_unit_tests';
-
-  /// Id of the action running the widget tests.
-  static const String _widgetTestsId = 'run_widget_tests';
-
-  /// Id of the action running the tests with coverage.
-  static const String _coverageId = 'run_coverage';
-
-  /// Id of the action validating the test structure.
-  static const String _validateId = 'check_test_structure';
-
-  /// Every action of the panel: one runs at a time.
-  static const List<String> actionIds = [
-    _allTestsId,
-    _unitTestsId,
-    _widgetTestsId,
-    _coverageId,
-    _validateId,
-  ];
-
   /// Folder of the project whose tests run.
   final String projectPath;
 
@@ -50,21 +28,34 @@ class TestPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final actions = _actions(context, ref);
+    final shown = ref.watch(testViewProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(
-          title: 'Test Suite',
-          subtitle: 'Run and manage Flutter tests',
+        SubTabBar<TestView>(
+          values: TestView.values,
+          selected: shown,
+          count: (view) => switch (view) {
+            TestView.tests => 0,
+            TestView.coverage =>
+              ref.watch(coverageProvider).value?.gaps.length ?? 0,
+          },
+          onSelected: (view) =>
+              ref.read(testViewProvider.notifier).state = view,
+          actions: [
+            if (shown == TestView.coverage) const CoverageRefreshButton(),
+          ],
         ),
         Expanded(
-          child: PanelScrollView(
-            children: [
-              CommandActionList(actions: actions),
-              const CommandOutput(logKey: _logKey),
-            ],
-          ),
+          child: switch (shown) {
+            TestView.tests => PanelScrollView(
+              children: [
+                CommandActionList(actions: _actions(context, ref)),
+                const CommandOutput(logKey: TestRuns.logKey),
+              ],
+            ),
+            TestView.coverage => const CoverageView(),
+          },
         ),
       ],
     );
@@ -72,29 +63,29 @@ class TestPanel extends ConsumerWidget {
 
   /// The test actions.
   List<PanelAction> _actions(BuildContext context, WidgetRef ref) {
-    /// Runs `flutter test` on the files [select] picks (every test when it
-    /// is null) as action [id].
-    void runTests(String id, {TestSelection? select, bool coverage = false}) =>
-        _runTests(context, ref, id, select: select, coverage: coverage);
+    /// Runs `flutter test` on the files [select] picks (every test, with
+    /// coverage, when it is null) as action [id].
+    void runTests(String id, {TestSelection? select}) =>
+        TestRuns.run(context, ref, projectPath, id, select: select);
 
     return [
       PanelAction(
-        id: _allTestsId,
+        id: TestRuns.allTestsId,
         title: 'Run All Tests',
-        description: 'Run all Flutter tests in the project',
+        description: 'Run every test and measure coverage',
         details: '''
-Runs every test under test/: unit tests and widget tests.
+Runs every test under test/, unit tests and widget tests, measuring line and branch coverage.
 
-• Executes flutter test command
-• Runs in parallel for better performance
-• Reports test failures
+• Writes coverage/lcov.info, which the Coverage views read
+• Counts the files of lib no test imports, at 0%
+• Reports test failures; coverage is measured even when some fail
 • Integration tests (integration_test/) need a device and are not included
         ''',
         icon: Icons.play_circle_fill,
-        onRun: () => runTests(_allTestsId),
+        onRun: () => runTests(TestRuns.allTestsId),
       ),
       PanelAction(
-        id: _unitTestsId,
+        id: TestRuns.unitTestsId,
         title: 'Unit Tests',
         description: 'Run only unit tests',
         details: '''
@@ -106,10 +97,11 @@ Runs the test files under test/ that have no widget tests (no testWidgets).
 • Typically the largest set of tests
         ''',
         icon: Icons.science,
-        onRun: () => runTests(_unitTestsId, select: (suite) => suite.unitTests),
+        onRun: () =>
+            runTests(TestRuns.unitTestsId, select: (suite) => suite.unitTests),
       ),
       PanelAction(
-        id: _widgetTestsId,
+        id: TestRuns.widgetTestsId,
         title: 'Widget Tests',
         description: 'Run Flutter widget tests',
         details: '''
@@ -121,26 +113,13 @@ Runs the test files under test/ that call testWidgets.
 • Require test environment setup
         ''',
         icon: Icons.widgets,
-        onRun: () =>
-            runTests(_widgetTestsId, select: (suite) => suite.widgetTests),
+        onRun: () => runTests(
+          TestRuns.widgetTestsId,
+          select: (suite) => suite.widgetTests,
+        ),
       ),
       PanelAction(
-        id: _coverageId,
-        title: 'Test Coverage',
-        description: 'Run tests with coverage reporting',
-        details: '''
-Runs tests with code coverage collection.
-
-• Measures how much code is tested
-• Writes coverage/lcov.info
-• Helps identify untested code paths
-• Requires lcov package for HTML reports
-        ''',
-        icon: Icons.analytics,
-        onRun: () => runTests(_coverageId, coverage: true),
-      ),
-      PanelAction(
-        id: _validateId,
+        id: TestRuns.validateId,
         title: 'Validate Tests',
         description: 'Check test file structure and naming',
         details: '''
@@ -157,48 +136,14 @@ Validates test organization and naming conventions.
     ];
   }
 
-  /// Runs `flutter test` as test action [id], on the files [select] picks
-  /// from the suite (every test when null); one test run at a time.
-  Future<void> _runTests(
-    BuildContext context,
-    WidgetRef ref,
-    String id, {
-    TestSelection? select,
-    bool coverage = false,
-  }) async {
-    final runner = ref.read(commandRunnerProvider.notifier);
-    if (ref.read(commandRunnerProvider).isAnyRunning(actionIds)) {
-      MessageBox.showInfo(context, 'Tests are already running');
-      return;
-    }
-    final tests = ref.read(testRunnerProvider);
-
-    final succeeded = await runner.run(
-      id,
-      logKey: _logKey,
-      startMessages: ['Running flutter test${coverage ? ' --coverage' : ''}'],
-      command: (output) =>
-          tests.run(projectPath, output, select: select, coverage: coverage),
-      successMessage: AppStrings.testsCompletedSuccessfully,
-      failureMessage: (exitCode) => 'Tests failed with exit code $exitCode',
-      errorPrefix: 'Test error: ',
-    );
-    if (!context.mounted) return;
-    if (succeeded) {
-      MessageBox.showSuccess(context, AppStrings.testsCompletedSuccessfully);
-    } else {
-      MessageBox.showError(context, 'Some tests failed');
-    }
-  }
-
   /// Reports how the project's tests are organized.
   Future<void> _validateTestStructure(WidgetRef ref) {
     final tests = ref.read(testRunnerProvider);
     return ref
         .read(commandRunnerProvider.notifier)
         .run(
-          _validateId,
-          logKey: _logKey,
+          TestRuns.validateId,
+          logKey: TestRuns.logKey,
           startMessages: const [],
           command: (output) => tests.reportStructure(projectPath, output),
           successMessage: 'Test structure validated',

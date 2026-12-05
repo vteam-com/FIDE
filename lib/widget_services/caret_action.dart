@@ -1,12 +1,17 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
+import 'package:fide/models/coverage_gap.dart';
+import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
+import 'package:fide/widget_services/coverage_actions.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/rename_prompt.dart';
 import 'package:fide/widget_services/spelling_card.dart';
@@ -16,8 +21,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// What the light bulb at the editor's caret offers for the name there:
 /// go to its declaration, rename it across the project, search the
-/// project for it, accept its unknown word; [menuItems] adds where to
-/// reveal the file.
+/// project for it, accept its unknown word, and on a line no test runs,
+/// write its test or leave it out of the coverage report; [menuItems]
+/// adds where to reveal the file.
 enum CaretAction {
   /// Shows where the project declares the name, as ⌘-click does.
   goToDefinition(AppStrings.goToDefinition, Icons.arrow_outward),
@@ -30,7 +36,15 @@ enum CaretAction {
 
   /// Lists the name's word the Spelling check doesn't know as right, in
   /// the project's cSpell word list, as the Strings tab's Accept Word does.
-  acceptWord(AppStrings.acceptWord, Icons.check);
+  acceptWord(AppStrings.acceptWord, Icons.check),
+
+  /// Has the AI write the tests running the lines of the declaration the
+  /// caret is in that no test runs, as the Coverage view's Write Test does.
+  writeTest(AppStrings.writeTest, AppIcon.ai),
+
+  /// Leaves the declaration the caret is in, whose lines no test runs, out
+  /// of the coverage report, as the Coverage view does for entry points.
+  ignoreInCoverage(AppStrings.ignoreInCoverage, Icons.visibility_off_outlined);
 
   const CaretAction(this.label, this.icon);
 
@@ -48,6 +62,11 @@ enum CaretAction {
       switch (this) {
         searchInFiles => true,
         acceptWord => _unknownWord(ref, caret) != null,
+        writeTest => switch (_gapAt(ref, caret)?.kind) {
+          null || CoverageGapKind.unused => false,
+          _ => true,
+        },
+        ignoreInCoverage => _gapAt(ref, caret) != null,
         goToDefinition || rename =>
           FileTypeUtils.isDartFile(caret.filePath) &&
               ref.read(referenceFinderProvider) != null,
@@ -103,7 +122,33 @@ enum CaretAction {
         rename => _rename(context, ref, caret),
         searchInFiles => _search(ref, caret),
         acceptWord => _accept(ref, caret),
+        writeTest || ignoreInCoverage => _coverage(context, ref, caret),
       };
+
+  /// The coverage gap the caret's line is in; null when it is in none.
+  static CoverageGap? _gapAt(WidgetRef ref, EditorCaret caret) =>
+      CoverageActions.gapAt(
+        ref.read(coverageProvider).value,
+        caret.filePath,
+        caret.line,
+      );
+
+  /// Writes the test of the gap the caret's line is in, or leaves it out
+  /// of the coverage report, as the action is.
+  Future<void> _coverage(
+    BuildContext context,
+    WidgetRef ref,
+    EditorCaret caret,
+  ) async {
+    final report = ref.read(coverageProvider).value;
+    final gap = _gapAt(ref, caret);
+    if (report == null || gap == null) return;
+    if (this == writeTest) {
+      CoverageActions.writeTest(ref, report, gap);
+    } else {
+      await CoverageActions.ignore(context, ref, report, [gap]);
+    }
+  }
 
   /// The first word of [caret]'s name the Spelling check flags on its
   /// line, or null when it flags none there.
