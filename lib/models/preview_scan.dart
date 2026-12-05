@@ -44,6 +44,10 @@ class PreviewScan {
   /// imported by itself.
   final bool isPart;
 
+  /// The URI of the library a part file's `part of` names; null for a
+  /// library, or a part naming its library by name.
+  final String? partOf;
+
   /// Creates the scan.
   const PreviewScan({
     this.previews = const [],
@@ -55,6 +59,7 @@ class PreviewScan {
     this.typedefs = const {},
     this.topLevelNames = const {},
     this.isPart = false,
+    this.partOf,
   });
 
   /// A copy keeping only the preview labeled [label].
@@ -71,6 +76,7 @@ class PreviewScan {
     typedefs: typedefs,
     topLevelNames: topLevelNames,
     isPart: isPart,
+    partOf: partOf,
   );
 
   /// Annotation [position] of the preview labeled [label]; null when

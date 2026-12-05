@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:path/path.dart' as p;
 
 /// The scheme every package library URI starts with.
@@ -28,6 +29,32 @@ const String _relativeUriGroup = '2';
 String? packageOfUri(String uri) => uri.startsWith(packageScheme)
     ? uri.substring(packageScheme.length).split('/').first
     : null;
+
+/// The file the directive [uri] of the file at [from] names: a relative
+/// URI from [from]'s folder, or a `package:` URI of [packageName], the
+/// project at [projectPath], in its `lib` folder; null for any other URI.
+String? projectFileOfUri(
+  String uri, {
+  required String from,
+  required String projectPath,
+  String? packageName,
+}) {
+  if (uri.startsWith(packageScheme)) {
+    final pathInPackage = uri.substring(packageScheme.length);
+    final slash = pathInPackage.indexOf('/');
+    if (slash < 0 || pathInPackage.substring(0, slash) != packageName) {
+      return null;
+    }
+    return p.joinAll([
+      projectPath,
+      ProjectPaths.libFolder,
+      ...pathInPackage.substring(slash + 1).split('/'),
+    ]);
+  }
+  final parsed = Uri.tryParse(uri);
+  if (parsed == null || parsed.hasScheme) return null;
+  return p.normalize(p.join(p.dirname(from), p.fromUri(parsed)));
+}
 
 /// The `package:` URI of [packageName]'s file at [pathInLib], a path
 /// relative to the package's `lib` folder, with `/` separators on every

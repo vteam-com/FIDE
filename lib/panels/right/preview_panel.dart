@@ -30,6 +30,7 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 /// The Preview tab: the live widget previews of the selected Dart file,
 /// rendered by the project's preview host and updated as files are saved,
@@ -97,7 +98,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
                 _scale,
               );
               // The Preview tab's ring shows the host starting or reloading
-              return _buildBody(state);
+              return _buildWithLibrary(state, _buildBody(state));
             },
           ),
         ),
@@ -138,6 +139,24 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     );
   }
 
+  /// [body] under the row of the library whose previews show for the part
+  /// file selected, which opens it; [body] alone for any other file.
+  Widget _buildWithLibrary(PreviewState state, Widget body) {
+    final library = state.libraryPath;
+    if (library == null || state.scope == PreviewScope.project) return body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TreeRow.filePath(
+          library,
+          rootPath: ref.watch(currentProjectPathProvider),
+          onTap: () => openFile(ref, library),
+        ),
+        Expanded(child: body),
+      ],
+    );
+  }
+
   /// What the panel shows for [state]'s scope and status.
   Widget _buildBody(PreviewState state) {
     if (state.scope == PreviewScope.project) return _buildProject(state);
@@ -171,7 +190,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   Widget _buildPreviews(PreviewState state) {
     final groups = {for (final item in state.items) item.group};
     final missing = _generatable(state);
-    final path = state.filePath ?? '';
+    final path = state.previewPath ?? '';
     final failure = _buildFailure(state);
     final unpreviewable = _buildUnpreviewable(state);
     final logs = _buildLogs(state);
@@ -340,7 +359,9 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     if (widgets.isEmpty) {
       return EmptyState(
         icon: _icon,
-        message: 'This file has no widget to preview',
+        message:
+            '${_fileName(state, capitalized: true)} has no widget to '
+            'preview',
       );
     }
     final unpreviewable = _buildUnpreviewable(state);
@@ -349,7 +370,8 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
       title: AppStrings.noPreviews,
       message: widgets.length == 1
           ? '${widgets.single.name} has no preview yet'
-          : '${widgets.length} widgets in this file have no preview yet',
+          : '${widgets.length} widgets in ${_fileName(state)} have no '
+                'preview yet',
       child: Column(
         spacing: AppSpacing.medium,
         children: [
@@ -364,6 +386,15 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         ],
       ),
     );
+  }
+
+  /// How the panel names the file whose previews show: by its name for
+  /// the library of a part, else as this file, [capitalized] to start a
+  /// sentence.
+  static String _fileName(PreviewState state, {bool capitalized = false}) {
+    final library = state.libraryPath;
+    if (library != null) return p.basename(library);
+    return capitalized ? 'This file' : 'this file';
   }
 
   /// The label of the action adding the file's missing previews.

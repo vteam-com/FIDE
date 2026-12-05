@@ -193,4 +193,31 @@ class UserCard extends StatelessWidget {
     );
     expect(find.textContaining('AI'), findsNothing);
   });
+
+  testWidgets("a part shows its library's previews under the library's row", (
+    tester,
+  ) async {
+    const library = '$_project/lib/home.dart';
+    await _pump(
+      tester,
+      PreviewState(
+        filePath: '$_project/lib/home.header.dart',
+        libraryPath: library,
+        status: PreviewStatus.noPreviews,
+        scan: _scan('''
+class Home extends StatelessWidget {
+  const Home({super.key});
+}
+
+class Header extends StatelessWidget {
+  const Header({super.key});
+}
+'''),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('home.dart'), findsOneWidget);
+    expect(find.textContaining('widgets in home.dart'), findsOneWidget);
+    expect(find.text('Generate Previews'), findsOneWidget);
+  });
 }

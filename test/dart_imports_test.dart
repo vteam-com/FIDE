@@ -78,4 +78,35 @@ void main() {
       "import 'b.dart';",
     ]);
   });
+
+  test('projectFileOfUri finds a relative or own package file', () {
+    final project = p.join('/work', 'app');
+    final from = p.join(project, 'lib', 'screens', 'home.part.dart');
+    expect(
+      projectFileOfUri('home.dart', from: from, projectPath: project),
+      p.join(project, 'lib', 'screens', 'home.dart'),
+    );
+    expect(
+      projectFileOfUri(
+        'package:app/screens/home.dart',
+        from: from,
+        projectPath: project,
+        packageName: 'app',
+      ),
+      p.join(project, 'lib', 'screens', 'home.dart'),
+    );
+    expect(
+      projectFileOfUri(
+        'package:other/home.dart',
+        from: from,
+        projectPath: project,
+        packageName: 'app',
+      ),
+      isNull,
+    );
+    expect(
+      projectFileOfUri('dart:core', from: from, projectPath: project),
+      isNull,
+    );
+  });
 }

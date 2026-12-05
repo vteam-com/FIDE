@@ -5,7 +5,7 @@ enum PreviewStatus {
   /// No Dart file is selected.
   noFile,
 
-  /// The file is a `part of` another library.
+  /// The file is a `part of` a library FIDE can't find.
   part,
 
   /// The file has no preview.
@@ -33,6 +33,10 @@ typedef PreviewKey = ({String path, String label});
 class PreviewState {
   /// The file shown, absolute; null when none is selected.
   final String? filePath;
+
+  /// The library whose previews show for [filePath], a part of it,
+  /// absolute; null when [filePath] is no part.
+  final String? libraryPath;
 
   /// What the panel shows.
   final PreviewStatus status;
@@ -79,6 +83,7 @@ class PreviewState {
   /// Creates the state.
   const PreviewState({
     this.filePath,
+    this.libraryPath,
     this.status = PreviewStatus.noFile,
     this.scan = PreviewScan.empty,
     this.items = const [],
@@ -106,6 +111,10 @@ class PreviewState {
     ];
   }
 
+  /// The file whose previews show: [libraryPath] for a part, else
+  /// [filePath].
+  String? get previewPath => libraryPath ?? filePath;
+
   /// Whether the host is busy starting or reloading.
   bool get isBusy =>
       isScanning ||
@@ -115,6 +124,7 @@ class PreviewState {
   /// A copy with the given fields replaced.
   PreviewState copyWith({
     String? filePath,
+    ({String? path})? libraryPath,
     PreviewStatus? status,
     PreviewScan? scan,
     List<PreviewItem>? items,
@@ -131,6 +141,7 @@ class PreviewState {
   }) {
     return PreviewState(
       filePath: filePath ?? this.filePath,
+      libraryPath: libraryPath == null ? this.libraryPath : libraryPath.path,
       status: status ?? this.status,
       scan: scan ?? this.scan,
       items: items ?? this.items,

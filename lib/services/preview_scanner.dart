@@ -101,6 +101,11 @@ class PreviewScanner {
       typedefs: typedefs,
       topLevelNames: names,
       isPart: directives.any((d) => d is PartOfDirective),
+      partOf: directives
+          .whereType<PartOfDirective>()
+          .firstOrNull
+          ?.uri
+          ?.stringValue,
     );
   }
 

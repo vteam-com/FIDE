@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/preview_frame.dart';
 import 'package:fide/models/preview_item.dart';
 import 'package:fide/models/preview_pointer_phase.dart';
@@ -171,7 +172,7 @@ class PreviewController extends Notifier<PreviewState> {
   /// previews, and the widgets it couldn't preview show why. Returns what
   /// was generated.
   Future<PreviewGeneration?> generatePreviews() async {
-    final path = state.filePath;
+    final path = state.previewPath;
     final project = _projectPath;
     if (path == null || project == null) return null;
     state = state.copyWith(isGenerating: true, skipped: const []);
@@ -190,7 +191,7 @@ class PreviewController extends Notifier<PreviewState> {
           (current) => current == content ? result.content : null,
         );
       }
-      if (ref.mounted && state.filePath == path) {
+      if (ref.mounted && state.previewPath == path) {
         state = state.copyWith(skipped: result.skipped);
       }
     } finally {
@@ -288,16 +289,21 @@ class PreviewController extends Notifier<PreviewState> {
   Future<void> _refresh() =>
       state.scope == PreviewScope.project ? _refreshProject() : _refreshFile();
 
-  /// Scans the file shown again and renders its previews.
+  /// Scans the file shown again and renders its previews: for a part,
+  /// those of its library.
   Future<void> _refreshFile() async {
-    final path = state.filePath;
-    if (path == null || !FileTypeUtils.isDartFile(path)) {
+    final selected = state.filePath;
+    if (selected == null || !FileTypeUtils.isDartFile(selected)) {
       state = state.copyWith(status: PreviewStatus.noFile);
       return;
     }
-    final content = await ref.read(fileContentReaderProvider).read(path);
-    final scan = const PreviewScanner().scan(content);
-    if (!ref.mounted || state.filePath != path) return;
+    final content = await ref.read(fileContentReaderProvider).read(selected);
+    var scan = const PreviewScanner().scan(content);
+    final library = await _libraryOf(selected, scan);
+    if (!ref.mounted || state.filePath != selected) return;
+    state = state.copyWith(libraryPath: (path: library?.path));
+    final path = library?.path ?? selected;
+    scan = library?.scan ?? scan;
     if (scan.isPart || scan.previews.isEmpty) {
       state = state.copyWith(
         scan: scan,
@@ -308,6 +314,36 @@ class PreviewController extends Notifier<PreviewState> {
       return;
     }
     await _render(path, scan);
+  }
+
+  /// The library the part file at [path], scanned as [scan], belongs to,
+  /// scanned; null when [path] is no part, or its library can't be found
+  /// or read.
+  Future<({String path, PreviewScan scan})?> _libraryOf(
+    String path,
+    PreviewScan scan,
+  ) async {
+    final uri = scan.partOf;
+    final project = _projectPath;
+    if (uri == null || project == null) return null;
+    final library = projectFileOfUri(
+      uri,
+      from: path,
+      projectPath: project,
+      packageName: await ref
+          .read(projectConfigReaderProvider)
+          .packageName(project),
+    );
+    final reader = ref.read(fileContentReaderProvider);
+    if (library == null || !await reader.exists(library)) return null;
+    try {
+      final libraryScan = const PreviewScanner().scan(
+        await reader.read(library),
+      );
+      return libraryScan.isPart ? null : (path: library, scan: libraryScan);
+    } on FileSystemException {
+      return null;
+    }
   }
 
   /// Scans the project again for its previews and renders the one

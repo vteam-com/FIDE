@@ -186,4 +186,11 @@ class Layer {
     expect(const PreviewScanner().scan("part of 'a.dart';").isPart, isTrue);
     expect(scan.isPart, isFalse);
   });
+
+  test('names the library a part file belongs to', () {
+    const scanner = PreviewScanner();
+    expect(scanner.scan("part of 'home.dart';").partOf, 'home.dart');
+    expect(scanner.scan('part of home;').partOf, isNull);
+    expect(scanner.scan("import 'home.dart';").partOf, isNull);
+  });
 }
