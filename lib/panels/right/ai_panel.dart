@@ -2,8 +2,10 @@
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/ai_view.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/ollama_step.dart';
+import 'package:fide/panels/right/ai_panel.ai_tools_view.dart';
 import 'package:fide/panels/right/ai_panel.ai_transcript_entry.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
@@ -16,13 +18,15 @@ import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
+import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The AI assistant: the Ollama setup, the chat of [aiChatProvider],
-/// which outlives this panel, and the prompt input.
+/// which outlives this panel, and the prompt input; or, in its Tools view,
+/// the tools FIDE offers the model ([AiToolsView]).
 class AIPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
   const AIPanel({super.key});
@@ -38,6 +42,9 @@ class _AIPanelState extends ConsumerState<AIPanel> {
   /// The prompt's focus: taking it gets the model ready, so the local
   /// model loads while the question is typed.
   final FocusNode _promptFocus = FocusNode();
+
+  /// The view shown under the sub tabs.
+  AiView _view = AiView.chat;
 
   @override
   void initState() {
@@ -71,8 +78,15 @@ class _AIPanelState extends ConsumerState<AIPanel> {
     );
     return Column(
       children: [
+        SubTabBar<AiView>(
+          values: AiView.values,
+          selected: _view,
+          onSelected: (view) => setState(() => _view = view),
+        ),
+        if (_view == AiView.tools)
+          Expanded(child: AiToolsView(ref.read(aiChatProvider.notifier).tools)),
         // Setup instructions if no messages and not all ready
-        if (messages.isEmpty && !isReady)
+        if (_view == AiView.chat && messages.isEmpty && !isReady)
           Padding(
             padding: AppPadding.panelContent,
             child: ActionCard(
@@ -83,25 +97,26 @@ class _AIPanelState extends ConsumerState<AIPanel> {
           ),
 
         // Transcript: one selection spans every entry
-        Expanded(
-          child: messages.isEmpty && !chat.isBusy
-              ? const EmptyState(
-                  message: 'Start a conversation with the AI assistant',
-                )
-              : SelectionArea(
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(AppSpacing.large),
-                    itemCount: messages.length + (chat.isBusy ? 1 : 0),
-                    separatorBuilder: (_ /*context*/, _ /*index*/) =>
-                        const SizedBox(height: AppSpacing.large),
-                    itemBuilder: (_ /*context*/, index) =>
-                        index < messages.length
-                        ? AiTranscriptEntry(message: messages[index])
-                        : _buildWorking(chat.draft),
+        if (_view == AiView.chat)
+          Expanded(
+            child: messages.isEmpty && !chat.isBusy
+                ? const EmptyState(
+                    message: 'Start a conversation with the AI assistant',
+                  )
+                : SelectionArea(
+                    child: ListView.separated(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(AppSpacing.large),
+                      itemCount: messages.length + (chat.isBusy ? 1 : 0),
+                      separatorBuilder: (_ /*context*/, _ /*index*/) =>
+                          const SizedBox(height: AppSpacing.large),
+                      itemBuilder: (_ /*context*/, index) =>
+                          index < messages.length
+                          ? AiTranscriptEntry(message: messages[index])
+                          : _buildWorking(chat.draft),
+                    ),
                   ),
-                ),
-        ),
+          ),
         HeaderBar(
           isFooter: true,
           child: Column(

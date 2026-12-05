@@ -1,5 +1,10 @@
 part of 'code_edit_agent.dart';
 
+/// Every tool the agent may offer the model, for the user to see: those
+/// [reading] the project, which a question gets, then those [changing] it,
+/// which a change adds.
+typedef SkillCatalog = ({List<AiSkill> reading, List<AiSkill> changing});
+
 /// The tools the agent offers the model, each running one of the
 /// [AgentFileTools] or one of the [CodeEditHooks].
 class AgentSkills {
@@ -32,6 +37,18 @@ class AgentSkills {
     if (edits) ?_commandSkill(),
     if (edits) ?_quickFixSkill(fixes),
   ];
+
+  /// Every tool the model may be offered, the quick fix tool naming every
+  /// fix, whereas a request is offered only the fixes it names; the
+  /// caller's hooks decide which of the rename, command and quick fix
+  /// tools are there.
+  SkillCatalog get catalog => (
+    reading: _readSkills,
+    changing: [
+      for (final skill in of(edits: true, fixes: QuickFix.values))
+        if (!_readSkills.contains(skill)) skill,
+    ],
+  );
 
   /// The tools reading the project.
   late final List<AiSkill> _readSkills = [

@@ -78,6 +78,22 @@ void main() {
     expect(find.text('Setup'), findsNothing);
   });
 
+  testWidgets('lists the tools FIDE offers the model in its Tools view', (
+    tester,
+  ) async {
+    await pump(tester, FakeChatModel());
+    await tester.tap(find.text('Tools'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('read_file'), findsOneWidget);
+    expect(find.textContaining('rename_file'), findsOneWidget);
+    expect(find.textContaining('run_quick_fix'), findsOneWidget);
+    expect(
+      find.text('Start a conversation with the AI assistant'),
+      findsNothing,
+    );
+  });
+
   testWidgets('picks the local model from a menu of those offered', (
     tester,
   ) async {

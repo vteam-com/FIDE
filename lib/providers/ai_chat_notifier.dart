@@ -403,6 +403,14 @@ class AiChatNotifier extends StateNotifier<AiChat> {
     return buildErrors;
   }
 
+  /// Every tool FIDE may offer the model, as the agent offers them, for
+  /// the AI panel to list; built, never run, so it needs no project.
+  SkillCatalog get tools => _editAgent(
+    _projectPath() ?? '',
+    AiCancelToken(),
+    checksWithBuild: false,
+  ).skills.catalog;
+
   /// An agent that edits the project at [projectPath], reporting its steps
   /// and its replies as they stream in the chat, checking its work for
   /// compile errors, with a build for the platform selected in the Execute
