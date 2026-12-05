@@ -2,6 +2,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/editor_search.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/search_result_node.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -16,6 +17,7 @@ import 'package:fide/widgets/foldername_widget.dart' show FolderNameWidget;
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/search_replace_field.dart';
 import 'package:fide/widgets/search_toggle_icons.dart';
 import 'package:fide/widgets/tree_list_view.dart';
@@ -43,8 +45,12 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
   /// Replacement text for every match in the results.
   final TextEditingController _replaceController = TextEditingController();
 
-  /// The text the shown results matched.
+  /// The text the last search looked for, empty before any search or
+  /// after a clear: the text the shown results matched.
   String _resultsQuery = '';
+
+  /// Why the last search failed; null when it didn't.
+  Object? _searchError;
   bool _matchCase = false;
   bool _wholeWord = false;
   SearchResultNode? _resultsTree;
@@ -103,6 +109,8 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
     _searchGeneration++;
     setState(() {
       _resultsTree = null;
+      _resultsQuery = '';
+      _searchError = null;
       _isSearching = false;
     });
   }
@@ -120,6 +128,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
     setState(() {
       _isSearching = true;
       _resultsTree = null;
+      _searchError = null;
     });
 
     try {
@@ -143,9 +152,11 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
         _unlistedCount = hits.total - hits.results.length;
         _isSearching = false;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
+        _resultsQuery = query;
+        _searchError = error;
         _isSearching = false;
       });
     }
@@ -203,10 +214,41 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
           child: switch (_resultsTree) {
             final tree? => _buildResults(tree),
             null when _isSearching => const LoadingIndicator(),
-            null => const EmptyState(message: 'No results found'),
+            null => _buildEmpty(),
           },
         ),
       ],
+    );
+  }
+
+  /// What the panel shows without results: how to search before any
+  /// search, why the last one failed with a way to run it again, or that
+  /// it found nothing, naming the toggles that may have narrowed it.
+  Widget _buildEmpty() {
+    if (_searchError case final error?) {
+      return EmptyState.error(
+        title: 'Search Failed',
+        message: ReadableError.describe(error),
+        child: RefreshButton(onPressed: _performSearch),
+      );
+    }
+    if (_resultsQuery.isEmpty) {
+      return const EmptyState(
+        icon: Icons.search,
+        message: 'Type text and press Return to search lib/',
+      );
+    }
+    final narrowing = [
+      if (_matchCase) 'Match Case',
+      if (_wholeWord) 'Whole Word',
+    ];
+    return EmptyState(
+      icon: Icons.search_off,
+      message: [
+        'No results for "$_resultsQuery"',
+        if (narrowing.isNotEmpty)
+          '${narrowing.join(' and ')} narrowed the search',
+      ].join('\n'),
     );
   }
 

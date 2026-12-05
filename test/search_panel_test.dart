@@ -6,6 +6,7 @@ import 'package:fide/panels/left/search_panel.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/project_search_service.dart';
 import 'package:fide/widgets/location_row.dart';
+import 'package:fide/widgets/refresh_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,6 +119,53 @@ void main() {
     fast.complete((results: _matches(1), files: [_file], total: 1));
     await tester.pump();
     slow.complete((results: _matches(2), files: [_file], total: 2));
+    await tester.pump();
+
+    expect(find.byType(LocationRow), findsOneWidget);
+  });
+
+  testWidgets('before any search, the panel says how to search', (
+    tester,
+  ) async {
+    await _pumpPanel(tester, _FakeSearch({}));
+
+    expect(find.textContaining('press Return to search'), findsOneWidget);
+    expect(find.textContaining('No results'), findsNothing);
+  });
+
+  testWidgets('a search finding nothing names its query and toggles', (
+    tester,
+  ) async {
+    final answer = Completer<ProjectSearchHits>()
+      ..complete((results: <SearchResult>[], files: <String>[], total: 0));
+    await _pumpPanel(tester, _FakeSearch({'foo': answer}));
+
+    await tester.tap(find.byIcon(Icons.text_fields_outlined));
+    await _searchFor(tester, 'foo');
+    await tester.pump();
+
+    expect(find.textContaining('No results for "foo"'), findsOneWidget);
+    expect(find.textContaining('Match Case narrowed'), findsOneWidget);
+  });
+
+  testWidgets('a failed search says why and runs again from Refresh', (
+    tester,
+  ) async {
+    final failed = Completer<ProjectSearchHits>();
+    final answers = {'foo': failed};
+    await _pumpPanel(tester, _FakeSearch(answers));
+
+    await _searchFor(tester, 'foo');
+    failed.completeError(Exception('disk unreadable'));
+    await tester.pump();
+
+    expect(find.text('disk unreadable'), findsOneWidget);
+    expect(find.textContaining('No results'), findsNothing);
+
+    answers['foo'] = Completer<ProjectSearchHits>()
+      ..complete((results: _matches(1), files: [_file], total: 1));
+    await tester.tap(find.byType(RefreshButton));
+    await tester.pump();
     await tester.pump();
 
     expect(find.byType(LocationRow), findsOneWidget);
