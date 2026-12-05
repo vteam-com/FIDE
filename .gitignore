@@ -44,3 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /test_output/**
+
+# local path overrides (e.g. fcheck: path: ../fcheck), never committed: CI has no ../fcheck
+pubspec_overrides.yaml
