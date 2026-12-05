@@ -2,7 +2,6 @@
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
-import 'package:fide/models/ai_view.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/panels/right/ai_panel.ai_tools_view.dart';
@@ -14,19 +13,20 @@ import 'package:fide/widget_services/ollama_setup_action.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
-import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The AI assistant: the Ollama setup, the chat of [aiChatProvider],
-/// which outlives this panel, and the prompt input; or, in its Tools view,
-/// the tools FIDE offers the model ([AiToolsView]).
+/// which outlives this panel, and the prompt input; or, in its place, the
+/// tools FIDE offers the model ([AiToolsView]), shown by the footer's Tools
+/// toggle or while the prompt is a slash command, such as `/`.
 class AIPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
   const AIPanel({super.key});
@@ -43,13 +43,23 @@ class _AIPanelState extends ConsumerState<AIPanel> {
   /// model loads while the question is typed.
   final FocusNode _promptFocus = FocusNode();
 
-  /// The view shown under the sub tabs.
-  AiView _view = AiView.chat;
+  /// Starts a prompt showing the tools instead of asking the model.
+  static const String _slash = '/';
+
+  /// The spaces ending a slash command's one word.
+  static final RegExp _space = RegExp(r'\s');
+
+  /// Whether the Tools toggle is on.
+  bool _isToolsOn = false;
+
+  /// Whether the prompt is a slash command, such as `/` or `/tools`.
+  bool _isSlashCommand = false;
 
   @override
   void initState() {
     super.initState();
     _promptFocus.addListener(_warmUpOnFocus);
+    _promptController.addListener(_followSlashCommand);
 
     // Back to the latest message of a chat kept while the panel was hidden
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToEnd());
@@ -78,15 +88,10 @@ class _AIPanelState extends ConsumerState<AIPanel> {
     );
     return Column(
       children: [
-        SubTabBar<AiView>(
-          values: AiView.values,
-          selected: _view,
-          onSelected: (view) => setState(() => _view = view),
-        ),
-        if (_view == AiView.tools)
+        if (_showsTools)
           Expanded(child: AiToolsView(ref.read(aiChatProvider.notifier).tools)),
         // Setup instructions if no messages and not all ready
-        if (_view == AiView.chat && messages.isEmpty && !isReady)
+        if (!_showsTools && messages.isEmpty && !isReady)
           Padding(
             padding: AppPadding.panelContent,
             child: ActionCard(
@@ -97,7 +102,7 @@ class _AIPanelState extends ConsumerState<AIPanel> {
           ),
 
         // Transcript: one selection spans every entry
-        if (_view == AiView.chat)
+        if (!_showsTools)
           Expanded(
             child: messages.isEmpty && !chat.isBusy
                 ? const EmptyState(
@@ -158,6 +163,12 @@ class _AIPanelState extends ConsumerState<AIPanel> {
           onSelected: notifier.selectAction,
           label: Text(selected.label, style: AppTextStyle.caption),
         ),
+        CompactToggleButton(
+          icon: Icons.build_outlined,
+          tooltip: 'Tools (/)',
+          isOn: _showsTools,
+          onChanged: _showTools,
+        ),
         const Spacer(),
         if (hasSetup) const Flexible(child: LocalModelMenu()),
       ],
@@ -217,6 +228,26 @@ class _AIPanelState extends ConsumerState<AIPanel> {
     );
   }
 
+  /// Whether the tools show in place of the chat.
+  bool get _showsTools => _isToolsOn || _isSlashCommand;
+
+  /// Shows the tools, or the chat again when not [show], clearing a slash
+  /// command that showed them.
+  void _showTools(bool show) {
+    if (!show && _isSlashCommand) _promptController.clear();
+    setState(() => _isToolsOn = show);
+  }
+
+  /// Shows the tools while the prompt is a slash command: one word
+  /// starting with [_slash].
+  void _followSlashCommand() {
+    final text = _promptController.text.trim();
+    final isSlashCommand = text.startsWith(_slash) && !text.contains(_space);
+    if (isSlashCommand != _isSlashCommand) {
+      setState(() => _isSlashCommand = isSlashCommand);
+    }
+  }
+
   /// Gets the model ready once the prompt takes focus.
   void _warmUpOnFocus() {
     if (_promptFocus.hasFocus) ref.read(aiChatProvider.notifier).warmUp();
@@ -228,7 +259,13 @@ class _AIPanelState extends ConsumerState<AIPanel> {
     final chat = ref.read(aiChatProvider.notifier);
     if (ref.read(aiChatProvider).isBusy) return;
     final text = _promptController.text.trim();
+    // A slash command keeps the tools shown, never asking the model
+    final isSlashCommand = _isSlashCommand;
     _promptController.clear();
+    if (isSlashCommand) {
+      setState(() => _isToolsOn = true);
+      return;
+    }
     chat.send(text);
   }
 }

@@ -7,6 +7,7 @@ import 'package:fide/models/local_model.dart';
 import 'package:fide/panels/right/ai_panel.ai_transcript_entry.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:fide/models/ollama_model.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/panels/right/ai_panel.dart';
@@ -78,11 +79,11 @@ void main() {
     expect(find.text('Setup'), findsNothing);
   });
 
-  testWidgets('lists the tools FIDE offers the model in its Tools view', (
+  testWidgets('lists the tools FIDE offers the model from its Tools toggle', (
     tester,
   ) async {
     await pump(tester, FakeChatModel());
-    await tester.tap(find.text('Tools'));
+    await tester.tap(find.byIcon(Icons.build_outlined));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('read_file'), findsOneWidget);
@@ -92,6 +93,24 @@ void main() {
       find.text('Start a conversation with the AI assistant'),
       findsNothing,
     );
+  });
+
+  testWidgets('a slash command shows the tools without asking the model', (
+    tester,
+  ) async {
+    final model = FakeChatModel();
+    await pump(tester, model);
+    await tester.enterText(find.byType(TextField), '/');
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('read_file'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('read_file'), findsOneWidget);
+    expect(model.prompts, isEmpty);
+    expect(model.chats, isEmpty);
   });
 
   testWidgets('picks the local model from a menu of those offered', (
