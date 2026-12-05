@@ -2,6 +2,16 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.7.2 - 2026-12-05
+
+- CI: stop tracking pubspec_overrides.yaml, whose local ../fcheck override broke the v1.7.0 and v1.7.1 release builds
+- Coverage: Run All Tests measures every lib file; the Test tab's Coverage view lists the Path to 100% (Remove Dead Code, Ignore in Coverage, Write Widget Tests, AI Write Test) and the files left, most covered first; the editor marks lines never run; drop unused PanelHeader; code_forge 12.1.0
+- AI: the model menu lists Ollama's downloaded models, the one in use checked on top, then the recommended ones, Search Models… and Download Model… for any other
+- AI: list every tool FIDE offers the local model from a Tools toggle below the prompt or a / command
+- AI: a Tools view lists every tool FIDE offers the local model, read from the agent's own skills
+- Preview: a part file shows its library's previews under a row opening the library, instead of asking to select it
+- Search: tell apart nothing searched, a failed search (with Refresh) and no matches (naming the query and the toggles narrowing it)
+
 ## 1.7.1 - 2026-12-04
 
 - fcheck 1.6.7
