@@ -6,8 +6,8 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
-import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/editor_search.dart';
+import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/panels/center/editor/caret_light_bulb.dart';
@@ -28,6 +28,7 @@ import 'package:fide/panels/center/editor/editor_screen_status_bar.dart';
 import 'package:fide/panels/center/editor/editor_screen_unsupported_file_view.dart';
 import 'package:fide/panels/center/editor/editor_search_controller.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
+import 'package:fide/panels/center/editor/editor_shortcuts.dart';
 import 'package:fide/panels/center/editor/no_hover_card.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -145,6 +146,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   /// The marks of the lines the last full test run never ran.
   late final EditorCoverage _coverage = EditorCoverage(_codeController);
+
+  /// The editor's keys, macOS' among them.
+  late final CodeForgeKeyboardShortcuts _shortcuts = EditorShortcuts.of(
+    _codeController,
+  );
 
   /// What [_coverage] last marked: the file's coverage, whether it had
   /// unsaved edits, and the theme's colors.
@@ -468,6 +474,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
                             ),
                           ),
                           editorTheme: _getCodeTheme(),
+                          keyboardShotcuts: _shortcuts,
                           lspSuggestionBuilder: (_, completion, isSelected) =>
                               CompletionRow(
                                 completion: completion,

@@ -347,7 +347,7 @@
     font-weight: 900;
   }
 </style>
-<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.7.1+22</text>
+<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.7.2+23</text>
 <g class="packageMetadataPill"><title>Dart ^3.14.0</title><rect x="644.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="675.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.0</text></g>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.0</title><rect x="711.8" y="36.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="750.5999999999999" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.0</text></g>
 <text x="397.0" y="70.0" class="packageLabelSection">dependencies (30 items)</text>
@@ -506,7 +506,7 @@
 </g>
 <g>
   <path d="M 397.0 2430.0 H 277.0 Q 271.0 2430.0 271.0 2436.0 V 5842.0 Q 271.0 5848.0 277.0 5848.0 H 577.0" class="edgeVertical"/>
-  <title>xml -> petitparser v7.2.0</title>
+  <title>xml -> petitparser v7.3.0</title>
 </g>
 <g>
   <path d="M 397.0 1902.0 H 274.0 Q 268.0 1902.0 268.0 1908.0 V 5330.0 Q 268.0 5336.0 274.0 5336.0 H 577.0" class="edgeVertical"/>
@@ -1927,7 +1927,7 @@
 <g class="packageMetadataPill"><title>Dart ^3.14.0</title><rect x="686.4" y="5861.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="717.0" y="5866" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.0</text></g>
 <g class="platformBadge platformBadge--dart"><title>Dart SDK ^3.14.0</title><rect x="703.0" y="5845.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="717.0" y="5851.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
 <text x="585.0" y="5840.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">petitparser</text>
-<text x="849.0" y="5840.0" class="packageLabelDerivedVersion" text-anchor="end">^7.2.0</text>
+<text x="849.0" y="5840.0" class="packageLabelDerivedVersion" text-anchor="end">^7.3.0</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 583.0,5848.0 L 571.0,5841.0 Q 568.0,5841.0 568.0,5844.0 L 568.0,5852.0 Q 568.0,5855.0 571.0,5855.0 Z" fill="#3b82f6"/>

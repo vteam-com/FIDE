@@ -1,6 +1,6 @@
 import 'package:analyzer/dart/analysis/results.dart';
-import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
 
 /// [content] parsed as Dart in the latest language version, keeping what
 /// parses when the code has errors, as code being edited often does.
