@@ -80,6 +80,13 @@ class AppStrings {
   /// The `diff` text.
   static const String diff = 'diff';
 
+  /// The `+` text marking an added diff line.
+  static const String diffAddedMark = '+';
+
+  /// The `−` text marking a deleted diff line, a minus sign rather than a
+  /// hyphen, as wide as the `+`.
+  static const String diffDeletedMark = '\u2212';
+
   /// The `Discard` text.
   static const String discard = 'Discard';
 

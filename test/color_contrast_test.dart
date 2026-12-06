@@ -96,6 +96,40 @@ void main() {
       }
     });
 
+    test('diff lines read on their $brightness tints', () {
+      for (final MapEntry(key: name, value: surface) in surfaces.entries) {
+        for (final tone in [StatusTone.error, StatusTone.success]) {
+          final line = Color.alphaBlend(
+            tone.readableIn(colorScheme).withValues(alpha: AppOpacity.diffLine),
+            surface,
+          );
+          final change = Color.alphaBlend(
+            tone
+                .readableIn(colorScheme)
+                .withValues(alpha: AppOpacity.diffChange),
+            line,
+          );
+          for (final MapEntry(key: text, value: color) in {
+            'code': colorScheme.onSurface,
+            'line number': colorScheme.onSurfaceVariant,
+          }.entries) {
+            expectContrast(
+              color,
+              line,
+              AppTheme.minTextContrast,
+              '$text, ${tone.name} line on $name',
+            );
+          }
+          expectContrast(
+            colorScheme.onSurface,
+            change,
+            AppTheme.minTextContrast,
+            'code, ${tone.name} change on $name',
+          );
+        }
+      }
+    });
+
     test('every $brightness syntax color reads in the editor', () {
       final surface = colorScheme.surfaceContainerHighest;
       for (final MapEntry(key: token, value: style) in AppTheme.codeTheme(

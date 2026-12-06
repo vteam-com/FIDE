@@ -38,6 +38,15 @@ class AppOpacity {
   /// diff's Difference mode, so the mask stands out but keeps its context.
   static const double imageDiffBase = 0.3;
 
+  /// Tint of a deleted or added line in a side-by-side diff: strong enough
+  /// to see at a glance in both themes, the code and its dimmed line
+  /// number still reading at AA on it.
+  static const double diffLine = 0.25;
+
+  /// Tint laid over [diffLine] on the characters changed within a modified
+  /// diff line, so they stand out, the code still reading at AA.
+  static const double diffChange = 0.2;
+
   /// Where an image diff's Swipe divider and Onion fade start: halfway.
   static const double imageDiffHalfway = 0.5;
 

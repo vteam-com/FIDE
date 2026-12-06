@@ -46,6 +46,10 @@ class AppSize {
   static const double detailLabelWidth = 90;
   static const double diffLineNumberWidth = 40;
 
+  /// Width of the `−` / `+` mark after a diff line's number, the gap
+  /// between the number and the code.
+  static const double diffMarkWidth = AppSpacing.large;
+
   /// Size of the progress ring around a task's button.
   static const double actionButtonRing = control;
 

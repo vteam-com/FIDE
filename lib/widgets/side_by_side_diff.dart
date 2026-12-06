@@ -18,6 +18,7 @@ import 'package:fide/widgets/surface_padding.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'side_by_side_diff.diff_line.dart';
+part 'side_by_side_diff.filler.dart';
 part 'side_by_side_diff.minimap.dart';
 
 /// Shows two versions of a text side by side, deleted lines in red,
@@ -231,7 +232,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
                             itemExtent: AppSize.diffRowHeight,
                             itemCount: lines.length,
                             itemBuilder: (_ /* context */, index) =>
-                                _buildRow(lines[index]),
+                                _buildRow(lines[index], index),
                           ),
                         ),
                         _DiffMinimap(
@@ -291,50 +292,63 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     return Expanded(child: Text(label, style: AppTextStyle.captionStrong));
   }
 
-  /// One diff row: the original side, a divider and the modified side,
-  /// tinted when the line was deleted or added; a modified line tints each
-  /// side as deleted or added, and its changed characters more.
-  Widget _buildRow(DiffLine line) {
+  /// Diff row [index]: the original side, a divider and the modified
+  /// side, the deleted side tinted red and the added one green, the side
+  /// missing the line hatched; a modified line marks its changed
+  /// characters more.
+  Widget _buildRow(DiffLine line, int index) {
     final modified = line.type == DiffType.modification;
-    return ColoredBox(
-      color: modified ? Colors.transparent : _tint(line.type.tone),
-      child: Row(
-        children: [
-          _buildSide(
-            line.oldLine,
-            line.oldContent,
-            line.type == DiffType.deletion || modified
-                ? StatusTone.error
-                : null,
-            modified ? line.oldChanges : null,
-          ),
-          _buildColumnDivider(AppSize.diffRowHeight),
-          _buildSide(
-            line.newLine,
-            line.newContent,
-            line.type == DiffType.addition || modified
-                ? StatusTone.success
-                : null,
-            modified ? line.newChanges : null,
-          ),
-        ],
-      ),
+    final top = index * AppSize.diffRowHeight;
+    return Row(
+      children: [
+        _buildSide(
+          line.oldLine,
+          line.oldContent,
+          line.type == DiffType.deletion || modified ? StatusTone.error : null,
+          modified ? line.oldChanges : null,
+          top,
+        ),
+        _buildColumnDivider(AppSize.diffRowHeight),
+        _buildSide(
+          line.newLine,
+          line.newContent,
+          line.type == DiffType.addition || modified
+              ? StatusTone.success
+              : null,
+          modified ? line.newChanges : null,
+          top,
+        ),
+      ],
     );
   }
 
-  /// One side of a diff row: the dimmed [lineNumber], then [content] in
-  /// the color of [tone], or the theme's text color when null. When
-  /// [changes] is given (a modified line), the side is tinted with [tone]
-  /// and only those characters are marked, the text keeping its color.
-  /// Long lines are clipped so every row keeps the same height.
+  /// One side of a diff row, [top] down the diff: hatched when this
+  /// version lacks the line, else the dimmed [lineNumber], the change's
+  /// `−` or `+` mark, then [content] in the theme's text color on a tint of
+  /// [tone], as the text would not read at AA in a status color on it.
+  /// When [changes] is given (a modified line), those characters are
+  /// marked more strongly. Long lines are clipped so every row keeps the
+  /// same height.
   Widget _buildSide(
     String lineNumber,
     String content,
     StatusTone? tone,
     List<TextRange>? changes,
+    double top,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
-    final onSurface = colorScheme.onSurface;
+    if (lineNumber.isEmpty) {
+      return Expanded(
+        child: CustomPaint(
+          painter: _DiffFillerPainter(
+            top: top,
+            color: colorScheme.onSurface.withValues(alpha: AppOpacity.selected),
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+    }
+    final dimmed = AppTextStyle.code.merge(AppTextStyle.lineNumber(context));
     final style = AppTextStyle.code;
     final text = Text.rich(
       changes == null
@@ -343,15 +357,11 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.clip,
-      style: style.copyWith(
-        color: tone == null || changes != null
-            ? onSurface
-            : tone.readableIn(colorScheme),
-      ),
+      style: style.copyWith(color: colorScheme.onSurface),
     );
     return Expanded(
       child: Container(
-        color: changes == null ? null : _tint(tone),
+        color: _tint(tone),
         padding: AppPadding.listItem,
         child: Row(
           children: [
@@ -359,11 +369,22 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
               width: AppSize.diffLineNumberWidth,
               child: Text(
                 lineNumber,
-                style: style.merge(AppTextStyle.lineNumber(context)),
+                style: dimmed,
                 textAlign: TextAlign.right,
               ),
             ),
-            const SizedBox(width: AppSpacing.medium),
+            SizedBox(
+              width: AppSize.diffMarkWidth,
+              child: Text(
+                switch (tone) {
+                  StatusTone.error => AppStrings.diffDeletedMark,
+                  StatusTone.success => AppStrings.diffAddedMark,
+                  _ => '',
+                },
+                style: dimmed,
+                textAlign: TextAlign.center,
+              ),
+            ),
             Expanded(child: text),
           ],
         ),
@@ -421,7 +442,10 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     StatusTone? tone,
   ) {
     final mark = AppTextStyle.diffChange(
-      tone?.color.withValues(alpha: AppOpacity.divider) ?? Colors.transparent,
+      tone
+              ?.readableIn(Theme.of(context).colorScheme)
+              .withValues(alpha: AppOpacity.diffChange) ??
+          Colors.transparent,
     );
     final spans = <TextSpan>[];
     var at = 0;
@@ -468,9 +492,14 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     });
   }
 
-  /// The light background of a line changed with [tone], none when null.
+  /// The background of a line changed with [tone], none when null: a
+  /// tint of the tone's readable shade, bright enough to show in the dark
+  /// theme, where the status colors themselves are dark.
   Color _tint(StatusTone? tone) =>
-      tone?.color.withValues(alpha: AppOpacity.subtle) ?? Colors.transparent;
+      tone
+          ?.readableIn(Theme.of(context).colorScheme)
+          .withValues(alpha: AppOpacity.diffLine) ??
+      Colors.transparent;
 }
 
 /// Whether a diff line is unchanged, added or deleted.
