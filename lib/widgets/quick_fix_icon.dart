@@ -12,6 +12,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.removeUnusedKeys: Icons.delete_sweep_outlined,
     QuickFix.removeDeadCode: Icons.delete_outline,
     QuickFix.sortMembers: Icons.sort,
+    QuickFix.sortDependencies: Icons.sort_by_alpha,
     QuickFix.splitClasses: Icons.call_split,
     QuickFix.fixStates: Icons.merge,
     QuickFix.upgradePackages: Icons.arrow_upward,

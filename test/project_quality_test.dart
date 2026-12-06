@@ -7,6 +7,7 @@ import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/wcag_color.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +117,27 @@ void main() {
         DartAnalysis.parse(errors, rootPath: '/demo').deduction,
         AppMetric.dartErrorPointsMax,
       );
+    });
+
+    test('offers Sort Dependencies for unsorted pubspec dependencies', () {
+      const unsorted =
+          'info - pubspec.yaml:65:3 - Dependencies not sorted alphabetically. '
+          'Try sorting the dependencies alphabetically (A to Z). - '
+          'sort_pub_dependencies';
+
+      final sortOnly = DartAnalysis.parse(unsorted, rootPath: '/demo').issues;
+      final mixed = DartAnalysis.parse(
+        '$_report\n$unsorted',
+        rootPath: '/demo',
+      ).issues;
+      final clean = DartAnalysis.parse(_report, rootPath: '/demo').issues;
+
+      expect(sortOnly.single.quickFixes, [QuickFix.sortDependencies]);
+      // Code clears every finding: nothing is left for the AI
+      expect(sortOnly.single.fixRequest, isNull);
+      expect(mixed.last.quickFixes, [QuickFix.sortDependencies]);
+      expect(mixed.last.fixRequest, isNotNull);
+      expect(clean.last.quickFixes, isEmpty);
     });
 
     test('a clean project has no issue', () {

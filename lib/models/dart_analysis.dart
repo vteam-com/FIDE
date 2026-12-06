@@ -5,6 +5,7 @@ import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
+import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:path/path.dart' as p;
 
@@ -114,6 +115,8 @@ class DartAnalysis {
           tone: tone,
           guidance: _guidance,
           rootPath: rootPath,
+          quickFixes: _quickFixes(found),
+          aiVerb: _aiVerb(found),
           findings: [
             for (final diagnostic in found)
               QualityFinding(
@@ -124,6 +127,25 @@ class DartAnalysis {
           ],
         ),
   ];
+
+  /// The fixes FIDE applies itself to some of [found], such as Sort
+  /// Dependencies for `sort_pub_dependencies`.
+  static List<QuickFix> _quickFixes(List<DartDiagnostic> found) => [
+    for (final fix in QuickFix.values)
+      if (found.any((diagnostic) => fix.dartCodes.contains(diagnostic.code)))
+        fix,
+  ];
+
+  /// What the AI agent does to [found]: fix them, unless a quick fix
+  /// clears every one, as code does it faster and surely.
+  static String? _aiVerb(List<DartDiagnostic> found) =>
+      found.every(
+        (diagnostic) => QuickFix.values.any(
+          (fix) => fix.dartCodes.contains(diagnostic.code),
+        ),
+      )
+      ? null
+      : AppStrings.fix;
 
   /// Points the diagnostics of [tone] cost, capped.
   int _deductionOf(StatusTone tone) {

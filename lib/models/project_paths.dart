@@ -1,4 +1,5 @@
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/models/pubspec.dart';
 import 'package:path/path.dart' as p;
 
 /// Well-known file and folder locations inside a Flutter project.
@@ -73,7 +74,7 @@ class ProjectPaths {
   String get mainDart => p.join(libDir, 'main.dart');
 
   /// The package manifest.
-  String get pubspec => p.join(root, 'pubspec.yaml');
+  String get pubspec => p.join(root, Pubspec.fileName);
 
   /// The resolved dependency lock file.
   String get pubspecLock => p.join(root, 'pubspec.lock');

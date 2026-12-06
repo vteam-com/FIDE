@@ -75,6 +75,16 @@ enum QuickFix {
     domain: fcheck.AnalyzerDomain.sourceSorting,
   ),
 
+  /// Sort the dependency sections of each `pubspec.yaml` by package
+  /// name, as the `sort_pub_dependencies` lint asks, keeping each entry's
+  /// comments.
+  sortDependencies(
+    'Sort Dependencies',
+    'sorts the dependencies of each pubspec.yaml by package name',
+    topics: {'sort_pub', 'sort dependenc', 'dependencies not sorted'},
+    dartCodes: {fcheck.PubspecDependencySorter.lintRule},
+  ),
+
   /// Leave each file with one public class, as fCheck's one class per
   /// file rule asks: a widget's public `State`, part of its widget, becomes
   /// private, and every other public class but one moves into its own
@@ -136,6 +146,7 @@ enum QuickFix {
     this.domain,
     this._appliesTo = _always,
     this.localizationProblems = const {},
+    this.dartCodes = const {},
   });
 
   /// Name of the fix, on its button and tooltip.
@@ -163,6 +174,11 @@ enum QuickFix {
   /// The analyzer whose issue offers the fix, when [appliesTo] its
   /// findings; null for fixes offered elsewhere.
   final fcheck.AnalyzerDomain? domain;
+
+  /// The `dart analyze` diagnostic codes the fix clears, such as
+  /// `sort_pub_dependencies`: the Dart analyzer's issues offer it when
+  /// they list one; none for fixes of fCheck's findings.
+  final Set<String> dartCodes;
 
   /// fCheck's localization problems the fix solves, such as `missing`;
   /// none for fixes not working on ARB keys.

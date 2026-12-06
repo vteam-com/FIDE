@@ -11,6 +11,9 @@ class Pubspec {
   /// Key of the dev dependencies section.
   static const String devDependenciesKey = 'dev_dependencies';
 
+  /// Name of the package manifest file.
+  static const String fileName = 'pubspec.yaml';
+
   /// Key of the `flutter:` section, and the name of the Flutter SDK a
   /// dependency comes from (`sdk: flutter`).
   static const String flutterKey = 'flutter';

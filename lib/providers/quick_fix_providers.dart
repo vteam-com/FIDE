@@ -99,6 +99,7 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       () => ref.read(deadCodeRemoverProvider),
     ),
     QuickFix.sortMembers: SortMembersHandler(ref.read(codeReviewProvider)),
+    QuickFix.sortDependencies: const SortDependenciesHandler(),
     QuickFix.splitClasses: SplitClassesHandler(
       ref.read(classSplitServiceProvider),
       ref.read(fileContentReaderProvider),
