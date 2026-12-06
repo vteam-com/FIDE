@@ -11,6 +11,10 @@ class AppMetric {
 
   static const int mruFolderLimit = 5;
 
+  /// Highest count a `CountBadge` shows in full; past it, it reads
+  /// `99+`, so a large count can't spread over the next tab.
+  static const int badgeMaxCount = 99;
+
   /// Most matches a project search lists; past it they are only counted,
   /// so a common word can't fill the Search tab with tens of thousands of
   /// rows.
