@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/widget_services/output_panel.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,16 +55,38 @@ void main() {
     expect(fixes, 1);
   });
 
+  /// The paragraphs showing the panel's text, one per block of lines.
+  List<RenderParagraph> paragraphs(WidgetTester tester) => [
+    for (final element
+        in find
+            .descendant(
+              of: find.byType(SelectionArea),
+              matching: find.byType(RichText),
+            )
+            .evaluate())
+      element.renderObject! as RenderParagraph,
+  ];
+
+  /// The panel's text as its paragraphs show it, one block after another.
+  String shown(WidgetTester tester) =>
+      [for (final block in paragraphs(tester)) block.text.toPlainText()]
+          .join('\n');
+
+  /// [count] numbered lines, from [first], each ending with a newline.
+  String numbered(int first, int count) =>
+      [for (var n = first; n < first + count; n++) 'line $n\n'].join();
+
   /// The link spans of the panel's text, by their text.
   Map<String, TapGestureRecognizer> links(WidgetTester tester) {
-    final text = tester.widget<SelectableText>(find.byType(SelectableText));
     final found = <String, TapGestureRecognizer>{};
-    text.textSpan!.visitChildren((span) {
-      if (span is TextSpan && span.recognizer is TapGestureRecognizer) {
-        found[span.text!] = span.recognizer! as TapGestureRecognizer;
-      }
-      return true;
-    });
+    for (final block in paragraphs(tester)) {
+      block.text.visitChildren((span) {
+        if (span is TextSpan && span.recognizer is TapGestureRecognizer) {
+          found[span.text!] = span.recognizer! as TapGestureRecognizer;
+        }
+        return true;
+      });
+    }
     return found;
   }
 
@@ -103,5 +127,30 @@ void main() {
 
     // The same place keeps its recognizer at its new offset
     expect(identical(links(tester)['$file:3'], link), isTrue);
+  });
+
+  testWidgets('lays out again only the blocks a change touched', (
+    tester,
+  ) async {
+    await show(tester, numbered(0, AppMetric.outputLogMaxLines));
+    final before = paragraphs(tester);
+    expect(before.length, greaterThan(2));
+    final middle = before[before.length ~/ 2];
+
+    // The log drops its oldest lines as new ones stream in
+    await show(
+      tester,
+      numbered(AppMetric.outputBlockLines, AppMetric.outputLogMaxLines),
+    );
+
+    expect(
+      shown(tester),
+      numbered(
+        AppMetric.outputBlockLines,
+        AppMetric.outputLogMaxLines,
+      ).trimRight(),
+    );
+    expect(paragraphs(tester), contains(same(middle)));
+    expect(middle.debugNeedsLayout, isFalse);
   });
 }

@@ -48,6 +48,13 @@ void main() {
     );
   });
 
+  test('starts a reference where its path does, never inside a word', () {
+    final location = find('see package:app/main.dart:4').single;
+
+    // Not `e:app/main.dart`, a drive letter taken from `package`
+    expect(location.path, '/work/app/app/main.dart');
+  });
+
   test('skips relative paths when there is no project', () {
     expect(find('lib/main.dart:1', baseDir: null), isEmpty);
   });

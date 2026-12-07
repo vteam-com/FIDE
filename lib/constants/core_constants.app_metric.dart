@@ -224,6 +224,15 @@ class AppMetric {
   /// it, without limit.
   static const int outputLogMaxLines = terminalMaxLines;
 
+  /// Lines an output panel's block holds on average: a line whose hash
+  /// this divides ends its block, so blocks keep their lines as output
+  /// streams in and the log drops its oldest, and only the blocks that
+  /// changed are laid out again.
+  static const int outputBlockLines = 64;
+
+  /// Most lines an output panel's block holds, however its lines hash.
+  static const int outputBlockMaxLines = outputBlockLines * 4;
+
   /// Most untracked files whose line counts Git remembers between reloads;
   /// past it the counts are forgotten and read again.
   static const int gitLineCountCacheLimit = 4096;

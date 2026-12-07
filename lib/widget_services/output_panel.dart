@@ -5,6 +5,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/line_blocks_selection_delegate.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:flutter/gestures.dart';
@@ -51,34 +52,57 @@ class OutputPanel extends ConsumerStatefulWidget {
 class _OutputPanelState extends ConsumerState<OutputPanel> {
   bool _wrapText = false;
 
-  /// File references in the text, each with the recognizer that opens it.
-  List<(FileLocation, TapGestureRecognizer)> _links = [];
+  /// The lines of the text in blocks, each its own paragraph, so a change
+  /// lays out again only the blocks it touched; each keyed by its text and
+  /// how many blocks before it have the same, so a block keeps its
+  /// paragraph wherever it moves.
+  List<({ValueKey<(String, int)> key, List<String> lines})> _blocks = const [];
+
+  /// The paragraph built for each block, by its key: a block unchanged
+  /// keeps its widget, so the framework skips it; built again when the
+  /// theme changes.
+  Map<ValueKey<(String, int)>, Widget> _paragraphs = {};
+
+  /// Joins the blocks' lines again when a selection spans several.
+  final LineBlocksSelectionDelegate _selection = LineBlocksSelectionDelegate();
 
   /// Whether each path seen so far exists, so streaming output doesn't
   /// hit the disk again for every new line.
   final Map<String, bool> _pathExists = {};
 
+  /// The references in each line of the text, offsets counted from the
+  /// line's start: streaming output scans only its new lines, even once
+  /// the log drops its oldest ones and every line moves.
+  Map<String, List<FileLocation>> _lineLinks = {};
+
+  /// The recognizer opening each place the text links to, kept while the
+  /// text links to it.
+  Map<(String, int, int), TapGestureRecognizer> _recognizers = {};
+
   @override
   void initState() {
     super.initState();
-    _findLinks(from: 0);
+    _update();
   }
 
   @override
   void didUpdateWidget(OutputPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final old = oldWidget.text;
-    if (old == widget.text) return;
-    // Streaming output only appends: scan from the old text's last,
-    // unfinished line rather than the whole text again
-    _findLinks(
-      from: widget.text.startsWith(old) ? old.lastIndexOf('\n') + 1 : 0,
-    );
+    if (oldWidget.text != widget.text) _update();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _paragraphs = {};
   }
 
   @override
   void dispose() {
-    _disposeLinks();
+    for (final recognizer in _recognizers.values) {
+      recognizer.dispose();
+    }
+    _selection.dispose();
     super.dispose();
   }
 
@@ -116,122 +140,152 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
       // the text in the sections around it
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: AppSize.terminalMaxHeight),
-        child: SingleChildScrollView(
-          child: _wrapText
-              ? _buildText()
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: _buildText(),
-                ),
+        child: SelectionArea(
+          child: SingleChildScrollView(
+            child: _wrapText
+                ? _buildText()
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: _buildText(),
+                  ),
+          ),
         ),
       ),
     );
   }
 
-  /// The output in monospace so columns line up; long lines wrap only
-  /// when the panel gives it a bounded width.
+  /// The output in monospace so columns line up, one paragraph per block;
+  /// long lines wrap only when the panel gives it a bounded width.
   Widget _buildText() {
-    final colorScheme = Theme.of(context).colorScheme;
-    return SelectableText.rich(
-      _buildSpans(),
-      style: AppTextStyle.code.copyWith(color: colorScheme.onSurface),
-      textAlign: TextAlign.left,
-      textDirection: TextDirection.ltr,
-      showCursor: true,
-      contextMenuBuilder: (_, editableTextState) {
-        return AdaptiveTextSelectionToolbar.editableText(
-          editableTextState: editableTextState,
-        );
-      },
+    final style = AppTextStyle.code.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    );
+    final linkStyle = AppTextStyle.link(context);
+    final paragraphs = {
+      for (final block in _blocks)
+        block.key:
+            _paragraphs[block.key] ??
+            Text.rich(
+              _spansOf(block.lines, linkStyle),
+              key: block.key,
+              style: style,
+            ),
+    };
+    _paragraphs = paragraphs;
+    return SelectionContainer(
+      delegate: _selection,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [...paragraphs.values],
+      ),
     );
   }
 
-  /// The text with each file reference as an underlined link.
-  TextSpan _buildSpans() {
-    final text = widget.text;
-    final linkStyle = AppTextStyle.link(context);
+  /// [lines] with each file reference as an underlined link.
+  TextSpan _spansOf(List<String> lines, TextStyle linkStyle) {
     final spans = <TextSpan>[];
-    var offset = 0;
-    for (final (location, recognizer) in _links) {
-      spans.add(TextSpan(text: text.substring(offset, location.start)));
-      spans.add(
-        TextSpan(
-          text: text.substring(location.start, location.end),
-          style: linkStyle,
-          recognizer: recognizer,
-          mouseCursor: SystemMouseCursors.click,
-        ),
-      );
-      offset = location.end;
+    final plain = StringBuffer();
+    void flush() {
+      if (plain.isEmpty) return;
+      spans.add(TextSpan(text: plain.toString()));
+      plain.clear();
     }
-    spans.add(TextSpan(text: text.substring(offset)));
+
+    for (final (index, line) in lines.indexed) {
+      if (index > 0) plain.writeln();
+      var offset = 0;
+      for (final location in _lineLinks[line] ?? const <FileLocation>[]) {
+        plain.write(line.substring(offset, location.start));
+        flush();
+        spans.add(
+          TextSpan(
+            text: line.substring(location.start, location.end),
+            style: linkStyle,
+            recognizer: _recognizers[_target(location)],
+            mouseCursor: SystemMouseCursors.click,
+          ),
+        );
+        offset = location.end;
+      }
+      plain.write(line.substring(offset));
+    }
+    flush();
     return TextSpan(children: spans);
   }
 
-  void _disposeLinks() {
-    for (final (_, recognizer) in _links) {
+  /// Splits the current text into [_blocks] and finds its links, scanning
+  /// only the lines not seen before; the recognizers of places still
+  /// linked to are kept, the others disposed.
+  void _update() {
+    final lines = widget.text.split('\n');
+    // The newline ending the last line starts no line of its own
+    if (lines.last.isEmpty) lines.removeLast();
+    final baseDir = ref.read(currentProjectPathProvider);
+    final lineLinks = <String, List<FileLocation>>{};
+    final recognizers = <(String, int, int), TapGestureRecognizer>{};
+    for (final line in lines) {
+      if (lineLinks.containsKey(line)) continue;
+      final found = lineLinks[line] =
+          _lineLinks[line] ??
+          FileLocation.findAll(
+            line,
+            baseDir: baseDir,
+            exists: (path) => _pathExists.putIfAbsent(
+              path,
+              () => ref.read(fileEntryServiceProvider).exists(path),
+            ),
+          );
+      for (final location in found) {
+        final target = _target(location);
+        recognizers[target] ??=
+            _recognizers.remove(target) ?? _recognizerOpening(location);
+      }
+    }
+    for (final recognizer in _recognizers.values) {
       recognizer.dispose();
     }
+    _lineLinks = lineLinks;
+    _recognizers = recognizers;
+    _blocks = _blocksOf(lines);
   }
 
-  /// Updates [_links] for the current text, which is unchanged before
-  /// offset [from]: links before it stay, the text after it is scanned
-  /// again, and the recognizers of links found again are reused.
-  void _findLinks({required int from}) {
-    final kept = <(FileLocation, TapGestureRecognizer)>[];
-    final spare = <(String, int, int), List<TapGestureRecognizer>>{};
-    for (final link in _links) {
-      final (location, recognizer) = link;
-      if (location.end <= from) {
-        kept.add(link);
-      } else {
-        spare.putIfAbsent(_target(location), () => []).add(recognizer);
-      }
-    }
-    final found = FileLocation.findAll(
-      widget.text.substring(from),
-      baseDir: ref.read(currentProjectPathProvider),
-      exists: (path) => _pathExists.putIfAbsent(
-        path,
-        () => ref.read(fileEntryServiceProvider).exists(path),
-      ),
-    );
-    _links = [
-      ...kept,
-      for (final location in found)
-        (
-          FileLocation(
-            start: from + location.start,
-            end: from + location.end,
-            path: location.path,
-            line: location.line,
-            column: location.column,
-          ),
-          _recognizerFor(location, spare[_target(location)]),
-        ),
-    ];
-    for (final recognizers in spare.values) {
-      for (final recognizer in recognizers) {
-        recognizer.dispose();
-      }
-    }
-  }
-
-  /// A recognizer opening [location]: one taken from [spare], which open
-  /// the same place, or a new one.
-  TapGestureRecognizer _recognizerFor(
-    FileLocation location,
-    List<TapGestureRecognizer>? spare,
+  /// [lines] in blocks, each ending after a line whose hash
+  /// [AppMetric.outputBlockLines] divides, or once it holds
+  /// [AppMetric.outputBlockMaxLines]: the ends follow the lines, so
+  /// appending lines or dropping the oldest leaves the blocks between
+  /// as they were.
+  static List<({ValueKey<(String, int)> key, List<String> lines})> _blocksOf(
+    List<String> lines,
   ) {
-    if (spare != null && spare.isNotEmpty) return spare.removeLast();
-    return TapGestureRecognizer()
-      ..onTap = () => openFileAtLine(
-        ref,
-        location.path,
-        location.line,
-        column: location.column,
-      );
+    final blocks = <({ValueKey<(String, int)> key, List<String> lines})>[];
+    final seen = <String, int>{};
+    var start = 0;
+    for (var end = 1; end <= lines.length; end++) {
+      final last = lines[end - 1];
+      if (end < lines.length &&
+          last.hashCode % AppMetric.outputBlockLines != 0 &&
+          end - start < AppMetric.outputBlockMaxLines) {
+        continue;
+      }
+      final block = lines.sublist(start, end);
+      final text = block.join('\n');
+      final copies = seen.update(text, (n) => n + 1, ifAbsent: () => 0);
+      blocks.add((key: ValueKey((text, copies)), lines: block));
+      start = end;
+    }
+    return blocks;
   }
+
+  /// A recognizer opening [location].
+  TapGestureRecognizer _recognizerOpening(FileLocation location) =>
+      TapGestureRecognizer()
+        ..onTap = () => openFileAtLine(
+          ref,
+          location.path,
+          location.line,
+          column: location.column,
+        );
 
   /// The place [location] opens, the same for every reference to it.
   static (String, int, int) _target(FileLocation location) =>

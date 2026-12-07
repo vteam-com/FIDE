@@ -17,7 +17,13 @@ class FileLocation {
 
   /// `path:line` with an optional `:column`; the path needs a file
   /// extension starting with a letter, so `127.0.0.1:8080` is not one.
+  ///
+  /// A reference starts where a path does, never inside one: tried at
+  /// every character of a long path, the pattern backtracks over the rest
+  /// of it each time, ten times slower on a test run's output, every line
+  /// naming its test file.
   static final RegExp _pattern = RegExp(
+    r'(?<![\w.\-~/\\])'
     r'(?:file://)?(?<path>(?:[A-Za-z]:)?[\w.\-~/\\]+\.[A-Za-z]\w*)'
     r':(?<line>\d+)(?::(?<column>\d+))?',
   );
