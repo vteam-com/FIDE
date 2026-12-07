@@ -14,7 +14,8 @@ class CommandRuns {
   /// The actions whose app has launched and hot reloads.
   final Set<String> reloadable;
 
-  /// Timing of each action's last run, by action id.
+  /// Timing of each action's last run, by `CommandRunner.timingKey`: an
+  /// action of the same id runs for each platform, into its own log.
   final Map<String, RunTiming> timings;
 
   /// Creates a snapshot of [statuses], [logs], the [reloadable] apps and

@@ -165,10 +165,13 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
       for (final block in _blocks)
         block.key:
             _paragraphs[block.key] ??
+            // Console output reads left to right whatever the locale
             Text.rich(
               _spansOf(block.lines, linkStyle),
               key: block.key,
               style: style,
+              textAlign: TextAlign.left,
+              textDirection: TextDirection.ltr,
             ),
     };
     _paragraphs = paragraphs;

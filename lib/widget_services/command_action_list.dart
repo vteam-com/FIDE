@@ -37,14 +37,25 @@ class CommandActionList extends ConsumerWidget {
     final runner = ref.read(commandRunnerProvider.notifier);
     return ActionList(
       actions: [
-        for (final action in actions)
-          action.withProgress(
-            runs.statusOf(action.id),
-            onStop: () => runner.stop(action.id),
-            timing: runs.timings[action.id],
-            expected: durations[CommandRunner.timingKey(logKey, action.id)],
-          ),
+        for (final action in actions) _withRun(action, runs, durations, runner),
       ],
+    );
+  }
+
+  /// [action] with its run in [runs]: its status, stopped by [runner], and
+  /// its timing, expected to take what [durations] holds for it.
+  PanelAction _withRun(
+    PanelAction action,
+    CommandRuns runs,
+    Map<String, Duration> durations,
+    CommandRunner runner,
+  ) {
+    final key = CommandRunner.timingKey(logKey, action.id);
+    return action.withProgress(
+      runs.statusOf(action.id),
+      onStop: () => runner.stop(action.id),
+      timing: runs.timings[key],
+      expected: durations[key],
     );
   }
 }

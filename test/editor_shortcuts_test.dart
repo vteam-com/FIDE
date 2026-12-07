@@ -14,9 +14,15 @@ void main() {
   const caretColumn = 6;
   const caret = middleStart + caretColumn;
 
-  /// An editor showing [text], focused, its caret at [caret].
-  Future<CodeForgeController> pumpEditor(WidgetTester tester) async {
-    final controller = CodeForgeController()..text = text;
+  /// An editor showing [text], focused, its caret at [caret]; read-only
+  /// when [readOnly].
+  Future<CodeForgeController> pumpEditor(
+    WidgetTester tester, {
+    bool readOnly = false,
+  }) async {
+    final controller = CodeForgeController()
+      ..text = text
+      ..readOnly = readOnly;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -121,6 +127,21 @@ void main() {
       controller.text,
       '$firstLine\n${middleLine.substring(0, caretColumn)}\n$lastLine',
     );
+  });
+
+  testWidgets('⌘⌫ and ⌘⌦ leave a read-only editor as it is', (tester) async {
+    final controller = await pumpEditor(tester, readOnly: true);
+    for (final key in [
+      LogicalKeyboardKey.backspace,
+      LogicalKeyboardKey.delete,
+    ]) {
+      await pressWithMeta(tester, key);
+      expect(controller.text, text);
+      expect(
+        controller.selection,
+        const TextSelection.collapsed(offset: caret),
+      );
+    }
   });
 
   testWidgets('⌥↑ moves the line up', (tester) async {

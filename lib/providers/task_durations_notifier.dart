@@ -25,16 +25,22 @@ class TaskDurationsNotifier extends PersistedNotifier<Map<String, Duration>> {
   /// once [prefs] loads; with none while no project is open.
   TaskDurationsNotifier(Future<SharedPreferences> prefs, this._projectPath)
     : super(prefs, const {}) {
-    if (_projectPath != null) load();
+    if (_projectPath != null) _loaded = load();
   }
 
   /// The project whose actions are timed; null without one.
   final String? _projectPath;
 
+  /// The load of the saved durations, which [record] waits for.
+  Future<void> _loaded = Future.value();
+
   /// Records that the action under [key] took [took] to succeed: its next
-  /// run is expected to take as long.
-  Future<void> record(String key, Duration took) =>
-      persist({...state, key: took});
+  /// run is expected to take as long. Waits for the saved durations to
+  /// load first, so they are kept, not saved over with this one alone.
+  Future<void> record(String key, Duration took) async {
+    await _loaded;
+    if (mounted) await persist({...state, key: took});
+  }
 
   /// The durations saved for the project, or null when none were; throws
   /// for invalid saved data, which [load] ignores.

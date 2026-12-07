@@ -113,11 +113,14 @@ class EditorShortcuts {
   }
 
   /// Selects from the caret to where [move] takes it with Shift held, unless
-  /// text is selected already, which is then what gets deleted.
+  /// text is selected already, which is then what gets deleted; nothing in
+  /// a read-only editor, where CodeForge deletes nothing, so the selection
+  /// would only grow.
   static void _selectFromCaret(
     CodeForgeController controller,
     void Function({bool isShiftPressed}) move,
   ) {
+    if (controller.readOnly) return;
     if (controller.selection.isCollapsed) move(isShiftPressed: true);
   }
 }

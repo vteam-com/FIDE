@@ -129,6 +129,32 @@ void main() {
     expect(identical(links(tester)['$file:3'], link), isTrue);
   });
 
+  testWidgets('reads left to right whatever the locale', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: OutputPanel(
+                title: 'Output',
+                isExpanded: true,
+                text: 'lib/a.dart:1: error\n',
+                onClear: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(paragraphs(tester), isNotEmpty);
+    for (final block in paragraphs(tester)) {
+      expect(block.textDirection, TextDirection.ltr);
+      expect(block.textAlign, TextAlign.left);
+    }
+  });
+
   testWidgets('lays out again only the blocks a change touched', (
     tester,
   ) async {

@@ -119,17 +119,36 @@ void main() {
 
     tearDown(() => timedRunner.dispose());
 
+    test('times an action for the log it writes to', () async {
+      await run('clean', () async => 0, on: timedRunner);
+
+      final timings = stateOf(timedRunner).timings;
+      expect(timings[CommandRunner.timingKey(_log, 'clean')], isNotNull);
+      // The same action of another platform, writing to its own log
+      expect(timings[CommandRunner.timingKey('other', 'clean')], isNull);
+    });
+
     test('times a run and records how long it took to succeed', () async {
       final exit = Completer<int>();
       final done = run('build', () => exit.future, on: timedRunner);
-      expect(stateOf(timedRunner).timings['build']!.isFinished, isFalse);
+      expect(
+        stateOf(timedRunner)
+            .timings[CommandRunner.timingKey(_log, 'build')]!
+            .isFinished,
+        isFalse,
+      );
 
       now = now.add(const Duration(seconds: 90));
       exit.complete(0);
       await done;
 
       const took = Duration(seconds: 90);
-      expect(stateOf(timedRunner).timings['build']!.took, took);
+      expect(
+        stateOf(timedRunner)
+            .timings[CommandRunner.timingKey(_log, 'build')]!
+            .took,
+        took,
+      );
       expect(timed, {CommandRunner.timingKey(_log, 'build'): took});
     });
 
@@ -144,7 +163,9 @@ void main() {
         await done;
 
         expect(
-          stateOf(timedRunner).timings['build']!.took,
+          stateOf(timedRunner)
+              .timings[CommandRunner.timingKey(_log, 'build')]!
+              .took,
           const Duration(seconds: 3),
         );
         expect(timed, isEmpty);
@@ -208,7 +229,12 @@ void main() {
       await done;
 
       const launch = Duration(seconds: 12);
-      expect(stateOf(timedRunner).timings['debug']!.took, launch);
+      expect(
+        stateOf(timedRunner)
+            .timings[CommandRunner.timingKey(_log, 'debug')]!
+            .took,
+        launch,
+      );
       expect(timed, {CommandRunner.timingKey(_log, 'debug'): launch});
     });
 

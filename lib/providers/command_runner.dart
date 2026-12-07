@@ -164,7 +164,8 @@ class CommandRunner extends StateNotifier<CommandRuns> {
         _finish(
           id,
           status,
-          recordAs: status == ActionStatus.success ? timingKey : null,
+          timingKey: timingKey,
+          record: status == ActionStatus.success,
         );
       }
     }
@@ -176,7 +177,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
     if (isCurrent()) {
       _publish(
         {...state.statuses, id: ActionStatus.running},
-        timings: {...state.timings, id: RunTiming(_clock())},
+        timings: {...state.timings, timingKey: RunTiming(_clock())},
       );
     }
 
@@ -303,7 +304,8 @@ class CommandRunner extends StateNotifier<CommandRuns> {
     _finish(
       id,
       ActionStatus.live,
-      recordAs: timingKey,
+      timingKey: timingKey,
+      record: true,
       reloadable: session.supportsRestart
           ? {...state.reloadable, id}
           : state.reloadable,
@@ -311,25 +313,28 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   }
 
   /// Sets action [id] to [status], the result of its run, finishing the
-  /// run's timing; the time it took goes to `onTimed` under [recordAs],
-  /// unless the run already had its result (an app that went live, then
-  /// ended). [reloadable] is as for [_publish].
+  /// run's timing, kept under [timingKey]; with [record], the time it took
+  /// goes to `onTimed`, unless the run already had its result (an app that
+  /// went live, then ended). [reloadable] is as for [_publish].
   void _finish(
     String id,
     ActionStatus status, {
-    String? recordAs,
+    required String timingKey,
+    bool record = false,
     Set<String>? reloadable,
   }) {
-    final timing = state.timings[id];
+    final timing = state.timings[timingKey];
     final finished = timing?.finishedAt(_clock());
     _publish(
       {...state.statuses, id: status},
       reloadable: reloadable,
-      timings: finished == null ? null : {...state.timings, id: finished},
+      timings: finished == null
+          ? null
+          : {...state.timings, timingKey: finished},
     );
     final took = finished?.took;
-    if (recordAs != null && took != null && !identical(finished, timing)) {
-      _onTimed?.call(recordAs, took);
+    if (record && took != null && !identical(finished, timing)) {
+      _onTimed?.call(timingKey, took);
     }
   }
 

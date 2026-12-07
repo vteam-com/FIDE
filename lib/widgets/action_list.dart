@@ -13,9 +13,10 @@ import 'package:fide/widgets/truncated_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Panel actions as one compact row each: the action's status-aware icon,
-/// its title, its time ([ActionTime]), an info toggle revealing its details, and a round run (or
-/// stop) button, with the action's live controls on a line below while it
-/// is live. Every action stays one click away and shows its own status.
+/// its title, its time ([ActionTime]), an info toggle revealing its
+/// details, and a round run (or stop) button, with the action's live
+/// controls on a line below while it is live. Every action stays one click
+/// away and shows its own status.
 class ActionList extends StatelessWidget {
   /// Creates the list of [actions].
   const ActionList({super.key, required this.actions});

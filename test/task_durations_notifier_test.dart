@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/task_durations_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +18,31 @@ void main() {
     addTearDown(container.dispose);
     return container;
   }
+
+  test('a run timed while the saved durations load keeps them', () async {
+    SharedPreferences.setMockInitialValues({
+      '${PrefKeys.taskDurationsPrefix}/a': jsonEncode({'log/clean': 4000}),
+    });
+    final prefs = Completer<SharedPreferences>();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWith((_) => prefs.future)],
+    );
+    addTearDown(container.dispose);
+    container.read(currentProjectPathProvider.notifier).state = '/a';
+
+    const took = Duration(seconds: 90);
+    final record = container
+        .read(taskDurationsProvider.notifier)
+        .record('log/build', took);
+    prefs.complete(await SharedPreferences.getInstance());
+    await record;
+
+    const durations = {'log/clean': Duration(seconds: 4), 'log/build': took};
+    expect(container.read(taskDurationsProvider), durations);
+    final next = open('/a')..read(taskDurationsProvider);
+    await pumpEventQueue();
+    expect(next.read(taskDurationsProvider), durations);
+  });
 
   test('keeps the durations of each project across launches', () async {
     const took = Duration(seconds: 90);
