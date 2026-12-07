@@ -102,6 +102,56 @@ void main() {
     expect(runs.logOf(_log).output, isEmpty);
   });
 
+  group('timing', () {
+    late DateTime now;
+    late Map<String, Duration> timed;
+    late CommandRunner timedRunner;
+
+    setUp(() {
+      now = DateTime(2026);
+      timed = {};
+      timedRunner = CommandRunner(
+        onBuildErrors: (_) {},
+        onTimed: (key, took) => timed[key] = took,
+        clock: () => now,
+      );
+    });
+
+    tearDown(() => timedRunner.dispose());
+
+    test('times a run and records how long it took to succeed', () async {
+      final exit = Completer<int>();
+      final done = run('build', () => exit.future, on: timedRunner);
+      expect(stateOf(timedRunner).timings['build']!.isFinished, isFalse);
+
+      now = now.add(const Duration(seconds: 90));
+      exit.complete(0);
+      await done;
+
+      const took = Duration(seconds: 90);
+      expect(stateOf(timedRunner).timings['build']!.took, took);
+      expect(timed, {CommandRunner.timingKey(_log, 'build'): took});
+    });
+
+    test(
+      'times a failed run without expecting the next to take as long',
+      () async {
+        final exit = Completer<int>();
+        final done = run('build', () => exit.future, on: timedRunner);
+
+        now = now.add(const Duration(seconds: 3));
+        exit.complete(1);
+        await done;
+
+        expect(
+          stateOf(timedRunner).timings['build']!.took,
+          const Duration(seconds: 3),
+        );
+        expect(timed, isEmpty);
+      },
+    );
+  });
+
   group('an app run', () {
     late FakeFlutterDaemon daemon;
 
@@ -136,6 +186,31 @@ void main() {
     }
 
     ActionStatus status([String id = 'debug']) => stateOf(runner).statusOf(id);
+
+    test('is timed to its launch, not to its end', () async {
+      // The run starts, then the app launches, then it ends
+      final start = DateTime(2026);
+      final times = [
+        start,
+        start.add(const Duration(seconds: 12)),
+        start.add(const Duration(minutes: 30)),
+      ];
+      final timed = <String, Duration>{};
+      final timedRunner = CommandRunner(
+        onBuildErrors: (_) {},
+        onTimed: (key, took) => timed[key] = took,
+        clock: () => times.length > 1 ? times.removeAt(0) : times.single,
+      );
+      addTearDown(timedRunner.dispose);
+
+      final done = await runApp(on: timedRunner);
+      await daemon.exit(0);
+      await done;
+
+      const launch = Duration(seconds: 12);
+      expect(stateOf(timedRunner).timings['debug']!.took, launch);
+      expect(timed, {CommandRunner.timingKey(_log, 'debug'): launch});
+    });
 
     test('turns live once the app has launched', () async {
       final done = await runApp();

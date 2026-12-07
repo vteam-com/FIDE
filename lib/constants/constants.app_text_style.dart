@@ -26,6 +26,13 @@ class AppTextStyle {
   /// buttons inside rows.
   static const TextStyle caption = TextStyle(fontSize: AppFontSize.caption);
 
+  /// [caption] with digits all one width, for a time that ticks, so the
+  /// text beside it doesn't move each second.
+  static const TextStyle captionFigures = TextStyle(
+    fontSize: AppFontSize.caption,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   /// [caption] emphasized: the selected tab, status labels, small
   /// headings.
   static const TextStyle captionStrong = TextStyle(

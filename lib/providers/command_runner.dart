@@ -6,8 +6,10 @@ import 'package:fide/models/action_status.dart';
 import 'package:fide/models/command_runs.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/models/output_log.dart';
+import 'package:fide/models/run_timing.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/task_durations_notifier.dart';
 import 'package:fide/services/debouncer.dart';
 import 'package:fide/services/flutter_app_session.dart';
 import 'package:fide/services/flutter_build_service.dart';
@@ -27,6 +29,8 @@ final commandRunnerProvider = StateNotifierProvider<CommandRunner, CommandRuns>(
     final runner = CommandRunner(
       onBuildErrors: (errors) =>
           ref.read(lastBuildErrorsProvider.notifier).state = errors,
+      onTimed: (key, took) =>
+          ref.read(taskDurationsProvider.notifier).record(key, took),
     );
     ref.listen(currentProjectPathProvider, (_, _) => runner.reset());
     ref.listen(savedFilesRevisionProvider, (_, _) => runner.reloadApps());
@@ -42,14 +46,29 @@ final commandRunnerProvider = StateNotifierProvider<CommandRunner, CommandRuns>(
 /// launched, then [reloadApp] hot reloads it, and stopping it asks the
 /// Flutter tool to stop the app before killing the tool.
 ///
+/// Each run is timed ([CommandRuns.timings]) until it has its result: it
+/// ends, or the app it runs goes live; the time a run took to succeed is
+/// handed to `onTimed`, as what its next run should take.
+///
 /// Processes are killed only by [stop], [reset] or [dispose]. Log lines
 /// are shown at most every [AppDuration.outputLogPublish], so a burst of
 /// output doesn't rebuild its views once per line; status changes, and
 /// the lines written before them, are shown at once.
 class CommandRunner extends StateNotifier<CommandRuns> {
   /// Creates a runner with no runs, reporting the errors of each run with
-  /// `reportsBuildErrors` (none after a success) to [onBuildErrors].
-  CommandRunner({required this._onBuildErrors}) : super(const CommandRuns());
+  /// `reportsBuildErrors` (none after a success) to [onBuildErrors], and
+  /// the time each run took to succeed, under its [timingKey], to
+  /// [onTimed]; [clock] tells the time, for tests.
+  CommandRunner({
+    required this._onBuildErrors,
+    this._onTimed,
+    this._clock = DateTime.now,
+  }) : super(const CommandRuns());
+
+  /// The key the time action [id] took is kept under: one per log, as an
+  /// action of the same id builds each platform, writing to the
+  /// platform's log.
+  static String timingKey(String logKey, String id) => '$logKey/$id';
 
   /// Mark before the line closing a run that succeeded.
   static const String successMark = '✓ ';
@@ -64,6 +83,10 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   int _generation = 0;
 
   final void Function(String errors) _onBuildErrors;
+
+  final void Function(String key, Duration took)? _onTimed;
+
+  final DateTime Function() _clock;
 
   final Map<String, Process> _processes = {};
 
@@ -134,15 +157,28 @@ class CommandRunner extends StateNotifier<CommandRuns> {
       if (isCurrent()) _write(logKey, change);
     }
 
+    final timingKey = CommandRunner.timingKey(logKey, id);
+    // Ends the run with [status], its timing too
     void setStatus(ActionStatus status) {
-      if (isCurrent()) _setStatus(id, status);
+      if (isCurrent()) {
+        _finish(
+          id,
+          status,
+          recordAs: status == ActionStatus.success ? timingKey : null,
+        );
+      }
     }
 
     write((log) {
       log.clear();
       startMessages.forEach(log.addOutput);
     });
-    setStatus(ActionStatus.running);
+    if (isCurrent()) {
+      _publish(
+        {...state.statuses, id: ActionStatus.running},
+        timings: {...state.timings, id: RunTiming(_clock())},
+      );
+    }
 
     var succeeded = false;
     try {
@@ -160,7 +196,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
           },
           onAppStarted: (session) {
             if (isCurrent() && !_stopping.contains(id)) {
-              _addApp(id, session);
+              _addApp(id, session, timingKey);
             } else {
               unawaited(session.stop());
             }
@@ -261,15 +297,40 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   }
 
   /// Keeps the [session] of the app action [id] launched, which turns it
-  /// live.
-  void _addApp(String id, FlutterAppSession session) {
+  /// live: its launch is the run's result, timed under [timingKey].
+  void _addApp(String id, FlutterAppSession session, String timingKey) {
     _apps[id] = session;
-    _publish(
-      {...state.statuses, id: ActionStatus.live},
+    _finish(
+      id,
+      ActionStatus.live,
+      recordAs: timingKey,
       reloadable: session.supportsRestart
           ? {...state.reloadable, id}
           : state.reloadable,
     );
+  }
+
+  /// Sets action [id] to [status], the result of its run, finishing the
+  /// run's timing; the time it took goes to `onTimed` under [recordAs],
+  /// unless the run already had its result (an app that went live, then
+  /// ended). [reloadable] is as for [_publish].
+  void _finish(
+    String id,
+    ActionStatus status, {
+    String? recordAs,
+    Set<String>? reloadable,
+  }) {
+    final timing = state.timings[id];
+    final finished = timing?.finishedAt(_clock());
+    _publish(
+      {...state.statuses, id: status},
+      reloadable: reloadable,
+      timings: finished == null ? null : {...state.timings, id: finished},
+    );
+    final took = finished?.took;
+    if (recordAs != null && took != null && !identical(finished, timing)) {
+      _onTimed?.call(recordAs, took);
+    }
   }
 
   /// Forgets the app of action [id], once its run ends.
@@ -295,17 +356,20 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   }
 
   /// Publishes [statuses] with the logs as they are now, including lines
-  /// still waiting for [_logPublish], and the [reloadable] apps.
+  /// still waiting for [_logPublish], the [reloadable] apps and the runs'
+  /// [timings]; the current ones of those not given.
   void _publish(
     Map<String, ActionStatus> statuses, {
     Map<String, OutputLog>? logs,
     Set<String>? reloadable,
+    Map<String, RunTiming>? timings,
   }) {
     _logPublish.cancel();
     state = CommandRuns(
       statuses: statuses,
       logs: logs ?? state.logs,
       reloadable: reloadable ?? state.reloadable,
+      timings: timings ?? state.timings,
     );
   }
 

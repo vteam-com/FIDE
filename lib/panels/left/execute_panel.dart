@@ -93,7 +93,10 @@ class _ExecutePanelState extends ConsumerState<ExecutePanel> {
           projectPath: currentProjectPath,
         ),
         if (isSupported && canBuild)
-          CommandActionList(actions: _actionsFor(platform))
+          CommandActionList(
+            actions: _actionsFor(platform),
+            logKey: _logKeyOf(platform),
+          )
         else
           OutlinedSurface(
             child: StatusIndicator.tone(

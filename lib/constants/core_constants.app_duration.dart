@@ -58,6 +58,9 @@ class AppDuration {
   /// not once per line or word.
   static const Duration outputLogPublish = Duration(milliseconds: 50);
 
+  /// How often the time a running panel action has run ticks.
+  static const Duration elapsedTick = Duration(seconds: 1);
+
   /// Longest the Dart language server may take to start, Dart SDK lookup
   /// included, before the editor opens without it; it starts in well
   /// under a second.

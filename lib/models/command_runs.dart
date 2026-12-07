@@ -1,5 +1,6 @@
 import 'package:fide/models/action_status.dart';
 import 'package:fide/models/output_log.dart';
+import 'package:fide/models/run_timing.dart';
 
 /// What the command-backed panel actions are doing: one status per action
 /// id and one output log per log key (a panel, or one of its targets).
@@ -13,11 +14,16 @@ class CommandRuns {
   /// The actions whose app has launched and hot reloads.
   final Set<String> reloadable;
 
-  /// Creates a snapshot of [statuses], [logs] and the [reloadable] apps.
+  /// Timing of each action's last run, by action id.
+  final Map<String, RunTiming> timings;
+
+  /// Creates a snapshot of [statuses], [logs], the [reloadable] apps and
+  /// the runs' [timings].
   const CommandRuns({
     this.statuses = const {},
     this.logs = const {},
     this.reloadable = const {},
+    this.timings = const {},
   });
 
   /// Whether any app runs that a hot reload or restart applies to.

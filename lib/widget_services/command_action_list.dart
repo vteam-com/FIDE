@@ -1,18 +1,28 @@
 import 'package:fide/models/command_runs.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/task_durations_notifier.dart';
 import 'package:fide/widgets/action_list.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// [ActionList] for actions run by [commandRunnerProvider]: each shows its
-/// run's status and stops its process.
+/// run's status and time, with how long it should take, and stops its
+/// process.
 class CommandActionList extends ConsumerWidget {
-  /// Creates the list of [actions].
-  const CommandActionList({super.key, required this.actions});
+  /// Creates the list of [actions], which write to log [logKey].
+  const CommandActionList({
+    super.key,
+    required this.actions,
+    required this.logKey,
+  });
 
   /// The actions, in display order; their status comes from the runner.
   final List<PanelAction> actions;
+
+  /// The log the actions write to, which keys the times they took
+  /// ([CommandRunner.timingKey]).
+  final String logKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +31,9 @@ class CommandActionList extends ConsumerWidget {
       statuses: ref.watch(
         commandRunnerProvider.select((runs) => runs.statuses),
       ),
+      timings: ref.watch(commandRunnerProvider.select((runs) => runs.timings)),
     );
+    final durations = ref.watch(taskDurationsProvider);
     final runner = ref.read(commandRunnerProvider.notifier);
     return ActionList(
       actions: [
@@ -29,6 +41,8 @@ class CommandActionList extends ConsumerWidget {
           action.withProgress(
             runs.statusOf(action.id),
             onStop: () => runner.stop(action.id),
+            timing: runs.timings[action.id],
+            expected: durations[CommandRunner.timingKey(logKey, action.id)],
           ),
       ],
     );

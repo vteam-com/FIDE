@@ -41,6 +41,10 @@ class PrefKeys {
   /// Target platform last chosen in the Execute panel.
   static const String selectedPlatform = 'selected_platform';
 
+  /// Prefix for how long a project's panel actions last took to succeed,
+  /// their expected durations; the project path follows.
+  static const String taskDurationsPrefix = 'task_durations_';
+
   /// Theme mode name: `light`, `dark` or `system`.
   static const String themeMode = 'theme_mode';
 

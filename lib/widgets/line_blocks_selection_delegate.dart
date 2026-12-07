@@ -1,5 +1,4 @@
 import 'package:flutter/rendering.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 /// Selects across paragraphs that each hold whole lines of one text, such

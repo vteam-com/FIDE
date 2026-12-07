@@ -50,7 +50,10 @@ class TestPanel extends ConsumerWidget {
           child: switch (shown) {
             TestView.tests => PanelScrollView(
               children: [
-                CommandActionList(actions: _actions(context, ref)),
+                CommandActionList(
+                  actions: _actions(context, ref),
+                  logKey: TestRuns.logKey,
+                ),
                 const CommandOutput(logKey: TestRuns.logKey),
               ],
             ),

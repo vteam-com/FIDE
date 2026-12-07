@@ -1,6 +1,7 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_status.dart';
 import 'package:fide/theme/app_theme.dart';
+import 'package:fide/widgets/action_time.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/optional_tooltip.dart';
 import 'package:fide/widgets/outlined_surface.dart';
@@ -12,7 +13,7 @@ import 'package:fide/widgets/truncated_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Panel actions as one compact row each: the action's status-aware icon,
-/// its title, an info toggle revealing its details, and a round run (or
+/// its title, its time ([ActionTime]), an info toggle revealing its details, and a round run (or
 /// stop) button, with the action's live controls on a line below while it
 /// is live. Every action stays one click away and shows its own status.
 class ActionList extends StatelessWidget {
@@ -85,6 +86,11 @@ class _ActionRowState extends State<_ActionRow> {
                             action.title,
                             style: AppTextStyle.body,
                           ),
+                        ),
+                        ActionTime(
+                          status: action.status,
+                          timing: action.timing,
+                          expected: action.expected,
                         ),
                         CompactToggleButton(
                           icon: Icons.info_outline,

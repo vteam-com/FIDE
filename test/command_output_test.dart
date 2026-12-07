@@ -45,6 +45,7 @@ void main() {
               child: Column(
                 children: [
                   CommandActionList(
+                    logKey: _log,
                     actions: [
                       PanelAction(
                         id: _id,
