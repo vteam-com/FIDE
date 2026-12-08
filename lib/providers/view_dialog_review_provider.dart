@@ -1,7 +1,6 @@
-import 'dart:isolate';
-
 import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/serial_runs.dart';
 import 'package:fide/services/view_dialog_analyzer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,8 +15,9 @@ final viewDialogAnalyzerProvider = Provider<ViewDialogAnalyzer>(
 final _viewDialogRunsProvider = Provider<SerialRuns>((_) => SerialRuns());
 
 /// What the Analyzer tab's Dialogs in Views review shows for the open
-/// project: reviewed again once saves pause, one review at a time, off
-/// the UI thread, and kept while other tabs show; null without a project.
+/// project, resolved: reviewed again once saves pause, one review at a
+/// time, off the UI thread, and kept while other tabs show; null without
+/// a project.
 final viewDialogReviewProvider = FutureProvider<ViewDialogReview?>((ref) async {
   final projectPath = ref.watch(currentProjectPathProvider);
   if (projectPath == null) return null;
@@ -25,6 +25,6 @@ final viewDialogReviewProvider = FutureProvider<ViewDialogReview?>((ref) async {
   return afterSavesPause(
     ref,
     ref.read(_viewDialogRunsProvider),
-    () => Isolate.run(() => analyzer.analyze(projectPath)),
+    () async => analyzer.review(projectPath, await requireDartSdkPath(ref)),
   );
 });

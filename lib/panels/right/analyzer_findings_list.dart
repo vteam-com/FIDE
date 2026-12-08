@@ -1,8 +1,13 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/import_graph.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/empty_state.dart';
+import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -87,6 +92,58 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
     T finding, {
     required Object? running,
   });
+
+  /// Makes [fix]'s edits, after asking the name of the widget it extracts
+  /// when it does, in a prompt titled [title] with its field labeled
+  /// [nameLabel] (a class name none of [takenNames]), the app blocked
+  /// meanwhile, then tells how it went. No fix adds a Layers issue to
+  /// [layers], the project's in the package [packageName]; [key] names
+  /// the button that started it, [fix] when null.
+  Future<void> runFix(
+    BuildContext context,
+    WidgetRef ref,
+    RepeatedSettingsFix fix, {
+    required String title,
+    required String nameLabel,
+    required Set<String> takenNames,
+    required ImportGraph layers,
+    required String? packageName,
+    Object? key,
+  }) async {
+    var named = fix;
+    if (fix.nameHint case final hint?) {
+      final name = await MessageBox.promptForText(
+        context,
+        title: title,
+        labelText: nameLabel,
+        hintText: hint,
+        initialText: hint,
+        confirmLabel: 'Extract',
+      );
+      if (name == null || name.isEmpty || !context.mounted) return;
+      if (RepeatedSettingsFix.nameError(name, takenNames) case final error?) {
+        MessageBox.showError(context, error);
+        return;
+      }
+      named = fix.named(name);
+    }
+    final outcome = await BlockingTaskDialog.run(
+      context,
+      title: fix.label,
+      step: 'Rewriting ${fix.paths.length.count('file')}…',
+      run: (task) => ref
+          .read(analyzerFixControllerProvider.notifier)
+          .fix(
+            projectPath,
+            named,
+            key: key ?? fix,
+            layers: layers,
+            packageName: packageName,
+            task: task,
+          ),
+    );
+    if (context.mounted) MessageBox.showOutcome(context, outcome);
+  }
 
   /// The project-relative paths of the files [finding] is in, with `/`
   /// separators.

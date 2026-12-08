@@ -11,11 +11,21 @@ class ViewDialog {
     required this.shows,
     this.builds,
     this.owner,
+    this.fix,
+    this.noFix,
   });
 
   /// The widget the dialog's builder returns, such as `AlertDialog`; null
   /// when code can't tell, such as a builder passed by name.
   final String? builds;
+
+  /// Extract Dialog: moves the dialog into its own widget in the dialogs
+  /// folder, named by the user; null when code can't, saying why in
+  /// [noFix].
+  final RepeatedSettingsFix? fix;
+
+  /// Why code can't extract the dialog; null when [fix] does.
+  final String? noFix;
 
   /// The 1-based line of the call opening the dialog.
   final int line;
@@ -31,7 +41,8 @@ class ViewDialog {
   final String shows;
 
   /// The dialog as a Markdown list item.
-  String get markdown => '- $summary: `$path:$line`';
+  String get markdown =>
+      '- $summary: `$path:$line`${noFix == null ? '' : ' ($noFix)'}';
 
   /// What the call does, such as `showDialog builds an AlertDialog in
   /// SettingsScreen`.

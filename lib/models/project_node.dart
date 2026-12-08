@@ -117,19 +117,6 @@ class ProjectNode {
     loadResult = LoadChildrenResult.success;
   }
 
-  // Find a node by path
-  /// Handles `ProjectNode.findNode`.
-  ProjectNode? findNode(String targetPath) {
-    if (path == targetPath) return this;
-
-    for (final child in children) {
-      final found = child.findNode(targetPath);
-      if (found != null) return found;
-    }
-
-    return null;
-  }
-
   /// Inserts [child] at its place in tree order (for incremental updates),
   /// replacing the child already at its path, as when a file is saved
   /// atomically or a checkout recreates it.

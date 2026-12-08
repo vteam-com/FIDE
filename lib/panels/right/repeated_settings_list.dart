@@ -5,13 +5,9 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/panels/right/analyzer_findings_list.dart';
 import 'package:fide/providers/ai_request.dart';
-import 'package:fide/providers/analyzer_fix_controller.dart';
-import 'package:fide/providers/repeated_settings_review_provider.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/code_category_icon.dart';
-import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_title.dart';
@@ -177,53 +173,24 @@ class RepeatedSettingsList
     );
   }
 
-  /// Makes [fix]'s edits, after asking the name of the widget it extracts
-  /// when it does (a class name no file of the project sees yet), the app
-  /// blocked meanwhile, then tells how it went; [key] names the button
-  /// that started it, [fix] when null.
+  /// Makes [fix]'s edits, asking the name of the widget it extracts when
+  /// it does; [key] names the button that started it, [fix] when null.
   Future<void> _fix(
     BuildContext context,
     WidgetRef ref,
     RepeatedSettingsFix fix, {
     Object? key,
-  }) async {
-    var named = fix;
-    if (fix.nameHint case final hint?) {
-      final name = await MessageBox.promptForText(
-        context,
-        title: 'Extract Widget',
-        labelText: 'Widget name',
-        hintText: hint,
-        initialText: hint,
-        confirmLabel: 'Extract',
-      );
-      if (name == null || name.isEmpty || !context.mounted) return;
-      final taken =
-          ref.read(repeatedSettingsReviewProvider).value?.takenNames ??
-          const {};
-      if (RepeatedSettingsFix.nameError(name, taken) case final error?) {
-        MessageBox.showError(context, error);
-        return;
-      }
-      named = fix.named(name);
-    }
-    final outcome = await BlockingTaskDialog.run(
-      context,
-      title: fix.label,
-      step: 'Rewriting ${fix.paths.length.count('file')}…',
-      run: (task) => ref
-          .read(analyzerFixControllerProvider.notifier)
-          .fix(
-            projectPath,
-            named,
-            key: key ?? fix,
-            layers: review.graph,
-            packageName: review.packageName,
-            task: task,
-          ),
-    );
-    if (context.mounted) MessageBox.showOutcome(context, outcome);
-  }
+  }) => runFix(
+    context,
+    ref,
+    fix,
+    key: key,
+    title: 'Extract Widget',
+    nameLabel: 'Widget name',
+    takenNames: review.takenNames,
+    layers: review.graph,
+    packageName: review.packageName,
+  );
 
   /// The glyph of findings of [kind].
   static IconData _iconOf(RepeatedSettingsFindingKind kind) => switch (kind) {

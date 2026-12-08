@@ -100,6 +100,9 @@ class AppStrings {
   /// The `Explorer` text.
   static const String explorer = 'Explorer';
 
+  /// The `Extract Dialog` text.
+  static const String extractDialog = 'Extract Dialog';
+
   /// The `File` text.
   static const String file = 'File';
 

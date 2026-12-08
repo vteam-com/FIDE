@@ -14,19 +14,25 @@ class RepeatedSettingsFix {
     this.edits, {
     this.created = const {},
     this.nameHint,
+    this.done,
   });
 
   /// The fix of every one of [fixes] at once, named [label].
   RepeatedSettingsFix.all(this.label, Iterable<RepeatedSettingsFix> fixes)
     : edits = [for (final fix in fixes) ...fix.edits],
       created = {for (final fix in fixes) ...fix.created},
-      nameHint = null;
+      nameHint = null,
+      done = null;
 
   /// Placeholder for the name of the widget the fix extracts.
   static const String widgetName = r'$WidgetName$';
 
   /// Placeholder for the file stem of the widget the fix extracts.
   static const String widgetFile = r'$widget_file$';
+
+  /// What the outcome says once the fix is made, such as `Extracted
+  /// SettingsDialog`; null to count the places fixed.
+  final String? done;
 
   /// The files the fix adds, by project-relative path.
   final Map<String, String> created;
@@ -78,6 +84,10 @@ class RepeatedSettingsFix {
       created: {
         for (final MapEntry(key: path, value: content) in created.entries)
           fill(path): fill(content),
+      },
+      done: switch (done) {
+        final text? => fill(text),
+        null => null,
       },
     );
   }

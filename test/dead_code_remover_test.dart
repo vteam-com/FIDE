@@ -93,6 +93,49 @@ void testedOnly() {}
     ]);
   });
 
+  test('removes a wrapper with the target only it calls, a name used only '
+      'in what goes keeping nothing', () async {
+    File(p.join(project.path, 'lib', 'used.dart')).writeAsStringSync('''
+import 'package:sample/target.dart' as target;
+
+/// Used.
+void used() => print('used');
+
+/// Calls only its target.
+int wrapped() => target.wrapped();
+''');
+    File(p.join(project.path, 'lib', 'target.dart'))
+        .writeAsStringSync('int wrapped() => 1;\n\nint kept() => 2;\n');
+    File(p.join(project.path, 'lib', 'main.dart')).writeAsStringSync(
+      "import 'package:sample/target.dart';\n"
+      "import 'package:sample/used.dart';\n\n"
+      'void main() {\n  used();\n  kept();\n}\n',
+    );
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    expect(plan.kept, isEmpty);
+    expect(
+      plan.edited.map(
+        (path, content) =>
+            MapEntry(p.relative(path, from: project.path), content),
+      ),
+      {
+        'lib/used.dart': '''
+import 'package:sample/target.dart' as target;
+
+/// Used.
+void used() => print('used');
+
+''',
+        'lib/target.dart': '\nint kept() => 2;\n',
+      },
+    );
+  });
+
   test('writes the plan once it compiles, formatted, dropping the imports '
       'the removed code alone used', () async {
     File(p.join(project.path, 'lib', 'used.dart')).writeAsStringSync('''

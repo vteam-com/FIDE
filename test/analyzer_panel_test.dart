@@ -9,6 +9,8 @@ import 'package:fide/models/import_graph.dart';
 import 'package:fide/panels/right/analyzer_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
+import 'package:fide/providers/view_dialog_review_provider.dart';
+import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_mover.dart';
@@ -216,6 +218,11 @@ void main() {
           ),
         ],
         codeFormatterProvider.overrideWithValue(const FakeCodeFormatter()),
+        // No analysis worker: the fixes' files are fakes
+        referenceFinderProvider.overrideWithValue(null),
+        viewDialogReviewProvider.overrideWith(
+          (_) => Completer<ViewDialogReview?>().future,
+        ),
       ],
     );
     addTearDown(container.dispose);

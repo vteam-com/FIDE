@@ -26,9 +26,6 @@ class _Planner {
   /// The line breaks ending a line and the blank line after it.
   static const int _blankLine = 2;
 
-  /// Key of the `dart:core` library, which every file imports implicitly.
-  static final Uri _dartCore = Uri.parse('dart:core');
-
   final String _filePath;
 
   /// The project's folder.
@@ -593,10 +590,10 @@ class _Planner {
     for (final reference in inner) {
       if (!reference.needsImport ||
           reference.top.library == libraryElement ||
-          reference.top.library?.uri == _dartCore) {
+          reference.top.library?.uri == ImportScope.dartCore) {
         continue;
       }
-      final provider = _importProviding(library, reference);
+      final provider = ImportScope.providing(library, reference);
       if (provider == null) {
         // Can't tell which import brings the name in: keep library scope
         tangled = true;
@@ -647,7 +644,7 @@ class _Planner {
     } else {
       final header = [
         for (final (neededUnit, directive) in needed)
-          _directiveFor(neededUnit, directive, newPath),
+          ImportScope.directiveFor(neededUnit, directive, newPath),
         if (usesLibrary) "import '${relativeUriOf(rootPath, from: newPath)}';",
       ]..sort(compareDirectiveLines);
       newContent = [
@@ -661,7 +658,7 @@ class _Planner {
       // Imports only the moved class used are no longer needed here
       for (final (neededUnit, directive) in needed) {
         final stillUsed = outer.any(
-          (r) => r.needsImport && _provides(directive, r),
+          (r) => r.needsImport && ImportScope.provides(directive, r),
         );
         if (!stillUsed) {
           removals
@@ -749,7 +746,7 @@ class _Planner {
               continue;
           }
           if (target != libraryElement ||
-              !_namespaceHas(namespaceDirective, moved)) {
+              !ImportScope.namespaceHas(namespaceDirective, moved)) {
             continue;
           }
           final uri = _siblingUri(
@@ -768,7 +765,7 @@ class _Planner {
               (r) =>
                   r.top != moved &&
                   r.needsImport &&
-                  _provides(importDirective, r),
+                  ImportScope.provides(importDirective, r),
             );
             if (!stillUsed) {
               removals
@@ -853,72 +850,6 @@ class _Planner {
     ResolvedLibraryResult library,
     String path,
   ) => library.units.firstWhere((unit) => unit.path == path);
-
-  /// The import of [library] that [reference] resolves through, with the
-  /// unit declaring it, or null when none does.
-  static (ResolvedUnitResult, ImportDirective)? _importProviding(
-    ResolvedLibraryResult library,
-    DartReference reference,
-  ) {
-    for (final unit in library.units) {
-      for (final directive in unit.unit.directives) {
-        if (directive is ImportDirective && _provides(directive, reference)) {
-          return (unit, directive);
-        }
-      }
-    }
-    return null;
-  }
-
-  /// Whether [directive] brings [reference]'s declaration into scope under
-  /// the prefix it was written with.
-  static bool _provides(ImportDirective directive, DartReference reference) {
-    return directive.prefix?.name == reference.prefix &&
-        _namespaceHas(directive, reference.top);
-  }
-
-  /// Whether [directive]'s namespace includes [element].
-  static bool _namespaceHas(NamespaceDirective directive, Element element) {
-    final namespace = switch (directive) {
-      ImportDirective(:final libraryImport) => libraryImport?.namespace,
-      ExportDirective(:final libraryExport) =>
-        libraryExport != null && _exportShows(libraryExport, element.name)
-            ? libraryExport.exportedLibrary?.exportNamespace
-            : null,
-    };
-    return namespace != null && defines(namespace.definedNames2, element);
-  }
-
-  /// Whether [export]'s `show` and `hide` combinators let [name] through.
-  static bool _exportShows(LibraryExport export, String? name) {
-    return export.combinators.every(
-      (combinator) => switch (combinator) {
-        ShowElementCombinator(:final shownNames) => shownNames.contains(name),
-        HideElementCombinator(:final hiddenNames) => !hiddenNames.contains(
-          name,
-        ),
-      },
-    );
-  }
-
-  /// [directive]'s source as written for the file at [newPath], with a
-  /// relative URI re-pointed from its own unit's folder.
-  static String _directiveFor(
-    ResolvedUnitResult unit,
-    ImportDirective directive,
-    String newPath,
-  ) {
-    final source = unit.content.substring(directive.offset, directive.end);
-    final uri = directive.uri.stringValue!;
-    if (Uri.parse(uri).hasScheme) return source;
-    final target = p.normalize(p.join(p.dirname(unit.path), uri));
-    final start = directive.uri.offset - directive.offset;
-    return source.replaceRange(
-      start,
-      start + directive.uri.length,
-      "'${relativeUriOf(target, from: newPath)}'",
-    );
-  }
 
   /// [uri], which names [rootPath], re-pointed at [newPath].
   static String _siblingUri(String uri, String rootPath, String newPath) =>

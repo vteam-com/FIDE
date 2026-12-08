@@ -7,6 +7,8 @@ import 'package:fide/services/project_tree_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'project_node_test_support.dart';
+
 /// Long enough for file system events to arrive and the tree update after
 /// them to fire.
 const _settle = Duration(seconds: 1);
@@ -43,7 +45,7 @@ void main() {
 
   /// [tree]'s node at the path [relative] to the project, or null.
   ProjectNode? nodeAt(String relative) =>
-      tree.findNode(p.join(root.path, relative));
+      findNode(tree, p.join(root.path, relative));
 
   test('lists new build output without reading or watching it', () async {
     for (final folder in ['build', '.dart_tool']) {

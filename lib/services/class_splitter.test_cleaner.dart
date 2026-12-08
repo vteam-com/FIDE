@@ -250,7 +250,8 @@ class _TestCleaner {
     bool uses(List<DartReference> references, ImportDirective directive) =>
         references.any(
           (reference) =>
-              reference.needsImport && _Planner._provides(directive, reference),
+              reference.needsImport &&
+              ImportScope.provides(directive, reference),
         );
     return [
       for (final directive

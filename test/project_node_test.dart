@@ -4,6 +4,8 @@ import 'package:fide/models/project_node.dart';
 import 'package:fide/services/project_tree_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'project_node_test_support.dart';
+
 // Flattens a tree into indented names so trees can be compared directly
 List<String> _outline(ProjectNode node, [String indent = '']) => [
   for (final child in node.children) ...[
@@ -63,10 +65,10 @@ void main() {
     reader.loadTreeSync(syncNode);
 
     for (final loaded in [node, syncNode]) {
-      final build = loaded.findNode('${root.path}/build')!;
+      final build = findNode(loaded, '${root.path}/build')!;
       expect(build.isLoaded, isFalse);
       expect(build.children, isEmpty);
-      expect(loaded.findNode('${root.path}/lib')!.isLoaded, isTrue);
+      expect(findNode(loaded, '${root.path}/lib')!.isLoaded, isTrue);
       await reader.loadChildren(build);
       expect(_outline(build), ['app/']);
     }
@@ -93,8 +95,8 @@ void main() {
     reader.loadTreeSync(syncNode);
 
     for (final loaded in [node, syncNode]) {
-      final file = loaded.findNode('${root.path}/b.txt')!;
-      final folder = loaded.findNode('${root.path}/lib')!;
+      final file = findNode(loaded, '${root.path}/b.txt')!;
+      final folder = findNode(loaded, '${root.path}/lib')!;
       expect(file.size, content.length);
       expect(file.modified, isNotNull);
       expect(folder.size, isNull);

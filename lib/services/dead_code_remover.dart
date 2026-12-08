@@ -26,6 +26,18 @@ typedef DeadCodePlan = ({
 /// A range of a file's text to cut, or to replace with [text].
 typedef _Cut = ({int offset, int end, String text});
 
+/// A dead declaration to remove: the project-relative [path] of its file,
+/// its [name], [where] it is for the summary, its [cut], and whether
+/// another file naming it keeps it ([named]: a local variable is named in
+/// its own file only).
+typedef _Removal = ({
+  String path,
+  String name,
+  String where,
+  _Cut cut,
+  bool named,
+});
+
 /// Removes the dead code fCheck finds, by code alone, without AI: the
 /// files no entry point reaches, with the tests testing only them, and
 /// the classes, functions, methods and local variables nothing uses,
@@ -99,16 +111,31 @@ class DeadCodeRemover {
       for (final MapEntry(:key, :value) in contents.entries)
         if (!deleted.contains(key)) key: value,
     };
-    final edited = <String, String>{};
-    final removed = <String>[];
-    for (final MapEntry(key: path, value: issues) in byFile.entries) {
-      final content = contents[path]!;
-      final cuts = _cutsIn(path, content, issues, others, kept, removed);
-      if (cuts.isEmpty) continue;
-      edited[p.join(projectPath, path)] = TextOffsets.applyEdits(content, {
-        for (final cut in cuts) cut.offset: (cut.end - cut.offset, cut.text),
-      });
+    final removals = [
+      for (final MapEntry(key: path, value: issues) in byFile.entries)
+        ..._removalsIn(path, contents[path]!, issues, kept),
+    ];
+    // A name used only in what goes doesn't keep it, so names are looked
+    // for in the files as the removals leave them; keeping a declaration
+    // keeps the names it uses, so repeat until none is kept
+    var after = _after(others, removals);
+    for (var changed = true; changed;) {
+      changed = false;
+      for (final removal in [...removals]) {
+        if (!removal.named) continue;
+        final user = _userOf(removal.name, removal.path, after);
+        if (user == null) continue;
+        removals.remove(removal);
+        kept.add('${removal.where}: $user names it');
+        changed = true;
+      }
+      if (changed) after = _after(others, removals);
     }
+    final edited = {
+      for (final path in {for (final removal in removals) removal.path})
+        p.join(projectPath, path): after[path]!,
+    };
+    final removed = [for (final removal in removals) removal.where];
     return (
       deleted: {for (final path in deleted) p.join(projectPath, path)},
       edited: edited,
@@ -161,19 +188,17 @@ class DeadCodeRemover {
     return deleted;
   }
 
-  /// The cuts removing [issues]' declarations from the file at [path],
-  /// whose text is [content], adding each to [removed]; leaves those a
-  /// file of [others] names, or that can't go, adding why to [kept].
-  static List<_Cut> _cutsIn(
+  /// The removals of [issues]' declarations from the file at [path],
+  /// whose text is [content]; adds to [kept] why each declaration that
+  /// can't go is left.
+  static List<_Removal> _removalsIn(
     String path,
     String content,
     List<fcheck.DeadCodeIssue> issues,
-    Map<String, String> others,
     List<String> kept,
-    List<String> removed,
   ) {
     final unit = parseDart(content).unit;
-    final cuts = <_Cut>[];
+    final removals = <_Removal>[];
     for (final issue in issues) {
       final where = '$path:${issue.lineNumber ?? 1} ${issue.name}';
       final finder = _DeclarationFinder(issue, unit);
@@ -191,22 +216,39 @@ class DeadCodeRemover {
         kept.add('$where: an override');
         continue;
       }
-      if (issue.type != fcheck.DeadCodeIssueType.unusedVariable) {
-        final user = _userOf(issue.name, path, others);
-        if (user != null) {
-          kept.add('$where: $user names it');
-          continue;
-        }
-      }
       final cut = _cutOf(node, content);
       if (cut == null) {
         kept.add('$where: declared with other variables');
         continue;
       }
-      cuts.add(cut);
-      removed.add(where);
+      removals.add((
+        path: path,
+        name: issue.name,
+        where: where,
+        cut: cut,
+        named: issue.type != fcheck.DeadCodeIssueType.unusedVariable,
+      ));
     }
-    return _outermost(cuts);
+    return removals;
+  }
+
+  /// [files]' texts, by project-relative path, once [removals] are made.
+  static Map<String, String> _after(
+    Map<String, String> files,
+    List<_Removal> removals,
+  ) {
+    final cutsByFile = <String, List<_Cut>>{};
+    for (final removal in removals) {
+      (cutsByFile[removal.path] ??= []).add(removal.cut);
+    }
+    return {
+      ...files,
+      for (final MapEntry(key: path, value: cuts) in cutsByFile.entries)
+        path: TextOffsets.applyEdits(files[path]!, {
+          for (final cut in _outermost(cuts))
+            cut.offset: (cut.end - cut.offset, cut.text),
+        }),
+    };
   }
 
   /// The cut removing [node] from [content], its documentation and
@@ -266,7 +308,7 @@ class DeadCodeRemover {
       method.metadata.any((annotation) => annotation.name.name == 'override');
 
   /// The first file of [others] but [path] naming [name] as a word; null
-  /// when none does.
+  /// when none does: fCheck reports dead what only [path] names.
   static String? _userOf(String name, String path, Map<String, String> others) {
     final word = RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])');
     return others.entries

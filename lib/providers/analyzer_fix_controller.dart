@@ -6,12 +6,14 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
+import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_mover.dart';
+import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
 
@@ -27,6 +29,7 @@ final analyzerFixControllerProvider =
         reader: ref.read(fileContentReaderProvider),
         formatter: ref.read(codeFormatterProvider),
         mover: ref.read(fileMoverProvider),
+        finder: ref.read(referenceFinderProvider),
       );
     });
 
@@ -53,14 +56,16 @@ class AnalyzerFixController extends StateNotifier<Object?> {
 
   /// Creates a controller writing files with [applyEdits] and
   /// [applyMoves], reading them with [reader], formatting them with
-  /// [formatter] and planning moves with [mover].
+  /// [formatter], planning moves with [mover] and checking fixes compile
+  /// with [finder], when there is one.
   AnalyzerFixController({
     required ApplyEdits applyEdits,
     required ApplyMoves applyMoves,
     required FileContentReader reader,
     required CodeFormatter formatter,
     required FileMover mover,
-  }) : this._(applyEdits, applyMoves, reader, formatter, mover);
+    ReferenceFinder? finder,
+  }) : this._(applyEdits, applyMoves, reader, formatter, mover, finder);
 
   AnalyzerFixController._(
     this._applyEdits,
@@ -68,6 +73,7 @@ class AnalyzerFixController extends StateNotifier<Object?> {
     this._reader,
     this._formatter,
     this._mover,
+    this._finder,
   ) : super(null);
 
   final ApplyEdits _applyEdits;
@@ -75,6 +81,8 @@ class AnalyzerFixController extends StateNotifier<Object?> {
   final ApplyMoves _applyMoves;
 
   final CodeFormatter _formatter;
+
+  final ReferenceFinder? _finder;
 
   final FileMover _mover;
 
@@ -85,7 +93,8 @@ class AnalyzerFixController extends StateNotifier<Object?> {
   /// outcome counts the places fixed, or says why nothing was, such as a
   /// file edited since the review, one to create already there, or a
   /// Layers issue it would add to [layers], the dependencies between the
-  /// files of `lib` in the package [packageName]. While it runs, the state
+  /// files of `lib` in the package [packageName], or a compile error it
+  /// would add. While it runs, the state
   /// is [key], or [fix] when null; [task]'s Cancel stops it before it
   /// writes anything.
   Future<ActionOutcome> fix(
@@ -119,10 +128,11 @@ class AnalyzerFixController extends StateNotifier<Object?> {
             before: contents[path],
           ),
       };
+      await _finder?.checkCompiles(files, fix.label);
       task?.cancelToken.throwIfCancelled();
       return files;
     });
-    return 'Fixed ${count.count('place')}';
+    return fix.done ?? 'Fixed ${count.count('place')}';
   });
 
   /// Moves the files of [moves], with their parts, in the project at
