@@ -292,6 +292,11 @@ class AppStrings {
   /// The `Original` text.
   static const String original = 'Original';
 
+  /// How `flutter pub outdated` says a newer version can't resolve with the
+  /// other dependencies: the `may not be mutually compatible` text.
+  static const String mayNotBeMutuallyCompatible =
+      'may not be mutually compatible';
+
   /// The `outdated` text.
   static const String outdated = 'outdated';
 

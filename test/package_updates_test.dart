@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/models/changelog.dart';
+import 'package:fide/models/package_risks.dart';
+import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/packages_panel.dart';
@@ -130,7 +132,7 @@ void main() {
   });
 
   group('PubOutdatedPackage', () {
-    test('tells an update, a breaking one and one held back', () {
+    test('tells an update, a breaking one and one not yet compatible', () {
       final minor = _package('1.0.0', '1.1.0', '1.1.0');
       expect(
         (minor.hasUpdate, minor.canUpgrade, minor.isBreaking),
@@ -139,9 +141,13 @@ void main() {
       expect(_package('1.0.0', '2.0.0', '2.0.0').isBreaking, isTrue);
       expect(_package('0.4.1', '0.5.0', '0.5.0').isBreaking, isTrue);
 
-      final heldBack = _package('7.0.1', '7.0.1', '7.2.0');
+      final incompatible = _package('7.0.1', '7.0.1', '7.2.0');
       expect(
-        (heldBack.hasUpdate, heldBack.canUpgrade, heldBack.isHeldBack),
+        (
+          incompatible.hasUpdate,
+          incompatible.canUpgrade,
+          incompatible.isLatestIncompatible,
+        ),
         (true, false, true),
       );
       expect(_package('1.0.0', '1.0.0', '1.0.0').hasUpdate, isFalse);
@@ -152,10 +158,68 @@ void main() {
         _package('1.0.0', '1.1.0', '1.1.0', name: 'a'),
         _package('1.0.0', '1.0.0', '1.0.0', name: 'b'),
         _package('1.0.0', '1.0.0', '1.0.0', name: 'c', advisory: true),
+        _package('7.0.1', '7.0.1', '7.2.0', name: 'xml'),
       ]);
 
       expect(report.toReview.map((package) => package.name), ['c', 'a']);
+      expect(report.incompatible.map((package) => package.name), ['xml']);
       expect(report.upgradable.map((package) => package.name), ['a']);
+    });
+  });
+
+  group('PackageRisks', () {
+    test('a discontinued package lowers the score at its pubspec line', () {
+      final report = PubOutdated([
+        _package('1.0.0', '1.1.0', '1.1.0', name: 'safe'),
+        const PubOutdatedPackage(
+          name: 'old',
+          kind: PubOutdatedPackage.directKind,
+          current: '1.0.0',
+          resolvable: '1.0.0',
+          latest: '1.0.0',
+          isDiscontinued: true,
+          replacedBy: 'new',
+        ),
+      ]);
+
+      final risks = PackageRisks.of(
+        report,
+        pubspecPath: '/demo/pubspec.yaml',
+        lines: {'old': 7},
+      );
+      final issue = risks.issue('/demo')!;
+
+      expect(risks.deduction, 10);
+      expect(issue.tone, StatusTone.error);
+      expect(issue.label, startsWith('Risky packages: -10%'));
+      expect(issue.findings.single.line, 7);
+      expect(
+        issue.findings.single.text,
+        'old is discontinued, replaced by new',
+      );
+      // Replacing it is the user's choice: no fix, no AI
+      expect(issue.quickFixes, isEmpty);
+      expect(issue.aiVerb, isNull);
+    });
+
+    test('an upgrade fixes an advisory, and the cost is capped', () {
+      final risks = PackageRisks.of(
+        PubOutdated([
+          for (final name in ['a', 'b', 'c', 'd'])
+            _package('1.0.0', '1.0.1', '1.0.1', name: name, advisory: true),
+        ]),
+        pubspecPath: '/demo/pubspec.yaml',
+      );
+
+      expect(risks.deduction, 30);
+      expect(risks.issue('/demo')!.quickFixes, [QuickFix.upgradePackages]);
+      expect(
+        PackageRisks.of(
+          PubOutdated([_package('1.0.0', '1.1.0', '1.1.0')]),
+          pubspecPath: '/demo/pubspec.yaml',
+        ).issue('/demo'),
+        isNull,
+      );
     });
   });
 
@@ -280,6 +344,14 @@ void main() {
     final report = PubOutdated([
       _package('1.0.0', '1.2.0', '2.0.0'),
       _package('3.0.0', '3.0.0', '3.0.0', name: 'path'),
+      const PubOutdatedPackage(
+        name: 'lints',
+        kind: PubOutdatedPackage.devKind,
+        current: '5.0.0',
+        resolvable: '6.0.0',
+        latest: '6.0.0',
+      ),
+      _package('7.0.1', '7.0.1', '7.2.0', name: 'xml'),
     ]);
     await tester.pumpWidget(
       ProviderScope(
@@ -297,8 +369,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1 of 2 packages to review'), findsOneWidget);
+    expect(find.text('2 of 4 packages to review'), findsOneWidget);
     expect(find.text('1.0.0 → 1.2.0'), findsOneWidget);
+    // Each list split by pubspec section
+    expect(find.text('Dependencies'), findsOneWidget);
+    expect(find.text('Dev Dependencies'), findsOneWidget);
+    expect(find.text('5.0.0 → 6.0.0'), findsOneWidget);
+    // Not counted to review: in its own section, closed
+    expect(find.text('Not Yet Compatible'), findsOneWidget);
+    expect(find.text('xml'), findsNothing);
     // Accepted once reviewed: no upgrade before the review opens
     expect(find.text('Upgrade'), findsNothing);
 
@@ -308,7 +387,7 @@ void main() {
     expect(find.textContaining('Adds'), findsOneWidget);
     expect(find.textContaining('drops'), findsOneWidget);
     expect(find.textContaining('First release'), findsNothing);
-    expect(find.textContaining('hold http at 1.2.0'), findsOneWidget);
+    expect(find.textContaining('keep http at 1.2.0'), findsOneWidget);
     // A row's actions are built full and compact, for a narrow panel
     expect(find.text('Upgrade'), findsWidgets);
   });

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/pub_outdated.dart';
@@ -7,6 +8,7 @@ import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/markdown_text.dart';
 import 'package:fide/widgets/status_indicator.dart';
+import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,13 +43,12 @@ class PackageChangelogView extends ConsumerWidget {
                   '${package.resolvable} is a breaking release: its changes '
                   'may need code changes',
             ),
-          if (package.isHeldBack)
-            StatusIndicator.tone(
-              StatusTone.info,
-              label:
-                  'Other packages hold $name at '
-                  '${package.resolvable ?? current}: ${package.latest} needs '
-                  'them upgraded first',
+          if (package.isLatestIncompatible)
+            incompatibleNote(
+              context,
+              '${package.latest} ${AppStrings.mayNotBeMutuallyCompatible} '
+              'with the other dependencies, which keep $name at '
+              '${package.resolvable ?? current}',
             ),
           if (current != null && target != null)
             ref
@@ -66,6 +67,17 @@ class PackageChangelogView extends ConsumerWidget {
       ),
     );
   }
+
+  /// [text] saying a newer version may not be compatible with the other
+  /// dependencies, in orange, without the warning glyph: nothing the user
+  /// must act on.
+  static Widget incompatibleNote(BuildContext context, String text) => Text(
+    text,
+    style: StatusIndicator.labelStyle(
+      StatusTone.warning.color,
+      Theme.of(context).colorScheme,
+    ),
+  );
 
   /// What [changelog] says the releases after [current] up to [target]
   /// changed.

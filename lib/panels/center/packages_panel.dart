@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
@@ -36,7 +37,10 @@ import 'package:material_ui/material_ui.dart';
 /// ones to review first (a newer version published, or a security
 /// advisory, retraction or discontinuation), each opening what its new
 /// releases change, read from its changelog, then upgraded on its own by
-/// its Upgrade once reviewed; then the packages up to date.
+/// its Upgrade once reviewed; then, closed, those whose newer version may
+/// not be compatible with the other dependencies, which open on their
+/// changes too; then the packages up to date; each list
+/// split into the dependencies and the dev dependencies.
 class PackagesPanel extends ConsumerStatefulWidget {
   /// Creates the review of the open project's packages.
   const PackagesPanel({super.key});
@@ -121,7 +125,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     );
   }
 
-  /// The packages of [report] to review, then those up to date; the
+  /// The packages of [report] to review, then those whose newer version
+  /// may not be compatible with the others yet, then those up to date; the
   /// packages not on pub.dev, such as the Flutter SDK's, left out.
   Widget _packages(PubOutdated report) {
     final metrics = ref.watch(projectMetricsProvider);
@@ -129,10 +134,13 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     bool isHosted(PubOutdatedPackage package) =>
         versions[package.name]?.isHosted ?? true;
     final review = report.toReview.where(isHosted).toList();
-    final reviewed = {for (final package in review) package.name};
+    final incompatible = report.incompatible.where(isHosted).toList();
+    final listed = {
+      for (final package in [...review, ...incompatible]) package.name,
+    };
     final upToDate = [
       for (final package in report.declared)
-        if (isHosted(package) && !reviewed.contains(package.name)) package,
+        if (isHosted(package) && !listed.contains(package.name)) package,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,36 +153,77 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
           isExpanded: true,
           child: review.isEmpty
               ? const EmptyLabel('Every package is up to date')
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [for (final package in review) _review(package)],
-                ),
+              : _byKind(review, _review),
         ),
+        // Nothing to act on until the other dependencies move: closed
+        if (incompatible.isNotEmpty)
+          SectionPanel(
+            title: 'Not Yet Compatible',
+            icon: Icons.schedule,
+            count: incompatible.length,
+            child: _byKind(incompatible, _review),
+          ),
         if (upToDate.isNotEmpty)
           SectionPanel(
             title: 'Up to Date',
             icon: Icons.check_circle_outline,
             count: upToDate.length,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final package in upToDate)
-                  TreeRow(
-                    icon: const Icon(
-                      PackagesPanel.icon,
-                      size: AppIconSize.small,
-                    ),
-                    name: package.name,
-                    nameStyle: AppTextStyle.code,
-                    trailing: [_version(package.current ?? '')],
-                    actions: [_pubDevButton(package)],
-                  ),
-              ],
-            ),
+            child: _byKind(upToDate, _upToDate),
           ),
       ],
     );
   }
+
+  /// The rows of [packages], built by [row], in a box per pubspec section:
+  /// what the app ships with, then what only its development uses; a box
+  /// only for a section holding some.
+  Widget _byKind(
+    List<PubOutdatedPackage> packages,
+    Widget Function(PubOutdatedPackage package) row,
+  ) {
+    final groups = [
+      (
+        'Dependencies',
+        [
+          for (final p in packages)
+            if (!p.isDev) p,
+        ],
+      ),
+      (
+        'Dev Dependencies',
+        [
+          for (final p in packages)
+            if (p.isDev) p,
+        ],
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.medium,
+      children: [
+        for (final (title, group) in groups)
+          if (group.isNotEmpty)
+            SectionPanel(
+              title: title,
+              count: group.length,
+              isExpanded: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final package in group) row(package)],
+              ),
+            ),
+      ],
+    );
+  }
+
+  /// The row of [package], up to date, opening its pub.dev page.
+  Widget _upToDate(PubOutdatedPackage package) => TreeRow(
+    icon: const Icon(PackagesPanel.icon, size: AppIconSize.small),
+    name: package.name,
+    nameStyle: AppTextStyle.code,
+    trailing: [_version(package.current ?? '')],
+    actions: [_pubDevButton(package)],
+  );
 
   /// The row of [package], opening what its new releases change and, once
   /// open, offering its upgrade.
@@ -192,8 +241,13 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         _version(switch (package) {
           PubOutdatedPackage(canUpgrade: true, :final resolvable) =>
             '$current → $resolvable',
-          PubOutdatedPackage(:final latest) => '$current, $latest held back',
+          PubOutdatedPackage(:final latest) => '$current → $latest',
         }),
+        if (!package.canUpgrade && package.isLatestIncompatible)
+          PackageChangelogView.incompatibleNote(
+            context,
+            AppStrings.mayNotBeMutuallyCompatible,
+          ),
         if (package.canUpgrade && package.isBreaking)
           BadgeStatus.tone(StatusTone.warning, text: 'Breaking'),
       ],

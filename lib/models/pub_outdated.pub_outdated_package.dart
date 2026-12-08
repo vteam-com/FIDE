@@ -117,9 +117,13 @@ class PubOutdatedPackage {
   /// dependency.
   bool get isDeclared => kind == directKind || kind == devKind;
 
+  /// Whether the project declares the package under `dev_dependencies`,
+  /// used only to develop it, not shipped in the app.
+  bool get isDev => kind == devKind;
+
   /// The pubspec section the package is declared in, by its [kind].
   String get pubspecSection =>
-      kind == devKind ? Pubspec.devDependenciesKey : Pubspec.dependenciesKey;
+      isDev ? Pubspec.devDependenciesKey : Pubspec.dependenciesKey;
 
   /// Whether a resolvable version newer than the current one exists, so
   /// raising the constraint to [resolvable] upgrades the package.
@@ -129,9 +133,10 @@ class PubOutdatedPackage {
   /// the current one is published, whether or not it resolves.
   bool get hasUpdate => isDeclared && _isNewer(latest, current);
 
-  /// Whether the other dependencies hold the package back: [latest] is
-  /// newer than the newest version that resolves with them.
-  bool get isHeldBack => _isNewer(latest, resolvable ?? current);
+  /// Whether [latest] may not be compatible with the other dependencies,
+  /// as `flutter pub outdated` puts it: it is newer than the newest
+  /// version that resolves with them.
+  bool get isLatestIncompatible => _isNewer(latest, resolvable ?? current);
 
   /// Whether upgrading to [resolvable] crosses a breaking version, as
   /// semantic versioning marks it: the next major version, or the next

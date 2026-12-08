@@ -197,6 +197,14 @@ class AppMetric {
   /// Most quality-score points `dart analyze` infos cost together.
   static const int dartInfoPointsMax = 10;
 
+  /// Quality-score points each package at risk costs (discontinued, or at
+  /// a version retracted or under a security advisory): as much as a
+  /// `dart analyze` error, as it endangers the app as much.
+  static const int riskyPackagePoints = 10;
+
+  /// Most quality-score points packages at risk cost together.
+  static const int riskyPackagePointsMax = 30;
+
   /// Quality-score points each color below WCAG 2 level AA costs.
   static const int colorContrastPoints = 1;
 

@@ -50,14 +50,23 @@ class PubOutdated {
       if (package.isDeclared) package,
   ];
 
-  /// The direct and dev dependencies with a newer version published, or
-  /// needing attention whatever their version: those the user reviews,
-  /// the ones needing attention first.
+  /// The direct and dev dependencies the user can act on: those needing
+  /// attention whatever their version, first, then those that can be
+  /// upgraded.
   List<PubOutdatedPackage> get toReview => [
     for (final package in declared)
       if (package.needsAttention) package,
     for (final package in declared)
-      if (package.hasUpdate && !package.needsAttention) package,
+      if (package.canUpgrade && !package.needsAttention) package,
+  ];
+
+  /// The direct and dev dependencies whose newer version may not be
+  /// compatible with the other dependencies, and that nothing else puts
+  /// to review: none of them can be upgraded yet.
+  List<PubOutdatedPackage> get incompatible => [
+    for (final package in declared)
+      if (package.hasUpdate && !package.canUpgrade && !package.needsAttention)
+        package,
   ];
 
   /// The direct and dev dependencies whose constraint can be raised: those

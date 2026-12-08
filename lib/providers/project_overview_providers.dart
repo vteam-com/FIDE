@@ -17,6 +17,7 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
+import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/quick_fix_runner.dart';
@@ -173,9 +174,10 @@ final spellingProvider = FutureProvider<SpellingReport?>((ref) async {
 });
 
 /// The open project's quality: fCheck's score less what `dart analyze`'s
-/// diagnostics and the colors below WCAG 2 level AA cost, over the issues
-/// of fCheck, `dart analyze` (errors first), the color contrast analyzer
-/// and the health checks; null until fCheck has analyzed the project. The
+/// diagnostics, the colors below WCAG 2 level AA and the packages at risk
+/// (discontinued, retracted or under a security advisory) cost, over the
+/// issues of fCheck, `dart analyze` (errors first), the color contrast
+/// analyzer, the packages at risk and the health checks; null until fCheck has analyzed the project. The
 /// others add their issues once they are done.
 final projectQualityProvider = Provider<ProjectQuality?>((ref) {
   final projectPath = ref.watch(currentProjectPathProvider);
@@ -183,9 +185,13 @@ final projectQualityProvider = Provider<ProjectQuality?>((ref) {
   if (projectPath == null || code == null) return null;
   final dart = ref.watch(dartAnalysisProvider);
   final colors = ref.watch(colorContrastProvider);
+  // Offline, the packages can't be checked: no issue, nothing deducted,
+  // as the Packages card already tells
+  final risks = ref.watch(packageRisksProvider);
   final deduction =
       (dart.hasError ? 0 : dart.value?.deduction ?? 0) +
-      (colors.hasError ? 0 : colors.value?.deduction ?? 0);
+      (colors.hasError ? 0 : colors.value?.deduction ?? 0) +
+      (risks.hasError ? 0 : risks.value?.deduction ?? 0);
   return ProjectQuality(
     score: (code.complianceScore - deduction).clamp(0, AppMetric.maxScore),
     issues: [
@@ -199,6 +205,7 @@ final projectQualityProvider = Provider<ProjectQuality?>((ref) {
         _didNotRun(ColorContrastIssues.title, error)
       else
         ?colors.value?.issue(projectPath),
+      if (!risks.hasError) ?risks.value?.issue(projectPath),
       ...?ref.watch(healthIndicatorsProvider).value?.issues(projectPath),
     ],
   );
@@ -212,11 +219,13 @@ QualityIssue _didNotRun(String title, Object error) => QualityIssue(
 );
 
 /// The analyses the open project's quality is made of: fCheck's overview,
-/// `dart analyze`, the color contrast analyzer and the health checks.
+/// `dart analyze`, the color contrast analyzer, the packages at risk and
+/// the health checks.
 final List<FutureProvider<Object?>> _qualitySources = [
   projectOverviewProvider,
   dartAnalysisProvider,
   colorContrastProvider,
+  packageRisksProvider,
   healthIndicatorsProvider,
 ];
 
@@ -231,8 +240,10 @@ final projectQualityBusyProvider = Provider<bool>(
 typedef ProviderInvalidate = void Function(ProviderOrFamily provider);
 
 /// Runs every analysis of the open project's quality again, from a widget
-/// or a provider passing its `ref.invalidate`.
+/// or a provider passing its `ref.invalidate`, checking the packages on
+/// pub.dev again too.
 void refreshProjectQuality(ProviderInvalidate invalidate) {
+  invalidate(packageUpdatesProvider);
   for (final source in _qualitySources) {
     invalidate(source);
   }

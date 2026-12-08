@@ -1,6 +1,8 @@
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/package_risks.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -19,6 +21,23 @@ final packageUpdatesProvider =
       PackageUpdatesNotifier.new,
       retry: (_, _) => null,
     );
+
+/// The open project's packages at risk, from [packageUpdatesProvider]'s
+/// check, each at its line of pubspec.yaml; null without a project. Part
+/// of the project's quality, which they lower.
+final packageRisksProvider = FutureProvider<PackageRisks?>((ref) async {
+  final projectPath = ref.watch(currentProjectPathProvider);
+  final report = await ref.watch(packageUpdatesProvider.future);
+  if (projectPath == null || report == null) return null;
+  final pubspec = await ref
+      .read(projectConfigReaderProvider)
+      .pubspec(projectPath);
+  return PackageRisks.of(
+    report,
+    pubspecPath: ProjectPaths(projectPath).pubspec,
+    lines: pubspec?.dependencyLines ?? const {},
+  );
+}, retry: (_, _) => null);
 
 /// The changelog of a pub.dev package at a version, listing its releases
 /// up to that version; null when the package has none. Kept for the

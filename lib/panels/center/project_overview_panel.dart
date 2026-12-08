@@ -39,8 +39,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shown in the center panel when no file is open, or over open files as
 /// [CenterView.overview]: the current project's [ProjectHeader], quality
-/// (fCheck's score less what `dart analyze` and the color contrast
-/// analyzer find, over the issues of those and the health checks), code
+/// (fCheck's score less what `dart analyze`, the color contrast analyzer
+/// and the packages at risk find, over the issues of those and the health
+/// checks), code
 /// size, packages with the updates to review, supported platforms with
 /// the packages still on CocoaPods, tests,
 /// coverage, translations, app icons, architecture and accessibility.
@@ -219,6 +220,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
     final code = overview.code;
     final updates = ref.watch(packageUpdatesProvider);
     final review = updates.value?.toReview;
+    final incompatible = updates.value?.incompatible.length ?? 0;
     final urgent = review?.where((package) => package.needsAttention).length;
     return StatCard(
       icon: PackagesPanel.icon,
@@ -250,6 +252,10 @@ class ProjectOverviewPanel extends ConsumerWidget {
       details: [
         '${code.dependencyCount.localized} dependencies',
         '${code.devDependencyCount.localized} dev dependencies',
+        // Told, not counted: nothing to do until the others move
+        if (incompatible > 0)
+          '${incompatible.count('newer version')} '
+              '${AppStrings.mayNotBeMutuallyCompatible}',
       ],
       action: SecondaryButton(
         icon: PackagesPanel.icon,
