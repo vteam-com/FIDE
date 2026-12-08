@@ -55,6 +55,116 @@ void main() {
     );
   });
 
+  test('starts a stopped server, once for requests sent together', () async {
+    var isRunning = false;
+    var starts = 0;
+    var told = 0;
+    final client = OllamaClient(
+      MockClient((request) async {
+        if (!isRunning) throw const SocketException('refused');
+        if (request.url.path.endsWith('tags')) {
+          return http.Response(
+            jsonEncode({
+              'models': [
+                {'name': _preferred},
+              ],
+            }),
+            HttpStatus.ok,
+          );
+        }
+        return http.Response(jsonEncode({'response': 'ok'}), HttpStatus.ok);
+      }),
+      startServer: () async {
+        starts++;
+        isRunning = true;
+        return true;
+      },
+    )..onServerStarted = () => told++;
+
+    final replies = await Future.wait([
+      client.generate('commit?', timeout),
+      client.generate('tip?', timeout),
+    ]);
+
+    expect(replies, ['ok', 'ok']);
+    expect((starts, told), (1, 1));
+    expect(client.model, _preferred);
+  });
+
+  test('Ollama started by another falls back to a downloaded model', () async {
+    const downloaded = 'gemma4:latest';
+    var isRunning = false;
+    final asked = <String>[];
+    final client = OllamaClient(
+      MockClient((request) async {
+        if (!isRunning) throw const SocketException('refused');
+        final path = request.url.path;
+        if (path.endsWith('tags')) {
+          return http.Response(
+            jsonEncode({
+              'models': [
+                {'name': downloaded},
+              ],
+            }),
+            HttpStatus.ok,
+          );
+        }
+        if (path.endsWith('show')) {
+          return http.Response(
+            jsonEncode({
+              'capabilities': ['tools'],
+            }),
+            HttpStatus.ok,
+          );
+        }
+        asked.add(jsonDecode(request.body)['model'] as String);
+        return http.Response(jsonEncode({'response': 'ok'}), HttpStatus.ok);
+      }),
+      preferred: 'flint-1.1',
+      // Already up when checked, as when the AI panel started it meanwhile
+      startServer: () async => !(isRunning = true),
+    );
+
+    expect(await client.generate('commit?', timeout), 'ok');
+    expect(asked, [downloaded]);
+  });
+
+  test('starts Ollama again when it stopped after answering', () async {
+    var isRunning = true;
+    var starts = 0;
+    final client = OllamaClient(
+      MockClient((request) async {
+        if (!isRunning) throw const SocketException('refused');
+        return http.Response(jsonEncode({'response': 'ok'}), HttpStatus.ok);
+      }),
+      startServer: () async {
+        starts++;
+        isRunning = true;
+        return true;
+      },
+    );
+    expect(await client.generate('commit?', timeout), 'ok');
+
+    isRunning = false;
+
+    expect(await client.generate('commit?', timeout), 'ok');
+    expect(starts, 1);
+  });
+
+  test('an error answered is not taken for a stopped server', () async {
+    var starts = 0;
+    final client = OllamaClient(
+      MockClient((_) async => http.Response('', HttpStatus.notFound)),
+      startServer: () async => starts++ > 0,
+    );
+
+    await expectLater(
+      client.generate('commit?', timeout),
+      throwsA(isA<AiServiceException>()),
+    );
+    expect(starts, 0);
+  });
+
   test('a token aborts its own requests, not the others', () async {
     final release = Completer<void>();
     final client = OllamaClient(

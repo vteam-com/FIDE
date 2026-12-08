@@ -9,8 +9,16 @@ class AiServiceException implements Exception {
   /// busy or a local model wrote a malformed tool call.
   final bool isRetryable;
 
+  /// Whether the request couldn't reach the service, as when a local
+  /// server is stopped: starting it lets the request be sent again.
+  final bool isUnreachable;
+
   /// Creates a failure described by [message].
-  const AiServiceException(this.message, {this.isRetryable = false});
+  const AiServiceException(
+    this.message, {
+    this.isRetryable = false,
+    this.isUnreachable = false,
+  });
 
   @override
   String toString() => message;

@@ -77,4 +77,13 @@ void main() {
 
     expect(OllamaInstaller(runner).downloadModel(_model), throwsException);
   });
+
+  test('starts no server when it runs or Ollama is missing', () async {
+    final missing = _ScriptedRunner(exitCodes: {'which ollama': 1});
+    final running = _ScriptedRunner();
+
+    expect(await OllamaInstaller(missing).startIfStopped(), isFalse);
+    expect(await OllamaInstaller(running).startIfStopped(), isFalse);
+    expect(running.commands, ['which ollama', 'ollama list']);
+  });
 }

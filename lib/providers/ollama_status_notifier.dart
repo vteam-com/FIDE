@@ -29,7 +29,9 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
 
   @override
   Future<OllamaStep> build() {
-    ref.read(ollamaClientProvider).preferred = ref.watch(localModelProvider);
+    // Checked again with each model picked, which the client follows
+    ref.watch(localModelProvider);
+    ref.read(ollamaClientProvider).onServerStarted = ref.invalidateSelf;
     return _check();
   }
 

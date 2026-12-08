@@ -131,8 +131,11 @@ class ModelHttp {
           ContentType.json.mimeType;
       request.body = jsonEncode(body);
     }
+    // Whether the service answered, so a failure before it is unreachable
+    var isAnswered = false;
     try {
       final response = await _client.send(request);
+      isAnswered = true;
       if (response.statusCode != HttpStatus.ok) {
         final answer = await response.stream.bytesToString();
         throw AiServiceException(
@@ -157,7 +160,10 @@ class ModelHttp {
     } on AiServiceException {
       rethrow;
     } catch (e) {
-      throw AiServiceException('$e\n\n$unreachableHint');
+      throw AiServiceException(
+        '$e\n\n$unreachableHint',
+        isUnreachable: !isAnswered,
+      );
     } finally {
       timer.cancel();
     }

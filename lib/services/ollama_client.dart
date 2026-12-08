@@ -50,6 +50,14 @@ class OllamaClient implements ChatModel {
 
   final ModelHttp _http;
 
+  /// Starts the Ollama server when it is installed but stopped, returning
+  /// whether it did; null when the client mustn't start it.
+  final Future<bool> Function()? _startServer;
+
+  /// Called after the client started the Ollama server, so whoever shows
+  /// the setup checks it again.
+  void Function()? onServerStarted;
+
   String _preferred;
 
   late String _model = _preferred;
@@ -63,10 +71,14 @@ class OllamaClient implements ChatModel {
   /// The warm-up in flight, so the panel asking again joins it.
   Future<void>? _warmingUp;
 
+  /// The server start in flight, so requests sent meanwhile join it.
+  Future<void>? _starting;
+
   /// Creates a client sending requests through [client] to the
   /// [preferred] model when it is downloaded, [LocalModel.defaultModel]
-  /// by default.
-  OllamaClient(http.Client client, {String? preferred})
+  /// by default. When Ollama can't be reached, [startServer] starts it,
+  /// so every AI feature works whether the AI panel's setup ran or not.
+  OllamaClient(http.Client client, {String? preferred, this._startServer})
     : _preferred = preferred ?? LocalModel.defaultModel.tag,
       _http = ModelHttp(
         client,
@@ -254,7 +266,9 @@ class OllamaClient implements ChatModel {
   /// [path], resolving the model first when [resolveModel] hasn't, and
   /// returns the reply's text, which [onText] receives as it grows, and
   /// the tool calls it lists. A malformed tool call, which Ollama fails
-  /// the request for, is asked for again with the body of the retry.
+  /// the request for, is asked for again with the body of the retry. When
+  /// Ollama can't be reached, as when it was stopped since it last
+  /// answered, it is started and the request sent again.
   ///
   /// A thinking model reasons before answering only when [think] is set:
   /// on a local model the hidden reasoning costs most of the time and
@@ -272,49 +286,104 @@ class OllamaClient implements ChatModel {
     required ReplyText? onText,
     int? maxTokens,
   }) async {
-    if (!_isModelResolved) {
-      try {
-        await resolveModel(cancel: cancel);
-      } on AiCancelledException {
-        rethrow;
-      } on AiServiceException {
-        // The request below reports the failure
-      }
+    if (!_isModelResolved && !await _tryResolveModel(cancel)) {
+      await _startServerOnce();
     }
-    return ModelHttp.retrying(cancel: cancel, (retry) async {
-      final text = StringBuffer();
-      final toolCalls = <Object?>[];
-      await for (final chunk in _http.jsonLines(
-        Uri.http(ollamaHost, path),
-        timeout,
-        body: {
-          'model': _model,
-          'stream': true,
-          'keep_alive': AppDuration.aiModelKeepAlive.inSeconds,
-          'options': {
-            'num_ctx': AppMetric.aiContextTokens,
-            'num_predict': ?maxTokens,
-          },
-          if (_supportsThinking) 'think': think,
-          ...body(retry),
+    Future<({String text, List<Object?> toolCalls})> send() => _send(
+      path,
+      body,
+      timeout,
+      think: think,
+      cancel: cancel,
+      onText: onText,
+      maxTokens: maxTokens,
+    );
+    try {
+      return await send();
+    } on AiServiceException catch (e) {
+      if (!e.isUnreachable || _startServer == null) rethrow;
+      // Stopped since it last answered: the models may have changed too
+      _isModelResolved = false;
+      await _startServerOnce();
+      return send();
+    }
+  }
+
+  /// Sends the request [_stream] describes, as it describes it.
+  Future<({String text, List<Object?> toolCalls})> _send(
+    String path,
+    Map<String, Object> Function(int retry) body,
+    Duration timeout, {
+    required bool think,
+    required AiCancelToken? cancel,
+    required ReplyText? onText,
+    int? maxTokens,
+  }) => ModelHttp.retrying(cancel: cancel, (retry) async {
+    final text = StringBuffer();
+    final toolCalls = <Object?>[];
+    await for (final chunk in _http.jsonLines(
+      Uri.http(ollamaHost, path),
+      timeout,
+      body: {
+        'model': _model,
+        'stream': true,
+        'keep_alive': AppDuration.aiModelKeepAlive.inSeconds,
+        'options': {
+          'num_ctx': AppMetric.aiContextTokens,
+          'num_predict': ?maxTokens,
         },
-        cancel: cancel,
-      )) {
-        final message = chunk['message'];
-        final words = message is Map
-            ? message[ModelMessage.contentKey]
-            : chunk['response'];
-        if (words is String && words.isNotEmpty) {
-          text.write(words);
-          onText?.call(TextToolCalls.textBefore(text.toString()));
-        }
-        final calls = message is Map
-            ? message[ModelMessage.toolCallsKey]
-            : null;
-        if (calls is List) toolCalls.addAll(calls);
+        if (_supportsThinking) 'think': think,
+        ...body(retry),
+      },
+      cancel: cancel,
+    )) {
+      final message = chunk['message'];
+      final words = message is Map
+          ? message[ModelMessage.contentKey]
+          : chunk['response'];
+      if (words is String && words.isNotEmpty) {
+        text.write(words);
+        onText?.call(TextToolCalls.textBefore(text.toString()));
       }
-      return (text: text.toString(), toolCalls: toolCalls);
-    });
+      final calls = message is Map ? message[ModelMessage.toolCallsKey] : null;
+      if (calls is List) toolCalls.addAll(calls);
+    }
+    return (text: text.toString(), toolCalls: toolCalls);
+  });
+
+  /// Runs [resolveModel]; returns false when Ollama couldn't be reached,
+  /// leaving the failure to the request that follows, which reports it.
+  Future<bool> _tryResolveModel(AiCancelToken? cancel) async {
+    try {
+      await resolveModel(cancel: cancel);
+      return true;
+    } on AiCancelledException {
+      rethrow;
+    } on AiServiceException catch (e) {
+      return !e.isUnreachable;
+    }
+  }
+
+  /// Runs [_startStoppedServer], joining the start in flight.
+  Future<void> _startServerOnce() =>
+      _starting ??= _startStoppedServer().whenComplete(() => _starting = null);
+
+  /// Starts the Ollama server through [_startServer] when it is installed
+  /// but stopped, telling [onServerStarted], then resolves the model; not
+  /// cancelled with one request, as the others sent meanwhile wait on it.
+  Future<void> _startStoppedServer() async {
+    final start = _startServer;
+    if (start == null) return;
+    try {
+      if (await start()) onServerStarted?.call();
+    } on Exception {
+      // Left to the request that follows, which reports Ollama unreachable
+      return;
+    }
+    // Resolved again even when not started here: Ollama may have come up
+    // meanwhile, and a request to the model picked but not downloaded
+    // fails where another downloaded one would answer
+    await _tryResolveModel(null);
   }
 
   /// [reply], with the tool calls the model wrote in its text as its

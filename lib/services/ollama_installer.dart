@@ -70,11 +70,24 @@ class OllamaInstaller {
     return _runner.succeeds(AppStrings.ollama, ['list']);
   }
 
-  /// Starts the Ollama server detached and gives it time to come up.
+  /// Starts the Ollama server detached and waits until it answers, at
+  /// most [AppDuration.ollamaStartupTimeout].
   Future<void> start() async {
     await _runner.start(AppStrings.ollama, [
       'serve',
     ], mode: ProcessStartMode.detached);
-    await Future.delayed(AppDuration.ollamaStartupDelay);
+    final deadline = DateTime.now().add(AppDuration.ollamaStartupTimeout);
+    while (!await isRunning() && DateTime.now().isBefore(deadline)) {
+      await Future.delayed(AppDuration.ollamaStartupPoll);
+    }
+  }
+
+  /// Starts the Ollama server when it is installed but doesn't answer, so
+  /// an AI request works without the AI panel's setup having run first;
+  /// returns whether it started it.
+  Future<bool> startIfStopped() async {
+    if (!await isInstalled() || await isRunning()) return false;
+    await start();
+    return true;
   }
 }

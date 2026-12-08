@@ -131,15 +131,33 @@ void main() {
   });
 
   test('the client prefers the model picked', () async {
-    await container.read(ollamaStatusProvider.future);
-    expect(ai.preferred, LocalModel.defaultModel.tag);
+    final app = ProviderContainer(
+      overrides: [ollamaInstallerProvider.overrideWithValue(installer)],
+    );
+    addTearDown(app.dispose);
+    final client = app.read(ollamaClientProvider);
+    expect(client.preferred, LocalModel.defaultModel.tag);
 
-    await container
+    await app
         .read(localModelProvider.notifier)
         .select(LocalModel.qwenCoder.tag);
-    await container.read(ollamaStatusProvider.future);
 
-    expect(ai.preferred, LocalModel.qwenCoder.tag);
+    expect(client.preferred, LocalModel.qwenCoder.tag);
+  });
+
+  test('the setup is checked again once the client started Ollama', () async {
+    installer.installed = true;
+    ai.pulled.add(LocalModel.defaultModel.tag);
+    container.listen(ollamaStatusProvider, (_, _) {});
+    expect(
+      await container.read(ollamaStatusProvider.future),
+      OllamaStep.notRunning,
+    );
+
+    installer.running = true;
+    ai.onServerStarted?.call();
+
+    expect(await container.read(ollamaStatusProvider.future), OllamaStep.ready);
   });
 
   test('use downloads the model picked when Ollama runs without it', () async {

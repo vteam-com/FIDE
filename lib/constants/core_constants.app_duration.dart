@@ -27,7 +27,11 @@ class AppDuration {
   static const Duration aiReviewTimeout = Duration(seconds: 300);
   static const Duration aiModelKeepAlive = Duration(minutes: 30);
 
-  static const Duration ollamaStartupDelay = Duration(seconds: 3);
+  /// How long a started Ollama server is given to answer.
+  static const Duration ollamaStartupTimeout = Duration(seconds: 20);
+
+  /// How often a starting Ollama server is asked whether it answers.
+  static const Duration ollamaStartupPoll = Duration(milliseconds: 500);
   static const Duration projectCreateTimeout = Duration(seconds: 60);
   static const Duration aiProjectCreateTimeout = Duration(seconds: 120);
   static const Duration gitInitTimeout = Duration(seconds: 10);

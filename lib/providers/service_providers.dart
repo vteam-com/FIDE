@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/providers/local_model_notifier.dart';
 import 'package:fide/services/ai_assistant.dart';
 import 'package:fide/services/app_icon_fixer.dart';
 import 'package:fide/services/app_quit.dart';
@@ -135,10 +136,21 @@ final appVersionProvider = FutureProvider<String>(
 );
 
 /// Provides the shared [OllamaClient], which picks the local model and
-/// says whether it can call tools.
-final ollamaClientProvider = Provider<OllamaClient>(
-  (ref) => OllamaClient(ref.read(httpClientProvider)),
-);
+/// says whether it can call tools: it prefers the model picked in
+/// [localModelProvider] and starts Ollama when it is stopped, so every AI
+/// feature works whether the AI panel was opened or not.
+final ollamaClientProvider = Provider<OllamaClient>((ref) {
+  final client = OllamaClient(
+    ref.read(httpClientProvider),
+    startServer: ref.read(ollamaInstallerProvider).startIfStopped,
+  );
+  ref.listen(
+    localModelProvider,
+    (_ /*previous*/, tag) => client.preferred = tag,
+    fireImmediately: true,
+  );
+  return client;
+});
 
 /// Provides the [ChatModel] every AI feature asks; override in tests with
 /// a fake model.
