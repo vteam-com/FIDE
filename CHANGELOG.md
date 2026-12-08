@@ -2,6 +2,24 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.7.3 - 2026-12-08
+
+- update packages fcheck, file_picker, material_ui
+- Analyzer: Extract Dialog moves a view's dialog into its own widget in lib/dialogs, passing what it reads from the view and checked to compile; Analyzer fixes are checked to compile (ReferenceFinder); Split Classes' import lookup shared as ImportScope
+- Analyzer: Dialogs in Views review lists the dialogs a view builds itself (ViewDialogAnalyzer), replacing the Organized tab's orange showDialog warning; Reveal in FIDE Analyzer opens the review listing a file on its first finding
+- Localization: adding a locale translates it at once, the pick being the confirmation; AI quick fix confirmations carry the AI icon and are no longer drawn as destructive; translation summary counts texts the same in both languages as translated and pluralizes files
+- Translate: plural and select messages are sent to the model as their case texts only (IcuMessage), FIDE keeping their structure, and a translation adding a brace is skipped, so gen-l10n no longer fails on a translated "other
+- AI: any AI action starts a stopped Ollama itself (OllamaInstaller.startIfStopped) and uses the model picked, so the commit message and other AI buttons work without opening the AI panel first
+- Quick fixes: Add Types clears always_specify_types with dart fix (DartFixer), dropping the self-imports and prefix0 prefixes it adds, so the Dart analyzer issue needs no AI for them
+- Output: one console per run, errors and warnings colored in the order they came, Errors and Warnings filters keeping each entry's lines (OutputEntries), a failed run opening on its errors, Show in Context going back to every line
+- Review fixes: a run timed while saved durations load keeps them, timings kept per platform log, ⌘⌫/⌘⌦ leave a read-only editor alone, output stays left to right in RTL locales
+- Actions: Clean, Build, Run and the test runs show their running time and the time left, from the last successful run's time kept per project and platform (ActionTime, TaskDurationsNotifier); app runs are timed to their launch
+- Output: links start where a path does and are found per line, the log is laid out in blocks of lines so an update re-lays out only the blocks it changed (58 → 7 ms per update on a full test log), a selection across blocks copies line by line (LineBlocksSelectionDelegate)
+- Tabs: CountBadge sits past the icon's top end corner instead of over it, counts above 99 read 99+ (AppMetric.badgeMaxCount)
+- Diff: tint deleted and added lines from the readable red and green so they show in the dark theme, hatch the side missing the line, mark −/+ after the line number; code in the text color, AA-checked on the tints
+- Dart analyzer: Sort Dependencies fixes sort_pub_dependencies with fCheck 1.6.8's PubspecDependencySorter on every pubspec.yaml; QuickFix.dartCodes lets lint fixes join the Dart analyzer issue
+- Editor: macOS keys: ⌘←/⌘→ line start and end, ⌘↑/⌘↓ top and bottom of file (⇧ selects), ⌘⌫/⌘⌦ delete to line start and end, ⌥↑/⌥↓ move line (EditorShortcuts)
+
 ## 1.7.2 - 2026-12-05
 
 - CI: stop tracking pubspec_overrides.yaml, whose local ../fcheck override broke the v1.7.0 and v1.7.1 release builds
