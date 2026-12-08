@@ -210,7 +210,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
       // Built only while the section is open
       builder: (_) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [for (final node in nodes) _buildNode(node, category)],
+        children: [for (final node in nodes) _buildNode(node)],
       ),
       onExpansionChanged: (expanded) => expandedState[expansionKey] = expanded,
     );
@@ -296,18 +296,10 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
     );
   }
 
-  /// The row for [node] (and its expanded children) in [category], if any.
-  Widget _buildNode(ProjectNode node, [CodeCategory? category]) {
+  /// The row for [node] and its expanded children.
+  Widget _buildNode(ProjectNode node) {
     final isExpanded = expandedState[node.path] ?? false;
-    final hasDialogs =
-        category == CodeCategory.views &&
-        (_categories?.viewsWithDialogs.contains(node.path) ?? false);
-    final item = FileSystemItem.fromNode(
-      node,
-      warning: hasDialogs
-          ? 'This file contains a showDialog, we suggest to move dialog related code to single file with dialog logic.'
-          : null,
-    );
+    final item = FileSystemItem.fromNode(node);
 
     if (node.isDirectory) {
       final multiClassFileCount = _categories?.multiClassFolders[node.path];
@@ -329,7 +321,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
         onShowContextMenu: (position) => showNodeContextMenu(node, position),
         children: [
           if (isExpanded)
-            for (final child in node.children) _buildNode(child, category),
+            for (final child in node.children) _buildNode(child),
         ],
       );
     } else {

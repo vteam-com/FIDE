@@ -92,17 +92,15 @@ class ProjectCategorizer {
       }
     }
 
-    final viewsWithDialogs = <String>{};
+    // A view opening a dialog stays a view: the Analyzer tab's Dialogs
+    // in Views review lists the dialogs it builds
     for (final category in CodeCategory.values) {
-      if (category == CodeCategory.dialogs) continue;
+      if (category == CodeCategory.dialogs || category == CodeCategory.views) {
+        continue;
+      }
       final moved = <ProjectNode>{};
       for (final node in nodes[category]!.where(_isDart)) {
-        if (!((await factsOf(node))?.showsDialog ?? false)) continue;
-        if (category == CodeCategory.views) {
-          viewsWithDialogs.add(node.path);
-        } else {
-          moved.add(node);
-        }
+        if ((await factsOf(node))?.showsDialog ?? false) moved.add(node);
       }
       nodes[category]!.removeWhere(moved.contains);
       nodes[CodeCategory.dialogs]!.addAll(moved);
@@ -141,7 +139,6 @@ class ProjectCategorizer {
         for (final entry in nodes.entries)
           entry.key: _files(entry.value).where(_isDart).length,
       },
-      viewsWithDialogs: viewsWithDialogs,
       multiClassFiles: multiClassFiles,
       multiClassFolders: _foldersHolding(root.path, multiClassFiles.keys),
       assets: await _assets.categorize(root),

@@ -109,6 +109,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
   void showNodeContextMenu(ProjectNode node, Offset position) {
     final shell = ref.read(desktopShellProvider);
     final projectPath = projectRoot?.path;
+    final analyzerFiles = ref.read(analyzerFindingFilesProvider).keys;
     showActionMenu(context, position, [
       for (final action in FileAction.values)
         if (action.inProjectTrees &&
@@ -116,6 +117,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
               node.path,
               isDirectory: node.isDirectory,
               projectPath: projectPath,
+              analyzerFiles: analyzerFiles,
             ))
           IconMenuItem(
             value: () => action.run(

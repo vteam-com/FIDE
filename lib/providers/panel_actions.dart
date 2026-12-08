@@ -1,4 +1,6 @@
 import 'package:fide/providers/active_editor.dart';
+import 'package:fide/providers/analyzer_review_notifier.dart';
+import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/right_panel_tab.dart';
@@ -84,6 +86,17 @@ void revealInExplorer(WidgetRef ref, String path) {
 void revealInOrganized(WidgetRef ref, String path) {
   showLeftPanelTab(ref.read, LeftPanelTab.organized);
   ref.read(organizedRevealPathProvider.notifier).state = path;
+}
+
+/// Shows the Analyzer tab on the first review listing the file at
+/// [path], its first finding there scrolled into view; nothing when no
+/// review the tab has run lists it.
+void revealInAnalyzer(WidgetRef ref, String path) {
+  final review = ref.read(analyzerFindingFilesProvider)[path];
+  if (review == null) return;
+  showRightPanelTab(ref.read, RightPanelTab.analyzer);
+  ref.read(analyzerReviewProvider.notifier).select(review);
+  ref.read(analyzerRevealPathProvider.notifier).state = path;
 }
 
 /// Shows the settings screen in place of the window's view, or returns

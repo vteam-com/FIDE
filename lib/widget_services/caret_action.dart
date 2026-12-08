@@ -4,6 +4,7 @@ import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/providers/active_editor.dart';
+import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -74,7 +75,7 @@ enum CaretAction {
 
   /// The light bulb's menu for [caret]: the actions applying to its name,
   /// then the file's reveals (in the system's file manager, FIDE's
-  /// Explorer and Organized tabs), each entry running its action.
+  /// Explorer, Organized and Analyzer tabs), each entry running its action.
   static List<PopupMenuEntry<VoidCallback>> menuItems(
     BuildContext context,
     WidgetRef ref,
@@ -83,14 +84,17 @@ enum CaretAction {
     final path = caret.filePath;
     final shell = ref.read(desktopShellProvider);
     final projectPath = ref.read(currentProjectPathProvider);
+    final analyzerFiles = ref.read(analyzerFindingFilesProvider).keys;
     final reveals = [
       for (final action in FileAction.values)
         if ((action.isRevealInFide ||
+                action == FileAction.revealInAnalyzer ||
                 action == FileAction.revealInFileManager) &&
             action.appliesTo(
               path,
               isDirectory: false,
               projectPath: projectPath,
+              analyzerFiles: analyzerFiles,
             ))
           action,
     ];

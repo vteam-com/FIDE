@@ -2,11 +2,9 @@
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/git_file_status_style.dart';
-import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,7 +51,6 @@ class FileNameWidget extends StatelessWidget {
     final gitStatus = fileItem.gitStatus;
     final gitColor = gitStatus.color(colorScheme);
     final badgeText = showGitBadge ? gitStatus.badgeSymbol() : '';
-    final warning = fileItem.warning;
     // A hidden file is dimmed as a hidden folder is
     final dimmedColor = fileItem.isHidden ? colorScheme.onSurfaceVariant : null;
 
@@ -64,21 +61,14 @@ class FileNameWidget extends StatelessWidget {
       movedFrom: fileItem.movedFrom,
       rootPath: rootPath,
       showPath: showPath,
-      note: warning,
       // Git styling (strike-through, italic, color) over the dimming of a
-      // hidden file, recolored when the file has a warning or is selected
+      // hidden file, recolored when the file is selected
       nameStyle: gitStatus
           .textStyle(
             colorScheme,
             AppTextStyle.body.copyWith(color: dimmedColor),
           )
-          .copyWith(
-            color: warning != null
-                ? StatusTone.warning.readableIn(colorScheme)
-                : isSelected
-                ? colorScheme.primary
-                : null,
-          ),
+          .copyWith(color: isSelected ? colorScheme.primary : null),
       highlighted: isSelected,
       showMenuButton: isSelected,
       onTap: onTap,

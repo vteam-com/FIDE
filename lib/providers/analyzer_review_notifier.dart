@@ -12,7 +12,7 @@ final analyzerReviewProvider =
           AnalyzerReviewNotifier(ref.watch(sharedPreferencesProvider.future)),
     );
 
-/// The Analyzer tab's File Layout or Repeated Widget Settings choice,
+/// The Analyzer tab's choice of review, such as File Layout,
 /// persisted to preferences.
 class AnalyzerReviewNotifier extends PersistedEnumNotifier<AnalyzerReview> {
   /// Starts on the File Layout; call [load] to restore the saved choice.

@@ -31,7 +31,12 @@ void main() {
 
   test('files open; only project entries have a relative path', () {
     bool applies(FileAction action, String path, {bool isDirectory = false}) =>
-        action.appliesTo(path, isDirectory: isDirectory, projectPath: '/p');
+        action.appliesTo(
+          path,
+          isDirectory: isDirectory,
+          projectPath: '/p',
+          analyzerFiles: {file.path},
+        );
 
     expect(applies(FileAction.open, file.path), true);
     expect(applies(FileAction.open, dir.path, isDirectory: true), false);
@@ -41,6 +46,20 @@ void main() {
     );
     expect(applies(FileAction.copyRelativePath, file.path), true);
     expect(applies(FileAction.copyRelativePath, '/elsewhere/a.dart'), false);
+  });
+
+  test('only files the Analyzer tab lists reveal there', () {
+    bool applies(String path, {bool isDirectory = false}) =>
+        FileAction.revealInAnalyzer.appliesTo(
+          path,
+          isDirectory: isDirectory,
+          projectPath: '/p',
+          analyzerFiles: {file.path},
+        );
+
+    expect(applies(file.path), true);
+    expect(applies('/p/lib/other.dart'), false);
+    expect(applies(file.path, isDirectory: true), false);
   });
 
   test('the project trees offer every file action but revealing in them', () {

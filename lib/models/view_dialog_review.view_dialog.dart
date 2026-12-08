@@ -1,0 +1,43 @@
+part of 'view_dialog_review.dart';
+
+/// A dialog a view builds itself: a `showDialog` call whose builder
+/// returns a widget not declared outside the views, such as an inline
+/// `AlertDialog`.
+class ViewDialog {
+  /// Creates the dialog [shows] opens at [line] of [path].
+  const ViewDialog({
+    required this.path,
+    required this.line,
+    required this.shows,
+    this.builds,
+    this.owner,
+  });
+
+  /// The widget the dialog's builder returns, such as `AlertDialog`; null
+  /// when code can't tell, such as a builder passed by name.
+  final String? builds;
+
+  /// The 1-based line of the call opening the dialog.
+  final int line;
+
+  /// The class the call is in, a `State` named after its widget; null
+  /// outside a class.
+  final String? owner;
+
+  /// The project-relative path of the view, with `/` separators.
+  final String path;
+
+  /// The function opening the dialog, such as `showDialog`.
+  final String shows;
+
+  /// The dialog as a Markdown list item.
+  String get markdown => '- $summary: `$path:$line`';
+
+  /// What the call does, such as `showDialog builds an AlertDialog in
+  /// SettingsScreen`.
+  String get summary => [
+    shows,
+    if (builds case final widget?) 'builds $widget',
+    if (owner case final name?) 'in $name',
+  ].join(' ');
+}

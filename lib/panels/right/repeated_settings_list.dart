@@ -101,6 +101,12 @@ class RepeatedSettingsList
   String get emptyMessage => 'No repeated widget settings found';
 
   @override
+  Iterable<String> pathsOf(RepeatedSettingsFinding finding) => [
+    for (final variant in finding.variants)
+      for (final location in variant.locations) location.path,
+  ];
+
+  @override
   List<RepeatedSettingsFinding> findingsOf(RepeatedSettingsFindingKind kind) =>
       review.of(kind);
 

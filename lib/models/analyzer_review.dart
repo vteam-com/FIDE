@@ -8,7 +8,10 @@ enum AnalyzerReview implements SubTabView {
   layout('File Layout', Icons.drive_file_move_outline),
 
   /// The widget settings the project writes more than once.
-  repeated('Repeated Widget Settings', Icons.repeat);
+  repeated('Repeated Widget Settings', Icons.repeat),
+
+  /// The dialogs the views build themselves.
+  dialogs('Dialogs in Views', Icons.chat_bubble_outline);
 
   const AnalyzerReview(this.label, this.icon);
 

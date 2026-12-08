@@ -114,6 +114,9 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
   String get emptyMessage => 'Every file is in its folder';
 
   @override
+  Iterable<String> pathsOf(FileMove finding) => [finding.path];
+
+  @override
   List<FileMove> findingsOf(CodeCategory kind) => review.of(kind);
 
   @override

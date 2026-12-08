@@ -26,6 +26,9 @@ enum FileAction {
   /// Shows the file in FIDE's Organized tab.
   revealInOrganized('Reveal in FIDE Organized', Icons.category_outlined),
 
+  /// Shows the file's first finding in FIDE's Analyzer tab.
+  revealInAnalyzer('Reveal in FIDE Analyzer', Icons.repeat),
+
   /// Shows the file or folder in the system's file manager.
   revealInFileManager('Reveal in', Icons.folder_open),
 
@@ -57,21 +60,25 @@ enum FileAction {
       this == revealInFileManager ? '$_label ${shell.fileManagerName}' : _label;
 
   /// Whether the action applies to the entry at [path], a folder when
-  /// [isDirectory], in the project at [projectPath]: only files open, and
-  /// only the project's entries have a relative path.
+  /// [isDirectory], in the project at [projectPath]: only files open, only
+  /// the project's entries have a relative path, and only the files
+  /// among [analyzerFiles], those the Analyzer tab lists, show there.
   bool appliesTo(
     String path, {
     required bool isDirectory,
     required String? projectPath,
+    required Iterable<String> analyzerFiles,
   }) => switch (this) {
     open || openWithDefaultApp => !isDirectory,
+    revealInAnalyzer => !isDirectory && analyzerFiles.contains(path),
     copyRelativePath ||
     revealInOrganized => projectPath != null && p.isWithin(projectPath, path),
     _ => true,
   };
 
   /// Whether the project trees' context menu offers the action: revealing
-  /// an entry in FIDE's trees is for entries shown elsewhere.
+  /// an entry in FIDE's trees is for entries shown elsewhere, its findings
+  /// in the Analyzer tab for any.
   bool get inProjectTrees => !isRevealInFide;
 
   /// Whether the action shows the entry in one of FIDE's project trees.
@@ -100,6 +107,8 @@ enum FileAction {
         panel_actions.revealInExplorer(ref, path);
       case revealInOrganized:
         panel_actions.revealInOrganized(ref, path);
+      case revealInAnalyzer:
+        panel_actions.revealInAnalyzer(ref, path);
       case revealInFileManager:
         final shell = ref.read(desktopShellProvider);
         await _orShowError(

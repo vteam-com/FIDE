@@ -15,9 +15,6 @@ class FileSystemItem {
   /// The entry's full path.
   final String path;
 
-  /// A note shown under the name, e.g. a design warning; null for none.
-  final String? warning;
-
   /// Whether the entry is a file or a directory.
   final ProjectNodeType type;
 
@@ -43,7 +40,6 @@ class FileSystemItem {
     this.size,
     this.gitStatus = GitFileStatus.clean,
     this.movedFrom,
-    this.warning,
   });
 
   /// An item from [filePath] alone, without reading the disk: no date or
@@ -64,8 +60,8 @@ class FileSystemItem {
   }
 
   /// The item for a project-tree [node]: its type, date, size and Git
-  /// status, with an optional [warning] shown under its name.
-  factory FileSystemItem.fromNode(ProjectNode node, {String? warning}) {
+  /// status.
+  factory FileSystemItem.fromNode(ProjectNode node) {
     return FileSystemItem(
       name: node.name,
       path: node.path,
@@ -73,7 +69,6 @@ class FileSystemItem {
       modified: node.modified,
       size: node.size,
       gitStatus: node.gitStatus,
-      warning: warning,
     );
   }
 

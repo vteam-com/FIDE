@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -29,12 +30,14 @@ class FileActions extends ConsumerWidget {
         ref.watch(centerViewProvider) == null;
     final shell = ref.read(desktopShellProvider);
     final projectPath = ref.watch(currentProjectPathProvider);
+    final analyzerFiles = ref.watch(analyzerFindingFilesProvider).keys;
     final actions = [
       for (final action in FileAction.values)
         if (action.appliesTo(
               path,
               isDirectory: false,
               projectPath: projectPath,
+              analyzerFiles: analyzerFiles,
             ) &&
             !(action == FileAction.open && isShown))
           action,

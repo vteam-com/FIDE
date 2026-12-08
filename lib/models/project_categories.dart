@@ -25,9 +25,6 @@ class ProjectCategories {
   /// mapped to how many such files they hold.
   final Map<String, int> multiClassFolders;
 
-  /// Paths of views that call `showDialog`, which get a warning.
-  final Set<String> viewsWithDialogs;
-
   /// Asset files by kind, in path order; kinds without assets are absent.
   final Map<AssetKind, List<ProjectNode>> assets;
 
@@ -37,7 +34,6 @@ class ProjectCategories {
     required this.elementCounts,
     required this.publicClassCounts,
     required this.sourceFileCounts,
-    required this.viewsWithDialogs,
     required this.multiClassFiles,
     required this.multiClassFolders,
     required this.assets,

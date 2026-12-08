@@ -61,7 +61,7 @@ void main() {
     expect(categories.elementCounts[CodeCategory.models], 1);
   });
 
-  test('moves showDialog callers to dialogs, but only flags views', () async {
+  test('moves showDialog callers to dialogs, but keeps views', () async {
     write('lib/widgets/picker.dart', 'void f() { showDialog(); }');
     write('lib/screens/home.dart', 'void g() { showDialog(); }');
 
@@ -70,9 +70,6 @@ void main() {
     expect(names(categories.nodes[CodeCategory.dialogs]!), ['picker.dart']);
     expect(categories.nodes[CodeCategory.widgets], isEmpty);
     expect(names(categories.nodes[CodeCategory.views]!), ['home.dart']);
-    expect(categories.viewsWithDialogs, {
-      p.join(project.path, 'lib', 'screens', 'home.dart'),
-    });
   });
 
   test('counts classes per Dart file, at least one each', () async {

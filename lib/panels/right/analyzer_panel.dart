@@ -1,13 +1,16 @@
 import 'package:fide/models/analyzer_review.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/panels/right/file_layout_list.dart';
 import 'package:fide/panels/right/repeated_settings_list.dart';
+import 'package:fide/panels/right/view_dialog_list.dart';
 import 'package:fide/providers/analyzer_review_notifier.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
+import 'package:fide/providers/view_dialog_review_provider.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
@@ -20,7 +23,8 @@ import 'package:material_ui/material_ui.dart';
 /// picked in its header, each with the deterministic changes code can
 /// make: the File Layout, the files outside the folder their kind belongs
 /// in, moved there with Move; the Repeated Widget Settings, the widget
-/// settings it writes more than once, removed with Fix.
+/// settings it writes more than once, removed with Fix; the Dialogs in
+/// Views, the dialogs its views build themselves.
 class AnalyzerPanel extends ConsumerStatefulWidget {
   /// Creates the reviews of the open project.
   const AnalyzerPanel({super.key});
@@ -62,6 +66,14 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
         markdown: (review) => review.findings.isEmpty ? null : review.markdown,
         builder: (review) =>
             RepeatedSettingsList(projectPath: projectPath, review: review),
+      ),
+      AnalyzerReview.dialogs => _review<ViewDialogReview>(
+        AnalyzerReview.dialogs,
+        viewDialogReviewProvider,
+        loadingMessage: 'Reading the views of lib…',
+        markdown: (review) => review.dialogs.isEmpty ? null : review.markdown,
+        builder: (review) =>
+            ViewDialogList(projectPath: projectPath, review: review),
       ),
     };
   }

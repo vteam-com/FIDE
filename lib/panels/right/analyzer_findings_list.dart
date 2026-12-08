@@ -1,5 +1,7 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
+import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,9 @@ import 'package:material_ui/material_ui.dart';
 /// time: the builders get the key of the one running, null while none
 /// is, to disable their buttons; the app is blocked meanwhile by the
 /// dialog showing it.
+///
+/// A file asked for through [analyzerRevealPathProvider] has the card of
+/// its first finding scrolled into view.
 abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
   /// Creates the list of a review of the project at [projectPath].
   const AnalyzerFindingsList({super.key, required this.projectPath});
@@ -24,6 +29,34 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final running = ref.watch(analyzerFixControllerProvider);
+    final revealed = ref.watch(analyzerRevealPathProvider);
+    final revealedPath = revealed == null
+        ? null
+        : ProjectPaths(projectPath).relativeOf(revealed);
+    final revealedKey = GlobalKey();
+    var isRevealedShown = false;
+    if (revealed != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
+        if (!context.mounted) return;
+        if (ref.read(analyzerRevealPathProvider) == revealed) {
+          ref.read(analyzerRevealPathProvider.notifier).state = null;
+        }
+        if (revealedKey.currentContext case final shown?) {
+          Scrollable.ensureVisible(shown, duration: AppDuration.editorScroll);
+        }
+      });
+    }
+    Widget cardShown(T finding) {
+      final built = card(context, ref, finding, running: running);
+      if (isRevealedShown ||
+          revealedPath == null ||
+          !pathsOf(finding).contains(revealedPath)) {
+        return built;
+      }
+      isRevealedShown = true;
+      return KeyedSubtree(key: revealedKey, child: built);
+    }
+
     final sections = [
       for (final kind in kinds)
         if (findingsOf(kind) case final findings when findings.isNotEmpty)
@@ -40,8 +73,7 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
         for (final (kind, findings) in sections) ...[
           sectionTitle(context, ref, kind, findings, running: running),
           Text(describe(kind), style: AppTextStyle.secondary(context)),
-          for (final finding in findings)
-            card(context, ref, finding, running: running),
+          for (final finding in findings) cardShown(finding),
         ],
       ],
     );
@@ -55,6 +87,10 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
     T finding, {
     required Object? running,
   });
+
+  /// The project-relative paths of the files [finding] is in, with `/`
+  /// separators.
+  Iterable<String> pathsOf(T finding);
 
   /// What findings of [kind] are about.
   String describe(K kind);

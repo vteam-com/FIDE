@@ -14,7 +14,7 @@ void main() {
       gitStatus: GitFileStatus.modified,
     );
 
-    final item = FileSystemItem.fromNode(node, warning: 'careful');
+    final item = FileSystemItem.fromNode(node);
 
     expect(item.name, 'main.dart');
     expect(item.path, '/p/lib/main.dart');
@@ -22,7 +22,6 @@ void main() {
     expect(item.modified, modified);
     expect(item.size, 42);
     expect(item.gitStatus, GitFileStatus.modified);
-    expect(item.warning, 'careful');
   });
 
   test('fromNode keeps a directory a directory', () {
