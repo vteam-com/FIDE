@@ -74,6 +74,59 @@ void main() {
     );
   });
 
+  test('translates the cases of a plural, keeping its structure', () async {
+    // MiMo, given Mural's plurals whole, translated `other` and moved
+    // the braces, which flutter gen-l10n refused
+    final ai = FakeChatModel(
+      answer: (_) =>
+          '[{"key":"artworks.=1","text":"1 obra de arte neste local"},'
+          '{"key":"artworks.other","text":"{count} obras de arte neste local"},'
+          '{"key":"reports.=1","text":"1 relatório"},'
+          '{"key":"reports.other","text":"{count}} relatórios"}]',
+    );
+    final requests = ai.prompts;
+    final arbPath = p.join(project.path, 'app_pt.arb');
+    File(arbPath).writeAsStringSync('{"@@locale": "pt"}');
+
+    final result =
+        await ArbTranslator(
+          ai,
+          const ProjectConfigReader(),
+          L10nGenerator(FakeFlutterRunner()),
+        ).apply(project.path, [
+          for (final (key, noun) in [
+            ('artworks', 'artwork'),
+            ('reports', 'report'),
+          ])
+            ArbTranslation(
+              key: key,
+              source: '{count, plural, =1{1 $noun} other{{count} ${noun}s}}',
+              language: 'Portuguese',
+              arbPath: arbPath,
+            ),
+        ]);
+
+    expect(result.rewritten, 1);
+    expect(result.skipped, {ArbTranslator.addedBraces: 1});
+    expect(jsonDecode(File(arbPath).readAsStringSync()), {
+      '@@locale': 'pt',
+      'artworks':
+          '{count, plural, =1{1 obra de arte neste local} '
+          'other{{count} obras de arte neste local}}',
+    });
+    expect(
+      requests.single,
+      endsWith(
+        jsonEncode([
+          {'key': 'artworks.=1', 'text': '1 artwork'},
+          {'key': 'artworks.other', 'text': '{count} artworks'},
+          {'key': 'reports.=1', 'text': '1 report'},
+          {'key': 'reports.other', 'text': '{count} reports'},
+        ]),
+      ),
+    );
+  });
+
   test('reads a reply in the shape of the request, by key', () async {
     // qwen3-coder answers a short batch so at times, out of order here
     final ai = FakeChatModel(
