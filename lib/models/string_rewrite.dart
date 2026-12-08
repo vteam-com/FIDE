@@ -29,8 +29,8 @@ class StringRewrite {
   String get summary {
     final done = rewritten == 0
         ? 'No string changed'
-        : '$action ${rewritten.localized} strings in '
-              '${changedFiles.length.localized} files';
+        : '$action ${rewritten.count('string')} in '
+              '${changedFiles.length.count('file')}';
     if (skipped.isEmpty) return done;
     final left = skipped.values.fold(0, (sum, count) => sum + count);
     final reasons = [

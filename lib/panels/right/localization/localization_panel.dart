@@ -100,15 +100,18 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   /// Runs `flutter gen-l10n`.
   void _generateLocalizationClasses() => _show(_controller.generateClasses());
 
-  /// Adds [locale], then offers to translate its strings with the local
-  /// model, as Translate with AI does.
+  /// Adds [locale], then translates its strings with the local model, as
+  /// Translate with AI does: picking the language asked for them, so no
+  /// second question.
   Future<void> _addLocale(String locale) async {
     final outcome = await _controller.addLocale(locale);
     if (outcome == null || !mounted) return;
     MessageBox.showOutcome(context, outcome);
     // Translate with AI, which fCheck's fresh analysis tells the keys to
     // translate, leaving out those marked not to be
-    if (outcome.succeeded) applyQuickFix(context, ref, QuickFix.translateKeys);
+    if (outcome.succeeded) {
+      applyQuickFix(context, ref, QuickFix.translateKeys, confirmed: true);
+    }
   }
 
   /// Removes [locale] once the user confirms deleting its ARB file.

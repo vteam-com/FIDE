@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/quick_fix_runner.dart';
@@ -6,8 +7,9 @@ import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Asks the user to confirm a quick fix in a dialog over [context]; false
-/// once [context] is gone.
+/// Asks the user to confirm a quick fix in a dialog over [context], its
+/// button marked [AppIcon.ai] when the fix asks the model, as every AI
+/// button is; false once [context] is gone.
 QuickFixConfirmation confirmQuickFixOver(BuildContext context) =>
     (fix, message) async =>
         context.mounted &&
@@ -16,6 +18,8 @@ QuickFixConfirmation confirmQuickFixOver(BuildContext context) =>
           title: fix.label,
           message: message,
           confirmLabel: fix.label,
+          destructive: false,
+          icon: fix.usesAi ? AppIcon.ai : null,
         );
 
 /// Shows a quick fix's messages over [context] while it is there.
@@ -33,15 +37,23 @@ QuickFixBlocker quickFixBlockerOver(BuildContext context) =>
       run: run,
     );
 
-/// Applies [fix] to the open project, confirmed, blocking the app and
-/// told about over [context], wherever a button offers it: an issue's
-/// quick fixes, the Packages section's Upgrade.
-void applyQuickFix(BuildContext context, WidgetRef ref, QuickFix fix) {
+/// Applies [fix] to the open project, confirmed unless the user's pick
+/// already [confirmed] it, blocking the app and told about over
+/// [context], wherever a button offers it: an issue's quick fixes, the
+/// Packages section's Upgrade, a locale just added.
+void applyQuickFix(
+  BuildContext context,
+  WidgetRef ref,
+  QuickFix fix, {
+  bool confirmed = false,
+}) {
   ref
       .read(quickFixControllerProvider)
       .apply(
         fix,
-        confirm: confirmQuickFixOver(context),
+        confirm: confirmed
+            ? (_, _) async => true
+            : confirmQuickFixOver(context),
         notify: quickFixNoticesOver(context),
         block: quickFixBlockerOver(context),
       );

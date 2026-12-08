@@ -121,13 +121,17 @@ class MessageBox {
     );
   }
 
-  /// Asks the user to confirm a destructive action; resolves true only when
-  /// [confirmLabel] is pressed, false on Cancel or dismissal.
+  /// Asks the user to confirm an action, its button in the error color
+  /// unless it is not [destructive], with [icon] when given, such as
+  /// [AppIcon.ai] on every action asking the model; resolves true only
+  /// when [confirmLabel] is pressed, false on Cancel or dismissal.
   static Future<bool> confirm(
     BuildContext context, {
     required String title,
     required String message,
     required String confirmLabel,
+    bool destructive = true,
+    IconData? icon,
   }) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -141,7 +145,8 @@ class MessageBox {
           ),
           PrimaryButton(
             onPressed: () => Navigator.of(context).pop(true),
-            destructive: true,
+            destructive: destructive,
+            icon: icon,
             label: confirmLabel,
           ),
         ],

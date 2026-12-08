@@ -185,8 +185,8 @@ void main() {
           ),
         ]);
 
-    expect(result.rewritten, 0);
-    expect(result.skipped, {ArbTranslator.sameText: 1});
+    expect(result.rewritten, 1);
+    expect(result.skipped, isEmpty);
     expect(jsonDecode(File(arbPath).readAsStringSync()), {
       '@@locale': 'fr',
       'photos': 'Photos',

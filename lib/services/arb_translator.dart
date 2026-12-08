@@ -44,10 +44,6 @@ class ArbTranslator {
   /// Reason for keys the model gave no translation for.
   static const String noReply = 'with no reply from the model';
 
-  /// Reason for keys whose text is the same in the other language, such as
-  /// a name, which are marked [reviewedDescription].
-  static const String sameText = 'the same in both languages, marked reviewed';
-
   /// `@key` description telling fCheck that a translation identical to the
   /// template is intended.
   static const String reviewedDescription = 'reviewed';
@@ -170,7 +166,6 @@ class ArbTranslator {
           final text = message.withTexts(translated);
           (byFile[translation.arbPath] ??= {})[translation.key] = text;
           if (text == translation.source) {
-            HardcodedStringFinder.count(skipped, sameText);
             (reviewedByFile[translation.arbPath] ??= {}).add(translation.key);
           }
         }
@@ -192,13 +187,10 @@ class ArbTranslator {
     }
     final written = byFile.values.fold(0, (sum, keys) => sum + keys.length);
     if (written > 0) await _generator.generateClasses(projectPath);
-    final reviewed = reviewedByFile.values.fold(
-      0,
-      (sum, keys) => sum + keys.length,
-    );
     final result = StringRewrite(
       action: 'Translated',
-      rewritten: written - reviewed,
+      // A text the same in both languages, such as a name, is translated
+      rewritten: written,
       changedFiles: byFile.keys.toList(),
       skipped: skipped,
     );
