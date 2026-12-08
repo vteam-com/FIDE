@@ -9,17 +9,16 @@ import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/panels/center/accessibility_panel.dart';
-import 'package:fide/panels/center/packages_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
-import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/coverage_card.dart';
 import 'package:fide/widget_services/issue_row.dart';
+import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widget_services/project_header.dart';
 import 'package:fide/widget_services/project_quality_card.dart';
 import 'package:fide/widget_services/spelling_card.dart';
@@ -213,58 +212,6 @@ class ProjectOverviewPanel extends ConsumerWidget {
     );
   }
 
-  /// How many packages the project declares and, checked on pub.dev as
-  /// the project opens, how many to review, opening the Packages view to
-  /// review and upgrade them: the soft alert of package updates.
-  Widget _packagesCard(WidgetRef ref, ProjectOverview overview) {
-    final code = overview.code;
-    final updates = ref.watch(packageUpdatesProvider);
-    final review = updates.value?.toReview;
-    final incompatible = updates.value?.incompatible.length ?? 0;
-    final urgent = review?.where((package) => package.needsAttention).length;
-    return StatCard(
-      icon: PackagesPanel.icon,
-      title: CenterView.packages.label,
-      value: StatCard.text(
-        (code.dependencyCount + code.devDependencyCount).localized,
-      ),
-      rows: [
-        switch ((review, urgent)) {
-          (final review?, final urgent?) when review.isNotEmpty =>
-            StatusIndicator.tone(
-              urgent > 0 ? StatusTone.error : StatusTone.warning,
-              label: '${review.length.count('package')} to review',
-            ),
-          (_?, _) => StatusIndicator.tone(
-            StatusTone.success,
-            label: 'All up to date',
-          ),
-          _ when updates.hasError => StatusIndicator.tone(
-            StatusTone.info,
-            label: 'Could not check for updates',
-          ),
-          _ => StatusIndicator.tone(
-            StatusTone.info,
-            label: 'Checking for updates…',
-          ),
-        },
-      ],
-      details: [
-        '${code.dependencyCount.localized} dependencies',
-        '${code.devDependencyCount.localized} dev dependencies',
-        // Told, not counted: nothing to do until the others move
-        if (incompatible > 0)
-          '${incompatible.count('newer version')} '
-              '${AppStrings.mayNotBeMutuallyCompatible}',
-      ],
-      action: SecondaryButton(
-        icon: PackagesPanel.icon,
-        label: AppStrings.review,
-        onPressed: () => showCenterView(ref, CenterView.packages),
-      ),
-    );
-  }
-
   /// Every platform's icon, the project's own ones highlighted; with iOS
   /// or macOS among them, how far their apps are from Swift Package
   /// Manager only: the packages and pods still needing CocoaPods, or
@@ -363,7 +310,14 @@ class ProjectOverviewPanel extends ConsumerWidget {
                     '(${(code.commentRatio * AppMetric.percent).round()}%)',
               ],
             ),
-            _packagesCard(ref, overview),
+            PackagesCard(
+              action: SecondaryButton(
+                icon: LeftPanelTab.packages.icon,
+                label: AppStrings.review,
+                onPressed: () =>
+                    showLeftPanelTab(ref.read, LeftPanelTab.packages),
+              ),
+            ),
             _platformsCard(overview),
             StatCard(
               icon: Icons.science_outlined,

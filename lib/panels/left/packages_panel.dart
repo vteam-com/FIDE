@@ -1,28 +1,27 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
-import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
-import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
+import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widget_services/quick_fix_prompts.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/open_url.dart';
-import 'package:fide/widgets/page_header.dart';
-import 'package:fide/widgets/page_scroll_view.dart';
+import 'package:fide/widgets/header_bar.dart';
+import 'package:fide/widgets/no_project_placeholder.dart';
+import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/refresh_button.dart';
@@ -33,29 +32,21 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shown in the center panel to review the open project's packages: the
-/// ones to review first (a newer version published, or a security
-/// advisory, retraction or discontinuation), each opening what its new
-/// releases change, read from its changelog, then upgraded on its own by
-/// its Upgrade once reviewed; then, closed, those whose newer version may
-/// not be compatible with the other dependencies, which open on their
-/// changes too; then the packages up to date; each list
-/// split into the dependencies and the dev dependencies.
+/// The left panel's Packages tab: the [PackagesCard] in brief, as the
+/// overview shows it, then the packages to review (a newer version
+/// published, or a security advisory, retraction or discontinuation),
+/// each opening what its new releases change, read from its changelog,
+/// then upgraded on its own by its Upgrade once reviewed; then, closed,
+/// those whose newer version may not be compatible with the other
+/// dependencies, which open on their changes too; then the packages up to
+/// date; each list split into the dependencies and the dev dependencies.
+///
+/// The check belongs to `packageUpdatesProvider`, kept, so the tab's ring
+/// shows it running whichever tab is selected; the panel's refresh is
+/// only disabled meanwhile.
 class PackagesPanel extends ConsumerStatefulWidget {
-  /// Creates the review of the open project's packages.
+  /// Creates the Packages tab.
   const PackagesPanel({super.key});
-
-  /// The view's glyph, on its overview card too.
-  static const IconData icon = Icons.inventory_2_outlined;
-
-  /// The headline of [report]: how many packages to review, of how many.
-  static String summaryOf(PubOutdated report) {
-    final review = report.toReview.length;
-    final declared = report.declared.length;
-    return review == 0
-        ? 'All ${declared.count('package')} up to date'
-        : '${review.localized} of ${declared.count('package')} to review';
-  }
 
   @override
   ConsumerState<PackagesPanel> createState() => _PackagesPanelState();
@@ -68,58 +59,60 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   @override
   Widget build(BuildContext context) {
     final projectPath = ref.watch(currentProjectPathProvider);
-    if (projectPath == null) {
-      return const EmptyState(message: 'Open a project to review its packages');
-    }
+    if (projectPath == null) return const NoProjectPlaceholder();
     final updates = ref.watch(packageUpdatesProvider);
-    final report = updates.value;
-    final canUpgrade = report?.upgradable.isNotEmpty ?? false;
-    return PageScrollView(
+    final checking = updates.isLoading;
+    final canUpgrade = updates.value?.upgradable.isNotEmpty ?? false;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PageHeader(
-          title: CenterView.packages.label,
-          subTitle: report == null ? null : PackagesPanel.summaryOf(report),
-          logo: const Icon(PackagesPanel.icon),
-          actions: [
-            // Every upgradable package at once, as the CocoaPods issue
-            // offers it, confirmed alike
-            if (canUpgrade)
+        HeaderBar(
+          child: Row(
+            children: [
+              // Every upgradable package at once, as the CocoaPods issue
+              // offers it, confirmed alike
               CompactTextButton(
                 icon: QuickFix.upgradePackages.icon,
                 label: QuickFix.upgradePackages.label,
                 tooltip:
-                    'Raise every constraint to its latest resolvable '
-                    'version',
-                onPressed: updates.isLoading
+                    'Raise every constraint to its latest resolvable version',
+                onPressed: canUpgrade && !checking
+                    ? () =>
+                          applyQuickFix(context, ref, QuickFix.upgradePackages)
+                    : null,
+              ),
+              CompactIconButton(
+                icon: FileAction.open.icon,
+                tooltip: 'Open pubspec.yaml',
+                onPressed: () => FileAction.open.run(
+                  context,
+                  ref,
+                  ProjectPaths(projectPath).pubspec,
+                ),
+              ),
+              const Spacer(),
+              // The tab's ring shows the check: only disabled meanwhile
+              RefreshButton(
+                onPressed: checking
                     ? null
-                    : () =>
-                          applyQuickFix(context, ref, QuickFix.upgradePackages),
+                    : ref.read(packageUpdatesProvider.notifier).check,
               ),
-            CompactIconButton(
-              icon: FileAction.open.icon,
-              tooltip: 'Open pubspec.yaml',
-              onPressed: () => FileAction.open.run(
-                context,
-                ref,
-                ProjectPaths(projectPath).pubspec,
-              ),
-            ),
-            RefreshButton(
-              busy: updates.isLoading,
-              onPressed: ref.read(packageUpdatesProvider.notifier).check,
-            ),
-            const CenterViewCloseButton(),
-          ],
+            ],
+          ),
         ),
-        // The refresh button's ring shows the check running
-        ProjectAnalysisView(
-          analysis: updates,
-          isRinged: true,
-          loadingMessage: 'Checking pub.dev for newer versions…',
-          errorPrefix: 'Could not check the packages',
-          builder: (report) => report == null
-              ? const EmptyLabel('No packages')
-              : _packages(report),
+        Expanded(
+          child: ProjectAnalysisView(
+            analysis: updates,
+            isRinged: true,
+            loadingMessage: 'Checking pub.dev for newer versions…',
+            errorPrefix: 'Could not check the packages',
+            builder: (report) => PanelScrollView(
+              children: [
+                const PackagesCard(),
+                if (report != null) _packages(report),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -218,7 +211,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
 
   /// The row of [package], up to date, opening its pub.dev page.
   Widget _upToDate(PubOutdatedPackage package) => TreeRow(
-    icon: const Icon(PackagesPanel.icon, size: AppIconSize.small),
+    icon: Icon(LeftPanelTab.packages.icon, size: AppIconSize.small),
     name: package.name,
     nameStyle: AppTextStyle.code,
     trailing: [_version(package.current ?? '')],

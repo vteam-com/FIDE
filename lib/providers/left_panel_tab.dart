@@ -19,6 +19,7 @@ enum LeftPanelTab implements PanelTab {
     Icons.category_outlined,
     shortcut: AppShortcut.organized,
   ),
+  packages(Key('keyTabPackages'), 'Packages', Icons.inventory_2_outlined),
   git(
     Key('keyTabGit'),
     'Git',

@@ -7,10 +7,6 @@ enum CenterView {
   /// The project's overview and quality, shown even while files are open.
   overview('Project Overview'),
 
-  /// The review of the project's package updates, with what each one
-  /// changes.
-  packages('Packages'),
-
   /// The review of the project's app icons.
   appIcons(AppStrings.appIcons),
 

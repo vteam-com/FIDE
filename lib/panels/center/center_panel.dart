@@ -3,7 +3,6 @@ import 'package:fide/panels/center/accessibility_panel.dart';
 import 'package:fide/panels/center/app_icons_panel.dart';
 import 'package:fide/panels/center/architecture/architecture_panel.dart';
 import 'package:fide/panels/center/editor/editor_screen.dart';
-import 'package:fide/panels/center/packages_panel.dart';
 import 'package:fide/panels/center/project_overview_panel.dart';
 import 'package:fide/panels/center/terminal_panel.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -110,7 +109,6 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
     // Determine the main content to display
     final Widget mainContent = switch (ref.watch(centerViewProvider)) {
       CenterView.overview => const ProjectOverviewPanel(),
-      CenterView.packages => const PackagesPanel(),
       CenterView.appIcons => const AppIconsPanel(),
       CenterView.architecture => const ArchitecturePanel(),
       CenterView.accessibility => const AccessibilityPanel(),

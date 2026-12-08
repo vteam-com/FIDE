@@ -7,7 +7,9 @@ import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/panels/center/packages_panel.dart';
+import 'package:fide/panels/left/left_panel_tabs.dart';
+import 'package:fide/panels/left/packages_panel.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -323,6 +325,18 @@ void main() {
       expect(maintenance.checks, 2);
     });
 
+    test('the Packages tab counts what to review, never checking', () async {
+      final badge = leftPanelTabs
+          .firstWhere((spec) => spec.tab == LeftPanelTab.packages)
+          .badge!;
+
+      expect(container.read(badge), 0);
+      expect(maintenance.checks, 0);
+
+      await container.read(packageUpdatesProvider.future);
+      expect(container.read(badge), 1);
+    });
+
     test('a conflict says pubspec.yaml is unchanged', () async {
       maintenance.failure = const VersionConflictException(
         'http 1.1.0 conflicts',
@@ -338,7 +352,7 @@ void main() {
     });
   });
 
-  testWidgets('the Packages view opens a package on its changes', (
+  testWidgets('the Packages tab sums up, then opens a package on its changes', (
     tester,
   ) async {
     final report = PubOutdated([
@@ -369,7 +383,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('2 of 4 packages to review'), findsOneWidget);
+    // The card the overview shows, in brief, then the lists
+    expect(find.text('2 packages to review'), findsOneWidget);
+    expect(find.textContaining('1 newer version may not be'), findsOneWidget);
     expect(find.text('1.0.0 → 1.2.0'), findsOneWidget);
     // Each list split by pubspec section
     expect(find.text('Dependencies'), findsOneWidget);
