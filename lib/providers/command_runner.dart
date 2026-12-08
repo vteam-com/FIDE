@@ -213,17 +213,20 @@ class CommandRunner extends StateNotifier<CommandRuns> {
         write((log) => log.addOutput('$successMark$successMessage'));
         setStatus(ActionStatus.success);
       } else {
-        write((log) => log.addError('$failureMark${failureMessage(exitCode)}'));
+        write(
+          (log) => log.addFailure('$failureMark${failureMessage(exitCode)}'),
+        );
         setStatus(ActionStatus.error);
       }
     } on BuildException catch (e) {
       write(
-        (log) =>
-            log.addError('$failureMark$errorPrefix${BuildNarration.failed(e)}'),
+        (log) => log.addFailure(
+          '$failureMark$errorPrefix${BuildNarration.failed(e)}',
+        ),
       );
       setStatus(ActionStatus.error);
     } catch (e) {
-      write((log) => log.addError('$failureMark$errorPrefix$e'));
+      write((log) => log.addFailure('$failureMark$errorPrefix$e'));
       setStatus(ActionStatus.error);
     } finally {
       if (isCurrent()) {

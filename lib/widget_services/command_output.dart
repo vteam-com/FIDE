@@ -4,8 +4,9 @@ import 'package:fide/widget_services/output_panel.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The errors and output of a [commandRunnerProvider] log, each in an
-/// [OutputPanel] shown once it has text; errors of the last failed build
+/// The console of a [commandRunnerProvider] log, in an [OutputPanel]
+/// shown once it has text: every line in the order it came, opening on
+/// the errors of a failed run; the last failed build's errors
 /// ([lastBuildErrorsProvider]) offer Fix with AI, which has the AI panel's
 /// Fix Build edit the project until it builds.
 class CommandOutput extends ConsumerWidget {
@@ -18,10 +19,15 @@ class CommandOutput extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Only this log's text: other logs and status changes don't rebuild it
-    final (:errors, :output) = ref.watch(
+    final (:text, :errorLines, :errors, :failed) = ref.watch(
       commandRunnerProvider.select((runs) {
         final log = runs.logOf(logKey);
-        return (errors: log.errors, output: log.output);
+        return (
+          text: log.text,
+          errorLines: log.errorLines,
+          errors: log.errors,
+          failed: log.failed,
+        );
       }),
     );
     // Fix Build sends the last failed build's errors: offered only when
@@ -31,28 +37,17 @@ class CommandOutput extends ConsumerWidget {
         (last) => last.isNotEmpty && last == errors,
       ),
     );
-    void clear() => ref.read(commandRunnerProvider.notifier).clearLog(logKey);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (errors.isNotEmpty)
-          OutputPanel(
-            title: 'Errors',
-            isExpanded: true,
-            text: errors,
-            onClear: clear,
-            onFixBuild: isLastBuildFailure
-                ? () => ref.read(aiRequestsProvider).fixBuild()
-                : null,
-          ),
-        if (output.isNotEmpty)
-          OutputPanel(
-            title: 'Output',
-            isExpanded: true,
-            text: output,
-            onClear: clear,
-          ),
-      ],
+    if (text.isEmpty) return const SizedBox.shrink();
+    return OutputPanel(
+      title: 'Output',
+      isExpanded: true,
+      text: text,
+      errorLines: errorLines,
+      failed: failed,
+      onClear: () => ref.read(commandRunnerProvider.notifier).clearLog(logKey),
+      onFixBuild: isLastBuildFailure
+          ? () => ref.read(aiRequestsProvider).fixBuild()
+          : null,
     );
   }
 }

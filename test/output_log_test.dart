@@ -21,11 +21,47 @@ void main() {
       log.addOutput('line $i');
     }
 
-    final lines = log.output.split('\n');
+    final lines = log.text.split('\n');
     expect(lines.first, '… $extra earlier lines dropped');
     expect(lines[1], 'line $extra');
     // The marker, the kept lines and the empty text after the last newline
     expect(lines, hasLength(AppMetric.outputLogMaxLines + 2));
+  });
+
+  test('keeps output and errors in the order they came', () {
+    final log = OutputLog()
+      ..addOutput('one')
+      ..addError('two')
+      ..addOutput('three');
+
+    expect(log.text, 'one\ntwo\nthree\n');
+    expect(log.errorLines, {1});
+    expect(log.output, 'one\nthree\n');
+    expect(log.errors, 'two\n');
+  });
+
+  test('counts the dropped lines marker among the lines', () {
+    final log = OutputLog();
+    for (var i = 0; i < AppMetric.outputLogMaxLines; i++) {
+      log.addOutput('line $i');
+    }
+    log.addError('failed');
+
+    final lines = log.text.split('\n');
+    expect(log.errorLines, {lines.indexOf('failed')});
+  });
+
+  test('a failure line marks the run failed until cleared', () {
+    final log = OutputLog()..addError('warning');
+    expect(log.failed, isFalse);
+
+    log.addFailure('✗ failed');
+    expect(log.failed, isTrue);
+    expect(log.errors, 'warning\n✗ failed\n');
+
+    log.clear();
+    expect(log.failed, isFalse);
+    expect(log.isEmpty, isTrue);
   });
 
   test('builds its text once per change, not on every read', () {

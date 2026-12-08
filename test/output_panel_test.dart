@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/status_tone.dart';
+import 'package:fide/theme/app_theme.dart';
+import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widget_services/output_panel.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -17,6 +21,7 @@ void main() {
     String text, {
     VoidCallback? onClear,
     VoidCallback? onFixBuild,
+    bool failed = false,
   }) => tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
@@ -25,6 +30,7 @@ void main() {
             title: 'Output',
             isExpanded: true,
             text: text,
+            failed: failed,
             onClear: onClear ?? () {},
             onFixBuild: onFixBuild,
           ),
@@ -64,7 +70,9 @@ void main() {
               matching: find.byType(RichText),
             )
             .evaluate())
-      element.renderObject! as RenderParagraph,
+      // Not the glyph of a button's icon
+      if (element.findAncestorWidgetOfExactType<Icon>() == null)
+        element.renderObject! as RenderParagraph,
   ];
 
   /// The panel's text as its paragraphs show it, one block after another.
@@ -178,5 +186,103 @@ void main() {
     );
     expect(paragraphs(tester), contains(same(middle)));
     expect(middle.debugNeedsLayout, isFalse);
+  });
+
+  /// A build's output: steps, a compile error with its code, a warning.
+  const build =
+      'Building…\n'
+      "lib/a.dart:1:2: Error: 'Foo' isn't a type.\n"
+      '  final Foo foo;\n'
+      'warning: Run script will run every build\n'
+      'Done\n';
+
+  /// The filter button of [label], such as `Errors`.
+  Finder filter(String label) => find.byTooltip(label).hitTestable();
+
+  /// The text the header's Copy copies.
+  String copied(WidgetTester tester) =>
+      tester.widgetList<CopyButton>(find.byType(CopyButton)).first.text;
+
+  testWidgets('offers filters, with counts, only for errors or warnings', (
+    tester,
+  ) async {
+    await show(tester, 'Building…\nDone\n');
+    expect(filter('Errors'), findsNothing);
+
+    await show(tester, build);
+    expect(filter('All Output'), findsOne);
+    expect(filter('Errors'), findsOne);
+    expect(filter('Warnings'), findsOne);
+    // Every line counted on All Output
+    expect(
+      find.descendant(
+        of: find.byTooltip('All Output'),
+        matching: find.text('5'),
+      ),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('shows the errors alone, each with its lines, and copies them', (
+    tester,
+  ) async {
+    await show(tester, build);
+
+    await tester.tap(filter('Errors'));
+    await tester.pump();
+
+    expect(
+      shown(tester),
+      "lib/a.dart:1:2: Error: 'Foo' isn't a type.\n  final Foo foo;",
+    );
+    expect(copied(tester), shown(tester));
+    expect(find.byTooltip('Show in Context'), findsOne);
+  });
+
+  testWidgets('a failed run opens on its errors', (tester) async {
+    await show(tester, build, failed: true);
+
+    expect(shown(tester), startsWith('lib/a.dart:1:2'));
+  });
+
+  testWidgets('colors errors as the theme reads them', (tester) async {
+    await show(tester, build);
+
+    final context = tester.element(find.byType(OutputPanel));
+    final error = AppTheme.readable(
+      StatusTone.error.color,
+      Theme.of(context).colorScheme,
+    );
+    final colored = <String>[];
+    for (final block in paragraphs(tester)) {
+      block.text.visitChildren((span) {
+        if (span is TextSpan && span.style?.color == error) {
+          colored.add(span.text!);
+        }
+        return true;
+      });
+    }
+    // Each line's newline in its color
+    expect(colored, [
+      "lib/a.dart:1:2: Error: 'Foo' isn't a type.\n  final Foo foo;\n",
+    ]);
+  });
+
+  testWidgets('Show in Context shows every line, scrolled to the entry', (
+    tester,
+  ) async {
+    final text =
+        '${numbered(0, AppMetric.outputLogMaxLines)}'
+        'lib/a.dart:1:2: Error: x\n';
+    await show(tester, text);
+    await tester.tap(filter('Errors'));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Show in Context').hitTestable());
+    await tester.pumpAndSettle();
+
+    expect(shown(tester), text.trimRight());
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(scroll.position.pixels, scroll.position.maxScrollExtent);
   });
 }

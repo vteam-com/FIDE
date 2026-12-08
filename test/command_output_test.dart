@@ -8,6 +8,7 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/widget_services/command_action_list.dart';
 import 'package:fide/widget_services/command_output.dart';
+import 'package:fide/widget_services/output_panel.dart';
 import 'package:fide/widgets/action_list.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,6 +143,59 @@ void main() {
     expect(model.prompts.single, contains(error));
   });
 
+  testWidgets('shows output and errors in one console, in order', (
+    tester,
+  ) async {
+    final (_, output, exit) = await start(tester);
+    output
+      ..onOutput('compiling')
+      ..onError('lib/a.dart:1:2: Error: x')
+      ..onOutput('still going');
+    await finish(tester, exit);
+
+    expect(find.byType(OutputPanel), findsOne);
+    expect(
+      find.textContaining(
+        'compiling\nlib/a.dart:1:2: Error: x\nstill going',
+        findRichText: true,
+      ),
+      findsOne,
+    );
+  });
+
+  testWidgets('a failed run opens on its errors, the next on every line', (
+    tester,
+  ) async {
+    final (container, output, exit) = await start(tester);
+    output
+      ..onOutput('compiling')
+      ..onError('lib/a.dart:1:2: Error: x');
+    await finish(tester, exit, exitCode: 1);
+
+    final step = find.textContaining('compiling', findRichText: true);
+    expect(step, findsNothing);
+    expect(find.textContaining('Error: x', findRichText: true), findsOne);
+
+    // The next run clears the log and starts on every line
+    final next = Completer<int>();
+    unawaited(
+      container
+          .read(commandRunnerProvider.notifier)
+          .run(
+            _id,
+            logKey: _log,
+            startMessages: const ['again'],
+            command: (_) => next.future,
+            successMessage: 'ok',
+            failureMessage: (code) => 'failed $code',
+            errorPrefix: 'error: ',
+          ),
+    );
+    await tester.pump();
+    expect(find.textContaining('again', findRichText: true), findsOne);
+    await finish(tester, next);
+  });
+
   testWidgets('errors of a run that is no build offer no AI fix', (
     tester,
   ) async {
@@ -149,7 +203,7 @@ void main() {
     output.onError('1 test failed');
     await finish(tester, exit, exitCode: 1);
 
-    expect(find.text('Errors'), findsOne);
+    expect(find.textContaining('1 test failed', findRichText: true), findsOne);
     expect(fixBuild, findsNothing);
   });
 
