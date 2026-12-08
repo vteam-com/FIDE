@@ -5,6 +5,7 @@ import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/class_split_service.dart';
+import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:fide/services/quick_fix_runner.dart';
@@ -53,6 +54,15 @@ final sourceWriterProvider = Provider<SourceWriter?>((ref) {
   );
 });
 
+/// Provides the [DartFixer] behind the quick fixes `dart fix` applies.
+final dartFixerProvider = Provider<DartFixer>(
+  (ref) => DartFixer(
+    ref.read(processRunnerProvider),
+    ref.read(codeFormatterProvider),
+    () => ref.read(bundledDartProvider.future),
+  ),
+);
+
 /// Provides the [DeadCodeRemover] behind the Remove Dead Code quick fix,
 /// checking through the open project's resolved analysis; null while no
 /// project is open.
@@ -100,6 +110,10 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     ),
     QuickFix.sortMembers: SortMembersHandler(ref.read(codeReviewProvider)),
     QuickFix.sortDependencies: const SortDependenciesHandler(),
+    QuickFix.specifyTypes: DartFixHandler(
+      ref.read(dartFixerProvider),
+      QuickFix.specifyTypes,
+    ),
     QuickFix.splitClasses: SplitClassesHandler(
       ref.read(classSplitServiceProvider),
       ref.read(fileContentReaderProvider),

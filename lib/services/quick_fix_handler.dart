@@ -18,6 +18,7 @@ import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/class_splitter.dart';
 import 'package:fide/services/cocoa_pods_migrator.dart';
 import 'package:fide/services/code_review.dart';
+import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -25,6 +26,7 @@ import 'package:fide/services/pubspec_sorter.dart';
 import 'package:fide/services/string_fixer.dart';
 import 'package:path/path.dart' as p;
 
+part 'quick_fix_handler.dart_fix_handler.dart';
 part 'quick_fix_handler.fix_states_handler.dart';
 part 'quick_fix_handler.migrate_to_arb_handler.dart';
 part 'quick_fix_handler.quick_fix_request.dart';

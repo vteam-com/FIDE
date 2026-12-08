@@ -13,6 +13,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.removeDeadCode: Icons.delete_outline,
     QuickFix.sortMembers: Icons.sort,
     QuickFix.sortDependencies: Icons.sort_by_alpha,
+    QuickFix.specifyTypes: Icons.text_fields,
     QuickFix.splitClasses: Icons.call_split,
     QuickFix.fixStates: Icons.merge,
     QuickFix.upgradePackages: Icons.arrow_upward,

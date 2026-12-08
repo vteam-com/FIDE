@@ -85,6 +85,15 @@ enum QuickFix {
     dartCodes: {fcheck.PubspecDependencySorter.lintRule},
   ),
 
+  /// Write the types the `always_specify_types` lint asks for, with
+  /// `dart fix`, without the imports of their own file it adds.
+  specifyTypes(
+    'Add Types',
+    'adds the type annotations the always_specify_types lint asks for',
+    topics: {'always_specify', 'type annotation', 'missing type'},
+    dartCodes: {'always_specify_types'},
+  ),
+
   /// Leave each file with one public class, as fCheck's one class per
   /// file rule asks: a widget's public `State`, part of its widget, becomes
   /// private, and every other public class but one moves into its own

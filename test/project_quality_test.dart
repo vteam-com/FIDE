@@ -140,6 +140,17 @@ void main() {
       expect(clean.last.quickFixes, isEmpty);
     });
 
+    test('offers Add Types for missing type annotations', () {
+      const untyped =
+          'info - lib/a.dart:3:3 - Missing type annotation. Try adding a type '
+          'annotation. - always_specify_types';
+
+      final issues = DartAnalysis.parse(untyped, rootPath: '/demo').issues;
+
+      expect(issues.single.quickFixes, [QuickFix.specifyTypes]);
+      expect(issues.single.fixRequest, isNull);
+    });
+
     test('a clean project has no issue', () {
       expect(
         DartAnalysis.parse(
