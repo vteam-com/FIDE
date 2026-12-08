@@ -19,13 +19,14 @@ class TreeBranch extends StatelessWidget {
 
   /// A branch named [name] in code style, such as a finding's value, its
   /// row filled while open, that [onToggle] opens and closes, with the
-  /// [actions] acting on it.
+  /// [trailing] indicators and the [actions] acting on it.
   TreeBranch.toggled({
     Key? key,
     required String name,
     required bool isExpanded,
     required VoidCallback onToggle,
     required List<Widget> children,
+    List<Widget> trailing = const [],
     List<Widget> actions = const [],
   }) : this(
          key: key,
@@ -34,6 +35,7 @@ class TreeBranch extends StatelessWidget {
            name: name,
            nameStyle: AppTextStyle.code,
            highlighted: isExpanded,
+           trailing: trailing,
            actions: actions,
            onTap: onToggle,
          ),

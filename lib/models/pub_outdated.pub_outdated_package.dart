@@ -22,6 +22,19 @@ class PubOutdatedPackage {
   /// The newest published version; null when pub doesn't know it.
   final String? latest;
 
+  /// Whether its authors discontinued the package.
+  final bool isDiscontinued;
+
+  /// The package its authors name in its place, when discontinued; null
+  /// when they name none.
+  final String? replacedBy;
+
+  /// Whether the [current] version was retracted by its authors.
+  final bool isCurrentRetracted;
+
+  /// Whether a security advisory affects the [current] version.
+  final bool isCurrentAffectedByAdvisory;
+
   /// Creates a package row.
   const PubOutdatedPackage({
     required this.name,
@@ -30,6 +43,10 @@ class PubOutdatedPackage {
     this.upgradable,
     this.resolvable,
     this.latest,
+    this.isDiscontinued = false,
+    this.replacedBy,
+    this.isCurrentRetracted = false,
+    this.isCurrentAffectedByAdvisory = false,
   });
 
   /// Kind of a dependency declared under `dependencies`.
@@ -46,9 +63,13 @@ class PubOutdatedPackage {
   static const String _resolvableKey = 'resolvable';
   static const String _latestKey = 'latest';
   static const String _versionKey = 'version';
+  static const String _discontinuedKey = 'isDiscontinued';
+  static const String _replacedByKey = 'replacedBy';
+  static const String _retractedKey = 'isCurrentRetracted';
+  static const String _advisoryKey = 'isCurrentAffectedByAdvisory';
 
-  /// Reads a row of `flutter pub outdated --json`, or one [toJson] saved;
-  /// null when it has no package name.
+  /// Reads a row of `flutter pub outdated --json`; null when it has no
+  /// package name.
   static PubOutdatedPackage? fromJson(Map<String, dynamic> json) {
     final name = json[_nameKey];
     if (name is! String) return null;
@@ -59,22 +80,12 @@ class PubOutdatedPackage {
       upgradable: _versionOf(json[_upgradableKey]),
       resolvable: _versionOf(json[_resolvableKey]),
       latest: _versionOf(json[_latestKey]),
+      isDiscontinued: json[_discontinuedKey] == true,
+      replacedBy: json[_replacedByKey]?.toString(),
+      isCurrentRetracted: json[_retractedKey] == true,
+      isCurrentAffectedByAdvisory: json[_advisoryKey] == true,
     );
   }
-
-  /// The row as pub writes it, for the metrics cache.
-  Map<String, dynamic> toJson() => {
-    _nameKey: name,
-    _kindKey: kind,
-    _currentKey: _versionToJson(current),
-    _upgradableKey: _versionToJson(upgradable),
-    _resolvableKey: _versionToJson(resolvable),
-    _latestKey: _versionToJson(latest),
-  };
-
-  /// [version] as pub writes it: `{"version": ...}`, or null.
-  static Map<String, String>? _versionToJson(String? version) =>
-      version == null ? null : {_versionKey: version};
 
   /// The version in a `{"version": ...}` [entry]; null when it is missing
   /// or empty.
@@ -82,6 +93,24 @@ class PubOutdatedPackage {
     if (entry is! Map<String, dynamic>) return null;
     final version = entry[_versionKey]?.toString();
     return version == null || version.isEmpty ? null : version;
+  }
+
+  /// [version] as a semantic version; null when it is none or isn't one.
+  static Version? _semver(String? version) {
+    if (version == null) return null;
+    try {
+      return Version.parse(version);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Whether [version] is newer than [than]; false when either isn't a
+  /// version.
+  static bool _isNewer(String? version, String? than) {
+    final newer = _semver(version);
+    final older = _semver(than);
+    return newer != null && older != null && newer > older;
   }
 
   /// Whether the project declares the package itself, as a direct or dev
@@ -92,15 +121,42 @@ class PubOutdatedPackage {
   String get pubspecSection =>
       kind == devKind ? Pubspec.devDependenciesKey : Pubspec.dependenciesKey;
 
-  /// Whether a resolvable version other than the current one exists.
-  bool get canUpgrade =>
-      current != null && resolvable != null && current != resolvable;
+  /// Whether a resolvable version newer than the current one exists, so
+  /// raising the constraint to [resolvable] upgrades the package.
+  bool get canUpgrade => _isNewer(resolvable, current);
 
-  /// Whether pub found no version compatible with the other dependencies.
-  bool get hasNoResolvableVersion => resolvable == null;
+  /// Whether the project declares the package and a version newer than
+  /// the current one is published, whether or not it resolves.
+  bool get hasUpdate => isDeclared && _isNewer(latest, current);
 
-  /// The row as a line of text: `http 1.0.0 → 1.1.0 (latest 2.0.0)`.
-  String get summary =>
-      '$name ${current ?? '-'} → ${resolvable ?? 'none'}'
-      '${latest == null || latest == resolvable ? '' : ' (latest $latest)'}';
+  /// Whether the other dependencies hold the package back: [latest] is
+  /// newer than the newest version that resolves with them.
+  bool get isHeldBack => _isNewer(latest, resolvable ?? current);
+
+  /// Whether upgrading to [resolvable] crosses a breaking version, as
+  /// semantic versioning marks it: the next major version, or the next
+  /// minor one before 1.0.0.
+  bool get isBreaking {
+    final from = _semver(current);
+    final to = _semver(resolvable);
+    return from != null && to != null && to >= from.nextBreaking;
+  }
+
+  /// Whether the package needs the user's attention whatever its version:
+  /// discontinued, or its current version retracted or under a security
+  /// advisory.
+  bool get needsAttention =>
+      isDiscontinued || isCurrentRetracted || isCurrentAffectedByAdvisory;
+
+  /// Why the package needs attention, one reason per line; empty when it
+  /// doesn't.
+  List<String> get warnings => [
+    if (isCurrentAffectedByAdvisory)
+      'A security advisory affects $name $current',
+    if (isCurrentRetracted) '$name $current was retracted by its authors',
+    if (isDiscontinued)
+      replacedBy == null
+          ? '$name is discontinued'
+          : '$name is discontinued, replaced by $replacedBy',
+  ];
 }

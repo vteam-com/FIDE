@@ -1,14 +1,10 @@
 import 'package:fide/models/project_info_state.dart';
 import 'package:fide/models/project_metrics.dart';
-import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_info_controller.dart';
-import 'package:fide/services/file_entry_service.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_analyzer.dart';
 import 'package:fide/services/project_config_reader.dart';
-import 'package:fide/services/project_maintenance_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,55 +28,6 @@ class FakeAnalyzer extends ProjectAnalyzer {
   }
 }
 
-/// Runs no command: records the chores asked for and answers them from
-/// its fields.
-class FakeMaintenance extends ProjectMaintenanceService {
-  const FakeMaintenance() : super(const ProcessRunner());
-
-  static final List<String> chores = [];
-  static Object? failure;
-  static List<PubOutdatedPackage> upgraded = const [];
-
-  @override
-  Future<({String output, Map<String, PubOutdatedPackage> packages})>
-  outdatedReport(String projectPath) async {
-    chores.add('outdated');
-    if (failure case final error?) throw error;
-    return (
-      output: 'http 1.0.0 -> 1.1.0',
-      packages: {
-        'http': const PubOutdatedPackage(
-          name: 'http',
-          kind: PubOutdatedPackage.directKind,
-          current: '1.0.0',
-          upgradable: '1.1.0',
-          resolvable: '1.1.0',
-          latest: '1.1.0',
-        ),
-      },
-    );
-  }
-
-  @override
-  Future<List<PubOutdatedPackage>> upgradeToResolvable(
-    String projectPath,
-  ) async {
-    chores.add('upgrade');
-    if (failure case final error?) throw error;
-    return upgraded;
-  }
-}
-
-/// Knows only the files in [existing].
-class FakeEntries extends FileEntryService {
-  const FakeEntries();
-
-  static Set<String> existing = {};
-
-  @override
-  bool exists(String entryPath) => existing.contains(entryPath);
-}
-
 void main() {
   late ProjectMetricsNotifier metrics;
   late ProjectInfoController controller;
@@ -89,10 +36,7 @@ void main() {
   ProjectInfoController build(String? projectPath) => ProjectInfoController(
     projectPath,
     analyzer: const FakeAnalyzer(),
-    maintenance: const FakeMaintenance(),
-    entries: const FakeEntries(),
     metrics: metrics,
-    currentMetrics: () => metrics.state,
   );
 
   setUp(() {
@@ -100,10 +44,6 @@ void main() {
     FakeAnalyzer.metrics = const ProjectMetrics(name: 'demo');
     FakeAnalyzer.failure = null;
     FakeAnalyzer.analyses = 0;
-    FakeMaintenance.chores.clear();
-    FakeMaintenance.failure = null;
-    FakeMaintenance.upgraded = const [];
-    FakeEntries.existing = {'$_project/pubspec.yaml'};
     metrics = ProjectMetricsNotifier(SharedPreferences.getInstance(), null);
     controller = build(_project);
   });
@@ -139,67 +79,6 @@ void main() {
     addTearDown(idle.dispose);
 
     expect(await idle.analyze(), isNull);
-    expect(await idle.checkOutdated(), isNull);
-    expect(idle.pubspecPath, isNull);
     expect(FakeAnalyzer.analyses, 0);
-  });
-
-  test('the pubspec is offered only when it exists', () {
-    expect(controller.pubspecPath, '$_project/pubspec.yaml');
-    FakeEntries.existing = {};
-    expect(controller.pubspecPath, isNull);
-  });
-
-  test('checking outdated keeps the output and flags the packages', () async {
-    final outcome = await controller.checkOutdated();
-
-    expect(outcome?.succeeded, isTrue);
-    expect(controller.state.outdatedOutput, 'http 1.0.0 -> 1.1.0');
-    expect(metrics.state.outdated.keys, ['http']);
-    expect(controller.state.isCheckingOutdated, isFalse);
-  });
-
-  test('clearing the outdated output keeps the packages flagged', () async {
-    await controller.checkOutdated();
-
-    controller.clearOutdatedOutput();
-
-    expect(controller.state.outdatedOutput, isNull);
-    expect(metrics.state.outdated.keys, ['http']);
-  });
-
-  test('an upgrade says whether anything changed', () async {
-    expect((await controller.upgradePackages())?.tone, StatusTone.info);
-
-    FakeMaintenance.upgraded = const [
-      PubOutdatedPackage(name: 'http', kind: 'direct'),
-    ];
-    expect((await controller.upgradePackages())?.tone, StatusTone.success);
-    expect(FakeAnalyzer.analyses, 2);
-  });
-
-  test('a conflict is kept with the package pub blames', () async {
-    FakeMaintenance.failure = const VersionConflictException(
-      'http 2.0.0 conflicts',
-      'http',
-    );
-
-    final outcome = await controller.upgradePackages();
-
-    expect(outcome?.tone, StatusTone.error);
-    expect(controller.state.conflictSummary, 'http 2.0.0 conflicts');
-    expect(controller.state.problematicPackages, {'http'});
-    expect(controller.state.isUpgrading, isFalse);
-
-    // Clearing the conflict's text keeps the package it blames flagged
-    controller.clearConflict();
-    expect(controller.state.conflictSummary, isNull);
-    expect(controller.state.problematicPackages, {'http'});
-
-    // The next upgrade starts from a clean slate
-    FakeMaintenance.failure = null;
-    await controller.upgradePackages();
-    expect(controller.state.conflictSummary, isNull);
-    expect(controller.state.problematicPackages, isEmpty);
   });
 }

@@ -1,5 +1,4 @@
 import 'package:fide/models/dependency_version.dart';
-import 'package:fide/models/pub_outdated.dart';
 
 /// What the Info panel shows about a project; produced by `ProjectAnalyzer`
 /// and cached per project by `ProjectMetricsNotifier`.
@@ -31,9 +30,6 @@ class ProjectMetrics {
   /// Directory count per tracked top-level folder.
   final Map<String, int> directoryStructure;
 
-  /// Packages `flutter pub outdated` reported, by name.
-  final Map<String, PubOutdatedPackage> outdated;
-
   /// Creates metrics from an analysis.
   const ProjectMetrics({
     this.name,
@@ -43,7 +39,6 @@ class ProjectMetrics {
     this.devDependencies = const {},
     this.fileStats = const {},
     this.directoryStructure = const {},
-    this.outdated = const {},
   });
 
   /// Reads metrics saved by [toJson].
@@ -53,7 +48,6 @@ class ProjectMetrics {
     Map<String, DependencyVersion> versionsOf(String key) => mapOf<String>(
       key,
     ).map((name, label) => MapEntry(name, DependencyVersion.fromJson(label)));
-    final outdated = json['outdated'] as Map<String, dynamic>? ?? {};
     return ProjectMetrics(
       name: json['name'] as String?,
       version: json['version'] as String?,
@@ -62,30 +56,11 @@ class ProjectMetrics {
       devDependencies: versionsOf('devDependencies'),
       fileStats: mapOf<int>('fileStats'),
       directoryStructure: mapOf<int>('directoryStructure'),
-      // Rows cached before pub's JSON was read have no name: dropped
-      outdated: {
-        for (final MapEntry(key: name, value: row) in outdated.entries)
-          name: ?PubOutdatedPackage.fromJson(row as Map<String, dynamic>),
-      },
     );
   }
 
   /// Total number of files counted.
   int get totalFiles => fileStats.values.fold(0, (sum, count) => sum + count);
-
-  /// Returns a copy with the outdated packages replaced.
-  ProjectMetrics copyWith({Map<String, PubOutdatedPackage>? outdated}) {
-    return ProjectMetrics(
-      name: name,
-      version: version,
-      description: description,
-      dependencies: dependencies,
-      devDependencies: devDependencies,
-      fileStats: fileStats,
-      directoryStructure: directoryStructure,
-      outdated: outdated ?? this.outdated,
-    );
-  }
 
   /// The metrics as JSON for the per-project cache.
   Map<String, dynamic> toJson() => {
@@ -97,7 +72,6 @@ class ProjectMetrics {
     'fileStats': fileStats,
     'totalFiles': totalFiles,
     'directoryStructure': directoryStructure,
-    'outdated': outdated.map((package, row) => MapEntry(package, row.toJson())),
   };
 
   /// [versions] as JSON, each version as its label.

@@ -33,6 +33,7 @@ import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/ollama_client.dart';
 import 'package:fide/services/ollama_installer.dart';
+import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_analyzer.dart';
 import 'package:fide/services/project_categorizer.dart';
@@ -111,6 +112,12 @@ final httpClientProvider = Provider<http.Client>((ref) {
   ref.onDispose(client.close);
   return client;
 });
+
+/// Provides the [PackageChangelogService] reading what a package's
+/// releases changed, from the pub cache or pub.dev.
+final packageChangelogServiceProvider = Provider<PackageChangelogService>(
+  (ref) => PackageChangelogService(ref.read(httpClientProvider)),
+);
 
 /// Provides the [AppUpdater] keeping FIDE up to date; null in a debug or
 /// profile build, as when FIDE runs from its source code, which Git

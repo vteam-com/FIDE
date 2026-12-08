@@ -91,9 +91,9 @@ void main() {
     });
   });
 
-  test('outdatedReport reads pub\'s JSON once, as text and by name', () async {
+  test('outdated reads pub\'s JSON of every package', () async {
     final runner = FakeRunRunner({
-      'flutter pub outdated --json': ProcessResult(
+      'flutter pub outdated --json --show-all': ProcessResult(
         0,
         0,
         jsonEncode({
@@ -101,6 +101,8 @@ void main() {
             {
               'package': 'http',
               'kind': 'direct',
+              'isDiscontinued': false,
+              'isCurrentAffectedByAdvisory': true,
               'current': {'version': '1.0.0'},
               'upgradable': {'version': '1.1.0'},
               'resolvable': {'version': '1.1.0'},
@@ -113,18 +115,22 @@ void main() {
     });
 
     final report = await ProjectMaintenanceService(runner)
-        .outdatedReport(project.path);
+        .outdated(project.path);
 
-    expect(report.output, 'http 1.0.0 → 1.1.0 (latest 2.0.0)');
-    final http = report.packages['http']!;
+    final http = report.packages.single;
     expect((http.upgradable, http.latest), ('1.1.0', '2.0.0'));
-    expect(PubOutdatedPackage.fromJson(http.toJson())!.toJson(), http.toJson());
+    expect(http.warnings, ['A security advisory affects http 1.0.0']);
     expect(
       ProjectMaintenanceService(
         FakeRunRunner({
-          'flutter pub outdated --json': ProcessResult(0, 1, '', 'offline'),
+          'flutter pub outdated --json --show-all': ProcessResult(
+            0,
+            1,
+            '',
+            'offline',
+          ),
         }),
-      ).outdatedReport(project.path),
+      ).outdated(project.path),
       throwsA(
         isA<MaintenanceException>().having(
           (e) => '$e',
@@ -211,23 +217,20 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
   });
 
   test('PubspecUpgrader raises declared constraints only', () {
-    final upgrade = PubspecUpgrader.upgrade(
-      _pubspec,
-      const PubOutdated([
-        PubOutdatedPackage(
-          name: 'http',
-          kind: 'direct',
-          current: '1.0.0',
-          resolvable: '1.1.0',
-        ),
-        PubOutdatedPackage(
-          name: 'missing',
-          kind: 'dev',
-          current: '1.0.0',
-          resolvable: '2.0.0',
-        ),
-      ]),
-    );
+    final upgrade = PubspecUpgrader.upgrade(_pubspec, const [
+      PubOutdatedPackage(
+        name: 'http',
+        kind: 'direct',
+        current: '1.0.0',
+        resolvable: '1.1.0',
+      ),
+      PubOutdatedPackage(
+        name: 'missing',
+        kind: 'dev',
+        current: '1.0.0',
+        resolvable: '2.0.0',
+      ),
+    ]);
 
     expect(upgrade.upgraded.map((p) => p.name), ['http']);
     expect(upgrade.yaml, contains('http: 1.1.0'));
@@ -237,7 +240,7 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
   group('ProjectMaintenanceService.upgradeToResolvable', () {
     test('raises outdated constraints and runs pub get', () async {
       final runner = FakeRunRunner({
-        'flutter pub outdated --json': ProcessResult(
+        'flutter pub outdated --json --show-all': ProcessResult(
           0,
           0,
           jsonEncode({
@@ -275,10 +278,19 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
 
     test('surfaces pub version-solving errors to the caller', () async {
       final runner = FakeRunRunner({
-        'flutter pub outdated --json': ProcessResult(
+        'flutter pub outdated --json --show-all': ProcessResult(
           0,
           0,
-          jsonEncode({'packages': []}),
+          jsonEncode({
+            'packages': [
+              {
+                'package': 'http',
+                'kind': 'direct',
+                'current': {'version': '1.0.0'},
+                'resolvable': {'version': '1.1.0'},
+              },
+            ],
+          }),
           '',
         ),
         'flutter pub get': ProcessResult(0, 1, '', 'version solving failed.'),
@@ -288,6 +300,53 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
         ProjectMaintenanceService(runner).upgradeToResolvable(project.path),
         throwsA(isA<VersionConflictException>()),
       );
+    });
+
+    test('runs no pub get when nothing is upgradable', () async {
+      final runner = FakeRunRunner({});
+      expect(
+        await ProjectMaintenanceService(runner).upgrade(project.path, const []),
+        isEmpty,
+      );
+      expect(runner.commands, isEmpty);
+    });
+
+    test('upgrades only the packages given', () async {
+      final runner = FakeRunRunner({});
+      final updated = await ProjectMaintenanceService(runner)
+          .upgrade(project.path, const [
+            PubOutdatedPackage(
+              name: 'lints',
+              kind: PubOutdatedPackage.devKind,
+              current: '2.0.0',
+              resolvable: '3.0.0',
+            ),
+          ]);
+
+      expect(updated.map((p) => p.name), ['lints']);
+      final yaml = File('${project.path}/pubspec.yaml').readAsStringSync();
+      expect(yaml, contains('lints: 3.0.0'));
+      expect(yaml, contains('http: ^1.0.0'));
+      expect(runner.commands, ['flutter pub get']);
+    });
+
+    test('puts pubspec.yaml back when pub cannot resolve it', () async {
+      final runner = FakeRunRunner({
+        'flutter pub get': ProcessResult(0, 1, '', 'version solving failed.'),
+      });
+
+      await expectLater(
+        ProjectMaintenanceService(runner).upgrade(project.path, const [
+          PubOutdatedPackage(
+            name: 'http',
+            kind: PubOutdatedPackage.directKind,
+            current: '1.0.0',
+            resolvable: '2.0.0',
+          ),
+        ]),
+        throwsA(isA<VersionConflictException>()),
+      );
+      expect(File('${project.path}/pubspec.yaml').readAsStringSync(), _pubspec);
     });
   });
 }

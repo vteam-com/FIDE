@@ -16,6 +16,7 @@ class ProjectAnalysisView<T> extends StatelessWidget {
     required this.builder,
     this.loadingMessage = 'Analyzing project with fCheck…',
     this.isRinged = false,
+    this.errorPrefix = 'Could not analyze the project',
   });
 
   /// The analysis, or what the view derives from it.
@@ -23,6 +24,9 @@ class ProjectAnalysisView<T> extends StatelessWidget {
 
   /// Builds the view of the analyzed value.
   final Widget Function(T value) builder;
+
+  /// What failed, said before the error when the analysis fails.
+  final String errorPrefix;
 
   /// Whether a ring already shows the analysis running before the first
   /// result, such as the panel's tab or a `RefreshButton` in its header:
@@ -41,8 +45,7 @@ class ProjectAnalysisView<T> extends StatelessWidget {
       loading: () => isRinged
           ? EmptyState(message: loadingMessage)
           : LoadingIndicator(message: loadingMessage),
-      error: (error, _) =>
-          EmptyState.error(message: 'Could not analyze the project: $error'),
+      error: (error, _) => EmptyState.error(message: '$errorPrefix: $error'),
     );
   }
 }

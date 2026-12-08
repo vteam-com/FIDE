@@ -4,19 +4,20 @@ import 'package:yaml_edit/yaml_edit.dart';
 /// Rewrites pubspec constraints to newer versions: text in, text out, with
 /// no process or disk access.
 abstract final class PubspecUpgrader {
-  /// Raises the constraints of the direct and dev dependencies in
-  /// [pubspecYaml] that [outdated] reports a newer resolvable version for,
-  /// keeping its formatting and comments.
+  /// Raises the constraints of [packages] in [pubspecYaml] to their
+  /// resolvable versions, keeping its formatting and comments; only the
+  /// direct and dev dependencies with a newer resolvable version.
   ///
   /// Returns the new text and the packages raised; a package the pubspec
   /// doesn't declare where pub says it does is left alone.
   static ({String yaml, List<PubOutdatedPackage> upgraded}) upgrade(
     String pubspecYaml,
-    PubOutdated outdated,
+    Iterable<PubOutdatedPackage> packages,
   ) {
     final editor = YamlEditor(pubspecYaml);
     final upgraded = <PubOutdatedPackage>[];
-    for (final package in outdated.upgradable) {
+    for (final package in packages) {
+      if (!package.isDeclared || !package.canUpgrade) continue;
       final path = [package.pubspecSection, package.name];
       try {
         // Parse at the path to make sure it exists

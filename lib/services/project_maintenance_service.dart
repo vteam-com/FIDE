@@ -9,7 +9,7 @@ part 'project_maintenance_service.maintenance_exception.dart';
 part 'project_maintenance_service.version_conflict_exception.dart';
 
 /// Dependency chores for a Flutter project: `pub outdated` and upgrading
-/// pubspec constraints.
+/// pubspec constraints, all of them or the packages the user picks.
 ///
 /// Chores that can't finish throw a [MaintenanceException]; an upgrade pub
 /// can't resolve throws its [VersionConflictException].
@@ -19,52 +19,14 @@ class ProjectMaintenanceService {
   /// Creates a maintenance service that launches commands through [_runner].
   const ProjectMaintenanceService(this._runner);
 
-  /// Runs `flutter pub outdated` and returns what it reported, as text and
-  /// by package name.
-  ///
-  /// Throws a [MaintenanceException] when the command fails or prints
-  /// something else than its JSON report.
-  Future<({String output, Map<String, PubOutdatedPackage> packages})>
-  outdatedReport(String projectPath) async {
-    final outdated = await _outdated(projectPath);
-    return (output: outdated.summary, packages: outdated.byName);
-  }
-
-  /// Raises direct and dev dependency constraints in pubspec.yaml to their
-  /// latest resolvable versions, then runs `flutter pub get`.
-  ///
-  /// Returns the packages raised; empty when everything was already
-  /// current. Throws a [MaintenanceException] on command or parse
-  /// failure, a [VersionConflictException] when pub can't resolve the
-  /// result.
-  Future<List<PubOutdatedPackage>> upgradeToResolvable(
-    String projectPath,
-  ) async {
-    final outdated = await _outdated(projectPath);
-
-    var upgraded = const <PubOutdatedPackage>[];
-    final found = await ProjectConfigReader.updatePubspec(projectPath, (yaml) {
-      final upgrade = PubspecUpgrader.upgrade(yaml, outdated);
-      upgraded = upgrade.upgraded;
-      return upgrade.yaml;
-    });
-    if (!found) throw const MaintenanceException('pubspec.yaml not found');
-
-    await _runChecked(FlutterSdk.executable, [
-      AppStrings.pub,
-      'get',
-    ], workingDirectory: projectPath);
-    return upgraded;
-  }
-
-  /// What `flutter pub outdated --json` reports for the project at
-  /// [projectPath]; the one run of it, for the report and the upgrade.
+  /// What `flutter pub outdated --json --show-all` reports for the
+  /// project at [projectPath]: every package, up to date or not.
   ///
   /// Throws a [MaintenanceException] on command or parse failure.
-  Future<PubOutdated> _outdated(String projectPath) async {
+  Future<PubOutdated> outdated(String projectPath) async {
     final result = await _runner.runChecked(
       FlutterSdk.executable,
-      [AppStrings.pub, AppStrings.outdated, '--json'],
+      [AppStrings.pub, AppStrings.outdated, '--json', '--show-all'],
       workingDirectory: projectPath,
       error: (result) =>
           MaintenanceException('Failed to check outdated: ${result.stderr}'),
@@ -76,6 +38,53 @@ class ProjectMaintenanceService {
         'Invalid JSON response from flutter pub outdated: ${e.message}',
       );
     }
+  }
+
+  /// Raises direct and dev dependency constraints in pubspec.yaml to their
+  /// latest resolvable versions, then runs `flutter pub get`, as
+  /// [upgrade] does.
+  Future<List<PubOutdatedPackage>> upgradeToResolvable(
+    String projectPath,
+  ) async {
+    final report = await outdated(projectPath);
+    return upgrade(projectPath, report.upgradable);
+  }
+
+  /// Raises the constraints of [packages] in pubspec.yaml to their
+  /// resolvable versions, then runs `flutter pub get`; pubspec.yaml is
+  /// put back as it was when pub fails, so a failed upgrade changes
+  /// nothing.
+  ///
+  /// Returns the packages raised; empty when everything was already
+  /// current. Throws a [MaintenanceException] on command failure, a
+  /// [VersionConflictException] when pub can't resolve the result.
+  Future<List<PubOutdatedPackage>> upgrade(
+    String projectPath,
+    Iterable<PubOutdatedPackage> packages,
+  ) async {
+    String? original;
+    var upgraded = const <PubOutdatedPackage>[];
+    final found = await ProjectConfigReader.updatePubspec(projectPath, (yaml) {
+      original = yaml;
+      final upgrade = PubspecUpgrader.upgrade(yaml, packages);
+      upgraded = upgrade.upgraded;
+      return upgrade.yaml;
+    });
+    if (!found) throw const MaintenanceException('pubspec.yaml not found');
+    if (upgraded.isEmpty) return upgraded;
+
+    try {
+      await _runChecked(FlutterSdk.executable, [
+        AppStrings.pub,
+        'get',
+      ], workingDirectory: projectPath);
+    } on MaintenanceException {
+      if (original case final original?) {
+        await ProjectConfigReader.updatePubspec(projectPath, (_) => original);
+      }
+      rethrow;
+    }
+    return upgraded;
   }
 
   /// Runs a command to completion.

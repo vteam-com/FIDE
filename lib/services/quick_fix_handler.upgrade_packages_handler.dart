@@ -1,8 +1,8 @@
 part of 'quick_fix_handler.dart';
 
 /// Runs [QuickFix.upgradePackages] once the user confirms the upgrade,
-/// through the one upgrade the Packages section shows: its busy bar, its
-/// version conflicts and its measures again.
+/// through the upgrade the Packages view runs one package at a time, so
+/// the view checks the packages again after it.
 class UpgradePackagesHandler implements QuickFixHandler {
   /// Creates the handler upgrading the open project with [_upgrade].
   const UpgradePackagesHandler(this._upgrade);

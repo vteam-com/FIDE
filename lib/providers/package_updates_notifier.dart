@@ -1,0 +1,83 @@
+import 'package:fide/models/action_outcome.dart';
+import 'package:fide/models/changelog.dart';
+import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/project_maintenance_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// What `flutter pub outdated` reports for the open project, null without
+/// one: checked when first read, as the overview's Packages card reads it
+/// when the project opens, so the user hears of updates without asking;
+/// checked again by [PackageUpdatesNotifier.check] and after each
+/// upgrade. Kept, so the overview and the Packages view share one check.
+/// A failed check, such as offline, waits for the next one rather than
+/// retrying.
+final packageUpdatesProvider =
+    AsyncNotifierProvider<PackageUpdatesNotifier, PubOutdated?>(
+      PackageUpdatesNotifier.new,
+      retry: (_, _) => null,
+    );
+
+/// The changelog of a pub.dev package at a version, listing its releases
+/// up to that version; null when the package has none. Kept for the
+/// session, as a version's changelog never changes.
+final packageChangelogProvider =
+    FutureProvider.family<Changelog?, ({String name, String version})>(
+      (ref, package) => ref
+          .read(packageChangelogServiceProvider)
+          .read(package.name, package.version),
+      retry: (_, _) => null,
+    );
+
+/// Checks the open project's packages for updates, and upgrades them, all
+/// at once or one at a time.
+class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
+  @override
+  Future<PubOutdated?> build() async {
+    final projectPath = ref.watch(currentProjectPathProvider);
+    if (projectPath == null) return null;
+    return ref.read(projectMaintenanceServiceProvider).outdated(projectPath);
+  }
+
+  /// Checks for updates again, keeping the last report meanwhile.
+  void check() => ref.invalidateSelf();
+
+  /// Raises [packages], every upgradable one when null, to its latest
+  /// resolvable version in pubspec.yaml and gets them, then checks again;
+  /// a resolution pub can't make leaves pubspec.yaml unchanged. Null
+  /// without a project.
+  Future<ActionOutcome?> upgrade([
+    Iterable<PubOutdatedPackage>? packages,
+  ]) async {
+    final projectPath = ref.read(currentProjectPathProvider);
+    if (projectPath == null) return null;
+    final maintenance = ref.read(projectMaintenanceServiceProvider);
+    try {
+      final upgraded = packages == null
+          ? await maintenance.upgradeToResolvable(projectPath)
+          : await maintenance.upgrade(projectPath, packages);
+      return switch (upgraded) {
+        [] => const ActionOutcome.info(
+          'Every package is at its latest resolvable version',
+        ),
+        [final one] => ActionOutcome.success(
+          'Upgraded ${one.name} to ${one.resolvable}',
+        ),
+        _ => ActionOutcome.success(
+          'Upgraded ${upgraded.length.count('package')}',
+        ),
+      };
+    } on VersionConflictException catch (conflict) {
+      return ActionOutcome.failure(
+        'Pub could not resolve the dependencies, so pubspec.yaml is '
+        'unchanged: ${conflict.summary}',
+      );
+    } on MaintenanceException catch (error) {
+      return ActionOutcome.failure('Error upgrading packages: $error');
+    } finally {
+      check();
+    }
+  }
+}

@@ -40,7 +40,7 @@ QuickFixBlocker quickFixBlockerOver(BuildContext context) =>
 /// Applies [fix] to the open project, confirmed unless the user's pick
 /// already [confirmed] it, blocking the app and told about over
 /// [context], wherever a button offers it: an issue's quick fixes, the
-/// Packages section's Upgrade, a locale just added.
+/// Packages view's Upgrade Packages, a locale just added.
 void applyQuickFix(
   BuildContext context,
   WidgetRef ref,

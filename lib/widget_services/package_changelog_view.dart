@@ -1,0 +1,88 @@
+import 'package:fide/constants/constants.dart';
+import 'package:fide/models/changelog.dart';
+import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/status_tone.dart';
+import 'package:fide/providers/package_updates_notifier.dart';
+import 'package:fide/widgets/empty_label.dart';
+import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/markdown_text.dart';
+import 'package:fide/widgets/status_indicator.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The review of an outdated [package]: why it needs attention, whether
+/// its upgrade breaks the API or other packages hold it back, then what
+/// each release after its current version changed, up to the latest, as
+/// its changelog tells.
+class PackageChangelogView extends ConsumerWidget {
+  /// Creates the review of [package].
+  const PackageChangelogView(this.package, {super.key});
+
+  /// The package reviewed.
+  final PubOutdatedPackage package;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = package.name;
+    final current = package.current;
+    final target = package.latest ?? package.resolvable;
+    return Padding(
+      padding: AppPadding.panelSections,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.medium,
+        children: [
+          for (final warning in package.warnings)
+            StatusIndicator.tone(StatusTone.error, label: warning),
+          if (package.canUpgrade && package.isBreaking)
+            StatusIndicator.tone(
+              StatusTone.warning,
+              label:
+                  '${package.resolvable} is a breaking release: its changes '
+                  'may need code changes',
+            ),
+          if (package.isHeldBack)
+            StatusIndicator.tone(
+              StatusTone.info,
+              label:
+                  'Other packages hold $name at '
+                  '${package.resolvable ?? current}: ${package.latest} needs '
+                  'them upgraded first',
+            ),
+          if (current != null && target != null)
+            ref
+                .watch(packageChangelogProvider((name: name, version: target)))
+                .when(
+                  data: (changelog) =>
+                      _changes(context, changelog, current, target),
+                  loading: () =>
+                      const LoadingIndicator(message: 'Reading the changelog…'),
+                  error: (error, _) => StatusIndicator.tone(
+                    StatusTone.error,
+                    label: 'Could not read the changelog: $error',
+                  ),
+                ),
+        ],
+      ),
+    );
+  }
+
+  /// What [changelog] says the releases after [current] up to [target]
+  /// changed.
+  Widget _changes(
+    BuildContext context,
+    Changelog? changelog,
+    String current,
+    String target,
+  ) {
+    final changes = changelog?.between(current, target);
+    if (changes == null) return EmptyLabel('${package.name} has no changelog');
+    if (changes.isEmpty) {
+      return EmptyLabel('The changelog names no release after $current');
+    }
+    return MarkdownText(
+      data: changes.markdown,
+      color: Theme.of(context).colorScheme.onSurface,
+    );
+  }
+}
