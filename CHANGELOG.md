@@ -2,6 +2,14 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.8.0 - 2026-12-09
+
+- DRY: SemanticVersion.tryParse shared by changelog, pub outdated and releases; one hand-written Dart check (ParsedSourceFile.isHandWrittenDart) for analyzers, search ranking and Repeated Widget Settings; ProjectMetrics.isHostedPackage; one .dart constant; one fake project search for tests
+- AI: questions with pasted code or asking verbs stay questions; search ranks source folders before the search limit and survives unreadable files; list_files stops at its limit; empty replies retried thinking only on edit steps; package review guards non-semver versions and non-hosted packages
+- Packages: a left-panel tab between Organized and Git, headed by the overview's Packages card and badged with the packages to review: updates checked when a project opens, each opening its changelog since the current version (pub cache or pub.dev archive) and upgraded alone, pubspec.yaml restored when pub get fails; newer versions that may not be mutually compatible listed apart in orange; discontinued, retracted or advised packages lower the quality score as Risky packages; Run tab's Packages section removed
+- Packages: updates checked when a project opens and shown on the overview card; the new Packages view, split into dependencies and dev dependencies, opens each one on its changelog entries since the current version (pub cache or pub.dev archive) and upgrades it alone, pubspec.yaml restored when pub get fails; newer versions that may not be mutually compatible are listed apart in orange; discontinued, retracted or advised packages lower the quality score as Risky packages; Run tab's Packages section removed
+- Packages: updates checked when a project opens and shown on the overview card; the new Packages view opens each one on its changelog entries since the current version (pub cache or pub.dev archive) and upgrades it alone, pubspec.yaml restored when pub get fails; Run tab's Packages section removed
+
 ## 1.7.3 - 2026-12-08
 
 - update packages fcheck, file_picker, material_ui
