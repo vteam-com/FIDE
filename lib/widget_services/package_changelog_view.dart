@@ -24,15 +24,6 @@ class PackageChangelogView extends ConsumerWidget {
   /// The package reviewed.
   final PubOutdatedPackage package;
 
-  /// Whether the project takes the package named [name] from pub.dev, as
-  /// its pubspec.yaml declares it; true for a package it doesn't declare.
-  /// A path, git or SDK package has no changelog there, or another's.
-  static bool isHosted(WidgetRef ref, String name) {
-    final metrics = ref.watch(projectMetricsProvider);
-    final version = metrics.dependencies[name] ?? metrics.devDependencies[name];
-    return version?.isHosted ?? true;
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = package.name;
@@ -60,7 +51,9 @@ class PackageChangelogView extends ConsumerWidget {
               'with the other dependencies, which keep $name at '
               '${package.resolvable ?? current}',
             ),
-          if (current != null && target != null && isHosted(ref, name))
+          if (current != null &&
+              target != null &&
+              ref.watch(projectMetricsProvider).isHostedPackage(name))
             ref
                 .watch(packageChangelogProvider((name: name, version: target)))
                 .when(
@@ -97,15 +90,15 @@ class PackageChangelogView extends ConsumerWidget {
     String current,
     String target,
   ) {
-    final Changelog? changes;
-    try {
-      changes = changelog?.between(current, target);
-    } on FormatException {
+    if (changelog == null) {
+      return EmptyLabel('${package.name} has no changelog');
+    }
+    final changes = changelog.between(current, target);
+    if (changes == null) {
       return EmptyLabel(
         'Versions $current and $target are not semantic versions',
       );
     }
-    if (changes == null) return EmptyLabel('${package.name} has no changelog');
     if (changes.isEmpty) {
       return EmptyLabel('The changelog names no release after $current');
     }

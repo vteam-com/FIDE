@@ -24,6 +24,12 @@ class ProjectMetrics {
   /// Dev dependencies mapped to their version.
   final Map<String, DependencyVersion> devDependencies;
 
+  /// Whether the project takes the package named [name] from pub.dev, as
+  /// its pubspec.yaml declares it; true for a package it doesn't declare.
+  /// A path, git or SDK package has no changelog there, or another's.
+  bool isHostedPackage(String name) =>
+      (dependencies[name] ?? devDependencies[name])?.isHosted ?? true;
+
   /// File count per extension.
   final Map<String, int> fileStats;
 

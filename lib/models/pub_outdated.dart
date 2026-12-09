@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:fide/models/pubspec.dart';
-import 'package:pub_semver/pub_semver.dart';
+import 'package:fide/models/semantic_version.dart';
 
 part 'pub_outdated.pub_outdated_package.dart';
 

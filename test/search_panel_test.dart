@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'fake_project_search.dart';
+
 /// The project searched.
 const String _project = '/project';
 
@@ -32,33 +34,12 @@ List<SearchResult> _matches(int count) => [
 
 /// A search answering each query from [answers], when its completer
 /// completes.
-class _FakeSearch extends ProjectSearchService {
-  _FakeSearch(this.answers);
-
-  /// The pending answer of each query.
-  final Map<String, Completer<ProjectSearchHits>> answers;
-
-  @override
-  Future<ProjectSearchHits> search(
-    String directoryPath,
-    String query, {
-    bool caseSensitive = false,
-    bool wholeWord = false,
-    int limit = AppMetric.projectSearchMaxResults,
-  }) => answers[query]!.future;
-
-  @override
-  Future<ProjectSearchHits> searchFolders(
-    List<String> directories,
-    String query, {
-    bool caseSensitive = false,
-    bool wholeWord = false,
-    int limit = AppMetric.projectSearchMaxResults,
-  }) => answers[query]!.future;
-}
+FakeProjectSearch _fakeSearch(
+  Map<String, Completer<ProjectSearchHits>> answers,
+) => FakeProjectSearch((query) => answers[query]!.future);
 
 /// Shows the Search tab answered by [search].
-Future<void> _pumpPanel(WidgetTester tester, _FakeSearch search) {
+Future<void> _pumpPanel(WidgetTester tester, FakeProjectSearch search) {
   return tester.pumpWidget(
     ProviderScope(
       overrides: [projectSearchServiceProvider.overrideWithValue(search)],
@@ -88,7 +69,7 @@ void main() {
         files: [_file],
         total: listed + unlisted,
       ));
-    await _pumpPanel(tester, _FakeSearch({'foo': answer}));
+    await _pumpPanel(tester, _fakeSearch({'foo': answer}));
 
     await _searchFor(tester, 'foo');
     await tester.pump();
@@ -112,7 +93,7 @@ void main() {
   ) async {
     final slow = Completer<ProjectSearchHits>();
     final fast = Completer<ProjectSearchHits>();
-    await _pumpPanel(tester, _FakeSearch({'old': slow, 'new': fast}));
+    await _pumpPanel(tester, _fakeSearch({'old': slow, 'new': fast}));
 
     await _searchFor(tester, 'old');
     await _searchFor(tester, 'new');
@@ -127,7 +108,7 @@ void main() {
   testWidgets('before any search, the panel says how to search', (
     tester,
   ) async {
-    await _pumpPanel(tester, _FakeSearch({}));
+    await _pumpPanel(tester, _fakeSearch({}));
 
     expect(find.textContaining('press Return to search'), findsOneWidget);
     expect(find.textContaining('No results'), findsNothing);
@@ -138,7 +119,7 @@ void main() {
   ) async {
     final answer = Completer<ProjectSearchHits>()
       ..complete((results: <SearchResult>[], files: <String>[], total: 0));
-    await _pumpPanel(tester, _FakeSearch({'foo': answer}));
+    await _pumpPanel(tester, _fakeSearch({'foo': answer}));
 
     await tester.tap(find.byIcon(Icons.text_fields_outlined));
     await _searchFor(tester, 'foo');
@@ -153,7 +134,7 @@ void main() {
   ) async {
     final failed = Completer<ProjectSearchHits>();
     final answers = {'foo': failed};
-    await _pumpPanel(tester, _FakeSearch(answers));
+    await _pumpPanel(tester, _fakeSearch(answers));
 
     await _searchFor(tester, 'foo');
     failed.completeError(Exception('disk unreadable'));

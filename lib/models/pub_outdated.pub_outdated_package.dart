@@ -95,21 +95,11 @@ class PubOutdatedPackage {
     return version == null || version.isEmpty ? null : version;
   }
 
-  /// [version] as a semantic version; null when it is none or isn't one.
-  static Version? _semver(String? version) {
-    if (version == null) return null;
-    try {
-      return Version.parse(version);
-    } on FormatException {
-      return null;
-    }
-  }
-
   /// Whether [version] is newer than [than]; false when either isn't a
   /// version.
   static bool _isNewer(String? version, String? than) {
-    final newer = _semver(version);
-    final older = _semver(than);
+    final newer = SemanticVersion.tryParse(version);
+    final older = SemanticVersion.tryParse(than);
     return newer != null && older != null && newer > older;
   }
 
@@ -142,8 +132,8 @@ class PubOutdatedPackage {
   /// semantic versioning marks it: the next major version, or the next
   /// minor one before 1.0.0.
   bool get isBreaking {
-    final from = _semver(current);
-    final to = _semver(resolvable);
+    final from = SemanticVersion.tryParse(current);
+    final to = SemanticVersion.tryParse(resolvable);
     return from != null && to != null && to >= from.nextBreaking;
   }
 

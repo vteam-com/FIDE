@@ -1,4 +1,5 @@
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/semantic_version.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 /// A FIDE release published on GitHub: its version, and where the build
@@ -41,12 +42,7 @@ class AppRelease {
 
   /// The version release [tag] names, such as `v1.2.0`; null when it names
   /// none.
-  static Version? _versionOf(String tag) {
-    if (!tag.startsWith(tagPrefix)) return null;
-    try {
-      return Version.parse(tag.substring(tagPrefix.length));
-    } on FormatException {
-      return null;
-    }
-  }
+  static Version? _versionOf(String tag) => tag.startsWith(tagPrefix)
+      ? SemanticVersion.tryParse(tag.substring(tagPrefix.length))
+      : null;
 }

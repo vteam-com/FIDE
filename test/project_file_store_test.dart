@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/services/project_file_store.dart';
-import 'package:fide/services/project_search_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'fake_project_search.dart';
 
 void main() {
   late Directory project;
@@ -92,15 +92,21 @@ void main() {
     final gone = p.join(project.path, 'lib', 'gone.dart');
     final searching = ProjectFileStore(
       project.path,
-      searcher: _FakeSearcher([
-        SearchResult(
-          filePath: gone,
-          lineNumber: 1,
-          lineContent: 'language',
-          matchStart: 0,
-          matchEnd: 'language'.length,
+      searcher: FakeProjectSearch(
+        (query) async => (
+          results: [
+            SearchResult(
+              filePath: gone,
+              lineNumber: 1,
+              lineContent: query,
+              matchStart: 0,
+              matchEnd: query.length,
+            ),
+          ],
+          files: [gone],
+          total: 1,
         ),
-      ]),
+      ),
     );
 
     expect(await searching.search('language', limit: 10), [
@@ -114,22 +120,4 @@ void main() {
     expect(store.write('../escape.dart', ''), throwsFormatException);
     expect(store.list('..', limit: 1), throwsFormatException);
   });
-}
-
-/// A search finding [results] in any folder.
-class _FakeSearcher extends ProjectSearchService {
-  /// Creates a search finding [results].
-  const _FakeSearcher(this.results);
-
-  /// The lines every search finds.
-  final List<SearchResult> results;
-
-  @override
-  Future<ProjectSearchHits> search(
-    String directoryPath,
-    String query, {
-    bool caseSensitive = false,
-    bool wholeWord = false,
-    int limit = AppMetric.projectSearchMaxResults,
-  }) async => (results: results, files: <String>[], total: results.length);
 }

@@ -122,8 +122,9 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   /// may not be compatible with the others yet, then those up to date; the
   /// packages not on pub.dev, such as the Flutter SDK's, left out.
   Widget _packages(PubOutdated report) {
+    final metrics = ref.watch(projectMetricsProvider);
     bool isHosted(PubOutdatedPackage package) =>
-        PackageChangelogView.isHosted(ref, package.name);
+        metrics.isHostedPackage(package.name);
     final review = report.toReview.where(isHosted).toList();
     final incompatible = report.incompatible.where(isHosted).toList();
     final listed = {

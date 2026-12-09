@@ -122,7 +122,8 @@ void main() {
     });
 
     test('lists what an upgrade brings, up to its target', () {
-      final changes = Changelog.parse(_changelog).between('1.0.0', '1.2.0');
+      final changelog = Changelog.parse(_changelog);
+      final changes = changelog.between('1.0.0', '1.2.0')!;
 
       expect(changes.entries.map((entry) => '${entry.version}'), [
         '1.2.0',
@@ -130,6 +131,7 @@ void main() {
       ]);
       expect(changes.markdown, startsWith('## 1.2.0\n\n- Adds'));
       expect(Changelog.parse('# Changelog\n\nNothing yet').isEmpty, isTrue);
+      expect(changelog.between('any', '1.2.0'), isNull);
     });
   });
 

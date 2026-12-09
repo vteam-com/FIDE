@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fide/models/semantic_version.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 part 'changelog.changelog_entry.dart';
@@ -54,11 +55,11 @@ class Changelog {
 
   /// The releases after [from] up to [to] included, in the file's order:
   /// what upgrading from [from] to [to] brings.
-  ///
-  /// Throws a [FormatException] when [from] or [to] isn't a version.
-  Changelog between(String from, String to) {
-    final after = Version.parse(from);
-    final upTo = Version.parse(to);
+  /// Null when [from] or [to] isn't a semantic version.
+  Changelog? between(String from, String to) {
+    final after = SemanticVersion.tryParse(from);
+    final upTo = SemanticVersion.tryParse(to);
+    if (after == null || upTo == null) return null;
     return Changelog([
       for (final entry in entries)
         if (entry.version > after && entry.version <= upTo) entry,
@@ -66,13 +67,6 @@ class Changelog {
   }
 
   /// The version [line] heads, when it is a release heading.
-  static Version? _versionOf(String line) {
-    final match = _releaseHeading.firstMatch(line)?.group(1);
-    if (match == null) return null;
-    try {
-      return Version.parse(match);
-    } on FormatException {
-      return null;
-    }
-  }
+  static Version? _versionOf(String line) =>
+      SemanticVersion.tryParse(_releaseHeading.firstMatch(line)?.group(1));
 }

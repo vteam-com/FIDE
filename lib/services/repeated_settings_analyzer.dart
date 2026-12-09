@@ -19,6 +19,7 @@ import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/dart_references.dart';
 import 'package:fide/services/file_layout_analyzer.dart';
+import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/widget_states.dart';
 import 'package:path/path.dart' as p;
 
@@ -155,7 +156,7 @@ class RepeatedSettingsAnalyzer {
     for (final context in collection.contexts) {
       final paths = context.contextRoot.analyzedFiles().toList()..sort();
       for (final path in paths) {
-        if (!path.endsWith(DataKeys.dart) || path.endsWith('.g.dart')) continue;
+        if (!ParsedSourceFile.isHandWrittenDart(path)) continue;
         final result = await context.currentSession.getResolvedUnit(path);
         if (result is! ResolvedUnitResult) continue;
         fileCount++;

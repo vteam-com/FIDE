@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:path/path.dart' as p;
 
@@ -98,24 +97,35 @@ class ParsedSourceFile {
     return false;
   }
 
-  /// Whether the file at [path] holds generated code: its name ends as
-  /// generated code's does, or its first comments say it is generated and
-  /// not to be edited.
-  static bool isGenerated(String path) =>
-      generatedSuffixes.any(path.endsWith) ||
-      startsAsGenerated(File(path).readAsLinesSync());
-
-  /// Whether the file at [path] holds generated code, as [isGenerated]
-  /// tells, read without blocking; a file that can't be read, deleted or
-  /// not UTF-8, counts as hand-written.
-  static Future<bool> readsAsGenerated(String path) async {
-    if (generatedSuffixes.any(path.endsWith)) return true;
+  /// Whether the file at [path] is Dart code written by hand: a Dart file
+  /// whose name, folder and first comments don't say it is generated. A
+  /// file that can't be read, deleted or not UTF-8, counts as hand-written.
+  static bool isHandWrittenDart(String path) {
+    if (!_hasHandWrittenName(path)) return false;
     try {
-      return startsAsGenerated(await File(path).readAsLines());
+      return !startsAsGenerated(File(path).readAsLinesSync());
     } on FileSystemException {
-      return false;
+      return true;
     }
   }
+
+  /// Whether the file at [path] is Dart code written by hand, as
+  /// [isHandWrittenDart] tells, read without blocking.
+  static Future<bool> readsAsHandWrittenDart(String path) async {
+    if (!_hasHandWrittenName(path)) return false;
+    try {
+      return !startsAsGenerated(await File(path).readAsLines());
+    } on FileSystemException {
+      return true;
+    }
+  }
+
+  /// Whether [path] names a Dart file neither its name nor its folder
+  /// says is generated.
+  static bool _hasHandWrittenName(String path) =>
+      path.endsWith(ProjectFiles.dartExtension) &&
+      !generatedSuffixes.any(path.endsWith) &&
+      !isGeneratedLocalizations(path);
 
   /// The hand-written Dart files of the [folders] of the project at
   /// [projectPath], normalized and in order: generated code and the
@@ -127,12 +137,10 @@ class ParsedSourceFile {
           p.join(projectPath, folder),
         ).listSync(recursive: true, followLinks: false))
           if (entity is File &&
-              entity.path.endsWith(ProjectFiles.dartExtension) &&
               !p
                   .split(p.relative(entity.path, from: projectPath))
                   .any(ProjectFiles.isSkipped) &&
-              !isGenerated(entity.path) &&
-              !isGeneratedLocalizations(entity.path))
+              isHandWrittenDart(entity.path))
             p.normalize(entity.path),
   ]..sort();
 
@@ -162,10 +170,7 @@ class ParsedSourceFile {
     if (!folder.existsSync()) return const [];
     final paths = [
       for (final entity in folder.listSync(recursive: true))
-        if (entity is File &&
-            entity.path.endsWith(DataKeys.dart) &&
-            !isGenerated(entity.path))
-          entity.path,
+        if (entity is File && isHandWrittenDart(entity.path)) entity.path,
     ]..sort();
     return [
       for (final path in paths)

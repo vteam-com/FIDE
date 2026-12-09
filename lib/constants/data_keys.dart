@@ -9,9 +9,6 @@ class DataKeys {
   /// The `content` data id.
   static const String content = 'content';
 
-  /// The `.dart` data id.
-  static const String dart = '.dart';
-
   /// The `error` data id.
   static const String error = 'error';
 

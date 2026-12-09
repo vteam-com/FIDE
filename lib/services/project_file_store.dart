@@ -42,7 +42,10 @@ class ProjectFileStore {
   /// Throws a [FormatException] when [folder] is outside the project.
   Future<List<String>> list(String folder, {required int limit}) async {
     final folderPath = resolve(folder);
-    final sourceDirs = _sourceDirsUnder(folderPath);
+    final sourceDirs = [
+      for (final dir in _sourceDirsUnder(root))
+        if (p.isWithin(folderPath, dir)) dir,
+    ];
     final source = <String>[];
     final rest = <String>[];
     // Each walk stops at the limit, the source folders walked first, so
@@ -64,11 +67,10 @@ class ProjectFileStore {
     return [...source..sort(), ...rest..sort()];
   }
 
-  /// The project's source folders that exist strictly inside
-  /// [folderPath].
-  List<String> _sourceDirsUnder(String folderPath) => [
+  /// The project's source folders that exist, as [root] holds them.
+  static List<String> _sourceDirsUnder(String root) => [
     for (final dir in ProjectPaths(root).sourceDirs)
-      if (p.isWithin(folderPath, dir) && Directory(dir).existsSync()) dir,
+      if (Directory(dir).existsSync()) dir,
   ];
 
   /// The text of the file at [path].
@@ -122,20 +124,13 @@ class ProjectFileStore {
 
   /// Where the file at [path] comes in [search]'s lines.
   Future<_SearchRank> _rankOf(String path) async {
-    if (path.endsWith(ProjectFiles.dartExtension) &&
-        !ParsedSourceFile.isGeneratedLocalizations(path) &&
-        !await ParsedSourceFile.readsAsGenerated(path)) {
+    if (await ParsedSourceFile.readsAsHandWrittenDart(path)) {
       return _SearchRank.handWritten;
     }
-    return _isInSourceFolder(p.relative(path, from: root))
+    return _sourceDirsUnder(root).any((dir) => p.isWithin(dir, path))
         ? _SearchRank.source
         : _SearchRank.other;
   }
-
-  /// Whether [path], relative to [root], is in one of the project's
-  /// source folders.
-  static bool _isInSourceFolder(String path) =>
-      ProjectPaths.sourceFolders.contains(p.split(path).first);
 
   /// The absolute path of [path], relative to [root] or absolute inside it.
   ///
