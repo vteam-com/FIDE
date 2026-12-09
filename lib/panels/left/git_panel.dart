@@ -333,72 +333,52 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             id: _splitId,
             panes: [
               if (!status.hasChanges)
-                const SplitPane.section(
-                  _changesTitle,
-                  SectionPanel(
-                    title: _changesTitle,
-                    isExpanded: true,
-                    child: EmptyLabel('No changes'),
-                  ),
-                ),
+                _sectionPane(_changesTitle, const EmptyLabel('No changes')),
               if (status.staged.isNotEmpty)
-                SplitPane.section(
+                _buildFilePane(
                   _stagedTitle,
-                  _buildFileSection(
-                    _stagedTitle,
-                    status.staged,
-                    kindOf: (file) =>
-                        status.stagedKinds[file] ?? GitFileStatus.added,
-                    movedFrom: status.stagedMovedFrom,
-                    stats: repo.stagedStats,
-                    onStage: null,
-                    onUnstage: _unstageFiles,
-                    canDiscard: false,
-                    onDiscard: _discardChanges,
-                  ),
+                  status.staged,
+                  kindOf: (file) =>
+                      status.stagedKinds[file] ?? GitFileStatus.added,
+                  movedFrom: status.stagedMovedFrom,
+                  stats: repo.stagedStats,
+                  onStage: null,
+                  onUnstage: _unstageFiles,
+                  canDiscard: false,
+                  onDiscard: _discardChanges,
                 ),
               if (status.unstaged.isNotEmpty)
-                SplitPane.section(
+                _buildFilePane(
                   _changesTitle,
-                  _buildFileSection(
-                    _changesTitle,
-                    status.unstaged,
-                    kindOf: (file) =>
-                        status.unstagedKinds[file] ?? GitFileStatus.modified,
-                    movedFrom: status.unstagedMovedFrom,
-                    stats: repo.unstagedStats,
-                    onStage: _stageFiles,
-                    onUnstage: null,
-                    canDiscard: true,
-                    onDiscard: _discardChanges,
-                  ),
+                  status.unstaged,
+                  kindOf: (file) =>
+                      status.unstagedKinds[file] ?? GitFileStatus.modified,
+                  movedFrom: status.unstagedMovedFrom,
+                  stats: repo.unstagedStats,
+                  onStage: _stageFiles,
+                  onUnstage: null,
+                  canDiscard: true,
+                  onDiscard: _discardChanges,
                 ),
               // Untracked files are new, so they read as added
               if (status.untracked.isNotEmpty)
-                SplitPane.section(
+                _buildFilePane(
                   _untrackedTitle,
-                  _buildFileSection(
-                    _untrackedTitle,
-                    status.untracked,
-                    kindOf: (_) => GitFileStatus.added,
-                    stats: repo.unstagedStats,
-                    onStage: _stageFiles,
-                    onUnstage: null,
-                    canDiscard: true,
-                    onDiscard: _discardChanges,
-                  ),
+                  status.untracked,
+                  kindOf: (_) => GitFileStatus.added,
+                  stats: repo.unstagedStats,
+                  onStage: _stageFiles,
+                  onUnstage: null,
+                  canDiscard: true,
+                  onDiscard: _discardChanges,
                 ),
-              SplitPane.section(
+              _sectionPane(
                 _commitsTitle,
-                SectionPanel(
-                  title: _commitsTitle,
-                  isExpanded: true,
-                  child: repo.commits.isEmpty
-                      ? const EmptyLabel('No commits yet')
-                      : Column(
-                          children: repo.commits.map(_buildCommitTile).toList(),
-                        ),
-                ),
+                repo.commits.isEmpty
+                    ? const EmptyLabel('No commits yet')
+                    : Column(
+                        children: repo.commits.map(_buildCommitTile).toList(),
+                      ),
               ),
             ],
           ),
@@ -435,11 +415,22 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     );
   }
 
-  /// A collapsible list of [files] titled [titleText]: each file is colored
+  /// The pane [title] heads, showing [child], with [rightWidget] in its
+  /// header; the title names the pane too.
+  static SplitPane _sectionPane(
+    String title,
+    Widget child, {
+    Widget? rightWidget,
+  }) => SplitPane.section(
+    title,
+    SectionPanel(title: title, rightWidget: rightWidget, child: child),
+  );
+
+  /// The pane of [files] titled [titleText]: each file is colored
   /// by the change [kindOf] reports and shows its +/- line counts from
   /// [stats], a renamed one with where it moved from in [movedFrom], with
   /// the stage, unstage and discard actions that apply.
-  Widget _buildFileSection(
+  SplitPane _buildFilePane(
     String titleText,
     List<String> files, {
     required GitFileStatus Function(String) kindOf,
@@ -526,12 +517,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
       }).toList(),
     );
 
-    return SectionPanel(
-      title: titleText,
-      isExpanded: true, // Git file sections should be expanded by default
-      rightWidget: rightWidget,
-      child: contentWidget,
-    );
+    return _sectionPane(titleText, contentWidget, rightWidget: rightWidget);
   }
 
   @override

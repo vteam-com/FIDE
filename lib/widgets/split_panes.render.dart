@@ -97,12 +97,7 @@ class _RenderSplitPanes extends RenderBox
     final fills = [for (var i = 0; i < panes.length; i++) _opens[i]];
     // A folded pane takes its header alone
     for (var i = 0; i < panes.length; i++) {
-      if (fills[i]) continue;
-      panes[i].layout(
-        BoxConstraints(minWidth: width, maxWidth: width, maxHeight: room),
-        parentUsesSize: true,
-      );
-      heights[i] = panes[i].size.height;
+      if (!fills[i]) heights[i] = _layoutUpTo(panes[i], room);
     }
     // Each round, a pane taking less than its share gives the rest away
     for (var round = 0; round < panes.length; round++) {
@@ -116,17 +111,11 @@ class _RenderSplitPanes extends RenderBox
         if (!fills[i]) left -= heights[i];
       }
       left = math.max(0.0, left);
-      final total = open.fold(0.0, (sum, i) => sum + _weights[i]);
+      final shares = _sharesOf(open, left);
       var shrank = false;
       for (final i in open) {
-        final share = total == 0
-            ? left / open.length
-            : left * _weights[i] / total;
-        panes[i].layout(
-          BoxConstraints(minWidth: width, maxWidth: width, maxHeight: share),
-          parentUsesSize: true,
-        );
-        heights[i] = panes[i].size.height;
+        final share = shares[i]!;
+        heights[i] = _layoutUpTo(panes[i], share);
         if (heights[i] < share - precisionErrorTolerance) {
           fills[i] = false;
           shrank = true;
@@ -174,16 +163,35 @@ class _RenderSplitPanes extends RenderBox
         if (_opens[i] && !fills[i]) i,
     ];
     if (left <= precisionErrorTolerance || short.isEmpty) return;
-    final total = short.fold(0.0, (sum, i) => sum + _weights[i]);
+    final shares = _sharesOf(short, left);
     for (final i in short) {
-      heights[i] += total == 0
-          ? left / short.length
-          : left * _weights[i] / total;
+      heights[i] += shares[i]!;
       panes[i].layout(
         BoxConstraints.tightFor(width: panes[i].size.width, height: heights[i]),
         parentUsesSize: true,
       );
     }
+  }
+
+  /// Lays out [pane] across the width, up to [maxHeight]; returns its
+  /// height.
+  double _layoutUpTo(RenderBox pane, double maxHeight) {
+    final width = constraints.maxWidth;
+    pane.layout(
+      BoxConstraints(minWidth: width, maxWidth: width, maxHeight: maxHeight),
+      parentUsesSize: true,
+    );
+    return pane.size.height;
+  }
+
+  /// Each pane of [indices]' share of [room], by its weight; even shares
+  /// when their weights add up to nothing.
+  Map<int, double> _sharesOf(List<int> indices, double room) {
+    final total = indices.fold(0.0, (sum, i) => sum + _weights[i]);
+    return {
+      for (final i in indices)
+        i: total == 0 ? room / indices.length : room * _weights[i] / total,
+    };
   }
 
   @override

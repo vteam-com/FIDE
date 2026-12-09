@@ -202,7 +202,6 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           SectionPanel(
             title: isComplete ? _keysTitle : _setupTitle,
             count: isComplete ? state.comparisons.length : null,
-            isExpanded: true,
             isScrollable: true,
             child: statusView,
           ),
