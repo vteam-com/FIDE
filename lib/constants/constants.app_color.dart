@@ -1,9 +1,24 @@
 part of 'constants.dart';
 
-/// One-off named colours that do not belong to the Material colour scheme.
+/// The few fixed colors outside the theme's [ColorScheme]: the status
+/// tones, the same in both themes, and the image preview's backdrops and
+/// diff marks.
 class AppColor {
-  static const Color popupBorderLight = Color(0xFFCCCCCC);
-  static const Color popupBorderDark = Color(0xFF4A4A4A);
+  /// `StatusTone.success`'s color: a dark green. Read every status color
+  /// through `StatusToneStyle`, never here.
+  static const Color success = Color(0xFF1B5E20);
+
+  /// `StatusTone.warning`'s color: an orange kept clear of [error]'s red.
+  static const Color warning = Color(0xFFF57C00);
+
+  /// `StatusTone.error`'s color: a dark red.
+  static const Color error = Color(0xFFD32F2F);
+
+  /// `StatusTone.info`'s color: a dark blue.
+  static const Color info = Color(0xFF1976D2);
+
+  /// `StatusTone.neutral`'s color: a dark grey.
+  static const Color neutral = Color(0xFF616161);
 
   /// The two squares of the checkerboard showing an image's transparency.
   static const Color transparencyLight = Color(0xFFFFFFFF);

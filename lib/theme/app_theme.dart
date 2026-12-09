@@ -11,22 +11,6 @@ class AppTheme {
   // Single seed color for consistent theming
   static const Color _seedColor = Colors.blue;
 
-  /// Semantic status colors for consistent use across BadgeStatus, MessageBox, and LocalizationPanel
-  /// These colors work with both light and dark themes
-  static const Color successColor = Color(
-    0xFF1B5E20,
-  ); // Dark green for success states
-  static const Color warningColor = Color(
-    0xFFF57C00,
-  ); // Orange for warning states, kept clear of the error red
-  static const Color errorColor = Color(
-    0xFFD32F2F,
-  ); // Dark red for error states
-  static const Color infoColor = Color(0xFF1976D2); // Dark blue for info states
-  static const Color neutralColor = Color(
-    0xFF616161,
-  ); // Dark grey for neutral states
-
   /// Text and glyphs drawn on [fill], such as a badge, a message or a red
   /// Stop button: white, the same on every fill, unless white falls short
   /// of [minTextContrast] there, as on the warning orange, then black.
@@ -54,14 +38,14 @@ class AppTheme {
   );
 
   /// Builds the shared theme configuration used by both theme modes.
-  static ThemeData _buildTheme({
-    required Brightness brightness,
-    required Color popupBorderColor,
-  }) {
+  static ThemeData _buildTheme(Brightness brightness) {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _seedColor,
       brightness: brightness,
     );
+    // One color for every line: dividers, header strips, box and popup
+    // outlines
+    final lineColor = colorScheme.outline.withValues(alpha: AppOpacity.divider);
     final base = ThemeData.from(colorScheme: colorScheme, useMaterial3: true);
     return base.copyWith(
       textTheme: AppTextStyle.textTheme(base.textTheme),
@@ -84,10 +68,9 @@ class AppTheme {
         ),
         titleTextStyle: AppTextStyle.title,
       ),
-      // One color for every line: dividers, header strips and box outlines
-      dividerColor: colorScheme.outline.withValues(alpha: AppOpacity.divider),
+      dividerColor: lineColor,
       dividerTheme: DividerThemeData(
-        color: colorScheme.outline.withValues(alpha: AppOpacity.divider),
+        color: lineColor,
         thickness: AppBorderWidth.thin,
       ),
       // One look for every TabBar: full-width underline, primary when selected
@@ -117,7 +100,7 @@ class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.box,
-          side: BorderSide(color: popupBorderColor, width: AppBorderWidth.thin),
+          side: BorderSide(color: lineColor, width: AppBorderWidth.thin),
         ),
         elevation: AppSpacing.medium,
       ),
@@ -126,18 +109,12 @@ class AppTheme {
 
   /// Builds the application's light theme.
   static ThemeData get lightTheme {
-    return _buildTheme(
-      brightness: Brightness.light,
-      popupBorderColor: AppColor.popupBorderLight,
-    );
+    return _buildTheme(Brightness.light);
   }
 
   /// Builds the application's dark theme.
   static ThemeData get darkTheme {
-    return _buildTheme(
-      brightness: Brightness.dark,
-      popupBorderColor: AppColor.popupBorderDark,
-    );
+    return _buildTheme(Brightness.dark);
   }
 
   /// The app's theme of [brightness], [lightTheme] or [darkTheme], built

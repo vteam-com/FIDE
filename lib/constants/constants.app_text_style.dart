@@ -201,13 +201,10 @@ class AppTextStyle {
         color: isDark ? Colors.red[AppShade.soft] : Colors.red[AppShade.strong],
       ),
       'number': TextStyle(color: number),
-      'variable': TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+      // In the code's own color, never a translucent one
+      'variable': TextStyle(color: colorScheme.onSurface),
       'title.class_': TextStyle(color: number, fontWeight: _strong),
-      'title.function_': TextStyle(
-        color: isDark
-            ? Colors.blue[AppShade.muted]
-            : Colors.blue[AppShade.strong],
-      ),
+      'title.function_': TextStyle(color: number),
       // In the code's own color: the bold sets operators apart
       'operator': strong,
     };

@@ -4,11 +4,9 @@ import 'package:fide/models/file_location.dart';
 import 'package:fide/models/output_entries.dart';
 import 'package:fide/models/output_filter.dart';
 import 'package:fide/models/output_severity.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/hover_fill.dart';
@@ -233,11 +231,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.tiny,
         children: [
-          Icon(switch (filter.severity) {
-            null => Icons.notes,
-            OutputSeverity.error => StatusTone.error.icon,
-            _ => StatusTone.warning.icon,
-          }),
+          Icon(filter.severity?.tone?.icon ?? Icons.notes),
           Text('${countOf(filter)}'),
         ],
       ),
@@ -352,17 +346,8 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   /// link, errors and warnings in their colors.
   TextSpan _spansOf(int start, int end, TextStyle linkStyle) {
     final colorScheme = Theme.of(context).colorScheme;
-    Color? colorOf(OutputSeverity severity) => switch (severity) {
-      OutputSeverity.error => AppTheme.readable(
-        StatusTone.error.color,
-        colorScheme,
-      ),
-      OutputSeverity.warning => AppTheme.readable(
-        StatusTone.warning.color,
-        colorScheme,
-      ),
-      OutputSeverity.info => null,
-    };
+    Color? colorOf(OutputSeverity severity) =>
+        severity.tone?.readableIn(colorScheme);
     final spans = <TextSpan>[];
     final plain = StringBuffer();
     Color? color;

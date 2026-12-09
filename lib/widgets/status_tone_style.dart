@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,13 +6,15 @@ import 'package:material_ui/material_ui.dart';
 /// How a [StatusTone] looks, giving every badge, toast and indicator of
 /// that meaning the same icon and color.
 extension StatusToneStyle on StatusTone {
-  /// The semantic color.
+  /// The semantic color, the same in both themes: the fill of badges,
+  /// messages and destructive buttons; text and glyphs drawn straight on
+  /// a surface take [readableIn] instead.
   Color get color => switch (this) {
-    StatusTone.success => AppTheme.successColor,
-    StatusTone.warning => AppTheme.warningColor,
-    StatusTone.error => AppTheme.errorColor,
-    StatusTone.info => AppTheme.infoColor,
-    StatusTone.neutral => AppTheme.neutralColor,
+    StatusTone.success => AppColor.success,
+    StatusTone.warning => AppColor.warning,
+    StatusTone.error => AppColor.error,
+    StatusTone.info => AppColor.info,
+    StatusTone.neutral => AppColor.neutral,
   };
 
   /// [color] made readable as text or a glyph drawn straight on a surface

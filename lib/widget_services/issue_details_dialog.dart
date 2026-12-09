@@ -11,7 +11,6 @@ import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
-import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/quick_fix_prompts.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
@@ -22,6 +21,7 @@ import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
+import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/string_review_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -154,9 +154,9 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     final icon = switch (state) {
       true => StatusIndicator.tone(StatusTone.success),
       false => StatusIndicator.tone(StatusTone.error),
-      null when task?.working.value == finding.path => const StatusIndicator(
+      null when task?.working.value == finding.path => StatusIndicator(
         icon: Icons.arrow_forward,
-        color: AppTheme.infoColor,
+        color: StatusTone.info.color,
       ),
       null => StatusIndicator.tone(issue.tone),
     };

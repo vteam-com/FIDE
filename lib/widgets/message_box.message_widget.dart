@@ -93,7 +93,8 @@ class _MessageWidgetState extends State<MessageWidget>
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: AppOpacity.subtle),
+                      color: Theme.of(context).colorScheme.shadow
+                          .withValues(alpha: AppOpacity.subtle),
                       blurRadius: AppSpacing.tiny,
                       offset: const Offset(0, AppSpacing.micro),
                     ),

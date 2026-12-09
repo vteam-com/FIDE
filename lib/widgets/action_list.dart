@@ -65,7 +65,7 @@ class _ActionRowState extends State<_ActionRow> {
       borderRadius: AppRadius.box,
       child: Material(
         color: action.isRunning
-            ? colorScheme.primary.withValues(alpha: AppOpacity.subtle)
+            ? AppTheme.selectedFillIn(colorScheme)
             : Colors.transparent,
         child: InkWell(
           onTap: _toggle,

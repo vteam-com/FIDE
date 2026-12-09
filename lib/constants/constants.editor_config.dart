@@ -2,8 +2,11 @@ part of 'constants.dart';
 
 /// Configuration constants specific to the code editor view.
 class EditorConfig {
-  static const double imagePreviewMaxWidthFactor = AppOpacity.emphasis;
-  static const double imagePreviewMaxHeightFactor = AppOpacity.secondaryText;
+  /// The share of the screen's width an image preview takes at most.
+  static const double imagePreviewMaxWidthFactor = 0.8;
+
+  /// The share of the screen's height an image preview takes at most.
+  static const double imagePreviewMaxHeightFactor = 0.7;
 
   /// How far the image preview shrinks when pinched in.
   static const double imagePreviewMinScale = 0.25;

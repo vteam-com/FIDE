@@ -3,7 +3,9 @@ part of 'constants.dart';
 /// ANSI colour palette for the embedded terminal widget.
 class TerminalPalette {
   static const Color background = Color(0xFF1E1E1E);
-  static final Color red = Colors.redAccent;
+
+  /// Material's `redAccent`.
+  static const Color red = Color(0xFFFF5252);
   static const Color green = Color(0xFF5AF78E);
   static const Color yellow = Color(0xFFF3F99D);
   static const Color blue = Color(0xFF57C7FF);
