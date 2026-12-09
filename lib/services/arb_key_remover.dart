@@ -40,9 +40,7 @@ class ArbKeyRemover {
     final config = await _config.l10nConfig(projectPath);
     final prefix = config.templateParts?.prefix ?? '';
     final paths = [
-      for (final path in await _arb.arbFilesIn(
-        config.arbDirIn(projectPath),
-      ))
+      for (final path in await _arb.arbFilesIn(config.arbDirIn(projectPath)))
         if (p.basename(path).startsWith(prefix)) path,
     ];
     final removed = <String>{};

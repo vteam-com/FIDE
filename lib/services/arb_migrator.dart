@@ -270,8 +270,7 @@ class ArbMigrator {
 
   /// The content of each of [paths], null for files that do not exist.
   Future<Map<String, String?>> _snapshot(Iterable<String> paths) async => {
-    for (final path in paths)
-      path: await _config.readIfExists(path),
+    for (final path in paths) path: await _config.readIfExists(path),
   };
 
   /// Writes [dart]'s messages into the ARB file at [path], keeping its
@@ -283,23 +282,21 @@ class ArbMigrator {
     DartTranslations dart, {
     required bool withPlaceholders,
   }) async {
-    await _arb.update(
-      path,
-      orElse: () => {ArbService.localeKey: locale},
-      (arb) {
-        arb.addAll(dart.messages);
-        if (!withPlaceholders) return;
-        for (final MapEntry(:key, value: types) in dart.placeholders.entries) {
-          final metadataKey = ArbKeys.metadataKeyOf(key);
-          arb[metadataKey] = {
-            ...?(arb[metadataKey] as Map<String, dynamic>?),
-            ArbMessage.placeholdersKey: {
-              for (final MapEntry(key: name, value: type) in types.entries)
-                name: {ArbMessage.placeholderTypeKey: type},
-            },
-          };
-        }
-      },
-    );
+    await _arb.update(path, orElse: () => {ArbService.localeKey: locale}, (
+      arb,
+    ) {
+      arb.addAll(dart.messages);
+      if (!withPlaceholders) return;
+      for (final MapEntry(:key, value: types) in dart.placeholders.entries) {
+        final metadataKey = ArbKeys.metadataKeyOf(key);
+        arb[metadataKey] = {
+          ...?(arb[metadataKey] as Map<String, dynamic>?),
+          ArbMessage.placeholdersKey: {
+            for (final MapEntry(key: name, value: type) in types.entries)
+              name: {ArbMessage.placeholderTypeKey: type},
+          },
+        };
+      }
+    });
   }
 }

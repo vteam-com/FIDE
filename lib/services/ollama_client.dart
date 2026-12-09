@@ -4,10 +4,10 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/text_tool_calls.dart';
-import 'package:fide/services/ollama_model_catalog.dart';
-import 'package:fide/services/ollama_tool_call_repair.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/model_http.dart';
+import 'package:fide/services/ollama_model_catalog.dart';
+import 'package:fide/services/ollama_tool_call_repair.dart';
 import 'package:http/http.dart' as http;
 
 /// The local Ollama model as a [ChatModel]: streams prompts and chats

@@ -99,10 +99,7 @@ void main() {
       await GitService(ScriptedRunner(stdout: 'weird')).version(),
       'Unknown',
     );
-    expect(
-      await GitService(ScriptedRunner(missing: true)).version(),
-      isNull,
-    );
+    expect(await GitService(ScriptedRunner(missing: true)).version(), isNull);
   });
 
   test('discardChanges never deletes files when git cannot run', () async {

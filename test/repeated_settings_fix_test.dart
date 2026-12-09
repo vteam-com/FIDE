@@ -41,12 +41,8 @@ final a = Icon(size: AppIconSize.large, color: red);
     final call = _code.indexOf('Icon(');
     final callSource = _code.substring(call, _code.indexOf(';', call));
     final fix = SourceFix.all('Fix All', [
-      SourceFix('Use Big', [
-        SourceEdit(_path, call, callSource, 'Big()'),
-      ]),
-      SourceFix('Use large', [
-        SourceEdit(_path, _numberAt, '32', 'large'),
-      ]),
+      SourceFix('Use Big', [SourceEdit(_path, call, callSource, 'Big()')]),
+      SourceFix('Use large', [SourceEdit(_path, _numberAt, '32', 'large')]),
     ]);
 
     final fixed = fix.applyTo({_path: _code});
@@ -68,10 +64,7 @@ final a = Icon(size: AppIconSize.large, color: red);
 
   test('nameError accepts only a free class name', () {
     expect(SourceFix.nameError('LogoBox', {'Other'}), isNull);
-    expect(
-      SourceFix.nameError('logoBox', {}),
-      'logoBox is not a class name',
-    );
+    expect(SourceFix.nameError('logoBox', {}), 'logoBox is not a class name');
     expect(
       SourceFix.nameError('LogoBox', {'LogoBox'}),
       'LogoBox is taken: pick another name',

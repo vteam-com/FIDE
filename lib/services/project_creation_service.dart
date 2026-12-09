@@ -237,9 +237,7 @@ class ProjectCreationService {
     final hasMessages = messages?.keys.any(ArbKeys.isMessageKey) ?? false;
     if (!hasMessages) {
       final starter =
-          await _arb.read(
-            _l10n.arbPathFor(projectPath, _templateLanguage),
-          ) ??
+          await _arb.read(_l10n.arbPathFor(projectPath, _templateLanguage)) ??
           {};
       await _arb.write(arb, {...starter, ArbService.localeKey: language});
     }

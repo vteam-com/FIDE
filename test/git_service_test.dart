@@ -72,8 +72,7 @@ void main() {
     _git(repo.path, ['commit', '-q', '-m', 'binary']);
     File(image).writeAsBytesSync([0, 255, 10, 0, 13, 1]);
 
-    final stats = await GitService(ProcessRunner())
-        .getFileDiffStats(image);
+    final stats = await GitService(ProcessRunner()).getFileDiffStats(image);
 
     expect(stats!.isBinary, isTrue);
     expect(stats.hasChanges, isTrue);
@@ -82,8 +81,7 @@ void main() {
 
   test('getFileDiff is empty for an unchanged tracked file', () async {
     expect(
-      await GitService(ProcessRunner())
-          .getFileDiff(repo.path, nestedFile),
+      await GitService(ProcessRunner()).getFileDiff(repo.path, nestedFile),
       '',
     );
   });
@@ -128,10 +126,7 @@ void main() {
     _git(repo.path, ['remote', 'add', 'origin', remote.path]);
     _git(repo.path, ['push', '-q', 'origin', 'HEAD']);
 
-    expect(
-      await GitService(ProcessRunner()).canAmend(repo.path),
-      isFalse,
-    );
+    expect(await GitService(ProcessRunner()).canAmend(repo.path), isFalse);
   });
 
   test('amend with an empty message keeps the last commit message', () async {
@@ -162,8 +157,7 @@ void main() {
     _git(repo.path, ['add', '.']);
     File(path.join(repo.path, 'other.txt')).writeAsStringSync('unstaged\n');
 
-    final diff = await GitService(ProcessRunner())
-        .getStagedDiff(repo.path);
+    final diff = await GitService(ProcessRunner()).getStagedDiff(repo.path);
 
     expect(diff, contains('lib/main.dart'));
     expect(diff, contains('+staged'));
@@ -173,8 +167,7 @@ void main() {
   test('staged diff shows a moved file as renamed', () async {
     _git(repo.path, ['mv', 'lib/main.dart', 'lib/app.dart']);
 
-    final diff = await GitService(ProcessRunner())
-        .getStagedDiff(repo.path);
+    final diff = await GitService(ProcessRunner()).getStagedDiff(repo.path);
 
     expect(diff, contains('rename from lib/main.dart'));
     expect(diff, isNot(contains('-committed')));
@@ -349,10 +342,7 @@ void main() {
     final file = path.join(outside.path, 'a.txt');
     File(file).writeAsStringSync('a\n');
 
-    expect(
-      await GitService(ProcessRunner()).getFileDiffStats(file),
-      null,
-    );
+    expect(await GitService(ProcessRunner()).getFileDiffStats(file), null);
   });
 
   test(
@@ -365,8 +355,7 @@ void main() {
           ..writeAsStringSync('x\n');
       }
 
-      final status = await GitService(ProcessRunner())
-          .getStatus(repo.path);
+      final status = await GitService(ProcessRunner()).getStatus(repo.path);
 
       expect(status.untracked.toSet(), {
         '.gitignore',
@@ -388,8 +377,7 @@ void main() {
     _git(repo.path, ['add', 'lib/main.dart']);
     File(nestedFile).writeAsStringSync('working\n');
 
-    final diff = await GitService(ProcessRunner())
-        .diffAgainstHead(nestedFile);
+    final diff = await GitService(ProcessRunner()).diffAgainstHead(nestedFile);
 
     expect(diff!.newText, 'working\n');
   });
@@ -420,8 +408,7 @@ void main() {
     });
 
     test('is one unstaged rename, the index left alone', () async {
-      final status = await GitService(ProcessRunner())
-          .getStatus(repo.path);
+      final status = await GitService(ProcessRunner()).getStatus(repo.path);
 
       expect(status.unstaged, ['lib/views/main.dart']);
       expect(status.statusOf('lib/views/main.dart'), GitFileStatus.renamed);

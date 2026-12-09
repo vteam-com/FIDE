@@ -1,6 +1,6 @@
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/action_outcome.dart';
+import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/locale_number.dart';

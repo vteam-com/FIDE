@@ -87,7 +87,10 @@ void main() {
     expect(container.read(selectedFileProvider)?.path, '/p/lib/gone.dart');
     expect(editor.takeDiffRequest('/p/lib/gone.dart'), isFalse);
 
-    openFileDiff(ref.read, FileSystemItem.fromPath('/p/new/', isDirectory: true));
+    openFileDiff(
+      ref.read,
+      FileSystemItem.fromPath('/p/new/', isDirectory: true),
+    );
     expect(editor.takeDiffRequest('/p/new/'), isFalse);
   });
 }

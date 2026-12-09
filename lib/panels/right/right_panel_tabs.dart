@@ -9,9 +9,9 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/preview_code_actions.dart';
 import 'package:fide/providers/preview_controller.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/widgets/panel_tab_spec.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What the right panel shows under each [RightPanelTab], in tab order.
 final List<PanelTabSpec<RightPanelTab>> rightPanelTabs = [

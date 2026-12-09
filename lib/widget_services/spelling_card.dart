@@ -166,7 +166,11 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
                 : 'Open Word List: '
                       '${p.relative(wordList.path, from: spelling.rootPath)}',
             onPressed: switch (wordList.line) {
-              final line? => () => openFileAtLine(ref.read, wordList.path, line),
+              final line? => () => openFileAtLine(
+                ref.read,
+                wordList.path,
+                line,
+              ),
               null => null,
             },
           ),

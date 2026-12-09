@@ -75,12 +75,7 @@ const RepeatedSettingsReview _numberReview = RepeatedSettingsReview(
       suggestion: 'Use AppIconSize.large',
       fixes: [
         SourceFix('Use AppIconSize.large', [
-          SourceEdit(
-            'lib/a.dart',
-            _numberOffset,
-            '32',
-            'AppIconSize.large',
-          ),
+          SourceEdit('lib/a.dart', _numberOffset, '32', 'AppIconSize.large'),
         ]),
       ],
     ),
@@ -144,8 +139,7 @@ const RepeatedSettingsReview _extractReview = RepeatedSettingsReview(
               0,
               'FittedBox()',
               '${SourceFix.widgetName}()',
-              importUri:
-                  'package:demo/widgets/${SourceFix.widgetFile}.dart',
+              importUri: 'package:demo/widgets/${SourceFix.widgetFile}.dart',
             ),
           ],
           created: {
