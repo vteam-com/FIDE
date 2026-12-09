@@ -38,7 +38,8 @@ import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
-import 'package:fide/widgets/vertical_split.dart';
+import 'package:fide/widgets/split_pane.dart';
+import 'package:fide/widgets/split_panes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -55,8 +56,17 @@ class LocalizationPanel extends ConsumerStatefulWidget {
 }
 
 class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
-  /// Names the split between the sections and the keys.
+  /// Names the split of the sections and the keys.
   static const String _splitId = 'strings';
+
+  /// Names the pane of the sections above the keys.
+  static const String _sectionsPaneId = 'sections';
+
+  /// Title of the ARB keys, naming their pane too.
+  static const String _keysTitle = 'Keys';
+
+  /// Title of the keys' pane while localization isn't fully set up.
+  static const String _setupTitle = 'Setup';
 
   final TextEditingController _filterController = TextEditingController();
   String _filterQuery = '';
@@ -180,11 +190,24 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         ),
     ];
     if (sections.isEmpty) return statusView;
-    // The sections above the splitter, the keys below it
-    return VerticalSplit(
+    final isComplete = state.status == LocalizationStatus.complete;
+    // The sections above the splitter, the keys, or the setup still to
+    // do, below it, heading their pane
+    return SplitPanes(
       id: _splitId,
-      top: PanelScrollView(children: sections),
-      bottom: statusView,
+      panes: [
+        SplitPane(_sectionsPaneId, PanelScrollView(children: sections)),
+        SplitPane.section(
+          _keysTitle,
+          SectionPanel(
+            title: isComplete ? _keysTitle : _setupTitle,
+            count: isComplete ? state.comparisons.length : null,
+            isExpanded: true,
+            isScrollable: true,
+            child: statusView,
+          ),
+        ),
+      ],
     );
   }
 

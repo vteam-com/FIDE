@@ -18,14 +18,14 @@ import 'package:fide/widgets/filename_widget.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:fide/widgets/tree_row.dart';
-import 'package:fide/widgets/vertical_split.dart';
+import 'package:fide/widgets/split_pane.dart';
+import 'package:fide/widgets/split_panes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,11 +51,20 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   /// Glyph of Discard, for one file and for a whole section alike.
   static const IconData _discardIcon = Icons.undo;
 
-  /// Title of the changes not staged, and of their box while there are
-  /// none.
+  /// Title of the changes not staged, and of their pane while there are
+  /// none; each title also names its pane.
   static const String _changesTitle = 'Changes';
 
-  /// Names the split between the changes and the recent commits.
+  /// Title of the staged changes.
+  static const String _stagedTitle = 'Staged Changes';
+
+  /// Title of the untracked files.
+  static const String _untrackedTitle = 'Untracked';
+
+  /// Title of the recent commits.
+  static const String _commitsTitle = 'Recent Commits';
+
+  /// Names the split of the changes and the recent commits.
   static const String _splitId = 'git';
 
   final TextEditingController _commitController = TextEditingController();
@@ -318,22 +327,25 @@ class _GitPanelState extends ConsumerState<GitPanel> {
           ),
         ),
 
-        // Pending changes above the splitter, the history below it
+        // Each section a pane: the changes, then the history
         Expanded(
-          child: VerticalSplit(
+          child: SplitPanes(
             id: _splitId,
-            top: PanelScrollView(
-              children: [
-                if (!status.hasChanges)
-                  const SectionPanel(
+            panes: [
+              if (!status.hasChanges)
+                const SplitPane.section(
+                  _changesTitle,
+                  SectionPanel(
                     title: _changesTitle,
                     isExpanded: true,
                     child: EmptyLabel('No changes'),
                   ),
-                // Staged files
-                if (status.staged.isNotEmpty) ...[
+                ),
+              if (status.staged.isNotEmpty)
+                SplitPane.section(
+                  _stagedTitle,
                   _buildFileSection(
-                    'Staged Changes',
+                    _stagedTitle,
                     status.staged,
                     kindOf: (file) =>
                         status.stagedKinds[file] ?? GitFileStatus.added,
@@ -344,10 +356,10 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                     canDiscard: false,
                     onDiscard: _discardChanges,
                   ),
-                ],
-
-                // Unstaged files
-                if (status.unstaged.isNotEmpty) ...[
+                ),
+              if (status.unstaged.isNotEmpty)
+                SplitPane.section(
+                  _changesTitle,
                   _buildFileSection(
                     _changesTitle,
                     status.unstaged,
@@ -360,13 +372,13 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                     canDiscard: true,
                     onDiscard: _discardChanges,
                   ),
-                ],
-
-                // Untracked files
-                if (status.untracked.isNotEmpty) ...[
-                  // Untracked files are new, so they read as added
+                ),
+              // Untracked files are new, so they read as added
+              if (status.untracked.isNotEmpty)
+                SplitPane.section(
+                  _untrackedTitle,
                   _buildFileSection(
-                    'Untracked',
+                    _untrackedTitle,
                     status.untracked,
                     kindOf: (_) => GitFileStatus.added,
                     stats: repo.unstagedStats,
@@ -375,13 +387,11 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                     canDiscard: true,
                     onDiscard: _discardChanges,
                   ),
-                ],
-              ],
-            ),
-            bottom: PanelScrollView(
-              children: [
+                ),
+              SplitPane.section(
+                _commitsTitle,
                 SectionPanel(
-                  title: 'Recent Commits',
+                  title: _commitsTitle,
                   isExpanded: true,
                   child: repo.commits.isEmpty
                       ? const EmptyLabel('No commits yet')
@@ -389,8 +399,8 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                           children: repo.commits.map(_buildCommitTile).toList(),
                         ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],

@@ -1,4 +1,3 @@
-import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/app_view_state.dart';
 import 'package:fide/models/image_backdrop.dart';
 import 'package:fide/providers/app_view_notifier.dart';
@@ -88,9 +87,16 @@ final projectSearchRequestProvider = StateProvider<String?>(
   (_ /*ref*/) => null,
 );
 
-/// Share of a `VerticalSplit`'s height its top pane takes, by the split's
-/// id: kept, so a dragged split stays where the user left it when its tab
-/// is shown again.
-final splitTopShareProvider = StateProvider.family<double, String>(
-  (_ /*ref*/, _ /*id*/) => AppMetric.splitTopShare,
+/// Each pane's share of the height a `SplitPanes`' open panes share, by
+/// pane id, by the split's id: kept, so a dragged split stays where the
+/// user left it when its tab is shown again; a pane never dragged takes
+/// an even share.
+final splitWeightsProvider = StateProvider.family<Map<String, double>, String>(
+  (_ /*ref*/, _ /*id*/) => const {},
+);
+
+/// The ids of the panes a `SplitPanes` shows folded to their header, by
+/// the split's id: kept, as its shares are; a pane starts open.
+final splitFoldsProvider = StateProvider.family<Set<String>, String>(
+  (_ /*ref*/, _ /*id*/) => const {},
 );

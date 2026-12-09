@@ -1,17 +1,15 @@
 import 'package:fide/constants/constants.dart';
-import 'package:fide/widgets/container_counter.dart';
-import 'package:fide/widgets/expansion_chevron.dart';
-import 'package:fide/widgets/icon_only_labels.dart';
 import 'package:fide/widgets/outlined_surface.dart';
-import 'package:fide/widgets/priority_row.dart';
-import 'package:fide/widgets/section_title.dart';
-import 'package:fide/widgets/surface_header_band.dart';
+import 'package:fide/widgets/section_header.dart';
+import 'package:fide/widgets/split_pane_scope.dart';
 import 'package:fide/widgets/surface_padding.dart';
-import 'package:fide/widgets/truncated_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A collapsible section drawn as one outlined card: a header band over its
-/// content; stack sections with spacing between the cards.
+/// content; stack sections with spacing between the cards. Heading a
+/// `SplitPane.section` it is the pane instead: its [SectionHeader] heads
+/// the pane, its content fills it, and collapsing it folds the pane, the
+/// split owning the fold, open at first, [isExpanded] aside.
 ///
 /// The panel owns its expansion: it starts as [isExpanded] and reports each
 /// change to [onExpansionChanged], for callers that remember it.
@@ -27,6 +25,7 @@ class SectionPanel extends StatefulWidget {
     this.builder,
     this.count,
     this.icon,
+    this.isScrollable = false,
   }) : assert(child == null || builder == null);
 
   /// Builds the content each time the expanded section builds, instead of
@@ -45,6 +44,10 @@ class SectionPanel extends StatefulWidget {
 
   /// Whether the section starts expanded.
   final bool isExpanded;
+
+  /// Whether the content scrolls itself, as a list does: as a pane of
+  /// `SplitPanes` it then fills the pane rather than scrolling in it.
+  final bool isScrollable;
 
   /// Called with the new expansion each time the header is tapped.
   final ValueChanged<bool>? onExpansionChanged;
@@ -74,21 +77,46 @@ class _SectionPanelState extends State<SectionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final rightWidget = widget.rightWidget;
-    final count = widget.count;
     final builder = widget.builder;
     final content = builder == null ? widget.child : Builder(builder: builder);
-    final extras = [
-      ?rightWidget,
-      if (count != null) ContainerCounter(count: count),
-    ];
-    final trailing = extras.isEmpty
-        ? null
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.tiny,
-            children: extras,
-          );
+    // Heading a pane, the split owns the fold
+    final pane = SplitPaneScope.paneAt(context);
+    final isExpanded = pane?.isExpanded ?? _isExpanded;
+    final header = SectionHeader(
+      title: widget.title,
+      isExpanded: isExpanded,
+      onTap: pane == null
+          ? _toggle
+          : () {
+              pane.onToggle?.call();
+              widget.onExpansionChanged?.call(!isExpanded);
+            },
+      rightWidget: widget.rightWidget,
+      count: widget.count,
+      icon: widget.icon,
+    );
+    final body = isExpanded ? content : null;
+
+    // Heading a pane, it is the pane: its header heads it, edge to edge,
+    // and its content fills the rest, scrolling there; folded, the pane
+    // gives its room to the others
+    if (pane != null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          if (body != null)
+            Flexible(
+              child: SplitPaneScope.nested(
+                child: widget.isScrollable
+                    ? body
+                    : SingleChildScrollView(child: body),
+              ),
+            ),
+        ],
+      );
+    }
 
     // One outlined box per section: the filled header band and the content
     // share a rounded outline, so the content reads as the header's own and
@@ -98,41 +126,9 @@ class _SectionPanelState extends State<SectionPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: _toggle,
-            child: SurfaceHeaderBand(
-              // In a narrow panel the title keeps its room: the actions
-              // drop their labels, then the count hides; the actions stay
-              // within reach, the title ellipsizing for them
-              child: PriorityRow(
-                spacing: AppSpacing.tiny,
-                leading: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.medium,
-                  children: [
-                    ExpansionChevron(isExpanded: _isExpanded),
-                    if (widget.icon case final icon?)
-                      Icon(
-                        icon,
-                        size: AppIconSize.medium,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                  ],
-                ),
-                // A section's heading style, kept on one line
-                title: TruncatedText(widget.title, style: SectionTitle.style),
-                trailing: trailing,
-                compactTrailing: trailing == null
-                    ? null
-                    : IconOnlyLabels(child: trailing),
-                essentialTrailing: rightWidget == null
-                    ? null
-                    : IconOnlyLabels(child: rightWidget),
-              ),
-            ),
-          ),
-          if (_isExpanded && content != null)
-            Padding(padding: AppPadding.panelSections, child: content),
+          header,
+          if (body != null)
+            Padding(padding: AppPadding.panelSections, child: body),
         ],
       ),
     );
