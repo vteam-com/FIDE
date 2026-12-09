@@ -6,6 +6,10 @@ class AppMetric {
   static const int colorChannelMax = 255;
   static const int fileSizeDivisor = 1024;
 
+  /// Share of a `VerticalSplit`'s height its top pane takes until the
+  /// user drags the splitter.
+  static const double splitTopShare = 0.5;
+
   /// Bytes in a megabyte, each unit [fileSizeDivisor] times the previous.
   static const int bytesPerMegabyte = fileSizeDivisor * fileSizeDivisor;
 

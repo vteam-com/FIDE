@@ -25,6 +25,7 @@ import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:fide/widgets/tree_row.dart';
+import 'package:fide/widgets/vertical_split.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +50,13 @@ class _GitPanelState extends ConsumerState<GitPanel> {
 
   /// Glyph of Discard, for one file and for a whole section alike.
   static const IconData _discardIcon = Icons.undo;
+
+  /// Title of the changes not staged, and of their box while there are
+  /// none.
+  static const String _changesTitle = 'Changes';
+
+  /// Names the split between the changes and the recent commits.
+  static const String _splitId = 'git';
 
   final TextEditingController _commitController = TextEditingController();
   bool _isCommitting = false;
@@ -310,70 +318,79 @@ class _GitPanelState extends ConsumerState<GitPanel> {
           ),
         ),
 
-        // Content
+        // Pending changes above the splitter, the history below it
         Expanded(
-          child: PanelScrollView(
-            children: [
-              // Staged files
-              if (status.staged.isNotEmpty) ...[
-                _buildFileSection(
-                  'Staged Changes',
-                  status.staged,
-                  kindOf: (file) =>
-                      status.stagedKinds[file] ?? GitFileStatus.added,
-                  movedFrom: status.stagedMovedFrom,
-                  stats: repo.stagedStats,
-                  onStage: null,
-                  onUnstage: _unstageFiles,
-                  canDiscard: false,
-                  onDiscard: _discardChanges,
+          child: VerticalSplit(
+            id: _splitId,
+            top: PanelScrollView(
+              children: [
+                if (!status.hasChanges)
+                  const SectionPanel(
+                    title: _changesTitle,
+                    isExpanded: true,
+                    child: EmptyLabel('No changes'),
+                  ),
+                // Staged files
+                if (status.staged.isNotEmpty) ...[
+                  _buildFileSection(
+                    'Staged Changes',
+                    status.staged,
+                    kindOf: (file) =>
+                        status.stagedKinds[file] ?? GitFileStatus.added,
+                    movedFrom: status.stagedMovedFrom,
+                    stats: repo.stagedStats,
+                    onStage: null,
+                    onUnstage: _unstageFiles,
+                    canDiscard: false,
+                    onDiscard: _discardChanges,
+                  ),
+                ],
+
+                // Unstaged files
+                if (status.unstaged.isNotEmpty) ...[
+                  _buildFileSection(
+                    _changesTitle,
+                    status.unstaged,
+                    kindOf: (file) =>
+                        status.unstagedKinds[file] ?? GitFileStatus.modified,
+                    movedFrom: status.unstagedMovedFrom,
+                    stats: repo.unstagedStats,
+                    onStage: _stageFiles,
+                    onUnstage: null,
+                    canDiscard: true,
+                    onDiscard: _discardChanges,
+                  ),
+                ],
+
+                // Untracked files
+                if (status.untracked.isNotEmpty) ...[
+                  // Untracked files are new, so they read as added
+                  _buildFileSection(
+                    'Untracked',
+                    status.untracked,
+                    kindOf: (_) => GitFileStatus.added,
+                    stats: repo.unstagedStats,
+                    onStage: _stageFiles,
+                    onUnstage: null,
+                    canDiscard: true,
+                    onDiscard: _discardChanges,
+                  ),
+                ],
+              ],
+            ),
+            bottom: PanelScrollView(
+              children: [
+                SectionPanel(
+                  title: 'Recent Commits',
+                  isExpanded: true,
+                  child: repo.commits.isEmpty
+                      ? const EmptyLabel('No commits yet')
+                      : Column(
+                          children: repo.commits.map(_buildCommitTile).toList(),
+                        ),
                 ),
               ],
-
-              // Unstaged files
-              if (status.unstaged.isNotEmpty) ...[
-                _buildFileSection(
-                  'Changes',
-                  status.unstaged,
-                  kindOf: (file) =>
-                      status.unstagedKinds[file] ?? GitFileStatus.modified,
-                  movedFrom: status.unstagedMovedFrom,
-                  stats: repo.unstagedStats,
-                  onStage: _stageFiles,
-                  onUnstage: null,
-                  canDiscard: true,
-                  onDiscard: _discardChanges,
-                ),
-              ],
-
-              // Untracked files
-              if (status.untracked.isNotEmpty) ...[
-                // Untracked files are new, so they read as added
-                _buildFileSection(
-                  'Untracked',
-                  status.untracked,
-                  kindOf: (_) => GitFileStatus.added,
-                  stats: repo.unstagedStats,
-                  onStage: _stageFiles,
-                  onUnstage: null,
-                  canDiscard: true,
-                  onDiscard: _discardChanges,
-                ),
-              ],
-
-              // Recent commits
-              SectionPanel(
-                title: 'Recent Commits',
-                isExpanded:
-                    true, // Recent commits should be expanded by default
-
-                child: repo.commits.isEmpty
-                    ? const EmptyLabel('No commits yet')
-                    : Column(
-                        children: repo.commits.map(_buildCommitTile).toList(),
-                      ),
-              ),
-            ],
+            ),
           ),
         ),
       ],

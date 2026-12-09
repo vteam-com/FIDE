@@ -188,13 +188,20 @@ void main() {
       );
 
       final built = find.byType(LocalizationEntryWidget).evaluate().length;
+      // The keys scroll below the splitter, the sections above it apart
+      final keyList = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       expect(built, lessThan(_keyCount));
       if (!generated) {
         // Below the locales, past the checklist
         await tester.scrollUntilVisible(
           find.text('ARB File Management'),
           _scrollStep,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: keyList,
         );
         expect(find.text('Generate localization classes'), findsOneWidget);
       }
@@ -202,7 +209,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('key${_keyCount - 1}'),
         2000,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: keyList,
       );
       expect(find.text('key${_keyCount - 1}'), findsOneWidget);
     });

@@ -1,8 +1,10 @@
 import 'package:fide/widgets/header_bar.dart';
+import 'package:fide/widgets/panel_surface.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The tabbed shell shared by the side panels: an icon [TabBar] above a
-/// divider, and the selected tab's content filling the rest.
+/// divider, and the selected tab's content filling the rest, each on a
+/// [PanelSurface] of its own, on the panel's clear island.
 ///
 /// Owning the tab bar styling here keeps every side panel's tabs identical.
 class PanelTabs extends StatelessWidget {
@@ -37,13 +39,11 @@ class PanelTabs extends StatelessWidget {
   final List<Widget> tabs;
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ColoredBox(
-      color: theme.colorScheme.surfaceContainerLow,
-      child: Column(
-        children: [
-          if (showTabBar)
-            HeaderBar.top(
+    return Column(
+      children: [
+        if (showTabBar)
+          PanelSurface(
+            child: HeaderBar.top(
               child: TabBar(
                 controller: controller,
                 onTap: _handleTap,
@@ -51,15 +51,20 @@ class PanelTabs extends StatelessWidget {
                 labelPadding: EdgeInsets.zero,
               ),
             ),
-          Expanded(
-            child: TabBarView(
-              controller: controller,
-              physics: const NeverScrollableScrollPhysics(), // Disable swipe gestures
-              children: children,
-            ),
           ),
-        ],
-      ),
+        Expanded(
+          child: TabBarView(
+            controller: controller,
+            physics:
+                const NeverScrollableScrollPhysics(), // Disable swipe gestures
+            // Each page paints its surface, so a split in it shows the
+            // workspace gradient between its panes
+            children: [
+              for (final child in children) PanelSurface(child: child),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

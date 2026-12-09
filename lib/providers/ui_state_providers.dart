@@ -1,3 +1,4 @@
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/app_view_state.dart';
 import 'package:fide/models/image_backdrop.dart';
 import 'package:fide/providers/app_view_notifier.dart';
@@ -85,4 +86,11 @@ final editorCursorLineProvider = StateProvider<int>((_ /*ref*/) => 1);
 /// without changing its text.
 final projectSearchRequestProvider = StateProvider<String?>(
   (_ /*ref*/) => null,
+);
+
+/// Share of a `VerticalSplit`'s height its top pane takes, by the split's
+/// id: kept, so a dragged split stays where the user left it when its tab
+/// is shown again.
+final splitTopShareProvider = StateProvider.family<double, String>(
+  (_ /*ref*/, _ /*id*/) => AppMetric.splitTopShare,
 );

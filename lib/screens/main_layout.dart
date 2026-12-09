@@ -172,6 +172,9 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                     width: _shownExplorerWidth,
                     child: const PanelIsland(
                       panel: SidePanel.left,
+                      // Its tabs paint their surfaces, leaving split gaps
+                      // clear
+                      isClear: true,
                       child: LeftPanel(),
                     ),
                   ),
@@ -189,6 +192,9 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                     width: _shownOutlineWidth,
                     child: const PanelIsland(
                       panel: SidePanel.right,
+                      // Its tabs paint their surfaces, leaving split gaps
+                      // clear
+                      isClear: true,
                       child: RightPanel(),
                     ),
                   ),

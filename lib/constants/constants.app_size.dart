@@ -85,6 +85,10 @@ class AppSize {
   static const double splitterThickness = islandGap;
   static const double splitterGripLength = 40;
   static const double splitterGripThickness = 4;
+
+  /// Least height a `VerticalSplit` leaves each of its panes, as the
+  /// terminal keeps below the editor.
+  static const double splitPaneMinHeight = terminalMinHeight;
   static const double heroLogoHeight = 100;
   static const double cardWidth = 260;
 

@@ -38,6 +38,7 @@ import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/vertical_split.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -54,6 +55,9 @@ class LocalizationPanel extends ConsumerStatefulWidget {
 }
 
 class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
+  /// Names the split between the sections and the keys.
+  static const String _splitId = 'strings';
+
   final TextEditingController _filterController = TextEditingController();
   String _filterQuery = '';
 
@@ -176,19 +180,11 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         ),
     ];
     if (sections.isEmpty) return statusView;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: AppPadding.panelSections,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.sectionGap,
-            children: sections,
-          ),
-        ),
-        Expanded(child: statusView),
-      ],
+    // The sections above the splitter, the keys below it
+    return VerticalSplit(
+      id: _splitId,
+      top: PanelScrollView(children: sections),
+      bottom: statusView,
     );
   }
 
