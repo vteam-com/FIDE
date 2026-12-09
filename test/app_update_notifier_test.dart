@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/providers/app_update_notifier.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/file_content_reader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,7 +11,7 @@ import 'fake_app_updater.dart';
 
 /// Open documents logging their saves to [log].
 class _LoggingDocuments extends OpenDocumentsNotifier {
-  _LoggingDocuments(this.log);
+  _LoggingDocuments(this.log) : super(reader: const FileContentReader());
 
   final List<String> log;
 

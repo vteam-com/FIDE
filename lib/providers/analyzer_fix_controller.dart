@@ -4,51 +4,40 @@ import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/readable_error.dart';
-import 'package:fide/models/repeated_settings_review.dart';
-import 'package:fide/providers/open_documents_notifier.dart';
+import 'package:fide/models/source_fix.dart';
+import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
+import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_formatter.dart';
+import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_mover.dart';
-import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
 
 /// Applies the Analyzer tab's changes: the Repeated Widget Settings
-/// review's fixes and the File Layout review's moves; its state is the
+/// review's fixes and the File Layout review's moves, and the Organized
+/// view's Split; its state is the
 /// key of the one being written, null while none is.
 final analyzerFixControllerProvider =
     StateNotifierProvider.autoDispose<AnalyzerFixController, Object?>((ref) {
-      final documents = ref.read(openDocumentsProvider.notifier);
+      final editor = ref.read(projectEditorProvider);
       return AnalyzerFixController(
-        applyEdits: documents.applyEdits,
-        applyMoves: documents.applyMoves,
+        applyEdits: editor.applyEdits,
+        applyMoves: editor.applyMoves,
         reader: ref.read(fileContentReaderProvider),
         formatter: ref.read(codeFormatterProvider),
         mover: ref.read(fileMoverProvider),
         finder: ref.read(referenceFinderProvider),
+        splitter: ref.read(classSplitServiceProvider),
       );
     });
 
-/// Writes the files a project-wide edit returns, keyed by absolute path,
-/// as [OpenDocumentsNotifier.applyEdits] does.
-typedef ApplyEdits = Future<Map<String, String>> Function(
-  Future<Map<String, String>> Function() edit,
-);
-
-/// Writes the files a project-wide edit moving files returns, keyed by
-/// absolute path, then deletes the moved ones, as
-/// [OpenDocumentsNotifier.applyMoves] does.
-typedef ApplyMoves = Future<Map<String, String>> Function(
-  Map<String, String> moves,
-  Future<Map<String, String>> Function() edit,
-);
-
-/// Applies [RepeatedSettingsFix]es and [FileMove]s to the project's files, one at a
-/// time; its state is the key of the one being written, null while none
+/// Applies [SourceFix]es, [FileMove]s and class splits to the
+/// project's files, one at a time; its state is the key of the one being written, null while none
 /// is, the buttons disabled meanwhile.
 class AnalyzerFixController extends StateNotifier<Object?> {
   /// The outcome of a change the user cancelled, before it wrote anything.
@@ -56,16 +45,25 @@ class AnalyzerFixController extends StateNotifier<Object?> {
 
   /// Creates a controller writing files with [applyEdits] and
   /// [applyMoves], reading them with [reader], formatting them with
-  /// [formatter], planning moves with [mover] and checking fixes compile
-  /// with [finder], when there is one.
+  /// [formatter], planning moves with [mover] and splits with [splitter],
+  /// and checking fixes compile with [finder], when there is one.
   AnalyzerFixController({
     required ApplyEdits applyEdits,
     required ApplyMoves applyMoves,
     required FileContentReader reader,
     required CodeFormatter formatter,
     required FileMover mover,
-    ReferenceFinder? finder,
-  }) : this._(applyEdits, applyMoves, reader, formatter, mover, finder);
+    required ClassSplitService splitter,
+    CompileChecker? finder,
+  }) : this._(
+         applyEdits,
+         applyMoves,
+         reader,
+         formatter,
+         mover,
+         splitter,
+         finder,
+       );
 
   AnalyzerFixController._(
     this._applyEdits,
@@ -73,6 +71,7 @@ class AnalyzerFixController extends StateNotifier<Object?> {
     this._reader,
     this._formatter,
     this._mover,
+    this._splitter,
     this._finder,
   ) : super(null);
 
@@ -82,9 +81,11 @@ class AnalyzerFixController extends StateNotifier<Object?> {
 
   final CodeFormatter _formatter;
 
-  final ReferenceFinder? _finder;
+  final CompileChecker? _finder;
 
   final FileMover _mover;
+
+  final ClassSplitService _splitter;
 
   final FileContentReader _reader;
 
@@ -99,7 +100,7 @@ class AnalyzerFixController extends StateNotifier<Object?> {
   /// writes anything.
   Future<ActionOutcome> fix(
     String projectPath,
-    RepeatedSettingsFix fix, {
+    SourceFix fix, {
     Object? key,
     ImportGraph layers = const ImportGraph({}),
     String? packageName,
@@ -168,6 +169,37 @@ class AnalyzerFixController extends StateNotifier<Object?> {
       },
     );
     return 'Moved ${moves.length.count('file')}';
+  });
+
+  /// Splits the file at [filePath], absolute, in the project at
+  /// [projectPath]: makes each widget's public `State` private and moves
+  /// every other public class but one into its own file, pointing imports
+  /// across the project at them; the part files it empties go. The outcome
+  /// summarizes the split, or says why it wasn't made. While it runs, the
+  /// state is [key], or [filePath] when null; [task]'s Cancel stops it
+  /// before it writes or deletes anything.
+  Future<ActionOutcome> split(
+    String projectPath,
+    String filePath, {
+    Object? key,
+    BlockingTask? task,
+  }) => _run(key ?? filePath, () async {
+    // The part files the split empties, filled in once it is planned:
+    // they go, their tabs showing the file that took in what they held
+    final merged = <String, String>{};
+    late final String summary;
+    await _applyMoves(merged, () async {
+      final result = await _splitter.plan(
+        projectPath: projectPath,
+        filePath: filePath,
+      );
+      // Thrown, not empty: nothing is written nor deleted
+      task?.cancelToken.throwIfCancelled();
+      merged.addAll(result.mergedFiles);
+      summary = result.summary;
+      return result.files;
+    });
+    return summary;
   });
 
   /// Throws when [changed], files' new text by project-relative path,

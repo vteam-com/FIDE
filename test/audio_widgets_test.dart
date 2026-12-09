@@ -6,6 +6,7 @@ import 'package:fide/models/clock_time.dart';
 import 'package:fide/widgets/audio_waveform.dart';
 import 'package:fide/widgets/compact_slider.dart';
 import 'package:fide/widgets/file_facts_label.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -87,8 +88,10 @@ void main() {
     final file = File(p.join(folder.path, 'jump.wav'))
       ..writeAsBytesSync(List.filled(2048, 0));
     final other = File(p.join(folder.path, 'b.mp3'))..writeAsBytesSync([0]);
-    Widget build(String path) => MaterialApp(
-      home: FileFactsLabel(filePath: path, facts: const ['Mono']),
+    Widget build(String path) => ProviderScope(
+      child: MaterialApp(
+        home: FileFactsLabel(filePath: path, facts: const ['Mono']),
+      ),
     );
     await tester.runAsync(() => tester.pumpWidget(build(file.path)));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));

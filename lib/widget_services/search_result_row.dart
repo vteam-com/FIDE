@@ -32,7 +32,7 @@ class SearchResultRow extends ConsumerWidget {
       path: result.filePath,
       line: result.lineNumber,
       rootPath: rootPath,
-      onTap: () => openPlace(ref, result),
+      onTap: () => openPlace(ref.read, result),
     );
   }
 }

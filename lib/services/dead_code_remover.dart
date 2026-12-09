@@ -10,6 +10,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_offsets.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
 
@@ -76,7 +77,7 @@ class DeadCodeRemover {
     final contents = <String, String>{};
     for (final folder in paths.sourceDirs) {
       if (!Directory(folder).existsSync()) continue;
-      await for (final file in ProjectFiles.walk(
+      await for (final file in const ProjectFileWalker().walk(
         folder,
         extension: ProjectFiles.dartExtension,
       )) {

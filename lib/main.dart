@@ -32,9 +32,9 @@ import 'package:material_ui/material_ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  LocaleNumber.locale = NumberLocale(Platform.localeName);
+  LocaleNumber.useHostLocale(NumberLocale(Platform.localeName));
   // Read the shell PATH in the background: apps opened from the Dock lack it
-  unawaited(LoginShellEnvironment.load());
+  unawaited(LoginShellEnvironment.loadShared());
 
   // Setup logging
   Logger.root.level = Level.ALL;
@@ -54,6 +54,11 @@ class FIDE extends ConsumerStatefulWidget {
 }
 
 class _FIDEState extends ConsumerState<FIDE> {
+  /// The app navigator's key, whose context shows the messages raised
+  /// outside any widget, such as an update announced or a failed project
+  /// opening; held by this state, so nothing global reaches the navigator.
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -90,7 +95,7 @@ class _FIDEState extends ConsumerState<FIDE> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
-      navigatorKey: navigatorKey,
+      navigatorKey: _navigatorKey,
       // Zooms everything the navigator shows, dialogs included
       builder: (_, child) =>
           ZoomedView(zoom: ref.watch(zoomProvider), child: child!),
@@ -155,7 +160,7 @@ class _FIDEState extends ConsumerState<FIDE> {
       _,
       version,
     ) {
-      final context = navigatorKey.currentContext;
+      final context = _navigatorKey.currentContext;
       if (version == null || context == null) return;
       MessageBox.showInfo(
         context,
@@ -193,7 +198,7 @@ class _FIDEState extends ConsumerState<FIDE> {
               Positioned.fill(
                 child: SettingsScreen(
                   menus: _buildMenus(context),
-                  onClose: () => showSettings(ref, visible: false),
+                  onClose: () => showSettings(ref.read, visible: false),
                 ),
               ),
           ],
@@ -209,7 +214,7 @@ class _FIDEState extends ConsumerState<FIDE> {
 
   /// Shows the Go to File palette over the loaded project's files.
   void _quickOpenFile() {
-    AppCommand.quickOpen.run(navigatorKey.currentContext ?? context, ref);
+    AppCommand.quickOpen.run(_navigatorKey.currentContext ?? context, ref);
   }
 
   /// Shows each message [errors] receives with [show], then clears it, so
@@ -219,12 +224,10 @@ class _FIDEState extends ConsumerState<FIDE> {
     void Function(BuildContext context, String error) show,
   ) {
     ref.listen(errors, (_, error) {
-      final context = navigatorKey.currentContext;
+      final context = _navigatorKey.currentContext;
       if (error == null || context == null) return;
       show(context, error);
       ref.read(errors.notifier).state = null;
     });
   }
 }
-
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();

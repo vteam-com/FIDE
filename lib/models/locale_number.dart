@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 
 /// The locale numbers are shown in: its grouping and decimal separators
@@ -33,11 +35,30 @@ class NumberLocale {
 }
 
 /// Formats numbers with the [NumberLocale] of the user's system, which
-/// `main` sets once in [locale].
+/// `main` sets once with [useHostLocale]; a test formats in another one
+/// within [runWithLocale], changing nothing global.
 extension LocaleNumber on num {
-  /// The locale numbers are shown in, set once by `main` from the host;
-  /// [NumberLocale.fallback] until then.
-  static NumberLocale locale = NumberLocale.fallback;
+  /// The zone value naming the locale of [runWithLocale].
+  static final Object _zoneKey = Object();
+
+  /// The host's locale, set once by `main`; null until then.
+  static NumberLocale? _host;
+
+  /// The locale numbers are shown in: the one [runWithLocale] runs with,
+  /// else the host's, else [NumberLocale.fallback].
+  static NumberLocale get locale =>
+      Zone.current[_zoneKey] as NumberLocale? ?? _host ?? NumberLocale.fallback;
+
+  /// Shows numbers in [hostLocale], the host's, from now on; called once,
+  /// by `main`. Throws a [StateError] when it was set already.
+  static void useHostLocale(NumberLocale hostLocale) {
+    if (_host != null) throw StateError('The host locale is set already');
+    _host = hostLocale;
+  }
+
+  /// Runs [body] showing numbers in [numberLocale], for tests.
+  static R runWithLocale<R>(NumberLocale numberLocale, R Function() body) =>
+      runZoned(body, zoneValues: {_zoneKey: numberLocale});
 
   /// This number with the user's locale separators.
   String get localized => locale.format(this);

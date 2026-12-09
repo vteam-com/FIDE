@@ -16,6 +16,26 @@ import 'package:path/path.dart' as p;
 part 'file_layout_analyzer.creations.dart';
 part 'file_layout_analyzer.library.dart';
 
+/// What a placement rule of [FileLayoutAnalyzer] reads of a library: the
+/// library, the project's kinds, whether it reads state or is plain Dart,
+/// and its public types, classes and widgets.
+typedef _PlacedFile = ({
+  _Library library,
+  _Kinds kinds,
+  bool readsState,
+  bool isPlainDart,
+  List<CompilationUnitMember> types,
+  List<ClassDeclaration> classes,
+  List<ClassDeclaration> widgets,
+});
+
+/// A kind [FileLayoutAnalyzer] places files in, and the declarations of a
+/// file making it that kind: none when it isn't.
+typedef _Placement = ({
+  CodeCategory category,
+  List<CompilationUnitMember> Function(_PlacedFile file) declarations,
+});
+
 /// Finds the files of a Flutter project's `lib` folder outside the folder
 /// their kind belongs in, reading its Dart code without resolving it, as
 /// fCheck's analyzers do:
@@ -330,14 +350,21 @@ class FileLayoutAnalyzer {
     addedIssue: plan.addedIssue,
   );
 
+  /// The kinds the review places a file in, each with the declarations
+  /// that make a file that kind, in the order tried: the first kind with
+  /// any takes the file.
+  static const List<_Placement> _placements = [
+    (category: CodeCategory.views, declarations: _screensIn),
+    (category: CodeCategory.widgets, declarations: _widgetsIn),
+    (category: CodeCategory.models, declarations: _modelsIn),
+  ];
+
   /// The kind of [library] and its main type, the one the file is named
   /// after, else its first; null when its kind is none the review places:
   /// the app's entry point or widget, or a file mixing kinds.
   ///
-  /// A file declaring a screen is a view; one declaring only widgets and
-  /// their states, none [readsState], a widget, unless [_isNamedView];
-  /// one declaring a type holding data, and no notifier nor class of
-  /// static members only, all [isPlainDart], a model.
+  /// The first of [_placements] finding declarations in the file places
+  /// it, [readsState] and [isPlainDart] telling what the file does.
   static ({CodeCategory category, CompilationUnitMember main})? _placeOf(
     _Library library,
     _Kinds kinds, {
@@ -349,36 +376,53 @@ class FileLayoutAnalyzer {
     }
     final types = library.publicTypes.toList();
     final classes = types.whereType<ClassDeclaration>().toList();
-    final widgets = classes.where(kinds.isWidget).toList();
-    final screens = widgets.where(kinds.isScreen).toList();
+    final file = (
+      library: library,
+      kinds: kinds,
+      readsState: readsState,
+      isPlainDart: isPlainDart,
+      types: types,
+      classes: classes,
+      widgets: classes.where(kinds.isWidget).toList(),
+    );
     final stem = p.basenameWithoutExtension(library.file.path);
-    CompilationUnitMember mainOf(List<CompilationUnitMember> declared) =>
-        declared
-            .where(
-              (declaration) =>
-                  ProjectName.normalize(_Library.typeNameOf(declaration)!) ==
-                  stem,
-            )
-            .firstOrNull ??
-        declared.first;
-
-    if (screens.isNotEmpty) {
-      return (category: CodeCategory.views, main: mainOf(screens));
-    }
-    if (widgets.isNotEmpty &&
-        !readsState &&
-        !_isNamedView(library, kinds) &&
-        classes.every(kinds.isWidgetOrState)) {
-      return (category: CodeCategory.widgets, main: mainOf(widgets));
-    }
-    final models = types.where(_isModelType).toList();
-    if (isPlainDart &&
-        models.isNotEmpty &&
-        !classes.any((c) => _isNamespace(c) || _isNotifier(c))) {
-      return (category: CodeCategory.models, main: mainOf(models));
+    for (final (:category, :declarations) in _placements) {
+      final declared = declarations(file);
+      if (declared.isEmpty) continue;
+      final main =
+          declared
+              .where(
+                (declaration) =>
+                    ProjectName.normalize(_Library.typeNameOf(declaration)!) ==
+                    stem,
+              )
+              .firstOrNull ??
+          declared.first;
+      return (category: category, main: main);
     }
     return null;
   }
+
+  /// The screens [file] declares, making it a view.
+  static List<CompilationUnitMember> _screensIn(_PlacedFile file) =>
+      file.widgets.where(file.kinds.isScreen).toList();
+
+  /// The widgets [file] declares, making it a widget when it declares only
+  /// widgets and their states, none reading state, unless [_isNamedView].
+  static List<CompilationUnitMember> _widgetsIn(_PlacedFile file) =>
+      !file.readsState &&
+          !_isNamedView(file.library, file.kinds) &&
+          file.classes.every(file.kinds.isWidgetOrState)
+      ? file.widgets
+      : const [];
+
+  /// The types holding data [file] declares, making it a model when it is
+  /// plain Dart and declares no notifier nor class of static members only.
+  static List<CompilationUnitMember> _modelsIn(_PlacedFile file) =>
+      file.isPlainDart &&
+          !file.classes.any((c) => _isNamespace(c) || _isNotifier(c))
+      ? file.types.where(_isModelType).toList()
+      : const [];
 
   /// [moves], each blocked when a file it writes is there already or
   /// another move writes it too.

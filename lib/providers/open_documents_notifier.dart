@@ -6,14 +6,12 @@ import 'package:fide/models/file_history.dart';
 import 'package:fide/models/open_documents.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/editor_commands.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:path/path.dart' as p;
 
 /// Reloads the files at the given absolute paths in the editor, as
 /// [OpenDocumentsNotifier.reloadWritten] does.
@@ -53,11 +51,8 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
   /// Starts with no documents open; calls [onSaved] after each [save] and
   /// saves the showing document through [activeEditor]; reads and writes
   /// files with [reader].
-  OpenDocumentsNotifier({
-    this.onSaved,
-    this.activeEditor,
-    this.reader = const FileContentReader(),
-  }) : super(OpenDocuments.empty);
+  OpenDocumentsNotifier({this.onSaved, this.activeEditor, required this.reader})
+    : super(OpenDocuments.empty);
 
   /// Loads the text of the documents opened and writes their saves.
   final FileContentReader reader;
@@ -68,7 +63,7 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
 
   /// The mounted editor, which saves the showing document so it knows
   /// the document is saved; without it, that document saves as the others.
-  final EditorCommands? activeEditor;
+  final EditorDocument? activeEditor;
 
   /// Shows the tab at [index].
   void activate(int index) => _show(state.documents, index);
@@ -79,97 +74,23 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
   /// Shows the file [goBack] left, reopening it if closed.
   Future<void> goForward() => _revisit(state.history.forward());
 
-  /// Applies a project-wide edit (a rename, a replace-all, a class
-  /// split...), the one way such edits reach the disk.
-  ///
-  /// Every document with unsaved edits is saved first, so [edit] computes
-  /// its changes from what the user sees and no editor later writes its
-  /// buffer over them. The files [edit] returns, keyed by absolute path,
-  /// are then written and [reloadWritten]; they are returned too.
-  ///
-  /// Throws, writing nothing, when one of them was edited again while
-  /// [edit] ran.
-  Future<Map<String, String>> applyEdits(
-    Future<Map<String, String>> Function() edit,
-  ) async => _write(await _plan(edit));
-
-  /// Applies a project-wide edit moving files, [moves] giving each one's
-  /// new absolute path by its current one: [edit]'s files are written as
-  /// [applyEdits] writes them, the moved ones among them at their new
-  /// path, then the moved files are deleted where they were, and a tab
-  /// showing one shows it at its new path, in the same place. [moves] is
-  /// read once [edit] has run, so [edit] may fill it as it plans.
-  Future<Map<String, String>> applyMoves(
-    Map<String, String> moves,
-    Future<Map<String, String>> Function() edit,
-  ) async {
-    final files = await applyEdits(edit);
-    for (final path in moves.keys) {
-      await reader.delete(path);
+  /// The path of the first open document among [paths] with unsaved
+  /// edits, or null when none has: a project-wide edit writing [paths]
+  /// would overwrite them.
+  String? unsavedAmong(Iterable<String> paths) {
+    final written = paths.toSet();
+    for (final document in state.documents) {
+      if (document.isDirty && written.contains(document.filePath)) {
+        return document.filePath;
+      }
     }
-    _follow((path) => moves[path], files);
-    return files;
-  }
-
-  /// Renames the file or folder at [from], absolute, to [to] with
-  /// [rename], as a project-wide edit: [edit]'s files, keyed by their
-  /// absolute path after the rename (those naming a renamed Dart file,
-  /// rewritten), are planned as [applyEdits] plans them, before anything
-  /// moves, then [rename] runs, they are written, and a tab showing a file
-  /// renamed shows it at its new path, in the same place.
-  Future<Map<String, String>> applyRename(
-    String from,
-    String to, {
-    required Future<void> Function() rename,
-    required Future<Map<String, String>> Function() edit,
-  }) async {
-    final files = await _plan(edit);
-    await rename();
-    await _write(files);
-    _follow(
-      (path) => path == from
-          ? to
-          : p.isWithin(from, path)
-          ? p.join(to, p.relative(path, from: from))
-          : null,
-      files,
-    );
-    return files;
-  }
-
-  /// The files [edit] returns, once every document is saved; throws when
-  /// one of them was edited again while [edit] ran: see [applyEdits].
-  Future<Map<String, String>> _plan(
-    Future<Map<String, String>> Function() edit,
-  ) async {
-    await saveAll();
-    final files = await edit();
-    final editedMeanwhile = state.documents.where(
-      (document) => document.isDirty && files.containsKey(document.filePath),
-    );
-    if (editedMeanwhile.isNotEmpty) {
-      throw StateError(
-        '${p.basename(editedMeanwhile.first.filePath)} was edited '
-        'meanwhile, so nothing was changed',
-      );
-    }
-    return files;
-  }
-
-  /// Writes [files], text by absolute path, and reloads the documents
-  /// showing them; returns them.
-  Future<Map<String, String>> _write(Map<String, String> files) async {
-    for (final MapEntry(key: path, value: content) in files.entries) {
-      await reader.write(path, content);
-    }
-    if (files.isNotEmpty) await reloadWritten(files.keys);
-    return files;
+    return null;
   }
 
   /// Shows each document whose file [movedPath] gives a new path for at
   /// that path, in the same place, with its text among [files] when
   /// written there.
-  void _follow(
+  void follow(
     String? Function(String path) movedPath,
     Map<String, String> files,
   ) {
@@ -184,26 +105,6 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
         else
           document,
     ], state.activeIndex);
-  }
-
-  /// Rewrites the file at [path] with what [edit] makes of its saved text,
-  /// formatted by [formatter], through [applyEdits]; returns the text
-  /// [edit] made and the formatted text written, or null, writing
-  /// nothing, when [edit] returns null.
-  Future<({String edited, String written})?> applyFileEdit(
-    String path,
-    String? Function(String content) edit, {
-    required CodeFormatter formatter,
-  }) async {
-    ({String edited, String written})? result;
-    await applyEdits(() async {
-      final edited = edit(await reader.read(path));
-      if (edited == null) return const {};
-      final written = await formatter.formatOrKeep(path, edited);
-      result = (edited: edited, written: written);
-      return {path: written};
-    });
-    return result;
   }
 
   /// Closes the showing tab, saving its unsaved edits first, and shows

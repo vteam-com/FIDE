@@ -1,19 +1,19 @@
-import 'dart:io';
-
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/spelling_sort.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/planned_edits.dart';
+import 'package:fide/providers/spelling_providers.dart';
 import 'package:fide/services/cspell_words.dart';
-import 'package:fide/services/spelling_fixer.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/file_location_row.dart';
+import 'package:fide/widget_services/planned_edit_task.dart';
 import 'package:fide/widgets/badge_status.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
@@ -43,15 +43,25 @@ class SpellingCard extends ConsumerStatefulWidget {
   final SpellingReport spelling;
 
   /// Lists [words] as right in the cSpell word list of the project at
-  /// [rootPath] and checks the spelling again, as Accept Word does here
-  /// and at the editor's caret, and Accept All here.
-  static void acceptWords(
+  /// [rootPath], its unsaved edits kept, and checks the spelling again, as
+  /// Accept Word does here and at the editor's caret, and Accept All here;
+  /// returns how it went.
+  static Future<ActionOutcome> acceptWords(
     WidgetRef ref,
     String rootPath,
     Iterable<String> words,
-  ) {
-    CspellWords.add(rootPath, words);
+  ) async {
+    final file = ref.read(cspellWordsProvider).target(rootPath);
+    final outcome = await ref
+        .read(plannedEditsProvider)
+        .apply(
+          () async => ref.read(cspellWordsProvider).added(rootPath, words),
+          done: (_) =>
+              'Accepted ${words.length.count('word')} in '
+              '${p.relative(file, from: rootPath)}',
+        );
     ref.invalidate(spellingProvider);
+    return outcome;
   }
 
   @override
@@ -73,7 +83,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
 
   /// Asks for the correct spelling of [word], [suggestion] given, and
   /// replaces every whole occurrence of it in the project's Dart files,
-  /// the files written one at a time with Cancel checked before each.
+  /// their unsaved edits saved first, Cancel checked before writing.
   Future<void> _fix(String word, String? suggestion) async {
     final correct = await MessageBox.promptForText(
       context,
@@ -86,32 +96,19 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     final replacement = correct?.trim() ?? '';
     if (!mounted || replacement.isEmpty || replacement == word) return;
     final root = widget.spelling.rootPath;
-    final written = await BlockingTaskDialog.run<List<String>>(
+    await PlannedEditTask.run(
       context,
+      ref,
       title: 'Fix Word',
       step: 'Fixing "$word"…',
-      run: (task) async {
-        final changed = const SpellingFixer().plan(root, word, replacement);
-        final done = <String>[];
-        for (final entry in changed.entries) {
-          if (task.isCancelled) break;
-          task.report('Writing ${p.relative(entry.key, from: root)}…');
-          File(entry.key).writeAsStringSync(entry.value);
-          done.add(entry.key);
-        }
-        return done;
-      },
-    );
-    if (written.isNotEmpty) {
-      await ref.read(openDocumentsProvider.notifier).reloadWritten(written);
-    }
-    ref.invalidate(spellingProvider);
-    if (!mounted) return;
-    MessageBox.showSuccess(
-      context,
-      written.isEmpty
-          ? 'Nothing was changed'
-          : 'Fixed "$word" in ${written.length} files',
+      refreshed: spellingProvider,
+      run: (task) => ref
+          .read(plannedEditsProvider)
+          .apply(
+            task: task,
+            () => ref.read(spellingFixerProvider).plan(root, word, replacement),
+            done: (written) => 'Fixed "$word" in ${written.length} files',
+          ),
     );
   }
 
@@ -123,8 +120,13 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       spelling.findings,
       _sort,
     ).entries.where((entry) => entry.key.contains(query)).toList();
-    final wordList = CspellWords.target(spelling.rootPath);
-    final hasWordList = File(wordList).existsSync();
+    // Until it is read, the list a project without one gets
+    final wordList =
+        ref.watch(spellingWordListProvider(spelling.rootPath)).value ??
+        (
+          path: p.join(spelling.rootPath, CspellWords.newConfigName),
+          line: null,
+        );
     final files = {for (final f in spelling.findings) f.path}.length;
     return SectionPanel(
       title: 'Spelling',
@@ -158,18 +160,15 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           ),
           CompactIconButton(
             icon: FileAction.open.icon,
-            tooltip: hasWordList
-                ? 'Open Word List: '
-                      '${p.relative(wordList, from: spelling.rootPath)}'
-                : 'No word list yet: Accept creates '
-                      '${p.relative(wordList, from: spelling.rootPath)}',
-            onPressed: hasWordList
-                ? () => openFileAtLine(
-                    ref,
-                    wordList,
-                    CspellWords.lineIn(wordList),
-                  )
-                : null,
+            tooltip: wordList.line == null
+                ? 'No word list yet: Accept creates '
+                      '${p.relative(wordList.path, from: spelling.rootPath)}'
+                : 'Open Word List: '
+                      '${p.relative(wordList.path, from: spelling.rootPath)}',
+            onPressed: switch (wordList.line) {
+              final line? => () => openFileAtLine(ref.read, wordList.path, line),
+              null => null,
+            },
           ),
         ],
       ),
@@ -182,7 +181,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
             '${spelling.findings.length} places, of ${spelling.distinctWords} '
             'distinct words checked. Tap a word to list its places; Fix Word '
             'replaces it everywhere, Accept lists a right word in '
-            '${p.relative(wordList, from: spelling.rootPath)}, which VS '
+            '${p.relative(wordList.path, from: spelling.rootPath)}, which VS '
             "Code's spell checker reads too.",
             style: AppTextStyle.secondary(context),
           ),
@@ -208,28 +207,39 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   /// word list, after the user confirms in the task's dialog.
   Future<void> _acceptAll(List<String> words) async {
     final root = widget.spelling.rootPath;
-    final file = p.relative(CspellWords.target(root), from: root);
-    final accepted = await BlockingTaskDialog.run<bool>(
+    final file = p.relative(
+      ref.read(cspellWordsProvider).target(root),
+      from: root,
+    );
+    await PlannedEditTask.run(
       context,
+      ref,
       title: AppStrings.acceptAll,
       step: 'Planning…',
+      refreshed: spellingProvider,
       run: (task) async {
         final confirmed = await task.confirm(
           'Adds the ${words.length.count('word')} shown to the word list '
           "in $file, shared with VS Code's spell checker.",
           confirmLabel: AppStrings.acceptAll,
         );
-        if (!confirmed || task.isCancelled) return false;
+        if (!confirmed || task.isCancelled) return null;
         task.report('Writing $file…');
-        SpellingCard.acceptWords(ref, root, words);
-        return true;
+        return SpellingCard.acceptWords(ref, root, words);
       },
     );
-    if (!accepted || !mounted) return;
-    MessageBox.showSuccess(
-      context,
-      'Accepted ${words.length.count('word')} in $file',
+  }
+
+  /// Lists [word] as right, telling only when that fails.
+  Future<void> _accept(String word) async {
+    final outcome = await SpellingCard.acceptWords(
+      ref,
+      widget.spelling.rootPath,
+      [word],
     );
+    if (!outcome.succeeded && mounted) {
+      MessageBox.showOutcome(context, outcome);
+    }
   }
 
   /// [word] and how often it is written, toggling the rows of its
@@ -252,7 +262,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
         CompactIconButton(
           icon: Icons.check,
           tooltip: AppStrings.acceptWord,
-          onPressed: () => SpellingCard.acceptWords(ref, root, [word]),
+          onPressed: () => _accept(word),
         ),
       ],
       children: [

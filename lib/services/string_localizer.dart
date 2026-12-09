@@ -26,9 +26,14 @@ import 'package:path/path.dart' as p;
 /// keywords surround it; this class only edits the text.
 class StringLocalizer {
   /// Creates a localizer reading project settings with [_config],
-  /// regenerating through [_generator] and formatting through
-  /// [_formatter].
-  const StringLocalizer(this._config, this._generator, this._formatter);
+  /// regenerating through [_generator], formatting through [_formatter]
+  /// and reading ARB files with [arb].
+  const StringLocalizer(
+    this._config,
+    this._generator,
+    this._formatter, {
+    this._arb = const ArbService(),
+  });
 
   /// Reason for strings with no `BuildContext` to look them up with.
   static const String noContext = 'without a BuildContext';
@@ -42,6 +47,8 @@ class StringLocalizer {
 
   final L10nGenerator _generator;
 
+  final ArbService _arb;
+
   /// The strings [metrics] found in the project at [projectPath] that can
   /// become lookups, for the user to pick from; throws when the project
   /// has no valid template ARB file or its translations are not in ARB.
@@ -51,7 +58,7 @@ class StringLocalizer {
   ) async {
     final config = await _config.l10nConfig(projectPath);
     // Throws without a valid template ARB file
-    await readTemplate(projectPath, config);
+    await readTemplate(projectPath, config, arb: _arb);
     final packageName = await _config.requirePackageName(projectPath);
     final sync = metrics.localizationSync;
     if (sync != null && !sync.isInSync) {
@@ -87,7 +94,7 @@ class StringLocalizer {
     Iterable<HardcodedString> selected,
   ) async {
     final config = plan.config;
-    final arb = await readTemplate(plan.projectPath, config);
+    final arb = await readTemplate(plan.projectPath, config, arb: _arb);
     final keys = ArbKeys(arb);
     final (:byFile, :skipped) = HardcodedStringFinder.selection(
       plan.candidates,
@@ -178,20 +185,21 @@ class StringLocalizer {
     );
   }
 
-  /// The entries of the project's template ARB file; throws when it is
-  /// missing or invalid.
+  /// The entries of the project's template ARB file, read with [arb];
+  /// throws when it is missing or invalid.
   static Future<Map<String, dynamic>> readTemplate(
     String projectPath,
-    L10nConfig config,
-  ) async {
+    L10nConfig config, {
+    ArbService arb = const ArbService(),
+  }) async {
     final templatePath = config.templatePathIn(projectPath);
-    final arb = await ArbService.read(templatePath);
-    if (arb == null) {
+    final template = await arb.read(templatePath);
+    if (template == null) {
       throw Exception(
         'No valid ${p.relative(templatePath, from: projectPath)}: '
         'set up localization first',
       );
     }
-    return arb;
+    return template;
   }
 }

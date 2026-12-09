@@ -4,7 +4,7 @@ import 'package:fide/providers/ollama_model_provider.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/ollama_client.dart';
+import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:fide/services/ollama_installer.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,7 +27,7 @@ class _FakeInstaller extends OllamaInstaller {
 }
 
 /// An Ollama client whose resolved model is set by the test.
-class _FakeAi extends OllamaClient {
+class _FakeAi extends OllamaModelCatalog {
   _FakeAi() : super(http.Client());
 
   String resolved = _mimo;
@@ -82,7 +82,7 @@ void main() {
     final ai = _FakeAi();
     final container = ProviderContainer(
       overrides: [
-        ollamaClientProvider.overrideWithValue(ai),
+        ollamaModelCatalogProvider.overrideWithValue(ai),
         ollamaInstallerProvider.overrideWithValue(_FakeInstaller()),
       ],
     );

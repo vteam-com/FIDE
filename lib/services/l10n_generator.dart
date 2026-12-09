@@ -7,8 +7,11 @@ import 'package:fide/services/process_runner.dart';
 class L10nGenerator {
   final ProcessRunner _runner;
 
-  /// Creates a generator launching `flutter` through [_runner].
-  const L10nGenerator(this._runner);
+  final ArbService _arb;
+
+  /// Creates a generator launching `flutter` through [_runner] and
+  /// writing the template ARB file with [arb].
+  const L10nGenerator(this._runner, {this._arb = const ArbService()});
 
   /// Runs `flutter gen-l10n` in the project at [projectPath], throwing with
   /// the tool's stderr on failure.
@@ -31,7 +34,7 @@ class L10nGenerator {
     L10nConfig config,
     Map<String, dynamic> arb,
   ) async {
-    await ArbService.write(config.templatePathIn(projectPath), arb);
+    await _arb.write(config.templatePathIn(projectPath), arb);
     await generateClasses(projectPath);
   }
 }

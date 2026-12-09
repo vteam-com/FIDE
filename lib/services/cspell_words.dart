@@ -11,11 +11,14 @@ import 'package:yaml_edit/yaml_edit.dart';
 /// file (`cspell.json` and its variants), and the `cSpell.words` of its
 /// `.vscode/settings.json`, which only VS Code reads.
 ///
-/// [add] writes to the configuration file when the project has one, else
+/// [added] adds to the configuration file when the project has one, else
 /// to the VS Code settings when the project has a `.vscode` folder, else
 /// to a new `cspell.json`, the file every tool reading cSpell's settings
 /// reads.
 class CspellWords {
+  /// Creates the reader of the word lists, planning what is added to them.
+  const CspellWords();
+
   /// The configuration file names cSpell looks for, in its order.
   static const List<String> configNames = [
     '.cspell.json',
@@ -61,7 +64,7 @@ class CspellWords {
 
   /// The words the project at [projectPath] accepts, lowercase, from its
   /// cSpell configuration file and its VS Code settings.
-  static Set<String> read(String projectPath) {
+  Set<String> read(String projectPath) {
     final config = configFile(projectPath);
     final settings = File(p.join(projectPath, vscodeSettings));
     return {
@@ -73,30 +76,30 @@ class CspellWords {
     }.map((word) => word.toLowerCase()).toSet();
   }
 
-  /// Adds [words] to the list of the project at [projectPath] (see the
-  /// class), each once, sorted.
-  static void add(String projectPath, Iterable<String> words) {
-    final file = File(target(projectPath));
+  /// The file [target] gives for the project at [projectPath], by path,
+  /// with [words] added to its list (see the class), each once, sorted;
+  /// nothing is written.
+  Map<String, String> added(String projectPath, Iterable<String> words) {
+    final path = target(projectPath);
+    final file = File(path);
     final text = file.existsSync() ? file.readAsStringSync() : '';
-    file
-      ..createSync(recursive: true)
-      ..writeAsStringSync(
-        _isYaml(file.path)
-            ? _addToYaml(text, words)
-            : p.basename(file.path) == p.basename(vscodeSettings)
-            ? _settingsWords.write(text, words)
-            : _configWords.write(
-                text.trim().isEmpty
-                    ? '{\n${JsoncWordList.defaultIndent}"version": '
-                          '"$_newConfigVersion"\n}\n'
-                    : text,
-                words,
-              ),
-      );
+    return {
+      path: _isYaml(path)
+          ? _addToYaml(text, words)
+          : p.basename(path) == p.basename(vscodeSettings)
+          ? _settingsWords.write(text, words)
+          : _configWords.write(
+              text.trim().isEmpty
+                  ? '{\n${JsoncWordList.defaultIndent}"version": '
+                        '"$_newConfigVersion"\n}\n'
+                  : text,
+              words,
+            ),
+    };
   }
 
   /// The project's cSpell configuration file; null without one.
-  static File? configFile(String projectPath) {
+  File? configFile(String projectPath) {
     for (final name in configNames) {
       final file = File(p.join(projectPath, name));
       if (file.existsSync()) return file;
@@ -106,7 +109,7 @@ class CspellWords {
 
   /// The 1-based line the words start at in the file [path], [target]'s;
   /// the first line when the file lists none yet.
-  static int lineIn(String path) {
+  int lineIn(String path) {
     final text = File(path).readAsStringSync();
     if (_isYaml(path)) return 1;
     final list = p.basename(path) == p.basename(vscodeSettings)
@@ -115,9 +118,9 @@ class CspellWords {
     return list.lineIn(text) ?? 1;
   }
 
-  /// The file [add] writes to for the project at [projectPath], which
+  /// The file [added] adds to for the project at [projectPath], which
   /// may not exist yet.
-  static String target(String projectPath) {
+  String target(String projectPath) {
     final config = configFile(projectPath);
     if (config != null) return config.path;
     final settings = p.join(projectPath, vscodeSettings);

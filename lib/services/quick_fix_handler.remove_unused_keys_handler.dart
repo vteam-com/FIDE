@@ -9,7 +9,7 @@ class RemoveUnusedKeysHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
-    final keys = ArbKeyRemover.unusedKeys(request.metrics);
+    final keys = ArbKeyRemover.unusedKeys(await request.metrics());
     if (keys.isEmpty) return _nothingToDo('No unused keys');
     if (!await request.confirm(
       '${keys.join(', ')} ${keys.length == 1 ? 'is' : 'are'} not used '

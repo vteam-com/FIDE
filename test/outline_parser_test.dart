@@ -4,10 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('picks a parser by extension', () {
-    expect(OutlineParser.forFile('a/b.dart'), isA<DartOutlineParser>());
-    expect(OutlineParser.forFile('README.MD'), isA<MarkdownOutlineParser>());
-    expect(OutlineParser.forFile('pubspec.yml'), isA<YamlOutlineParser>());
-    expect(OutlineParser.forFile('data.json'), isNull);
+    expect(
+      OutlineParsers.standard.forFile('a/b.dart'),
+      isA<DartOutlineParser>(),
+    );
+    expect(
+      OutlineParsers.standard.forFile('README.MD'),
+      isA<MarkdownOutlineParser>(),
+    );
+    expect(
+      OutlineParsers.standard.forFile('pubspec.yml'),
+      isA<YamlOutlineParser>(),
+    );
+    expect(OutlineParsers.standard.forFile('data.json'), isNull);
   });
 
   test('Dart outlines nest members and give 1-based positions', () {

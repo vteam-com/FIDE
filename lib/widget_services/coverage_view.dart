@@ -1,18 +1,15 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
-import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/coverage_step.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:fide/models/quick_fix.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/widget_services/coverage_actions.dart';
 import 'package:fide/widget_services/coverage_card.dart';
 import 'package:fide/widget_services/file_location_row.dart';
-import 'package:fide/widget_services/quick_fix_prompts.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
@@ -97,10 +94,16 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
                   style: AppTextStyle.secondary(context),
                 ),
                 actions: [
-                  if (_actionOf(report, step) case final action?)
+                  if (step.kind.closesAtOnce)
                     CompactTextButton(
                       label: step.kind.actionLabel,
-                      onPressed: action,
+                      onPressed: () => CoverageActions.close(
+                        context,
+                        ref,
+                        report,
+                        step.kind,
+                        step.gaps,
+                      ),
                     ),
                 ],
                 children: [for (final gap in step.gaps) _gapRow(report, gap)],
@@ -165,7 +168,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
         TreeRow.filePath(
           file.path,
           rootPath: report.rootPath,
-          onTap: () => openFileAtLine(ref, file.path, 1),
+          onTap: () => openFileAtLine(ref.read, file.path, 1),
         ),
     ],
   );
@@ -206,39 +209,15 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
     icon: Icons.track_changes,
     note: 'Never run: lines ${gap.ranges}',
     actions: [
-      if (gap.kind == CoverageGapKind.untested)
+      if (!gap.kind.closesAtOnce)
         CompactIconButton(
-          icon: AppIcon.ai,
-          tooltip: CoverageGapKind.untested.actionLabel,
-          onPressed: () => CoverageActions.writeTest(ref, report, gap),
+          icon: gap.kind.actionIcon,
+          tooltip: gap.kind.actionLabel,
+          onPressed: () =>
+              CoverageActions.close(context, ref, report, gap.kind, [gap]),
         ),
     ],
   );
-
-  /// What [step]'s button does; null for the step whose gaps each take
-  /// their own Write Test.
-  VoidCallback? _actionOf(CoverageReport report, CoverageStep step) =>
-      switch (step.kind) {
-        CoverageGapKind.unused => () => applyQuickFix(
-          context,
-          ref,
-          QuickFix.removeDeadCode,
-        ),
-        CoverageGapKind.entryPoint => () => CoverageActions.ignore(
-          context,
-          ref,
-          report,
-          step.gaps,
-        ),
-        CoverageGapKind.untestedWidget =>
-          () => CoverageActions.writeWidgetTests(
-            context,
-            ref,
-            report,
-            step.files,
-          ),
-        CoverageGapKind.untested => null,
-      };
 
   /// [children] in a list scrolling within a section's height.
   static Widget _list(List<Widget> children) => ConstrainedBox(

@@ -1,13 +1,13 @@
-import 'dart:io';
-
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/byte_size.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A viewer toolbar's caption about the file it shows: [facts] such as a
 /// sound's sample rate, then the file's size on disk and its format.
-class FileFactsLabel extends StatefulWidget {
+class FileFactsLabel extends ConsumerStatefulWidget {
   /// Creates the caption of [filePath].
   const FileFactsLabel({
     super.key,
@@ -22,31 +22,37 @@ class FileFactsLabel extends StatefulWidget {
   final String filePath;
 
   @override
-  State<FileFactsLabel> createState() => _FileFactsLabelState();
+  ConsumerState<FileFactsLabel> createState() => _FileFactsLabelState();
 }
 
-class _FileFactsLabelState extends State<FileFactsLabel> {
-  /// Size of [FileFactsLabel.filePath] on disk, read once per file.
-  late Future<int> _fileLength;
+class _FileFactsLabelState extends ConsumerState<FileFactsLabel> {
+  /// Size of [FileFactsLabel.filePath] on disk, read once per file; null
+  /// when it is gone.
+  late Future<int?> _fileLength;
 
   @override
   void initState() {
     super.initState();
-    _fileLength = File(widget.filePath).length();
+    _fileLength = _readLength();
   }
 
   @override
   void didUpdateWidget(FileFactsLabel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.filePath != widget.filePath) {
-      _fileLength = File(widget.filePath).length();
+      _fileLength = _readLength();
     }
   }
+
+  /// The size of [FileFactsLabel.filePath], read through the
+  /// [fileEntryServiceProvider].
+  Future<int?> _readLength() async =>
+      (await ref.read(fileEntryServiceProvider).stamp(widget.filePath))?.size;
 
   @override
   Widget build(BuildContext context) {
     final extension = FileTypeUtils.extensionOf(widget.filePath);
-    return FutureBuilder<int>(
+    return FutureBuilder<int?>(
       future: _fileLength,
       builder: (context, snapshot) => Text(
         [

@@ -8,7 +8,6 @@ import 'package:fide/models/color_contrast_issues.dart';
 import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/health_indicators.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -20,6 +19,7 @@ import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/services/serial_runs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,7 +103,9 @@ final savedCodeMetricsProvider = Provider<LatestCodeMetrics>(
 /// Whether a file of the project at [projectPath] changed after [time].
 Future<bool> _changedSince(String projectPath, DateTime time) async {
   try {
-    await for (final entity in ProjectFiles.entities(projectPath)) {
+    await for (final entity in const ProjectFileWalker().entities(
+      projectPath,
+    )) {
       if ((await entity.stat()).modified.isAfter(time)) return true;
     }
     return false;

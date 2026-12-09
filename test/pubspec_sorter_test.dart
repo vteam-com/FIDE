@@ -73,7 +73,7 @@ void main() {
         ..writeAsStringSync(_sorted);
       final started = <String>[];
 
-      final changed = await PubspecSorter.sortProject(
+      final changed = await const PubspecSorter().sortProject(
         project.path,
         onFileStart: started.add,
       );
@@ -82,7 +82,7 @@ void main() {
       expect(started, [root.path]);
       expect(root.readAsStringSync(), _sorted);
       expect(example.readAsStringSync(), _sorted);
-      expect(await PubspecSorter.sortProject(project.path), isEmpty);
+      expect(await const PubspecSorter().sortProject(project.path), isEmpty);
     });
   });
 }

@@ -6,27 +6,20 @@ import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/ai_chat.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/file_system_item.dart';
-import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/model_message.dart';
-import 'package:fide/models/output_log.dart';
 import 'package:fide/models/prompt_intent.dart';
 import 'package:fide/models/readable_error.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/code_edit_agent_factory.dart';
 import 'package:fide/providers/command_runner.dart';
-import 'package:fide/providers/project_rename.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/ai_assistant.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/code_review.dart';
-import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/debouncer.dart';
 import 'package:fide/services/file_content_reader.dart';
-import 'package:fide/services/flutter_build_service.dart';
-import 'package:fide/services/project_command_service.dart';
-import 'package:fide/services/project_file_store.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
@@ -37,27 +30,14 @@ import 'package:path/path.dart' as p;
 final aiChatProvider = StateNotifierProvider<AiChatNotifier, AiChat>(
   (ref) => AiChatNotifier(
     model: ref.watch(chatModelProvider),
-    analyzer: ref.watch(dartAnalyzerProvider),
+    agents: ref.watch(codeEditAgentFactoryProvider),
     assistant: ref.watch(aiAssistantProvider),
     review: ref.watch(codeReviewProvider),
-    quickFixes: ref.watch(quickFixRunnerProvider),
     latest: ref.watch(savedCodeMetricsProvider),
-    builds: ref.watch(flutterBuildServiceProvider),
-    commands: ref.watch(projectCommandServiceProvider),
     reader: ref.watch(fileContentReaderProvider),
-    documents: ref.watch(openDocumentsProvider.notifier),
-    rename: (from, to) async => (await renameInProject(
-      ref.read,
-      from,
-      to,
-      isDirectory: ref.read(fileEntryServiceProvider).folderExists(from),
-    )).keys,
     projectPath: () => ref.read(currentProjectPathProvider),
     selectedFile: () => ref.read(selectedFileProvider),
-    platform: () => ref.read(selectedPlatformProvider),
     buildErrors: () => ref.read(lastBuildErrorsProvider),
-    onBuildErrors: (errors) =>
-        ref.read(lastBuildErrorsProvider.notifier).state = errors,
   ),
 );
 
@@ -69,32 +49,19 @@ class AiChatNotifier extends StateNotifier<AiChat> {
   ///
   /// Prompts go to [_model], through [_assistant] for suggestions and
   /// reviews (analyzed with [_review], unless [_latest] has an analysis
-  /// of the current files) or through an agent that edits the
-  /// project [_projectPath] gives, when the model can call tools; the
-  /// agent reads files with [_reader], reloads the ones it writes in
-  /// [_documents], renames files with [_rename], as the project tree
-  /// does, runs [_quickFixes] and the commands it asks for with
-  /// [_commands], and checks its work with [_analyzer],
-  /// and when fixing a build, with [_builds] for the [_platform] selected,
-  /// keeping [_buildErrors] up to date through [_onBuildErrors];
-  /// [_selectedFile] gives the file open in the editor. Reloading written
-  /// files re-analyzes the project.
+  /// of the current files) or through an agent from [_agents] that edits
+  /// the project [_projectPath] gives, when the model can call tools;
+  /// [_buildErrors] gives the last build's errors, [_selectedFile] the
+  /// file open in the editor, read with [_reader].
   AiChatNotifier({
     required this._model,
-    required this._analyzer,
+    required this._agents,
     required this._assistant,
     required this._review,
-    required this._quickFixes,
-    required this._builds,
-    required this._commands,
     required this._reader,
-    required this._documents,
-    required this._rename,
     required this._projectPath,
     required this._selectedFile,
-    required this._platform,
     required this._buildErrors,
-    required this._onBuildErrors,
     this._latest,
   }) : super(const AiChat());
 
@@ -102,20 +69,15 @@ class AiChatNotifier extends StateNotifier<AiChat> {
   /// the reviews analyzing with the same settings.
   final LatestCodeMetrics? _latest;
 
-  final DartAnalyzer _analyzer;
+  /// Makes the agents editing or reading the project.
+  final CodeEditAgentFactory _agents;
 
   final AiAssistant _assistant;
 
   final String Function() _buildErrors;
 
-  final FlutterBuildService _builds;
-
-  final ProjectCommandService _commands;
-
   /// Stops the pending reply or task's model requests, if any.
   AiCancelToken? _cancelToken;
-
-  final OpenDocumentsNotifier _documents;
 
   /// The reply streaming in, shown at most every
   /// [AppDuration.outputLogPublish].
@@ -126,17 +88,7 @@ class AiChatNotifier extends StateNotifier<AiChat> {
 
   final ChatModel _model;
 
-  final void Function(String errors) _onBuildErrors;
-
-  final FlutterPlatform Function() _platform;
-
   final String? Function() _projectPath;
-
-  /// Renames the file or folder at the first absolute path to the second,
-  /// imports following it, and lists the files it wrote.
-  final Future<Iterable<String>> Function(String from, String to) _rename;
-
-  final QuickFixRunner _quickFixes;
 
   final FileContentReader _reader;
 
@@ -361,116 +313,24 @@ class AiChatNotifier extends StateNotifier<AiChat> {
     });
   }
 
-  /// The compile errors of the project at [projectPath], one
-  /// `path:line: message` per line, empty when there are none, as
-  /// `dart analyze` finds them in seconds where a build takes minutes.
-  /// When [build] is set, as when fixing a failed build whose errors may
-  /// lie outside Dart, a project the analyzer finds no error in is built
-  /// for [platform], its errors kept through [_onBuildErrors]; so is one
-  /// the analyzer can't check. [cancel] stops the analysis.
-  Future<String> _compileErrors(
-    String projectPath,
-    FlutterPlatform platform,
-    AiCancelToken cancel, {
-    required bool build,
-  }) async {
-    try {
-      final analysis = await _analyzer.analyze(
-        projectPath,
-        stop: cancel.whenCancelled,
-      );
-      final errors = [
-        for (final diagnostic in analysis.diagnostics)
-          if (diagnostic.tone == StatusTone.error)
-            '${p.relative(diagnostic.path, from: projectPath)}:'
-                '${diagnostic.line}: ${diagnostic.message}',
-      ];
-      if (errors.isNotEmpty || !build) return errors.join('\n');
-    } on Exception {
-      // The build tells, unless the analysis was stopped
-      cancel.throwIfCancelled();
-    }
-    final log = OutputLog();
-    final exitCode = await _builds.build(
-      projectPath,
-      platform,
-      BuildOutput(onOutput: log.addOutput, onError: log.addError),
-    );
-    final buildErrors = exitCode == 0
-        ? ''
-        : (log.hasErrors ? log.errors : log.output);
-    _onBuildErrors(buildErrors);
-    return buildErrors;
-  }
-
   /// Every tool FIDE may offer the model, as the agent offers them, for
   /// the AI panel to list; built, never run, so it needs no project.
-  SkillCatalog get tools => _editAgent(
-    _projectPath() ?? '',
-    AiCancelToken(),
-    checksWithBuild: false,
-  ).skills.catalog;
+  SkillCatalog get tools => _agents.catalog(_projectPath() ?? '');
 
   /// An agent that edits the project at [projectPath], reporting its steps
-  /// and its replies as they stream in the chat, checking its work for
-  /// compile errors, with a build for the platform selected in the Execute
-  /// panel when [checksWithBuild] is set, and running FIDE's quick fixes
-  /// and the commands it allows when the model asks; [cancel] stops it and
-  /// the fixes and commands it runs.
+  /// and its replies as they stream in the chat; see
+  /// [CodeEditAgentFactory.create].
   CodeEditAgent _editAgent(
     String projectPath,
     AiCancelToken cancel, {
     required bool checksWithBuild,
-  }) {
-    final platform = _platform();
-    return CodeEditAgent(
-      _model,
-      files: ProjectFileStore(projectPath, reader: _reader),
-      cancelToken: cancel,
-      hooks: CodeEditHooks(
-        onStep: (step) => addReply(step, isProgress: true),
-        onText: _showDraft,
-        onFileWritten: (path) => _documents.reloadWritten([path]),
-        // FIDE's own fixes, run without asking, for the model to call
-        runQuickFix: (fix) async {
-          try {
-            final outcome = await _quickFixes.run(
-              projectPath,
-              fix,
-              onProgress: (step) => addReply(step, isProgress: true),
-              cancel: cancel,
-            );
-            if (outcome == null) return '${fix.label} was cancelled.';
-            await _documents.reloadWritten(outcome.changedFiles);
-            return outcome.summary;
-          } on Exception catch (e) {
-            return '${fix.label} failed: ${ReadableError.describe(e)}';
-          }
-        },
-        // The files a command changes reload like those the agent writes
-        runCommand: (command, directory) async {
-          final outcome = await _commands.run(
-            command,
-            projectPath: projectPath,
-            directory: directory,
-            stop: cancel.whenCancelled,
-          );
-          if (outcome.changedFiles.isNotEmpty) {
-            await _documents.reloadWritten(outcome.changedFiles);
-          }
-          return outcome.summary;
-        },
-        // The project tree's rename, which reloads what it writes
-        renameFile: _rename,
-        checkBuild: () => _compileErrors(
-          projectPath,
-          platform,
-          cancel,
-          build: checksWithBuild,
-        ),
-      ),
-    );
-  }
+  }) => _agents.create(
+    projectPath,
+    cancel,
+    checksWithBuild: checksWithBuild,
+    onStep: (step) => addReply(step, isProgress: true),
+    onText: _showDraft,
+  );
 
   /// The chat before the latest user message, without progress lines, as
   /// `role`/`content` messages: at most the last

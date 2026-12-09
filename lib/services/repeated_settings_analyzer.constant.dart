@@ -21,7 +21,7 @@ class _Constant {
 
   /// The edit writing [name] in place of [use], importing [libraryUri]
   /// when the file doesn't see [scopeName] yet.
-  RepeatedSettingsEdit editOf(_LiteralUse use) => RepeatedSettingsEdit(
+  SourceEdit editOf(_LiteralUse use) => SourceEdit(
     use.location.path,
     use.offset,
     use.source,

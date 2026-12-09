@@ -1,6 +1,6 @@
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/import_graph.dart';
-import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/source_fix.dart';
 
 part 'view_dialog_review.view_dialog.dart';
 

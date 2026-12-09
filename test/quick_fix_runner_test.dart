@@ -93,7 +93,10 @@ void main() {
     expect(outcome, isNull);
     expect(asked, [(QuickFix.sortMembers, 'Sort every file?')]);
     expect(handler.requests.single.projectPath, project.path);
-    expect(handler.requests.single.metrics.analysisRootPath, isNotEmpty);
+    expect(
+      (await handler.requests.single.metrics()).analysisRootPath,
+      isNotEmpty,
+    );
     // Unasked, the fix runs
     expect(
       (await runner.run(project.path, QuickFix.sortMembers))?.summary,
@@ -121,13 +124,13 @@ void main() {
 
     latest = metrics;
     await runner.run(project.path, QuickFix.sortMembers);
-    expect(handler.requests.last.metrics, same(metrics));
+    expect(await handler.requests.last.metrics(), same(metrics));
     expect(review.analyses, 0);
 
     // None for the current files: a fresh analysis
     latest = null;
     await runner.run(project.path, QuickFix.sortMembers);
-    expect(handler.requests.last.metrics, isNot(same(metrics)));
+    expect(await handler.requests.last.metrics(), isNot(same(metrics)));
     expect(review.analyses, 1);
   });
 }

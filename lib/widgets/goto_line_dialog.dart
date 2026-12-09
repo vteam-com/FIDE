@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 /// "Go to Line" dialog for the active editor.
 class GotoLineDialog {
   /// Shows the dialog; a valid entry moves [editor]'s caret to that line.
-  static Future<void> show(BuildContext context, EditorCommands editor) async {
+  static Future<void> show(BuildContext context, EditorNavigation editor) async {
     final value = await MessageBox.promptForText(
       context,
       title: AppStrings.goToLine,

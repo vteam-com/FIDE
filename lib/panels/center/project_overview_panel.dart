@@ -128,7 +128,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
       action: SecondaryButton(
         icon: AccessibilityPanel.icon,
         label: AppStrings.review,
-        onPressed: () => showCenterView(ref, CenterView.accessibility),
+        onPressed: () => showCenterView(ref.read, CenterView.accessibility),
       ),
     );
   }
@@ -155,7 +155,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
         // The App Icons view's own glyph, which it opens
         icon: Icons.apps,
         label: AppStrings.review,
-        onPressed: () => showCenterView(ref, CenterView.appIcons),
+        onPressed: () => showCenterView(ref.read, CenterView.appIcons),
       ),
     );
   }
@@ -179,7 +179,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
       action: SecondaryButton(
         icon: Icons.travel_explore,
         label: 'Explore',
-        onPressed: () => showCenterView(ref, CenterView.architecture),
+        onPressed: () => showCenterView(ref.read, CenterView.architecture),
       ),
     );
   }

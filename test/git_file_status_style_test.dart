@@ -49,4 +49,14 @@ void main() {
     expect(GitFileStatus.clean.icon, isNull);
     expect(GitFileStatus.ignored.icon, isNull);
   });
+
+  test('copies read as additions and merge conflicts as errors, each with '
+      'its badge and folder icon', () {
+    expect(GitFileStatus.copied.tone, StatusTone.success);
+    expect(GitFileStatus.updated.tone, StatusTone.error);
+    for (final status in [GitFileStatus.copied, GitFileStatus.updated]) {
+      expect(status.symbol, isNotEmpty);
+      expect(status.icon, isNotNull);
+    }
+  });
 }

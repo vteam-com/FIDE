@@ -11,6 +11,8 @@ import 'package:fide/models/project_node.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/asset_categorizer.dart';
+import 'package:fide/services/file_content_reader.dart';
+import 'package:fide/services/file_entry_service.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/project_tree_reader.dart';
 import 'package:path/path.dart' as p;
@@ -33,22 +35,23 @@ class ProjectCategorizer {
   final AssetCategorizer _assets;
 
   /// Reads a file's content.
-  final Future<String> Function(String path) _readFile;
+  final FileContentReader _contents;
+
+  /// Reads a file's modification time and size.
+  final FileEntryService _entries;
 
   /// The facts of the files read, by path, kept across runs.
   final Map<String, _FileFacts> _facts = {};
 
   /// Creates a categorizer that loads unread folders with [_reader],
-  /// groups assets with [_assets] and reads files with [_readFile]
-  /// (from disk by default).
+  /// groups assets with [_assets], reads files with [contents] and their
+  /// stamps with [entries] (from disk by default).
   ProjectCategorizer(
     this._reader,
     this._assets, {
-    this._readFile = _readFromDisk,
+    this._contents = const FileContentReader(),
+    this._entries = const FileEntryService(),
   });
-
-  /// The content of the file at [path] on disk.
-  static Future<String> _readFromDisk(String path) => File(path).readAsString();
 
   /// Groups the tree under [root], counting classes from fCheck's analysis
   /// [code] of the project; without it, while it runs, each Dart file
@@ -212,11 +215,11 @@ class ProjectCategorizer {
   /// since the last run; null when it can't be read.
   Future<_FileFacts?> _factsOf(String path) async {
     try {
-      final stat = await File(path).stat();
-      if (stat.type == FileSystemEntityType.notFound) return null;
+      final stamp = await _entries.stamp(path);
+      if (stamp == null) return null;
       final cached = _facts[path];
-      if (cached != null && cached.isCurrent(stat)) return cached;
-      return _facts[path] = _FileFacts(path, await _readFile(path), stat);
+      if (cached != null && cached.stamp == stamp) return cached;
+      return _facts[path] = _FileFacts(path, await _contents.read(path), stamp);
     } on FileSystemException {
       return null;
     }

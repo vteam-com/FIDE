@@ -7,7 +7,8 @@ class UpgradePackagesHandler implements QuickFixHandler {
   /// Creates the handler upgrading the open project with [_upgrade].
   const UpgradePackagesHandler(this._upgrade);
 
-  /// Upgrades the open project's packages; null without a project.
+  /// Upgrades the open project's packages; null without a project,
+  /// which the fix tells as nothing to do.
   final Future<ActionOutcome?> Function() _upgrade;
 
   @override
@@ -16,7 +17,7 @@ class UpgradePackagesHandler implements QuickFixHandler {
       return null;
     }
     final outcome = await _upgrade();
-    if (outcome == null) return null;
+    if (outcome == null) return _nothingToDo(AppStrings.noProjectIsOpen);
     return switch (outcome.tone) {
       StatusTone.success => (
         summary: outcome.message,

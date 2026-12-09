@@ -277,6 +277,9 @@ class AppStrings {
   /// The `No Previews` text.
   static const String noPreviews = 'No Previews';
 
+  /// The `No project is open` text.
+  static const String noProjectIsOpen = 'No project is open';
+
   /// The `Not built` text.
   static const String notBuilt = 'Not built';
 

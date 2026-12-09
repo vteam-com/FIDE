@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:fide/models/project_files.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -31,18 +31,23 @@ void main() {
   test(
     'walk lists the files, leaving tool output and hidden ones out',
     () async {
-      expect(relative(await ProjectFiles.walk(project.path).toList()), [
-        'README.md',
-        p.join('lib', 'main.dart'),
-        p.join('lib', 'src', 'a.dart'),
-      ]);
+      expect(
+        relative(await const ProjectFileWalker().walk(project.path).toList()),
+        [
+          'README.md',
+          p.join('lib', 'main.dart'),
+          p.join('lib', 'src', 'a.dart'),
+        ],
+      );
     },
   );
 
   test('walk keeps only the files with the given extension', () async {
     expect(
       relative(
-        await ProjectFiles.walk(project.path, extension: '.dart').toList(),
+        await const ProjectFileWalker()
+            .walk(project.path, extension: '.dart')
+            .toList(),
       ),
       [p.join('lib', 'main.dart'), p.join('lib', 'src', 'a.dart')],
     );
@@ -50,14 +55,14 @@ void main() {
 
   test('entities lists the folders too', () async {
     expect(
-      relative(await ProjectFiles.entities(project.path).toList()),
+      relative(await const ProjectFileWalker().entities(project.path).toList()),
       containsAll(['ios', 'lib', p.join('lib', 'src')]),
     );
   });
 
   test('walk throws for a folder that does not exist', () {
     expect(
-      ProjectFiles.walk(p.join(project.path, 'missing')).toList(),
+      const ProjectFileWalker().walk(p.join(project.path, 'missing')).toList(),
       throwsA(isA<FileSystemException>()),
     );
   });
@@ -74,7 +79,7 @@ void main() {
         File(p.join(project.path, path)).createSync(recursive: true);
       }
 
-      final files = await ProjectFiles.filesIn(
+      final files = await const ProjectFileWalker().filesIn(
         p.join(project.path, 'l10n'),
         extension: '.arb',
       );
@@ -83,7 +88,7 @@ void main() {
         p.join('l10n', 'app_en.arb'),
       ]);
       expect(
-        await ProjectFiles.filesIn(
+        await const ProjectFileWalker().filesIn(
           p.join(project.path, 'missing'),
           extension: '.arb',
         ),

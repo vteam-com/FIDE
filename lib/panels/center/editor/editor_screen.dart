@@ -5,7 +5,6 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_caret.dart';
-import 'package:fide/models/editor_diff_outcome.dart';
 import 'package:fide/models/editor_search.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/readable_error.dart';
@@ -37,7 +36,6 @@ import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
-import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_language_server.dart';
 import 'package:fide/services/editor_commands.dart';
 import 'package:fide/services/file_type_utils.dart';
@@ -543,7 +541,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
         content: _codeController.text,
       );
       if (!mounted) return;
-      await openPlace(ref, place);
+      await openPlace(ref.read, place);
     } catch (error) {
       final message = ReadableError.describe(error);
       // A newer lookup replaced this one: only its answer shows
@@ -616,36 +614,28 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   Future<void> _formatFile() async {
     if (_currentFile.isEmpty) return;
 
-    if (!_session.canFormat) {
-      MessageBox.showInfo(
-        context,
-        'Formatting is currently only supported for ${CodeFormatter.supportedDescription} files',
-      );
-      return;
-    }
-
+    // Only a formatter run shows the loading view, not a refusal
+    final formatting = _session.canFormat;
     try {
-      setState(() => _isLoading = true);
+      if (formatting) setState(() => _isLoading = true);
 
-      final formattedContent = await _session.format();
-
-      if (mounted) {
-        // Use addPostFrameCallback to ensure we're not in the middle of a build/layout
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            // An edit like any other: the change listener marks the buffer
-            // dirty (unless formatting changed nothing) and publishes it
-            _codeController.text = formattedContent;
-            MessageBox.showSuccess(context, 'File formatted successfully');
-          }
-        });
+      final (:formatted, :outcome) = await _session.formatText();
+      if (!mounted) return;
+      if (formatted == null) {
+        MessageBox.showOutcome(context, outcome);
+        return;
       }
-    } catch (e) {
-      if (mounted) {
-        MessageBox.showError(context, 'Error formatting file: $e');
-      }
+      // Use addPostFrameCallback to ensure we're not in the middle of a build/layout
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          // An edit like any other: the change listener marks the buffer
+          // dirty (unless formatting changed nothing) and publishes it
+          _codeController.text = formatted;
+          MessageBox.showOutcome(context, outcome);
+        }
+      });
     } finally {
-      if (mounted) {
+      if (formatting && mounted) {
         setState(() => _isLoading = false);
       }
     }
@@ -850,18 +840,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   Future<void> _saveFile() async {
     final save = _pendingSave;
     if (save == null) return;
-    final name = p.basename(_currentFile);
-    try {
-      await save();
-      if (mounted) MessageBox.showSuccess(context, 'Saved $name');
-    } catch (error) {
-      if (mounted) {
-        MessageBox.showError(
-          context,
-          "Couldn't save $name: ${ReadableError.describe(error)}",
-        );
-      }
-    }
+    final outcome = await _session.saveReporting(save);
+    if (mounted) MessageBox.showOutcome(context, outcome);
   }
 
   /// Toggles global folded-region UI state for the editor.
@@ -890,32 +870,12 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
       return;
     }
 
-    if (_currentFile.isEmpty) {
-      MessageBox.showError(context, AppStrings.noFileSelected);
-      return;
-    }
-    // An image diff reads both versions itself
-    if (FileTypeUtils.isImageFile(_currentFile)) {
+    final refusal = await _session.openDiff();
+    if (!mounted) return;
+    if (refusal == null) {
       setState(() => _showDiffView = true);
-      return;
-    }
-
-    try {
-      final outcome = await _session.loadDiff();
-      if (!mounted) return;
-
-      switch (outcome) {
-        case EditorDiffOutcome.notGitRepository:
-          MessageBox.showError(context, 'Not a Git repository');
-        case EditorDiffOutcome.unchanged:
-          MessageBox.showInfo(context, 'No changes to show');
-        case EditorDiffOutcome.loaded:
-          setState(() => _showDiffView = true);
-      }
-    } catch (e) {
-      if (mounted) {
-        MessageBox.showError(context, 'Error getting diff: $e');
-      }
+    } else {
+      MessageBox.showOutcome(context, refusal);
     }
   }
 }

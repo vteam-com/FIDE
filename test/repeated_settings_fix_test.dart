@@ -1,4 +1,4 @@
-import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Where the edits below are made.
@@ -16,8 +16,8 @@ final int _numberAt = _code.indexOf('32');
 
 void main() {
   test('replaces each original and adds the imports needed', () {
-    final fix = RepeatedSettingsFix('Use AppIconSize.large', [
-      RepeatedSettingsEdit(
+    final fix = SourceFix('Use AppIconSize.large', [
+      SourceEdit(
         _path,
         _numberAt,
         '32',
@@ -40,12 +40,12 @@ final a = Icon(size: AppIconSize.large, color: red);
   test('an edit inside one already made is left out', () {
     final call = _code.indexOf('Icon(');
     final callSource = _code.substring(call, _code.indexOf(';', call));
-    final fix = RepeatedSettingsFix.all('Fix All', [
-      RepeatedSettingsFix('Use Big', [
-        RepeatedSettingsEdit(_path, call, callSource, 'Big()'),
+    final fix = SourceFix.all('Fix All', [
+      SourceFix('Use Big', [
+        SourceEdit(_path, call, callSource, 'Big()'),
       ]),
-      RepeatedSettingsFix('Use large', [
-        RepeatedSettingsEdit(_path, _numberAt, '32', 'large'),
+      SourceFix('Use large', [
+        SourceEdit(_path, _numberAt, '32', 'large'),
       ]),
     ]);
 
@@ -56,8 +56,8 @@ final a = Icon(size: AppIconSize.large, color: red);
   });
 
   test('a file changed since the review is left alone', () {
-    final fix = RepeatedSettingsFix('Use large', [
-      RepeatedSettingsEdit(_path, _numberAt, '32', 'large'),
+    final fix = SourceFix('Use large', [
+      SourceEdit(_path, _numberAt, '32', 'large'),
     ]);
 
     expect(
@@ -67,13 +67,13 @@ final a = Icon(size: AppIconSize.large, color: red);
   });
 
   test('nameError accepts only a free class name', () {
-    expect(RepeatedSettingsFix.nameError('LogoBox', {'Other'}), isNull);
+    expect(SourceFix.nameError('LogoBox', {'Other'}), isNull);
     expect(
-      RepeatedSettingsFix.nameError('logoBox', {}),
+      SourceFix.nameError('logoBox', {}),
       'logoBox is not a class name',
     );
     expect(
-      RepeatedSettingsFix.nameError('LogoBox', {'LogoBox'}),
+      SourceFix.nameError('LogoBox', {'LogoBox'}),
       'LogoBox is taken: pick another name',
     );
   });

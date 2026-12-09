@@ -17,6 +17,7 @@ import 'package:fide/services/dart_translations_parser.dart';
 import 'package:fide/services/hand_written_l10n_parser.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// Moves translations written as Dart localizations classes into ARB
@@ -31,7 +32,7 @@ class ArbMigrator {
   /// Creates a migrator counting errors with [_analyzer], reading project
   /// settings with [_config], regenerating through [_generator] and
   /// formatting through [_formatter]; [translations] and [handWritten]
-  /// read the Dart localizations files.
+  /// read the Dart localizations files, [arb] writes the ARB files.
   const ArbMigrator(
     this._analyzer,
     this._config,
@@ -39,6 +40,7 @@ class ArbMigrator {
     this._formatter, {
     this._translations = const DartTranslationsParser(),
     this._handWritten = const HandWrittenL10nParser(),
+    this._arb = const ArbService(),
   });
 
   /// Suffix of the file the hand-written code moves to.
@@ -55,6 +57,8 @@ class ArbMigrator {
   final DartTranslationsParser _translations;
 
   final DartAnalyzer _analyzer;
+
+  final ArbService _arb;
 
   /// Migrates the project at [projectPath], whose generated class [sync]
   /// compared with its ARB files.
@@ -104,8 +108,11 @@ class ArbMigrator {
       moved,
     );
     final snapshot = await _snapshot([
-      ...await ProjectFiles.filesIn(arbDir, extension: ArbService.arbExtension),
-      ...await ProjectFiles.filesIn(
+      ...await const ProjectFileWalker().filesIn(
+        arbDir,
+        extension: ArbService.arbExtension,
+      ),
+      ...await const ProjectFileWalker().filesIn(
         outputDir,
         extension: ProjectFiles.dartExtension,
       ),
@@ -195,7 +202,7 @@ class ArbMigrator {
       multiLine: true,
     );
     final classUse = RegExp('\\b$outputClass\\b');
-    await for (final file in ProjectFiles.walk(
+    await for (final file in const ProjectFileWalker().walk(
       ProjectPaths(projectPath).libDir,
       extension: ProjectFiles.dartExtension,
     )) {
@@ -229,7 +236,7 @@ class ArbMigrator {
     String outputClass,
   ) async {
     return {
-      for (final path in await ProjectFiles.filesIn(
+      for (final path in await const ProjectFileWalker().filesIn(
         outputDir,
         extension: ProjectFiles.dartExtension,
       ))
@@ -245,7 +252,7 @@ class ArbMigrator {
   /// Puts back every file of [snapshot] and deletes the Dart files
   /// generated in [outputDir] since.
   Future<void> _restore(Map<String, String?> snapshot, String outputDir) async {
-    for (final path in await ProjectFiles.filesIn(
+    for (final path in await const ProjectFileWalker().filesIn(
       outputDir,
       extension: ProjectFiles.dartExtension,
     )) {
@@ -264,7 +271,7 @@ class ArbMigrator {
   /// The content of each of [paths], null for files that do not exist.
   Future<Map<String, String?>> _snapshot(Iterable<String> paths) async => {
     for (final path in paths)
-      path: await ProjectConfigReader.readIfExists(path),
+      path: await _config.readIfExists(path),
   };
 
   /// Writes [dart]'s messages into the ARB file at [path], keeping its
@@ -276,7 +283,7 @@ class ArbMigrator {
     DartTranslations dart, {
     required bool withPlaceholders,
   }) async {
-    await ArbService.update(
+    await _arb.update(
       path,
       orElse: () => {ArbService.localeKey: locale},
       (arb) {

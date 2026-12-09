@@ -67,7 +67,7 @@ void main() {
         .run(
           QuickFixRequest(
             projectPath: project.path,
-            metrics: AnalyzeFolder(project).analyze(),
+            analyze: () async => AnalyzeFolder(project).analyze(),
             confirm: (_) async => true,
           ),
         );

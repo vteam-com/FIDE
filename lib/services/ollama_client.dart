@@ -1,52 +1,27 @@
 import 'dart:async';
 
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/text_tool_calls.dart';
+import 'package:fide/services/ollama_model_catalog.dart';
+import 'package:fide/services/ollama_tool_call_repair.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/model_http.dart';
 import 'package:http/http.dart' as http;
 
-/// The local Ollama model as a [ChatModel]: picks the model among the
-/// downloaded ones and streams prompts and chats through Ollama's HTTP
-/// API.
+/// The local Ollama model as a [ChatModel]: streams prompts and chats
+/// through Ollama's HTTP API to the model [OllamaClient.models] picks
+/// among the downloaded ones, starting the server when it is stopped.
 ///
 /// Failed requests throw an [AiServiceException]; requests stopped through
 /// their [AiCancelToken] throw an [AiCancelledException].
 class OllamaClient implements ChatModel {
-  /// Host and port Ollama listens on by default.
-  static const String ollamaHost = 'localhost:11434';
-
   /// Path of Ollama's one-shot generation endpoint.
   static const String _generatePath = '/api/generate';
 
   /// Path of Ollama's chat endpoint, which supports tool calling.
   static const String _chatPath = '/api/chat';
-
-  /// Path of Ollama's endpoint describing one model.
-  static const String _showPath = '/api/show';
-
-  /// Path of Ollama's endpoint listing downloaded models.
-  static const String _tagsPath = '/api/tags';
-
-  /// Capability Ollama reports for models that can call tools.
-  static const String _toolsCapability = 'tools';
-
-  /// Capability Ollama reports for models that reason before answering.
-  static const String _thinkingCapability = 'thinking';
-
-  /// Told the model when Ollama couldn't read its tool call, as when
-  /// qwen3-coder leaves out `</function>`: the same request would write
-  /// the same broken call.
-  static const Map<String, String> _unreadableCall = {
-    ModelMessage.roleKey: ModelMessage.userRole,
-    ModelMessage.contentKey:
-        'Your last tool call could not be read. Call the tool again, '
-        'writing the whole call: every <parameter=…> closed by '
-        '</parameter>, then </function> before </tool_call>.',
-  };
 
   final ModelHttp _http;
 
@@ -54,19 +29,10 @@ class OllamaClient implements ChatModel {
   /// whether it did; null when the client mustn't start it.
   final Future<bool> Function()? _startServer;
 
-  /// Called after the client started the Ollama server, so whoever shows
-  /// the setup checks it again.
-  void Function()? onServerStarted;
-
-  String _preferred;
-
-  late String _model = _preferred;
-
-  /// The models downloaded, as the last [resolveModel] listed them.
-  Set<String> _downloaded = const {};
-  bool _isModelResolved = false;
-  bool _supportsTools = true;
-  bool _supportsThinking = false;
+  /// Tells each server start, as [serverStarts] streams them.
+  final StreamController<void> _serverStarts = StreamController<void>.broadcast(
+    sync: true,
+  );
 
   /// The warm-up in flight, so the panel asking again joins it.
   Future<void>? _warmingUp;
@@ -74,95 +40,43 @@ class OllamaClient implements ChatModel {
   /// The server start in flight, so requests sent meanwhile join it.
   Future<void>? _starting;
 
+  /// The downloaded models, and the one requests go to.
+  final OllamaModelCatalog models;
+
   /// Creates a client sending requests through [client] to the
   /// [preferred] model when it is downloaded, [LocalModel.defaultModel]
   /// by default. When Ollama can't be reached, [startServer] starts it,
   /// so every AI feature works whether the AI panel's setup ran or not.
-  OllamaClient(http.Client client, {String? preferred, this._startServer})
-    : _preferred = preferred ?? LocalModel.defaultModel.tag,
-      _http = ModelHttp(
-        client,
-        service: 'Ollama',
-        unreachableHint:
-            'Make sure Ollama is installed and running on $ollamaHost',
-        slowHint: AppStrings.theModelMayBeToo,
-      );
+  OllamaClient(
+    http.Client client, {
+    String? preferred,
+    Future<bool> Function()? startServer,
+  }) : this.withModels(
+         OllamaModelCatalog(client, preferred: preferred),
+         client,
+         startServer: startServer,
+       );
 
-  /// The model [resolveModel] picks first when it is downloaded: the
-  /// one picked in the AI panel, or another one measured against it.
-  String get preferred => _preferred;
+  /// Creates a client sending requests through [client] to the model
+  /// [models] picks; see [OllamaClient.new].
+  OllamaClient.withModels(this.models, http.Client client, {this._startServer})
+    : _http = OllamaModelCatalog.httpOf(client);
 
-  /// Makes [tag] the [preferred] model; the next request resolves the
-  /// model again.
-  set preferred(String tag) {
-    if (tag == _preferred) return;
-    _preferred = tag;
-    _model = tag;
-    _isModelResolved = false;
-  }
-
-  /// The models downloaded, by tag, as the last [resolveModel] listed
-  /// them; empty until it ran.
-  Set<String> get downloaded => _downloaded;
-
-  /// Whether [model] stands in for [preferred], which isn't downloaded
-  /// or can't call tools.
-  bool get isFallbackModel => !_isPreferred(_model);
-
-  /// The model requests go to; see [resolveModel].
-  String get model => _model;
+  /// An event each time the client started the Ollama server, so whoever
+  /// shows the setup checks it again.
+  Stream<void> get serverStarts => _serverStarts.stream;
 
   @override
-  String get name => _model;
+  String get name => models.model;
 
   @override
-  bool get supportsTools => _supportsTools;
+  bool get supportsTools => models.supportsTools;
 
   @override
   int? get contextBudget => AppMetric.aiContextBudgetTokens;
 
-  /// Picks the model requests go to among the downloaded ones and returns
-  /// it, or null when none is downloaded: [preferred] first,
-  /// then any model that can call tools, then any model.
-  ///
-  /// Throws an [AiServiceException] when Ollama can't be reached.
-  Future<String?> resolveModel({AiCancelToken? cancel}) async {
-    final tags = await _http.json(
-      Uri.http(ollamaHost, _tagsPath),
-      AppDuration.aiSuggestionTimeout,
-      cancel: cancel,
-    );
-    final listed = tags?['models'];
-    final names = [
-      if (listed is List)
-        for (final entry in listed)
-          if (entry is Map && entry['name'] is String) entry['name'] as String,
-    ];
-    _downloaded = names.toSet();
-    if (names.isEmpty) return null;
-    final candidates = [
-      ...names.where(_isPreferred),
-      ...names.where((name) => !_isPreferred(name)),
-    ];
-    var chosen = candidates.first;
-    List<Object?>? capabilities;
-    var canCallTools = false;
-    for (final name in candidates) {
-      final listed = await _capabilities(name, cancel);
-      if (name == chosen) capabilities = listed;
-      if (_canCallTools(listed)) {
-        chosen = name;
-        capabilities = listed;
-        canCallTools = true;
-        break;
-      }
-    }
-    _model = chosen;
-    _supportsTools = canCallTools;
-    _supportsThinking = capabilities?.contains(_thinkingCapability) ?? false;
-    _isModelResolved = true;
-    return chosen;
-  }
+  /// Stops telling [serverStarts].
+  void dispose() => unawaited(_serverStarts.close());
 
   /// Loads the model in memory, as a request with no prompt does, so the
   /// first question doesn't wait for it: a large model takes seconds to
@@ -205,7 +119,9 @@ class OllamaClient implements ChatModel {
           // The same request writes the same broken call: a retry says
           // what went wrong
           (retry) => {
-            'messages': retry == 0 ? messages : [...messages, _unreadableCall],
+            'messages': retry == 0
+                ? messages
+                : [...messages, OllamaToolCallRepair.unreadableCall],
             'tools': tools,
           },
           AppDuration.aiToolStepTimeout,
@@ -221,42 +137,17 @@ class OllamaClient implements ChatModel {
     // would spend its cap, coming back empty after a longer wait
     if (!think &&
         maxTokens == null &&
-        _supportsThinking &&
+        models.supportsThinking &&
         reply.text.trim().isEmpty &&
         reply.toolCalls.isEmpty) {
       reply = await send(true);
     }
-    return _withWrittenCalls({
+    return OllamaToolCallRepair.withWrittenCalls({
       ...ModelMessage.of(ModelMessage.assistantRole, reply.text),
       if (reply.toolCalls.isNotEmpty)
         ModelMessage.toolCallsKey: reply.toolCalls,
     });
   }
-
-  /// The capabilities Ollama reports for [name], or null when it doesn't
-  /// say, as older Ollama versions report none.
-  Future<List<Object?>?> _capabilities(
-    String name,
-    AiCancelToken? cancel,
-  ) async {
-    final details = await _http.json(
-      Uri.http(ollamaHost, _showPath),
-      AppDuration.aiSuggestionTimeout,
-      body: {'model': name},
-      cancel: cancel,
-    );
-    final capabilities = details?['capabilities'];
-    return capabilities is List ? capabilities : null;
-  }
-
-  /// Whether [capabilities] let a model call tools; true when unknown.
-  static bool _canCallTools(List<Object?>? capabilities) =>
-      capabilities == null || capabilities.contains(_toolsCapability);
-
-  /// Whether [name] is [preferred] under any tag, or the very tag
-  /// [preferred] names.
-  bool _isPreferred(String name) =>
-      name == preferred || name.startsWith('$preferred:');
 
   /// Sends a request with no prompt, which loads the model; a failure is
   /// left to the requests that follow, which report it.
@@ -276,7 +167,7 @@ class OllamaClient implements ChatModel {
   }
 
   /// Streams the [body] of each attempt (plus the model name) to Ollama's
-  /// [path], resolving the model first when [resolveModel] hasn't, and
+  /// [path], resolving the model first when [models] hasn't, and
   /// returns the reply's text, which [onText] receives as it grows, and
   /// the tool calls it lists. A malformed tool call, which Ollama fails
   /// the request for, is asked for again with the body of the retry. When
@@ -299,7 +190,7 @@ class OllamaClient implements ChatModel {
     required ReplyText? onText,
     int? maxTokens,
   }) async {
-    if (!_isModelResolved && !await _tryResolveModel(cancel)) {
+    if (!models.isResolved && !await models.tryResolveModel(cancel)) {
       await _startServerOnce();
     }
     Future<({String text, List<Object?> toolCalls})> send() => _send(
@@ -316,7 +207,7 @@ class OllamaClient implements ChatModel {
     } on AiServiceException catch (e) {
       if (!e.isUnreachable || _startServer == null) rethrow;
       // Stopped since it last answered: the models may have changed too
-      _isModelResolved = false;
+      models.forgetResolved();
       await _startServerOnce();
       return send();
     }
@@ -335,17 +226,17 @@ class OllamaClient implements ChatModel {
     final text = StringBuffer();
     final toolCalls = <Object?>[];
     await for (final chunk in _http.jsonLines(
-      Uri.http(ollamaHost, path),
+      Uri.http(OllamaModelCatalog.ollamaHost, path),
       timeout,
       body: {
-        'model': _model,
+        'model': models.model,
         'stream': true,
         'keep_alive': AppDuration.aiModelKeepAlive.inSeconds,
         'options': {
           'num_ctx': AppMetric.aiContextTokens,
           'num_predict': ?maxTokens,
         },
-        if (_supportsThinking) 'think': think,
+        if (models.supportsThinking) 'think': think,
         ...body(retry),
       },
       cancel: cancel,
@@ -364,31 +255,18 @@ class OllamaClient implements ChatModel {
     return (text: text.toString(), toolCalls: toolCalls);
   });
 
-  /// Runs [resolveModel]; returns false when Ollama couldn't be reached,
-  /// leaving the failure to the request that follows, which reports it.
-  Future<bool> _tryResolveModel(AiCancelToken? cancel) async {
-    try {
-      await resolveModel(cancel: cancel);
-      return true;
-    } on AiCancelledException {
-      rethrow;
-    } on AiServiceException catch (e) {
-      return !e.isUnreachable;
-    }
-  }
-
   /// Runs [_startStoppedServer], joining the start in flight.
   Future<void> _startServerOnce() =>
       _starting ??= _startStoppedServer().whenComplete(() => _starting = null);
 
   /// Starts the Ollama server through [_startServer] when it is installed
-  /// but stopped, telling [onServerStarted], then resolves the model; not
+  /// but stopped, telling [serverStarts], then resolves the model; not
   /// cancelled with one request, as the others sent meanwhile wait on it.
   Future<void> _startStoppedServer() async {
     final start = _startServer;
     if (start == null) return;
     try {
-      if (await start()) onServerStarted?.call();
+      if (await start()) _serverStarts.add(null);
     } on Exception {
       // Left to the request that follows, which reports Ollama unreachable
       return;
@@ -396,22 +274,6 @@ class OllamaClient implements ChatModel {
     // Resolved again even when not started here: Ollama may have come up
     // meanwhile, and a request to the model picked but not downloaded
     // fails where another downloaded one would answer
-    await _tryResolveModel(null);
-  }
-
-  /// [reply], with the tool calls the model wrote in its text as its
-  /// `tool_calls` when Ollama found none, so they run, and so the history
-  /// shows the model proper calls rather than text it would imitate.
-  static Map<String, dynamic> _withWrittenCalls(Map<String, dynamic> reply) {
-    final calls = reply[ModelMessage.toolCallsKey];
-    if (calls is List && calls.isNotEmpty) return reply;
-    final content = reply[ModelMessage.contentKey]?.toString() ?? '';
-    final written = TextToolCalls.parse(content);
-    if (written.isEmpty) return reply;
-    return {
-      ...reply,
-      ModelMessage.contentKey: TextToolCalls.textBefore(content),
-      ModelMessage.toolCallsKey: written,
-    };
+    await models.tryResolveModel(null);
   }
 }

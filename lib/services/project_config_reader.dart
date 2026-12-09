@@ -21,6 +21,14 @@ class ProjectConfigReader {
     return content == null ? const L10nConfig() : L10nConfig.parse(content);
   }
 
+  /// [l10nConfig] read at once, as analyses running in an isolate do.
+  static L10nConfig l10nConfigIn(String projectPath) {
+    final yaml = File(p.join(projectPath, L10nConfig.fileName));
+    return yaml.existsSync()
+        ? L10nConfig.parse(yaml.readAsStringSync())
+        : const L10nConfig();
+  }
+
   /// The package name of the project at [projectPath], read at once, as
   /// analyses running in an isolate do; null without a pubspec.
   static String? packageNameIn(String projectPath) {
@@ -60,7 +68,7 @@ class ProjectConfigReader {
   /// Rewrites the pubspec of the project at [projectPath] with what
   /// [change] makes of its text, when that differs; false when the
   /// project has none.
-  static Future<bool> updatePubspec(
+  Future<bool> updatePubspec(
     String projectPath,
     String Function(String yaml) change,
   ) async {
@@ -73,7 +81,7 @@ class ProjectConfigReader {
   }
 
   /// The text of the file at [path]; null when there is none.
-  static Future<String?> readIfExists(String path) async {
+  Future<String?> readIfExists(String path) async {
     final file = File(path);
     return await file.exists() ? file.readAsString() : null;
   }

@@ -19,43 +19,49 @@ void main() {
   });
   tearDown(() => project.deleteSync(recursive: true));
 
-  test('replaces whole words and camelCase parts, keeping their casing', () {
-    final changed = const SpellingFixer().plan(
-      project.path,
-      'avaiable',
-      'available',
-    );
+  test(
+    'replaces whole words and camelCase parts, keeping their casing',
+    () async {
+      final changed = await const SpellingFixer().plan(
+        project.path,
+        'avaiable',
+        'available',
+      );
 
-    expect(changed, hasLength(1));
-    expect(
-      changed.values.single,
-      "// available here, Available too, avaiables stays\n"
-      "bool isAvailable = true;\n"
-      "const x = 'AVAILABLE';\n",
-    );
-  });
+      expect(changed, hasLength(1));
+      expect(
+        changed.values.single,
+        "// available here, Available too, avaiables stays\n"
+        "bool isAvailable = true;\n"
+        "const x = 'AVAILABLE';\n",
+      );
+    },
+  );
 
-  test('names of other packages keep their spelling, so calls still work', () {
-    File(p.join(project.path, 'lib', 'b.dart')).writeAsStringSync(
-      "import 'package:pickers/pickers.dart';\n"
-      'final avaiableColor = AvaiablePicker(showAvaiable: true);\n',
-    );
+  test(
+    'names of other packages keep their spelling, so calls still work',
+    () async {
+      File(p.join(project.path, 'lib', 'b.dart')).writeAsStringSync(
+        "import 'package:pickers/pickers.dart';\n"
+        'final avaiableColor = AvaiablePicker(showAvaiable: true);\n',
+      );
 
-    final changed = const SpellingFixer().plan(
-      project.path,
-      'avaiable',
-      'available',
-    );
+      final changed = await const SpellingFixer().plan(
+        project.path,
+        'avaiable',
+        'available',
+      );
 
-    expect(
-      changed[p.join(project.path, 'lib', 'b.dart')],
-      "import 'package:pickers/pickers.dart';\n"
-      'final availableColor = AvaiablePicker(showAvaiable: true);\n',
-    );
-  });
+      expect(
+        changed[p.join(project.path, 'lib', 'b.dart')],
+        "import 'package:pickers/pickers.dart';\n"
+        'final availableColor = AvaiablePicker(showAvaiable: true);\n',
+      );
+    },
+  );
 
-  test('a file without the word is left out', () {
-    final changed = const SpellingFixer().plan(project.path, 'zzzz', 'x');
+  test('a file without the word is left out', () async {
+    final changed = await const SpellingFixer().plan(project.path, 'zzzz', 'x');
 
     expect(changed, isEmpty);
   });

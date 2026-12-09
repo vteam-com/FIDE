@@ -9,7 +9,7 @@ class MigrateToArbHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
-    final sync = request.metrics.localizationSync;
+    final sync = (await request.metrics()).localizationSync;
     if (sync == null || sync.isInSync) {
       return _nothingToDo('Already migrated to ARB');
     }

@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/test_suite.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// Finds a Flutter project's tests and sorts them into unit and widget
@@ -26,7 +26,7 @@ class TestSuiteInspector {
     final unitTests = <String>[];
     final widgetTests = <String>[];
     final otherFiles = <String>[];
-    await for (final file in ProjectFiles.walk(testDir.path)) {
+    await for (final file in const ProjectFileWalker().walk(testDir.path)) {
       final path = p.relative(file.path, from: projectPath);
       if (!path.endsWith(ProjectPaths.testSuffix)) {
         otherFiles.add(path);

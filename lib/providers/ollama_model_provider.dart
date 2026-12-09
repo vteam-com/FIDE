@@ -7,11 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// [ollamaStatusProvider] resolved it; changes with each check.
 final ollamaModelProvider = Provider<OllamaModel>((ref) {
   ref.watch(ollamaStatusProvider);
-  final client = ref.read(ollamaClientProvider);
+  final models = ref.read(ollamaModelCatalogProvider);
   return OllamaModel(
-    name: client.model,
-    isFallback: client.isFallbackModel,
-    preferred: client.preferred,
-    downloaded: client.downloaded,
+    name: models.model,
+    isFallback: models.isFallbackModel,
+    preferred: models.preferred,
+    downloaded: models.downloaded,
   );
 });

@@ -79,7 +79,8 @@ void main() {
         isRunning = true;
         return true;
       },
-    )..onServerStarted = () => told++;
+    );
+    client.serverStarts.listen((_) => told++);
 
     final replies = await Future.wait([
       client.generate('commit?', timeout),
@@ -88,7 +89,7 @@ void main() {
 
     expect(replies, ['ok', 'ok']);
     expect((starts, told), (1, 1));
-    expect(client.model, _preferred);
+    expect(client.name, _preferred);
   });
 
   test('Ollama started by another falls back to a downloaded model', () async {
@@ -280,7 +281,7 @@ void main() {
     await client.generate('tip?', timeout);
 
     expect(requested, [_preferred]);
-    expect(client.isFallbackModel, isFalse);
+    expect(client.models.isFallbackModel, isFalse);
     expect(client.supportsTools, isTrue);
   });
 
@@ -293,12 +294,12 @@ void main() {
     );
     await client.generate('tip?', timeout);
 
-    client.preferred = LocalModel.qwenCoder.tag;
+    client.models.preferred = LocalModel.qwenCoder.tag;
     await client.generate('tip?', timeout);
 
     expect(requested, [_preferred, LocalModel.qwenCoder.tag]);
-    expect(client.downloaded, {_preferred, LocalModel.qwenCoder.tag});
-    expect(client.isFallbackModel, isFalse);
+    expect(client.models.downloaded, {_preferred, LocalModel.qwenCoder.tag});
+    expect(client.models.isFallbackModel, isFalse);
   });
 
   test('falls back to a downloaded model that can call tools', () async {
@@ -312,13 +313,13 @@ void main() {
     await client.generate('tip?', timeout);
 
     expect(requested, ['qwen3:8b']);
-    expect(client.isFallbackModel, isTrue);
+    expect(client.models.isFallbackModel, isTrue);
   });
 
   test('falls back to any model when none can call tools', () async {
     final client = clientWithModels(['codellama:latest'], {}, []);
 
-    expect(await client.resolveModel(), 'codellama:latest');
+    expect(await client.models.resolveModel(), 'codellama:latest');
     expect(client.supportsTools, isFalse);
   });
 

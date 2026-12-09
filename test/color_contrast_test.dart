@@ -59,7 +59,7 @@ void main() {
       final fills = {
         for (final tone in StatusTone.values) tone.name: tone.color,
         for (final status in GitFileStatus.values)
-          if (status.badgeSymbol().isNotEmpty)
+          if (status.symbol.isNotEmpty)
             'git ${status.name}': status.color(colorScheme),
       };
       for (final MapEntry(key: name, value: fill) in fills.entries) {

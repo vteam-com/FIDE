@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 import 'dart:math';
 
 import 'package:fide/models/dart_imports.dart';
@@ -12,14 +12,12 @@ import 'package:fide/models/preview_settings.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/preview_scope_notifier.dart';
+import 'package:fide/providers/preview_service_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
-import 'package:fide/services/preview_generator.dart';
 import 'package:fide/services/preview_host.dart';
 import 'package:fide/services/preview_project_scanner.dart';
 import 'package:fide/services/preview_registry.dart';
-import 'package:fide/services/preview_scanner.dart';
-import 'package:fide/services/preview_size_fixer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +45,7 @@ final previewControllerProvider =
 ///
 /// The host starts with the panel's first rendered preview and runs until
 /// the project closes, so switching files or previews only reloads it.
+/// The changes the panel writes to the code are [PreviewCodeActions]'.
 class PreviewController extends Notifier<PreviewState> {
   /// Most preview errors kept.
   static const int _maxLogs = 20;
@@ -167,71 +166,6 @@ class PreviewController extends Notifier<PreviewState> {
   /// Forgets why the previews failed, until they fail again.
   void clearFailure() => state = state.copyWith(message: '');
 
-  /// Adds a preview to the file for each widget that has none, by code
-  /// alone (see [PreviewGenerator]); the saved file then reloads the
-  /// previews, and the widgets it couldn't preview show why. Returns what
-  /// was generated.
-  Future<PreviewGeneration?> generatePreviews() async {
-    final path = state.previewPath;
-    final project = _projectPath;
-    if (path == null || project == null) return null;
-    state = state.copyWith(isGenerating: true, skipped: const []);
-    PreviewGeneration? generation;
-    try {
-      final content = await ref.read(fileContentReaderProvider).read(path);
-      final result = generation = await const PreviewGenerator().generateFile(
-        projectPath: project,
-        path: path,
-        content: content,
-      );
-      if (result.added.isNotEmpty) {
-        // Written only over the content it was generated from
-        await _editFile(
-          path,
-          (current) => current == content ? result.content : null,
-        );
-      }
-      if (ref.mounted && state.previewPath == path) {
-        state = state.copyWith(skipped: result.skipped);
-      }
-    } finally {
-      if (ref.mounted) state = state.copyWith(isGenerating: false);
-    }
-    return generation;
-  }
-
-  /// Writes the size [item] renders at, as its latest [frame] shows, in its
-  /// annotation in [path]: its width and height fixed, or Auto, as the
-  /// user set them; the saved file then reloads the previews.
-  Future<void> fixSize(
-    String path,
-    PreviewItem item,
-    PreviewFrame frame,
-  ) async {
-    await _editFile(
-      path,
-      (content) => const PreviewSizeFixer().withSize(
-        content,
-        label: item.function,
-        annotation: item.annotation,
-        width: frame.fixedWidth,
-        height: frame.fixedHeight,
-      ),
-    );
-  }
-
-  /// Rewrites [path] with what [edit] makes of its content, formatted,
-  /// through the editor's project-wide edits; nothing when [edit] returns
-  /// null.
-  Future<void> _editFile(
-    String path,
-    String? Function(String content) edit,
-  ) async {
-    await ref
-        .read(openDocumentsProvider.notifier)
-        .applyFileEdit(path, edit, formatter: ref.read(codeFormatterProvider));
-  }
-
   /// Runs [job] after the jobs before it, so starts and reloads never
   /// overlap.
   void _enqueue(Future<void> Function() job) {
@@ -298,7 +232,7 @@ class PreviewController extends Notifier<PreviewState> {
       return;
     }
     final content = await ref.read(fileContentReaderProvider).read(selected);
-    var scan = const PreviewScanner().scan(content);
+    var scan = ref.read(previewScannerProvider).scan(content);
     final library = await _libraryOf(selected, scan);
     if (!ref.mounted || state.filePath != selected) return;
     state = state.copyWith(libraryPath: (path: library?.path));
@@ -337,9 +271,9 @@ class PreviewController extends Notifier<PreviewState> {
     final reader = ref.read(fileContentReaderProvider);
     if (library == null || !await reader.exists(library)) return null;
     try {
-      final libraryScan = const PreviewScanner().scan(
-        await reader.read(library),
-      );
+      final libraryScan = ref
+          .read(previewScannerProvider)
+          .scan(await reader.read(library));
       return libraryScan.isPart ? null : (path: library, scan: libraryScan);
     } on FileSystemException {
       return null;
@@ -352,7 +286,7 @@ class PreviewController extends Notifier<PreviewState> {
     final project = _projectPath;
     if (project == null) return;
     state = state.copyWith(isScanning: true);
-    final files = await const PreviewProjectScanner().scan(project);
+    final files = await ref.read(previewProjectScannerProvider).scan(project);
     if (!ref.mounted || state.scope != PreviewScope.project) return;
     final expanded = state.expanded;
     final stillThere =
@@ -425,8 +359,7 @@ class PreviewController extends Notifier<PreviewState> {
       message: '',
     );
     await registry.writeHost(await ref.read(previewHostSourceProvider.future));
-    final host = PreviewHost(
-      runner: ref.read(processRunnerProvider),
+    final host = ref.read(previewHostFactoryProvider)(
       projectPath: registry.projectPath,
       onPreviews: _onPreviews,
       onFrame: _onFrame,
@@ -463,7 +396,9 @@ class PreviewController extends Notifier<PreviewState> {
     final l10n = await config.l10nConfig(projectPath);
     final hasL10n =
         !l10n.syntheticPackage &&
-        await File(l10n.generatedPathIn(projectPath)).exists();
+        await ref
+            .read(fileContentReaderProvider)
+            .exists(l10n.generatedPathIn(projectPath));
     return PreviewRegistry(
       projectPath: projectPath,
       packageName: name ?? p.basename(projectPath),

@@ -136,7 +136,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
       path,
     ) {
       if (path != null && path != ref.read(selectedFileProvider)?.path) {
-        openFile(ref, path);
+        openFile(ref.read, path);
       }
     });
 

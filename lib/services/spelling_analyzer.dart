@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:analyzer/dart/ast/token.dart';
-import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/services/cspell_words.dart';
@@ -10,7 +9,6 @@ import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/spelling_checker.dart';
 import 'package:list_english_words/list_english_words.dart';
-import 'package:path/path.dart' as p;
 
 /// Checks the spelling of a project's Dart code in `lib` and `test`: the
 /// words of its names, comments and strings that no English or programming
@@ -34,7 +32,7 @@ class SpellingAnalyzer {
       ...SpellingChecker.programmingTerms,
       // Dart's keywords, all of them, as `typedef` and `rethrow`
       for (final keyword in Keyword.values) keyword.lexeme,
-      ...CspellWords.read(projectPath),
+      ...const CspellWords().read(projectPath),
     });
     var checked = 0;
     final words = <String>{};
@@ -85,10 +83,7 @@ class SpellingAnalyzer {
   /// as its `l10n.yaml` names it, when it exists and is English, the
   /// language of the known words; null otherwise.
   static String? englishTemplateArb(String projectPath) {
-    final yaml = File(p.join(projectPath, L10nConfig.fileName));
-    final config = yaml.existsSync()
-        ? L10nConfig.parse(yaml.readAsStringSync())
-        : const L10nConfig();
+    final config = ProjectConfigReader.l10nConfigIn(projectPath);
     final locale = config.templateParts?.locale;
     final template = File(config.templatePathIn(projectPath));
     final isEnglish =

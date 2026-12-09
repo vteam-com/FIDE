@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widgets/markdown_text.dart';
 import 'package:fide/widgets/open_url.dart';
@@ -57,8 +56,8 @@ class EditorScreenMarkdownView extends ConsumerWidget {
         p.join(p.dirname(filePath), Uri.decodeComponent(uri.path)),
       );
       if (FileTypeUtils.isFileSupportedInEditor(target) &&
-          await File(target).exists()) {
-        openFile(ref, target);
+          await ref.read(fileContentReaderProvider).exists(target)) {
+        openFile(ref.read, target);
         return;
       }
     }

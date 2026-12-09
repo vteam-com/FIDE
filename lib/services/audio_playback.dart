@@ -3,15 +3,15 @@ import 'dart:io';
 
 import 'package:fide/models/audio_clip.dart';
 import 'package:fide/services/audio_file_service.dart';
-import 'package:fide/services/desktop_shell.dart';
+import 'package:fide/services/sound_player.dart';
 import 'package:path/path.dart' as p;
 
 /// Plays [AudioClip]s, one at a time, with the desktop's own sound player,
 /// from a WAV file in a temporary folder that [dispose] deletes.
 class AudioPlayback {
-  /// Creates a player playing through [_shell], writing its WAV file with
+  /// Creates a player playing through [_player], writing its WAV file with
   /// [_files].
-  AudioPlayback(this._shell, this._files);
+  AudioPlayback(this._player, this._files);
 
   /// Name of the WAV file played.
   static const String _fileName = 'preview.${AudioFileService.wavExtension}';
@@ -22,8 +22,8 @@ class AudioPlayback {
   /// Writes the WAV file played.
   final AudioFileService _files;
 
-  /// Starts the sound player.
-  final DesktopShell _shell;
+  /// Starts the desktop's sound player.
+  final SoundPlayer _player;
 
   /// Temporary folder of the file played, made on the first play.
   Directory? _folder;
@@ -63,7 +63,7 @@ class AudioPlayback {
       _written = clip;
     }
     if (generation != _generation) return;
-    final process = await _shell.playSound(file);
+    final process = await _player.playSound(file);
     if (generation != _generation) {
       process.kill();
       return;

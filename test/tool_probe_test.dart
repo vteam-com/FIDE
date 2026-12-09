@@ -90,17 +90,17 @@ void main() {
 
   test('GitService.version distinguishes missing from unparseable', () async {
     expect(
-      await const GitService(
+      await GitService(
         ScriptedRunner(stdout: 'git version 2.39.3 (Apple Git-145)'),
       ).version(),
       '2.39.3',
     );
     expect(
-      await const GitService(ScriptedRunner(stdout: 'weird')).version(),
+      await GitService(ScriptedRunner(stdout: 'weird')).version(),
       'Unknown',
     );
     expect(
-      await const GitService(ScriptedRunner(missing: true)).version(),
+      await GitService(ScriptedRunner(missing: true)).version(),
       isNull,
     );
   });
@@ -111,7 +111,7 @@ void main() {
     final file = File('${repo.path}/keep.dart')..writeAsStringSync('x');
 
     await expectLater(
-      const GitService(ScriptedRunner(missing: true))
+      GitService(ScriptedRunner(missing: true))
           .discardChanges(repo.path, ['keep.dart']),
       throwsA(isA<GitException>()),
     );

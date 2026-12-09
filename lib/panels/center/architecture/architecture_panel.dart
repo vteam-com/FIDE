@@ -134,7 +134,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   }
 
   /// Opens [file] in the editor; closing it returns to this view.
-  void _open(String file) => openFile(ref, file);
+  void _open(String file) => openFile(ref.read, file);
 
   /// The buttons picking how the files are arranged: fCheck's file layers
   /// top down or left to right, or its folder layers.

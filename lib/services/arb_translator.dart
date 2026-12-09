@@ -31,8 +31,14 @@ typedef _Request = ({String key, String text, String? description});
 /// local model translates `other` and moves the braces.
 class ArbTranslator {
   /// Creates a translator asking [_model], reading project settings with
-  /// [_config] and regenerating through [_generator].
-  const ArbTranslator(this._model, this._config, this._generator);
+  /// [_config], regenerating through [_generator] and reading and writing
+  /// ARB files with [arb].
+  const ArbTranslator(
+    this._model,
+    this._config,
+    this._generator, {
+    this._arb = const ArbService(),
+  });
 
   /// Reason for translations that lost a placeholder of the template.
   static const String lostPlaceholder = 'that lost a {placeholder}';
@@ -75,6 +81,8 @@ class ArbTranslator {
 
   final L10nGenerator _generator;
 
+  final ArbService _arb;
+
   /// The keys fCheck found missing, empty, untranslated or with wrong
   /// placeholders in the project at [projectPath]'s other languages.
   Future<List<ArbTranslation>> plan(
@@ -85,7 +93,7 @@ class ArbTranslator {
     final template = config.templateParts;
     final templatePath = config.templatePathIn(projectPath);
     if (template == null || !await File(templatePath).exists()) return [];
-    final source = await ArbService.read(templatePath) ?? const {};
+    final source = await _arb.read(templatePath) ?? const {};
     return [
       for (final issue in metrics.localizationIssues)
         if (issue.languageCode != template.locale)
@@ -173,7 +181,7 @@ class ArbTranslator {
     }
 
     for (final MapEntry(key: path, value: entries) in byFile.entries) {
-      await ArbService.update(path, (arb) {
+      await _arb.update(path, (arb) {
         arb.addAll(entries);
         for (final key in reviewedByFile[path] ?? const <String>{}) {
           final metadataKey = ArbKeys.metadataKeyOf(key);

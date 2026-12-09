@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
@@ -11,10 +9,14 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/services/app_widget_localizer.dart';
 import 'package:fide/services/arb_service.dart';
+import 'package:fide/services/file_content_reader.dart';
+import 'package:fide/services/file_entry_service.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/l10n_generator.dart';
+import 'package:fide/services/locale_files.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
@@ -48,10 +50,27 @@ class LocalizationSetup {
 
   final L10nGenerator _generator;
 
+  final LocaleFiles _localeFiles;
+
+  final FileContentReader _files;
+
+  final FileEntryService _entries;
+
+  final ProjectFileWalker _walker;
+
   /// Creates a setup that launches `flutter pub` through [_runner], reads
   /// project settings with [_config] and generates classes with
-  /// [_generator].
-  const LocalizationSetup(this._runner, this._config, this._generator);
+  /// [_generator]; [localeFiles] writes and removes the locales' files,
+  /// [files], [entries] and [walker] read and rewrite the app's Dart files.
+  const LocalizationSetup(
+    this._runner,
+    this._config,
+    this._generator, {
+    this._localeFiles = const LocaleFiles(),
+    this._files = const FileContentReader(),
+    this._entries = const FileEntryService(),
+    this._walker = const ProjectFileWalker(),
+  });
 
   /// Adds [locale] to the project at [projectPath]: writes its ARB file
   /// with [createArbFile] and, once the project has generated its classes,
@@ -70,11 +89,7 @@ class LocalizationSetup {
   /// null when [locale] has one already.
   Future<String?> createArbFile(String projectPath, String locale) async {
     final config = await _config.l10nConfig(projectPath);
-    final path = config.arbPathFor(projectPath, locale);
-    if (await File(path).exists()) return null;
-    await Directory(config.arbDirIn(projectPath)).create(recursive: true);
-    await ArbService.write(path, {ArbService.localeKey: locale});
-    return path;
+    return _localeFiles.create(projectPath, config, locale);
   }
 
   /// Sets up localization: adds `flutter_localizations` and `intl`, enables
@@ -123,16 +138,15 @@ class LocalizationSetup {
   Future<LocalizationChecks> inspect(String projectPath) async {
     final pubspec = await _config.pubspec(projectPath);
     final config = await _config.l10nConfig(projectPath);
-    final hasArbFiles = (await ArbService.arbFilesIn(
-      config.arbDirIn(projectPath),
-    )).isNotEmpty;
 
     return LocalizationChecks(
       hasPubspec: pubspec != null,
       isFlutterProject: pubspec?.isFlutter ?? false,
-      hasArbFiles: hasArbFiles,
-      hasGeneratedClasses: await File(config.generatedPathIn(projectPath))
-          .exists(),
+      hasArbFiles: await _localeFiles.hasArbFiles(projectPath, config),
+      hasGeneratedClasses: _localeFiles.hasGeneratedClasses(
+        projectPath,
+        config,
+      ),
       hasAppIntegration: await _libSources(projectPath)
           .any((source) => AppWidgetLocalizer.isLocalized(source.content)),
       hasDependencies:
@@ -155,12 +169,7 @@ class LocalizationSetup {
     if (locale == config.templateParts?.locale) {
       throw Exception('$locale is the template the other locales fall back to');
     }
-    final files = {
-      for (final path in await ArbService.arbFilesIn(
-        config.arbDirIn(projectPath),
-      ))
-        ?L10nConfig.localeOf(p.basename(path)): path,
-    };
+    final files = await _localeFiles.byLocale(projectPath, config);
     final path = files.remove(locale);
     if (path == null) throw Exception('$locale has no ARB file');
     final regional = files.keys.where(
@@ -171,14 +180,13 @@ class LocalizationSetup {
         'Remove ${regional.join(', ')} first: it falls back to $locale',
       );
     }
-    await File(path).delete();
+    await _localeFiles.delete(path);
     final language = LanguageCatalog.languageOf(locale);
     final languageLeft = files.keys.any(
       (other) => LanguageCatalog.languageOf(other) == language,
     );
     if (await _regenerate(projectPath, config) && !languageLeft) {
-      final stale = File(config.generatedLanguagePathIn(projectPath, language));
-      if (await stale.exists()) await stale.delete();
+      await _localeFiles.deleteGenerated(projectPath, config, language);
     }
     return path;
   }
@@ -198,7 +206,7 @@ class LocalizationSetup {
     final packageName =
         await _config.packageName(projectPath) ?? _fallbackPackageName;
     final config = await _config.l10nConfig(projectPath);
-    final template = await ArbService.read(config.templatePathIn(projectPath));
+    final template = await _localeFiles.template(projectPath, config);
     final localized = AppWidgetLocalizer.localize(
       app.content,
       config: config,
@@ -206,7 +214,7 @@ class LocalizationSetup {
       hasTitleKey: template?.containsKey(AppWidgetLocalizer.titleKey) ?? false,
     );
     if (localized != app.content) {
-      await File(app.path).writeAsString(localized);
+      await _files.write(app.path, localized);
     }
     return p.relative(app.path, from: projectPath);
   }
@@ -226,18 +234,19 @@ class LocalizationSetup {
   /// built, then the others by path.
   Stream<DartSource> _libSources(String projectPath) async* {
     final paths = ProjectPaths(projectPath);
-    final mainDart = await ProjectConfigReader.readIfExists(paths.mainDart);
+    final mainDart = await _config.readIfExists(paths.mainDart);
     if (mainDart != null) yield (path: paths.mainDart, content: mainDart);
-    if (!await Directory(paths.libDir).exists()) return;
+    if (!_entries.folderExists(paths.libDir)) return;
     final others = [
-      await for (final file in ProjectFiles.walk(
+      await for (final file in _walker.walk(
         paths.libDir,
         extension: ProjectFiles.dartExtension,
       ))
         if (!p.equals(file.path, paths.mainDart)) file.path,
     ]..sort();
     for (final path in others) {
-      yield (path: path, content: await File(path).readAsString());
+      final content = await _config.readIfExists(path);
+      if (content != null) yield (path: path, content: content);
     }
   }
 
@@ -245,9 +254,7 @@ class LocalizationSetup {
   /// settings are [config], again, unless it has generated none yet: its
   /// next build, or the Localization panel, does; whether it did.
   Future<bool> _regenerate(String projectPath, L10nConfig config) async {
-    if (!await File(config.generatedPathIn(projectPath)).exists()) {
-      return false;
-    }
+    if (!_localeFiles.hasGeneratedClasses(projectPath, config)) return false;
     await _generator.generateClasses(projectPath);
     return true;
   }
@@ -261,8 +268,6 @@ class LocalizationSetup {
     Set<String> locales,
   ) async {
     final config = await _config.l10nConfig(projectPath);
-    await Directory(config.arbDirIn(projectPath)).create(recursive: true);
-
     final app = await _appSource(projectPath);
     final extractedTitle = app == null
         ? null
@@ -276,7 +281,7 @@ class LocalizationSetup {
       if (locales.contains(LanguageCatalog.french))
         (LanguageCatalog.french, 'Mon Application', 'Bonjour le monde'),
     ]) {
-      await ArbService.write(config.arbPathFor(projectPath, locale), {
+      await _localeFiles.write(projectPath, config, locale, {
         ArbService.localeKey: locale,
         AppWidgetLocalizer.titleKey: title,
         ArbKeys.metadataKeyOf(AppWidgetLocalizer.titleKey): {
@@ -296,7 +301,7 @@ class LocalizationSetup {
   /// Turns on `flutter: generate: true` in the project's pubspec, creating
   /// the `flutter:` section when it is missing or empty.
   Future<void> _enableGenerate(String projectPath) =>
-      ProjectConfigReader.updatePubspec(projectPath, (yaml) {
+      _config.updatePubspec(projectPath, (yaml) {
         final editor = YamlEditor(yaml);
         final flutterSection = editor.parseAt([
           Pubspec.flutterKey,

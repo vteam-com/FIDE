@@ -1,13 +1,13 @@
 part of 'quick_fix_handler.dart';
 
-/// What a [QuickFixHandler] works from: the project, its fresh analysis
-/// and the caller's hooks.
+/// What a [QuickFixHandler] works from: the project, its fresh analysis,
+/// made only when the handler asks for it, and the caller's hooks.
 class QuickFixRequest {
-  /// Creates the request to fix the project at [projectPath], analyzed as
-  /// [metrics].
-  const QuickFixRequest({
+  /// Creates the request to fix the project at [projectPath], analyzed by
+  /// `analyze` the first time [metrics] is asked for.
+  QuickFixRequest({
     required this.projectPath,
-    required this.metrics,
+    required this._analyze,
     required this.confirm,
     this.onProgress,
     this.cancel,
@@ -26,9 +26,6 @@ class QuickFixRequest {
   /// Root of the project to fix.
   final String projectPath;
 
-  /// fCheck's fresh analysis of the project.
-  final fcheck.ProjectMetrics metrics;
-
   /// Asks the user to confirm the fix, explained by the message; true
   /// when the fix runs unasked.
   final Future<bool> Function(String message) confirm;
@@ -38,4 +35,14 @@ class QuickFixRequest {
 
   /// Stops the fix's model requests.
   final AiCancelToken? cancel;
+
+  /// Analyzes the project, for [metrics].
+  final Future<fcheck.ProjectMetrics> Function() _analyze;
+
+  /// The analysis [metrics] made, shared by its later calls.
+  Future<fcheck.ProjectMetrics>? _metrics;
+
+  /// fCheck's fresh analysis of the project, made on the first call and
+  /// shared by the later ones, so a fix reading none costs none.
+  Future<fcheck.ProjectMetrics> metrics() => _metrics ??= _analyze();
 }

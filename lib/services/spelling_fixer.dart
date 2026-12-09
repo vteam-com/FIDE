@@ -1,3 +1,6 @@
+import 'package:fide/services/external_names.dart';
+import 'package:fide/services/file_content_reader.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/spelling_analyzer.dart';
 import 'package:fide/services/spelling_checker.dart';
 
@@ -10,20 +13,37 @@ import 'package:fide/services/spelling_checker.dart';
 /// the SDK or another package, is left as it is, so the code still calls
 /// it.
 class SpellingFixer {
-  /// Creates the fixer.
-  const SpellingFixer();
+  /// Creates the fixer reading the files with [reader] and the project's
+  /// package name with [config].
+  const SpellingFixer({
+    this.reader = const FileContentReader(),
+    this.config = const ProjectConfigReader(),
+  });
 
-  /// The new content of each Dart file of the project at [projectPath]
-  /// that has [word] in it, by absolute path, with [replacement] in its
-  /// place; files without [word] are left out.
-  Map<String, String> plan(
+  /// Reads the project's package name, whose own names are fixed.
+  final ProjectConfigReader config;
+
+  /// Reads the files checked.
+  final FileContentReader reader;
+
+  /// The new content of each file the Spelling check reads in the project
+  /// at [projectPath] that has [word] in it, by absolute path, with
+  /// [replacement] in its place; files without [word], and those too big
+  /// to open, are left out.
+  Future<Map<String, String>> plan(
     String projectPath,
     String word,
     String replacement,
-  ) {
+  ) async {
     final changed = <String, String>{};
-    final contents = SpellingAnalyzer.readChecked(projectPath);
-    final external = SpellingAnalyzer.externalNames(projectPath, contents);
+    final contents = {
+      for (final path in SpellingAnalyzer.checkedFiles(projectPath))
+        path: ?await reader.tryRead(path),
+    };
+    final external = ExternalNames.of(
+      contents,
+      ownPackage: await config.packageName(projectPath),
+    );
     for (final MapEntry(key: path, value: text) in contents.entries) {
       final updated = _replace(text, word, replacement, external);
       if (updated != text) changed[path] = updated;

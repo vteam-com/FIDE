@@ -60,7 +60,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
       setState(() => _seedGitStatusForFile(node, root, status?.status));
     }
 
-    openItem(ref, FileSystemItem.fromNode(node));
+    openItem(ref.read, FileSystemItem.fromNode(node));
   }
 
   /// Called after the tree is replaced or reloaded; panels clear caches

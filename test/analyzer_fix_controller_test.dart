@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:fide/models/class_split_result.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
+import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_mover.dart';
@@ -12,7 +14,81 @@ import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+/// A split of `lib/card.dart` writing it and a new file, emptying a part
+/// file.
+const ClassSplitResult _split = ClassSplitResult(
+  files: {'/p/lib/card.dart': 'class Card {}\n', '/p/lib/deck.dart': ''},
+  createdFiles: ['/p/lib/deck.dart'],
+  mergedFiles: {'/p/lib/card.state.dart': '/p/lib/card.dart'},
+);
+
+/// A [ClassSplitService] planning [result] for any file.
+class _FakeSplitter extends ClassSplitService {
+  _FakeSplitter(this.result)
+    : super(() async => '', const CodeFormatter(ProcessRunner()));
+
+  /// The split planned.
+  final ClassSplitResult result;
+
+  @override
+  Future<ClassSplitResult> plan({
+    required String projectPath,
+    required String filePath,
+    bool statesOnly = false,
+  }) async => result;
+}
+
+/// A controller splitting with [_split], recording into [written] the
+/// files it writes and into [deleted] those it deletes.
+AnalyzerFixController _splitting(List<String> written, List<String> deleted) =>
+    AnalyzerFixController(
+      applyEdits: (edit) => edit(),
+      applyMoves: (moves, edit) async {
+        final files = await edit();
+        written.addAll(files.keys);
+        deleted.addAll(moves.keys);
+        return files;
+      },
+      reader: const FileContentReader(),
+      formatter: const CodeFormatter(ProcessRunner()),
+      splitter: _FakeSplitter(_split),
+      mover: FileMover(listDartFiles: (_) async => const []),
+    );
+
 void main() {
+  test('a split writes its files, deletes the parts it empties and says '
+      'what it did', () async {
+    final written = <String>[];
+    final deleted = <String>[];
+    final controller = _splitting(written, deleted);
+    addTearDown(controller.dispose);
+
+    final outcome = await controller.split('/p', '/p/lib/card.dart');
+
+    expect(outcome.tone, StatusTone.success);
+    expect(outcome.message, _split.summary);
+    expect(written, _split.files.keys);
+    expect(deleted, _split.mergedFiles.keys);
+  });
+
+  test('a split cancelled once planned writes and deletes nothing', () async {
+    final written = <String>[];
+    final deleted = <String>[];
+    final controller = _splitting(written, deleted);
+    addTearDown(controller.dispose);
+
+    final outcome = await controller.split(
+      '/p',
+      '/p/lib/card.dart',
+      task: BlockingTask('Splitting')..cancel(),
+    );
+
+    expect(outcome.message, AnalyzerFixController.cancelledMessage);
+    expect(outcome.tone, StatusTone.info);
+    expect(written, isEmpty);
+    expect(deleted, isEmpty);
+  });
+
   late Directory project;
 
   setUp(() {
@@ -26,7 +102,7 @@ void main() {
   test('a move cancelled once planned writes and deletes nothing', () async {
     final written = <String>[];
     final deleted = <String>[];
-    // As OpenDocumentsNotifier.applyMoves: deletes once the plan is written
+    // As ProjectEditor.applyMoves: deletes once the plan is written
     final controller = AnalyzerFixController(
       applyEdits: (edit) => edit(),
       applyMoves: (moves, edit) async {
@@ -37,6 +113,7 @@ void main() {
       },
       reader: const FileContentReader(),
       formatter: const CodeFormatter(ProcessRunner()),
+      splitter: _FakeSplitter(_split),
       mover: FileMover(
         listDartFiles: (projectPath) async => [
           p.join(projectPath, 'lib', 'card.dart'),

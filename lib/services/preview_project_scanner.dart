@@ -5,6 +5,7 @@ import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/preview_scanner.dart';
+import 'package:fide/services/project_file_walker.dart';
 
 /// A Dart file of the project and its scan.
 typedef PreviewFileScan = ({String path, PreviewScan scan});
@@ -28,7 +29,7 @@ class PreviewProjectScanner {
     final folder = ProjectPaths(projectPath).libDir;
     if (!Directory(folder).existsSync()) return const [];
     final files = <PreviewFileScan>[];
-    await for (final entity in ProjectFiles.walk(
+    await for (final entity in const ProjectFileWalker().walk(
       folder,
       extension: ProjectFiles.dartExtension,
     )) {

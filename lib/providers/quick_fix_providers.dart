@@ -36,6 +36,7 @@ final stringLookupPasserProvider = Provider<StringLookupPasser?>((ref) {
   if (finder == null) return null;
   return StringLookupPasser(
     finder,
+    finder,
     ref.read(l10nGeneratorProvider),
     ref.read(codeFormatterProvider),
   );
@@ -109,7 +110,9 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       () => ref.read(deadCodeRemoverProvider),
     ),
     QuickFix.sortMembers: SortMembersHandler(ref.read(codeReviewProvider)),
-    QuickFix.sortDependencies: const SortDependenciesHandler(),
+    QuickFix.sortDependencies: SortDependenciesHandler(
+      ref.read(pubspecSorterProvider),
+    ),
     QuickFix.specifyTypes: DartFixHandler(
       ref.read(dartFixerProvider),
       QuickFix.specifyTypes,

@@ -6,6 +6,7 @@ import 'package:fide/models/preview_scope.dart';
 import 'package:fide/panels/right/preview_card.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/preview_code_actions.dart';
 import 'package:fide/providers/preview_controller.dart';
 import 'package:fide/providers/preview_scope_notifier.dart';
 import 'package:fide/providers/right_panel_tab.dart';
@@ -74,6 +75,10 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   PreviewController get _controller =>
       ref.read(previewControllerProvider.notifier);
 
+  /// The actions writing the previews' changes to the code.
+  PreviewCodeActions get _codeActions =>
+      ref.read(previewCodeActionsProvider.notifier);
+
   double get _scale => _zoom.value.getMaxScaleOnAxis();
 
   /// Rebuilds for a new zoom or filter.
@@ -85,6 +90,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(previewControllerProvider);
+    final generation = ref.watch(previewCodeActionsProvider);
     return Column(
       children: [
         HeaderBar(child: _buildToolbar(state)),
@@ -98,7 +104,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
                 _scale,
               );
               // The Preview tab's ring shows the host starting or reloading
-              return _buildWithLibrary(state, _buildBody(state));
+              return _buildWithLibrary(state, _buildBody(state, generation));
             },
           ),
         ),
@@ -150,15 +156,16 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         TreeRow.filePath(
           library,
           rootPath: ref.watch(currentProjectPathProvider),
-          onTap: () => openFile(ref, library),
+          onTap: () => openFile(ref.read, library),
         ),
         Expanded(child: body),
       ],
     );
   }
 
-  /// What the panel shows for [state]'s scope and status.
-  Widget _buildBody(PreviewState state) {
+  /// What the panel shows for [state]'s scope and status, with the
+  /// previews [generation] is writing.
+  Widget _buildBody(PreviewState state, PreviewGenerationState generation) {
     if (state.scope == PreviewScope.project) return _buildProject(state);
     switch (state.status) {
       case PreviewStatus.noFile:
@@ -172,7 +179,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
           message: 'This file is a part: select its library to preview it',
         );
       case PreviewStatus.noPreviews:
-        return _buildGenerate(state);
+        return _buildGenerate(state, generation);
       case PreviewStatus.starting when state.items.isEmpty:
         return const EmptyState(
           message: AppStrings.startingThePreviewsTheFirst,
@@ -181,18 +188,18 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
           PreviewStatus.reloading ||
           PreviewStatus.ready ||
           PreviewStatus.failed:
-        return _buildPreviews(state);
+        return _buildPreviews(state, generation);
     }
   }
 
   /// The previews, grouped, after the failure, if any, and before the
   /// widgets still without one and the errors the previews reported.
-  Widget _buildPreviews(PreviewState state) {
+  Widget _buildPreviews(PreviewState state, PreviewGenerationState generation) {
     final groups = {for (final item in state.items) item.group};
-    final missing = _generatable(state);
+    final missing = _generatable(state, generation);
     final path = state.previewPath ?? '';
     final failure = _buildFailure(state);
-    final unpreviewable = _buildUnpreviewable(state);
+    final unpreviewable = _buildUnpreviewable(state, generation);
     final logs = _buildLogs(state);
     return _buildLazyList([
       if (failure != null) () => failure,
@@ -201,7 +208,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         for (final (index, item) in state.items.indexed)
           if (item.group == group) () => _buildCard(path, item, index),
       ],
-      if (missing > 0 && !state.isGenerating)
+      if (missing > 0 && !generation.isGenerating)
         () => Align(
           alignment: Alignment.centerLeft,
           child: CompactTextButton(
@@ -278,7 +285,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
       () => TreeRow.filePath(
         file.path,
         rootPath: root,
-        onTap: () => openFile(ref, file.path),
+        onTap: () => openFile(ref.read, file.path),
       ),
       for (final preview in previews)
         if (state.expanded == (path: file.path, label: preview.label))
@@ -346,7 +353,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         index: index,
         zoom: _scale,
         onFixSize: canFix
-            ? (frame) => _controller.fixSize(path, item, frame)
+            ? (frame) => _codeActions.fixSize(path, item, frame)
             : null,
       ),
     );
@@ -354,7 +361,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
 
   /// For a file without previews: generating them for its widgets, by
   /// code, and the widgets it couldn't preview.
-  Widget _buildGenerate(PreviewState state) {
+  Widget _buildGenerate(PreviewState state, PreviewGenerationState generation) {
     final widgets = state.scan.widgets;
     if (widgets.isEmpty) {
       return EmptyState(
@@ -364,7 +371,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
             'preview',
       );
     }
-    final unpreviewable = _buildUnpreviewable(state);
+    final unpreviewable = _buildUnpreviewable(state, generation);
     return EmptyState(
       icon: _icon,
       title: AppStrings.noPreviews,
@@ -375,12 +382,12 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
       child: Column(
         spacing: AppSpacing.medium,
         children: [
-          if (_generatable(state) > 0)
+          if (_generatable(state, generation) > 0)
             PrimaryButton(
               label: _generateLabel,
               icon: AppIcon.fix,
               // The Preview tab's ring shows the previews being written
-              onPressed: state.isGenerating ? null : _generate,
+              onPressed: generation.isGenerating ? null : _generate,
             ),
           ?unpreviewable,
         ],
@@ -401,13 +408,20 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   static const String _generateLabel = 'Generate Previews';
 
   /// How many widgets of the file without a preview code can preview.
-  static int _generatable(PreviewState state) =>
-      state.scan.widgetsWithoutPreview.length - state.unpreviewable.length;
+  static int _generatable(
+    PreviewState state,
+    PreviewGenerationState generation,
+  ) =>
+      state.scan.widgetsWithoutPreview.length -
+      generation.unpreviewableIn(state.scan).length;
 
   /// The widgets code couldn't preview, each with the argument it couldn't
   /// build; null when there are none.
-  static Widget? _buildUnpreviewable(PreviewState state) {
-    final skipped = state.unpreviewable;
+  static Widget? _buildUnpreviewable(
+    PreviewState state,
+    PreviewGenerationState generation,
+  ) {
+    final skipped = generation.unpreviewableIn(state.scan);
     if (skipped.isEmpty) return null;
     return BulletList([
       for (final skip in skipped)
@@ -418,5 +432,5 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   }
 
   /// Generates the previews code can write.
-  void _generate() => _controller.generatePreviews();
+  void _generate() => _codeActions.generatePreviews();
 }

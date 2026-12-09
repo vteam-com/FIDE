@@ -31,7 +31,7 @@ class _RecordingService extends ProjectCreationService {
   _RecordingService()
     : super(
         const ProcessRunner(),
-        const GitService(ProcessRunner()),
+        GitService(ProcessRunner()),
         const LocalizationSetup(
           ProcessRunner(),
           ProjectConfigReader(),

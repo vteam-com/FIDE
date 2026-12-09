@@ -9,6 +9,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
@@ -23,7 +24,7 @@ import 'package:material_ui/material_ui.dart';
 /// What the light bulb at the editor's caret offers for the name there:
 /// go to its declaration, rename it across the project, search the
 /// project for it, accept its unknown word, and on a line no test runs,
-/// write its test or leave it out of the coverage report; [menuItems]
+/// close its coverage gap as the Coverage view does; [menuItems]
 /// adds where to reveal the file.
 enum CaretAction {
   /// Shows where the project declares the name, as ⌘-click does.
@@ -39,13 +40,11 @@ enum CaretAction {
   /// the project's cSpell word list, as the Strings tab's Accept Word does.
   acceptWord(AppStrings.acceptWord, Icons.check),
 
-  /// Has the AI write the tests running the lines of the declaration the
-  /// caret is in that no test runs, as the Coverage view's Write Test does.
-  writeTest(AppStrings.writeTest, AppIcon.ai),
-
-  /// Leaves the declaration the caret is in, whose lines no test runs, out
-  /// of the coverage report, as the Coverage view does for entry points.
-  ignoreInCoverage(AppStrings.ignoreInCoverage, Icons.visibility_off_outlined);
+  /// Closes the coverage gap of the declaration the caret is in, whose
+  /// lines no test runs, as the Coverage view does for its kind: Write
+  /// Test, Ignore in Coverage, Write Widget Tests or Remove Dead Code,
+  /// labeled so ([CoverageGapKind.actionLabel]).
+  closeCoverageGap(AppStrings.writeTest, AppIcon.ai);
 
   const CaretAction(this.label, this.icon);
 
@@ -63,11 +62,7 @@ enum CaretAction {
       switch (this) {
         searchInFiles => true,
         acceptWord => _unknownWord(ref, caret) != null,
-        writeTest => switch (_gapAt(ref, caret)?.kind) {
-          null || CoverageGapKind.unused => false,
-          _ => true,
-        },
-        ignoreInCoverage => _gapAt(ref, caret) != null,
+        closeCoverageGap => _gapAt(ref, caret) != null,
         goToDefinition || rename =>
           FileTypeUtils.isDartFile(caret.filePath) &&
               ref.read(referenceFinderProvider) != null,
@@ -106,8 +101,8 @@ enum CaretAction {
       for (final action in actions)
         IconMenuItem(
           value: () => action.run(context, ref, caret),
-          icon: action.icon,
-          label: action.label,
+          icon: action._gapKindAt(ref, caret)?.actionIcon ?? action.icon,
+          label: action._gapKindAt(ref, caret)?.actionLabel ?? action.label,
         ),
       if (actions.isNotEmpty && reveals.isNotEmpty) const PopupMenuDivider(),
       for (final action in reveals)
@@ -126,8 +121,13 @@ enum CaretAction {
         rename => _rename(context, ref, caret),
         searchInFiles => _search(ref, caret),
         acceptWord => _accept(ref, caret),
-        writeTest || ignoreInCoverage => _coverage(context, ref, caret),
+        closeCoverageGap => _coverage(context, ref, caret),
       };
+
+  /// The kind of the coverage gap [closeCoverageGap] closes at [caret],
+  /// naming it; null for the other actions.
+  CoverageGapKind? _gapKindAt(WidgetRef ref, EditorCaret caret) =>
+      this == closeCoverageGap ? _gapAt(ref, caret)?.kind : null;
 
   /// The coverage gap the caret's line is in; null when it is in none.
   static CoverageGap? _gapAt(WidgetRef ref, EditorCaret caret) =>
@@ -137,9 +137,8 @@ enum CaretAction {
         caret.line,
       );
 
-  /// Writes the test of the gap the caret's line is in, or leaves it out
-  /// of the coverage report, as the action is.
-  Future<void> _coverage(
+  /// Closes the gap the caret's line is in, as its kind says.
+  static Future<void> _coverage(
     BuildContext context,
     WidgetRef ref,
     EditorCaret caret,
@@ -147,11 +146,7 @@ enum CaretAction {
     final report = ref.read(coverageProvider).value;
     final gap = _gapAt(ref, caret);
     if (report == null || gap == null) return;
-    if (this == writeTest) {
-      CoverageActions.writeTest(ref, report, gap);
-    } else {
-      await CoverageActions.ignore(context, ref, report, [gap]);
-    }
+    await CoverageActions.close(context, ref, report, gap.kind, [gap]);
   }
 
   /// The first word of [caret]'s name the Spelling check flags on its
@@ -174,7 +169,7 @@ enum CaretAction {
     final word = _unknownWord(ref, caret);
     final rootPath = ref.read(spellingProvider).value?.rootPath;
     if (word == null || rootPath == null) return;
-    SpellingCard.acceptWords(ref, rootPath, [word]);
+    await SpellingCard.acceptWords(ref, rootPath, [word]);
   }
 
   /// Asks for a new name and renames the declaration of [caret]'s name,
@@ -190,7 +185,7 @@ enum CaretAction {
       context,
       name: caret.name,
       rename: (newName) => ref
-          .read(openDocumentsProvider.notifier)
+          .read(projectEditorProvider)
           .applyEdits(
             () => finder.renameAtCaret(
               filePath: caret.filePath,

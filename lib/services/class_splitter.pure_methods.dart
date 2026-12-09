@@ -60,7 +60,7 @@ class _PureMethods {
             name.offset - start: (0, '${element.name}.'),
       });
       functions.add(_dedented(text).trimRight());
-      final removed = _Planner._tidied(content, (offset: start, end: end));
+      final removed = _SourceRanges.tidied(content, (offset: start, end: end));
       edits[removed.offset] = (removed.end - removed.offset, '');
     }
     edits[_state.end] = (0, '\n\n${functions.join('\n\n')}');

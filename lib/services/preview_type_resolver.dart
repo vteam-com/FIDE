@@ -6,6 +6,7 @@ import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/preview_scanner.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// A type a library sees: its [name], the file declaring it ([path]) and
@@ -79,10 +80,10 @@ class PreviewTypeResolver {
   }) async {
     final lib = ProjectPaths(projectPath).libDir;
     final files = Directory(lib).existsSync()
-        ? await ProjectFiles.walk(
-            lib,
-            extension: ProjectFiles.dartExtension,
-          ).map((file) => file.path).toList()
+        ? await const ProjectFileWalker()
+              .walk(lib, extension: ProjectFiles.dartExtension)
+              .map((file) => file.path)
+              .toList()
         : <String>[];
     return PreviewTypeResolver.ofProject(
       projectPath,

@@ -58,7 +58,7 @@ class FileLocationRow extends ConsumerWidget {
       rootPath: rootPath,
       note: note,
       actions: actions,
-      onTap: () => openFileAtLine(ref, path, line),
+      onTap: () => openFileAtLine(ref.read, path, line),
     );
   }
 }

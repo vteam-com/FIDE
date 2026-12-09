@@ -1,14 +1,20 @@
 import 'dart:async';
 
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_language_server.dart';
+import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/git_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:logging/logging.dart';
+import 'package:path/path.dart' as p;
 
 /// The text of one editor and what happens to it: the document loaded in
 /// its [code] controller, whether it is dirty against [savedText], and
@@ -106,6 +112,71 @@ class EditorSession extends ChangeNotifier {
   /// Formats the text, unsaved edits included, and returns the result
   /// without applying or saving it; throws when the formatter fails.
   Future<String> format() => _formatter.format(_filePath, code.text);
+
+  /// Formats the text as [format] does, without applying it: the
+  /// [formatted] text for the editor to apply, then to tell [outcome];
+  /// without [formatted], [outcome] tells why there is none: the file's
+  /// type can't be formatted or the formatter failed.
+  Future<({String? formatted, ActionOutcome outcome})> formatText() async {
+    if (!canFormat) {
+      return (
+        formatted: null,
+        outcome: const ActionOutcome.info(
+          'Formatting is currently only supported for '
+          '${CodeFormatter.supportedDescription} files',
+        ),
+      );
+    }
+    try {
+      return (
+        formatted: await format(),
+        outcome: const ActionOutcome.success('File formatted successfully'),
+      );
+    } catch (e) {
+      return (
+        formatted: null,
+        outcome: ActionOutcome.failure('Error formatting file: $e'),
+      );
+    }
+  }
+
+  /// Loads what the diff view shows, as [loadDiff] does: null when the
+  /// view can show, the outcome telling why not otherwise (no file, not a
+  /// Git repository, no change, or the error getting the diff). An image
+  /// needs no [diff], as its diff view reads both versions itself.
+  Future<ActionOutcome?> openDiff() async {
+    if (_filePath.isEmpty) {
+      return const ActionOutcome.failure(AppStrings.noFileSelected);
+    }
+    if (FileTypeUtils.isImageFile(_filePath)) return null;
+    try {
+      return switch (await loadDiff()) {
+        EditorDiffOutcome.notGitRepository => const ActionOutcome.failure(
+          'Not a Git repository',
+        ),
+        EditorDiffOutcome.unchanged => const ActionOutcome.info(
+          'No changes to show',
+        ),
+        EditorDiffOutcome.loaded => null,
+      };
+    } catch (e) {
+      return ActionOutcome.failure('Error getting diff: $e');
+    }
+  }
+
+  /// Runs [save], the code's [save] or a media view's, writing the file
+  /// loaded, and tells how it went, naming the file.
+  Future<ActionOutcome> saveReporting(AsyncCallback save) async {
+    final name = p.basename(_filePath);
+    try {
+      await save();
+      return ActionOutcome.success('Saved $name');
+    } catch (error) {
+      return ActionOutcome.failure(
+        "Couldn't save $name: ${ReadableError.describe(error)}",
+      );
+    }
+  }
 
   /// Loads the committed text of the file against the editor's into
   /// [diff], saying whether there is one to show.

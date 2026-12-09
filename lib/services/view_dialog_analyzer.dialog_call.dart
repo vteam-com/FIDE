@@ -44,12 +44,12 @@ class _DialogCall {
       noFix: plan.noFix,
       fix: draft == null
           ? null
-          : RepeatedSettingsFix(
+          : SourceFix(
               AppStrings.extractDialog,
               draft.edits,
               created: draft.created,
               nameHint: uniqueName(draft.nameBase, taken.contains),
-              done: 'Extracted ${RepeatedSettingsFix.widgetName}',
+              done: 'Extracted ${SourceFix.widgetName}',
             ),
     );
   }

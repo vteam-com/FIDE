@@ -16,8 +16,14 @@ part 'project_maintenance_service.version_conflict_exception.dart';
 class ProjectMaintenanceService {
   final ProcessRunner _runner;
 
-  /// Creates a maintenance service that launches commands through [_runner].
-  const ProjectMaintenanceService(this._runner);
+  final ProjectConfigReader _config;
+
+  /// Creates a maintenance service that launches commands through
+  /// [_runner] and reads and rewrites pubspec.yaml with [config].
+  const ProjectMaintenanceService(
+    this._runner, {
+    this._config = const ProjectConfigReader(),
+  });
 
   /// What `flutter pub outdated --json --show-all` reports for the
   /// project at [projectPath]: every package, up to date or not.
@@ -64,7 +70,7 @@ class ProjectMaintenanceService {
   ) async {
     String? original;
     var upgraded = const <PubOutdatedPackage>[];
-    final found = await ProjectConfigReader.updatePubspec(projectPath, (yaml) {
+    final found = await _config.updatePubspec(projectPath, (yaml) {
       original = yaml;
       final upgrade = PubspecUpgrader.upgrade(yaml, packages);
       upgraded = upgrade.upgraded;
@@ -80,7 +86,7 @@ class ProjectMaintenanceService {
       ], workingDirectory: projectPath);
     } on MaintenanceException {
       if (original case final original?) {
-        await ProjectConfigReader.updatePubspec(projectPath, (_) => original);
+        await _config.updatePubspec(projectPath, (_) => original);
       }
       rethrow;
     }

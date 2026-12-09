@@ -58,6 +58,45 @@ class PreviewSampler {
     'TransitionBuilder': 'Widget Function(BuildContext context, Widget? child)',
   };
 
+  /// The SDK types sampled by a constant, written without `const`.
+  static const Map<String, String> _constants = {
+    'int': '1',
+    'num': '1',
+    'double': '1.0',
+    'bool': 'true',
+    'EdgeInsets': 'EdgeInsets.zero',
+    'EdgeInsetsGeometry': 'EdgeInsets.zero',
+    'Alignment': 'Alignment.center',
+    'AlignmentGeometry': 'Alignment.center',
+    'BorderRadius': 'BorderRadius.zero',
+    'BorderRadiusGeometry': 'BorderRadius.zero',
+    'Offset': 'Offset.zero',
+  };
+
+  /// The SDK types sampled by a constant needing `const` outside a
+  /// constant context.
+  static const Map<String, String> _constructeds = {
+    DataKeys.object: 'Object()',
+    'Map': '{}',
+    'Duration': 'Duration(seconds: 1)',
+    DataKeys.size: 'Size(100, 100)',
+    'TextStyle': 'TextStyle()',
+    'Stream': 'Stream.empty()',
+  };
+
+  /// The SDK types sampled by a value that is no constant.
+  static const Map<String, String> _values = {
+    DartTypeText.function: '() {}',
+    'DateTime': 'DateTime.now()',
+    'Uri': "Uri.parse('https://example.com')",
+    'Listenable': 'ChangeNotifier()',
+    'ChangeNotifier': 'ChangeNotifier()',
+    'TextEditingController': 'TextEditingController()',
+    'ScrollController': 'ScrollController()',
+    'PageController': 'PageController()',
+    'FocusNode': 'FocusNode()',
+  };
+
   static const PreviewSample _null = (
     code: 'null',
     isConst: true,
@@ -284,39 +323,19 @@ class PreviewSampler {
       library: library,
       depth: depth,
     );
+    final plain = _plainSample(type.name);
+    if (plain != null) return plain;
     return switch (type.name) {
       'String' => _constant("'${_words(name)}'"),
-      'int' || 'num' => _constant('1'),
-      'double' => _constant('1.0'),
-      'bool' => _constant('true'),
       _dynamic || _void => _null,
-      DataKeys.object => _constructed('Object()'),
-      DartTypeText.function => _value('() {}'),
       DataKeys.widget => _constructed("Text('${_words(name)}')"),
       'List' || 'Iterable' => collection('[', ']'),
       'Set' => collection('{', '}'),
-      'Map' => _constructed('{}'),
-      'Duration' => _constructed('Duration(seconds: 1)'),
-      'DateTime' => _value('DateTime.now()'),
-      'Uri' => _value("Uri.parse('https://example.com')"),
       DataKeys.color =>
         _sees('Colors')
             ? _constant('Colors.blue')
             : _constructed('Color(0xFF2196F3)'),
       'IconData' => _withMaterial(AppStrings.icons, _constant('Icons.star')),
-      'EdgeInsets' || 'EdgeInsetsGeometry' => _constant('EdgeInsets.zero'),
-      'Alignment' || 'AlignmentGeometry' => _constant('Alignment.center'),
-      'BorderRadius' ||
-      'BorderRadiusGeometry' => _constant('BorderRadius.zero'),
-      'Offset' => _constant('Offset.zero'),
-      DataKeys.size => _constructed('Size(100, 100)'),
-      'TextStyle' => _constructed('TextStyle()'),
-      'Listenable' || 'ChangeNotifier' => _value('ChangeNotifier()'),
-      'TextEditingController' ||
-      'ScrollController' ||
-      'PageController' ||
-      'FocusNode' => _value('${type.name}()'),
-      'Stream' => _constructed('Stream.empty()'),
       'Future' => wrap('Future.value'),
       'FutureOr' => _sample(
         type.arguments.firstOrNull ?? _dynamic,
@@ -329,6 +348,18 @@ class PreviewSampler {
       'Animation' => wrap('AlwaysStoppedAnimation', isConstConstructor: true),
       _ => null,
     };
+  }
+
+  /// The sample of the SDK type [typeName] that is the same code whatever
+  /// the parameter and the file: from [_constants], [_constructeds] or
+  /// [_values]; null for the others.
+  static PreviewSample? _plainSample(String typeName) {
+    final constant = _constants[typeName];
+    if (constant != null) return _constant(constant);
+    final constructed = _constructeds[typeName];
+    if (constructed != null) return _constructed(constructed);
+    final value = _values[typeName];
+    return value == null ? null : _value(value);
   }
 
   /// A callback of the function [type]: empty when it returns nothing,

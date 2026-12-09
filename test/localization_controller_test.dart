@@ -295,17 +295,17 @@ void main() {
     expect(comparison.matches('hola'), false);
   });
 
-  test('ArbService.duplicatedEnglishValues finds shared values', () {
+  test('ArbService.keysByDuplicatedEnglishValue finds shared values', () {
     ArbComparison entry(String key, String? english) =>
         ArbComparison(key: key, englishValue: english, otherValues: const {});
 
     expect(
-      ArbService.duplicatedEnglishValues([
+      ArbService.keysByDuplicatedEnglishValue([
         entry('a', 'Save'),
         entry('b', 'Save'),
         entry('c', 'Cancel'),
         entry('d', null),
-      ]),
+      ]).keys,
       {'Save'},
     );
   });

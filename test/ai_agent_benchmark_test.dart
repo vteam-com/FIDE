@@ -393,10 +393,10 @@ void main() {
       final client = http.Client();
       addTearDown(client.close);
       final model = OllamaClient(client, preferred: _model);
-      expect(await model.resolveModel(), startsWith(_model));
+      expect(await model.models.resolveModel(), startsWith(_model));
       final load = Stopwatch()..start();
       await model.warmUp();
-      print('${model.model}: loaded in ${load.elapsed.inMilliseconds} ms');
+      print('${model.name}: loaded in ${load.elapsed.inMilliseconds} ms');
 
       final results = <String, List<_Run>>{};
       for (final task in _tasks) {
@@ -458,12 +458,12 @@ void main() {
           );
         }
       }
-      print('\n${model.model}, $_runs runs each');
+      print('\n${model.name}, $_runs runs each');
       for (final MapEntry(key: name, value: runs) in results.entries) {
         final passed = runs.where((run) => run.passed).length;
         final steps = runs.map((run) => run.steps).reduce((a, b) => a + b);
         print(
-          '  BENCH ${model.model} $name: $passed/${runs.length} passed, '
+          '  BENCH ${model.name} $name: $passed/${runs.length} passed, '
           '${(steps / runs.length).toStringAsFixed(1)} steps, median '
           '${(_median([for (final run in runs) run.took]).inMilliseconds / Duration.millisecondsPerSecond).toStringAsFixed(1)} s',
         );

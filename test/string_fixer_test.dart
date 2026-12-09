@@ -151,6 +151,7 @@ void main() {
       final rewriter = PassLookupRewriter(
         StringLookupPasser(
           finder,
+          finder,
           const L10nGenerator(ProcessRunner()),
           const CodeFormatter(ProcessRunner()),
         ),

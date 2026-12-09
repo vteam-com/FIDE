@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/text_offsets.dart';
+import 'package:fide/services/file_content_reader.dart';
 
 /// Leaves declarations out of the coverage report, by code alone: wraps
 /// each, its doc comment and annotations included, between the
@@ -10,8 +9,8 @@ import 'package:fide/models/text_offsets.dart';
 /// `flutter test` reads, so the report, here and in any other tool,
 /// counts none of its lines; the coverage card counts the places.
 class CoverageIgnorer {
-  /// Creates the ignorer.
-  const CoverageIgnorer();
+  /// Creates the ignorer reading the files with [reader].
+  const CoverageIgnorer({this.reader = const FileContentReader()});
 
   /// The comment starting code the report leaves out.
   static const String startComment = '// coverage:ignore-start';
@@ -19,18 +18,23 @@ class CoverageIgnorer {
   /// The comment ending code the report leaves out.
   static const String endComment = '// coverage:ignore-end';
 
+  /// Reads the files whose declarations are wrapped.
+  final FileContentReader reader;
+
   /// The new content of each file of [declarations], each a file's path
   /// and the 1-based line a declaration's name is on, with those
   /// declarations wrapped; a line declaring nothing, or a declaration
   /// already wrapped, is left as it is.
-  Map<String, String> plan(Iterable<({String path, int line})> declarations) {
+  Future<Map<String, String>> plan(
+    Iterable<({String path, int line})> declarations,
+  ) async {
     final linesByPath = <String, Set<int>>{};
     for (final (:path, :line) in declarations) {
       (linesByPath[path] ??= {}).add(line);
     }
     return {
       for (final MapEntry(key: path, value: lines) in linesByPath.entries)
-        path: ?_wrapped(File(path).readAsStringSync(), lines),
+        path: ?_wrapped(await reader.read(path), lines),
     };
   }
 

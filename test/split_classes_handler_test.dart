@@ -87,7 +87,7 @@ void main() {
         await SplitClassesHandler(splitter, const FileContentReader()).run(
           QuickFixRequest(
             projectPath: project.path,
-            metrics: AnalyzeFolder(project).analyze(),
+            analyze: () async => AnalyzeFolder(project).analyze(),
             confirm: (message) async {
               asked = message;
               return true;
@@ -118,7 +118,7 @@ void main() {
         await SplitClassesHandler(splitter, const FileContentReader()).run(
           QuickFixRequest(
             projectPath: project.path,
-            metrics: AnalyzeFolder(project).analyze(),
+            analyze: () async => AnalyzeFolder(project).analyze(),
             confirm: (_) async => true,
             onProgress: steps.add,
             cancel: cancel,

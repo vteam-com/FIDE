@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_metrics.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// Gathers project metrics: pubspec info and file and directory
@@ -60,7 +60,9 @@ class ProjectAnalyzer {
     final fileStats = <String, int>{};
     final structure = <String, int>{};
 
-    await for (final entity in ProjectFiles.entities(projectPath)) {
+    await for (final entity in const ProjectFileWalker().entities(
+      projectPath,
+    )) {
       final relative = p.relative(entity.path, from: projectPath);
       if (entity is File) {
         final extension = FileTypeUtils.extensionOf(entity.path);

@@ -50,7 +50,7 @@ class FileNameWidget extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final gitStatus = fileItem.gitStatus;
     final gitColor = gitStatus.color(colorScheme);
-    final badgeText = showGitBadge ? gitStatus.badgeSymbol() : '';
+    final badgeText = showGitBadge ? gitStatus.symbol : '';
     // A hidden file is dimmed as a hidden folder is
     final dimmedColor = fileItem.isHidden ? colorScheme.onSurfaceVariant : null;
 

@@ -193,7 +193,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
       icon: Icons.lightbulb,
       color: StatusTone.warning.readableIn(Theme.of(context).colorScheme),
       tooltip: quality.summary,
-      onPressed: () => showProjectQuality(ref),
+      onPressed: () => showProjectQuality(ref.read),
     );
   }
 
@@ -212,7 +212,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
               svgAsset: panel.asset,
               selected: ref.watch(panel.visibleProvider),
               onPressed: () => togglePanelVisible(
-                ref,
+                ref.read,
                 panel,
                 large: HardwareKeyboard.instance.isAltPressed,
               ),
@@ -227,7 +227,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
   Widget _buildSettingsButton() {
     return CompactIconButton(
       icon: Icons.settings,
-      onPressed: () => showSettings(ref),
+      onPressed: () => showSettings(ref.read),
       tooltip: ShortcutHelpEntry.tooltip(
         AppStrings.settings,
         AppShortcut.settings,
@@ -239,7 +239,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
   Widget _buildCloseSettingsButton() {
     return CompactIconButton(
       icon: Icons.close,
-      onPressed: () => showSettings(ref, visible: false),
+      onPressed: () => showSettings(ref.read, visible: false),
       tooltip: 'Close (Esc)',
     );
   }

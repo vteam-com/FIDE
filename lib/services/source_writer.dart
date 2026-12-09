@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:fide/services/code_formatter.dart';
+import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/process_runner.dart';
-import 'package:fide/services/reference_finder.dart';
 import 'package:path/path.dart' as p;
 
 /// Writes Dart files a fix made by code once they compile: formats them,
@@ -17,7 +17,7 @@ class SourceWriter {
 
   final Future<String> Function() _dart;
 
-  final ReferenceFinder _finder;
+  final CompileChecker _finder;
 
   final CodeFormatter _formatter;
 
@@ -42,8 +42,14 @@ class SourceWriter {
       await File(path).create(recursive: true);
       await File(path).writeAsString(content);
     }
+    await tidy(contents.keys);
+  }
+
+  /// Drops the imports the files at [paths], absolute, written as
+  /// [checked] returned them, leave unused, and formats them again.
+  Future<void> tidy(Iterable<String> paths) async {
     final dart = await _dart();
-    for (final path in contents.keys) {
+    for (final path in paths) {
       await _runner.run(dart, [
         'fix',
         '--apply',
@@ -52,6 +58,6 @@ class SourceWriter {
       ], workingDirectory: p.dirname(path));
     }
     // dart fix leaves the line an import took blank
-    await _formatter.formatFiles(contents.keys);
+    await _formatter.formatFiles(paths);
   }
 }

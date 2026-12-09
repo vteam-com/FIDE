@@ -16,7 +16,7 @@ class TerminalSession {
   /// by default, in the login shell's environment.
   TerminalSession({
     this._spawn = Pty.spawn,
-    this._environment = LoginShellEnvironment.load,
+    this._environment = LoginShellEnvironment.loadShared,
   });
 
   /// What the shell is told its terminal is, for colors and key codes.
@@ -25,7 +25,7 @@ class TerminalSession {
   /// Environment variable naming the terminal type.
   static const String _terminalTypeKey = 'TERM';
 
-  final Future<Map<String, String>> Function() _environment;
+  final EnvironmentLoader _environment;
 
   final PtySpawner _spawn;
 

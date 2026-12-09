@@ -2,14 +2,17 @@ import 'dart:io';
 
 import 'package:fide/models/open_documents.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/project_editor.dart';
 import 'package:fide/services/editor_commands.dart';
+import 'package:fide/services/file_content_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 /// An editor that saves the showing document's latest content through the
 /// notifier, as the real one does.
-class _SavingEditor implements EditorCommands {
+class _SavingEditor implements EditorDocument {
   late OpenDocumentsNotifier documents;
+  late ProjectEditor projectEditor;
   late OpenDocuments Function() current;
   int saves = 0;
 
@@ -21,13 +24,14 @@ class _SavingEditor implements EditorCommands {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  void close() {}
 }
 
 void main() {
   late Directory project;
   late _SavingEditor editor;
   late OpenDocumentsNotifier documents;
+  late ProjectEditor projectEditor;
   late int savedCount;
   late OpenDocuments current;
 
@@ -38,6 +42,11 @@ void main() {
     documents = OpenDocumentsNotifier(
       onSaved: (_) => savedCount++,
       activeEditor: editor,
+      reader: const FileContentReader(),
+    );
+    projectEditor = ProjectEditor(
+      documents: documents,
+      reader: const FileContentReader(),
     );
     editor.documents = documents;
     editor.current = () => current;
@@ -55,7 +64,7 @@ void main() {
     final a = write('a.dart', 'class A {}');
     await documents.open(a);
 
-    final files = await documents.applyEdits(() async => {a: 'class B {}'});
+    final files = await projectEditor.applyEdits(() async => {a: 'class B {}'});
 
     expect(files, {a: 'class B {}'});
     expect(File(a).readAsStringSync(), 'class B {}');
@@ -72,7 +81,7 @@ void main() {
     documents.update(a, content: 'class Shown {}', isDirty: true);
 
     final seen = <String, String>{};
-    await documents.applyEdits(() async {
+    await projectEditor.applyEdits(() async {
       seen[a] = File(a).readAsStringSync();
       seen[b] = File(b).readAsStringSync();
       return const {};
@@ -88,7 +97,7 @@ void main() {
     await documents.open(a);
 
     await expectLater(
-      documents.applyEdits(() async {
+      projectEditor.applyEdits(() async {
         documents.update(a, content: 'class Typing {}', isDirty: true);
         return {a: 'class B {}'};
       }),
@@ -106,7 +115,7 @@ void main() {
     await documents.open(card);
     await documents.open(other);
 
-    await documents.applyMoves({
+    await projectEditor.applyMoves({
       card: moved,
     }, () async => {moved: 'class Card {}'});
 

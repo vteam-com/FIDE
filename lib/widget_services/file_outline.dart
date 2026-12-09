@@ -259,7 +259,7 @@ class FileOutline extends ConsumerWidget {
           .read(outlineControllerProvider(path).notifier)
           .editWidget(node, edit);
       if (context.mounted) {
-        await openFileAtLine(ref, path, at.line, column: at.column);
+        await openFileAtLine(ref.read, path, at.line, column: at.column);
       }
     } catch (e) {
       if (context.mounted) {

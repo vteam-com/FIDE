@@ -170,7 +170,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
           ? null
           : () {
               Navigator.of(context).pop();
-              openFileAtLine(ref, finding.path, finding.line);
+              openFileAtLine(ref.read, finding.path, finding.line);
             },
     );
   }
@@ -276,7 +276,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
                   outer,
                   review,
                   onOpen: (string) =>
-                      openFileAtLine(ref, string.path, string.line),
+                      openFileAtLine(ref.read, string.path, string.line),
                 )
               : null,
           confirm: confirmQuickFixOver(outer),

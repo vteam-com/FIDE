@@ -4,6 +4,7 @@ import 'package:fide/models/document_state.dart';
 import 'package:fide/models/file_history.dart';
 import 'package:fide/models/open_documents.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/services/file_content_reader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +56,7 @@ void main() {
 
     setUp(() {
       project = Directory.systemTemp.createTempSync('fide_history_');
-      documents = OpenDocumentsNotifier();
+      documents = OpenDocumentsNotifier(reader: const FileContentReader());
       documents.addListener((state) => current = state);
     });
     tearDown(() => project.deleteSync(recursive: true));

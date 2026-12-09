@@ -19,7 +19,7 @@ class CenterViewCloseButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void close() => closeCenterView(ref);
+    void close() => closeCenterView(ref.read);
     const tooltip = 'Close';
     return _inStrip
         ? CompactIconButton.header(

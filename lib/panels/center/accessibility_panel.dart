@@ -202,7 +202,7 @@ class AccessibilityPanel extends ConsumerWidget {
               path: path,
               line: line,
               rootPath: projectPath,
-              onTap: () => openFileAtLine(ref, path, line),
+              onTap: () => openFileAtLine(ref.read, path, line),
             ),
           DetailSection('Roles', [
             for (final role in _shownRoles)

@@ -9,7 +9,7 @@ class SortMembersHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
-    if (request.metrics.sourceSortIssues.isEmpty) {
+    if ((await request.metrics()).sourceSortIssues.isEmpty) {
       return _nothingToDo('Members already sorted');
     }
     final changed = await _review.sortMembers(request.projectPath);

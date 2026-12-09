@@ -11,7 +11,10 @@ class StringFixHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
-    final review = await _strings.review(request.projectPath, request.metrics);
+    final review = await _strings.review(
+      request.projectPath,
+      await request.metrics(),
+    );
     return _strings.apply(review, _fix, review.withRole(_fix.role));
   }
 }

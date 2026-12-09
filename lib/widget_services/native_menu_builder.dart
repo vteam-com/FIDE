@@ -50,7 +50,7 @@ class NativeMenuBuilder {
         PlatformMenuItem(
           label: AppStrings.settings,
           shortcut: AppShortcut.settings,
-          onSelected: () => showSettings(ref),
+          onSelected: () => showSettings(ref.read),
         ),
         const PlatformMenuItem(
           label: 'Quit ${AppName.short}',
@@ -214,19 +214,19 @@ class NativeMenuBuilder {
           PlatformMenuItem(
             label: panel.commandLabel,
             shortcut: panel.shortcut,
-            onSelected: () => togglePanelVisible(ref, panel),
+            onSelected: () => togglePanelVisible(ref.read, panel),
           ),
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(
               label: 'Next Left Panel Tab',
               shortcut: AppShortcut.nextLeftPanelTab,
-              onSelected: () => nextLeftPanelTab(ref),
+              onSelected: () => nextLeftPanelTab(ref.read),
             ),
             PlatformMenuItem(
               label: 'Next Right Panel Tab',
               shortcut: AppShortcut.nextRightPanelTab,
-              onSelected: () => nextRightPanelTab(ref),
+              onSelected: () => nextRightPanelTab(ref.read),
             ),
           ],
         ),
@@ -235,7 +235,7 @@ class NativeMenuBuilder {
             for (final view in CenterView.values)
               PlatformMenuItem(
                 label: view.label,
-                onSelected: () => showCenterView(ref, view),
+                onSelected: () => showCenterView(ref.read, view),
               ),
           ],
         ),
@@ -265,7 +265,7 @@ class NativeMenuBuilder {
                 PlatformMenuItem(
                   label: tab.label,
                   shortcut: shortcut,
-                  onSelected: () => switchLeftPanelTab(ref, tab),
+                  onSelected: () => switchLeftPanelTab(ref.read, tab),
                 ),
           ],
         ),

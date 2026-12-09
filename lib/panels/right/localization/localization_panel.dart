@@ -16,8 +16,8 @@ import 'package:fide/panels/right/localization/repeated_strings_section.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
+import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/arb_service.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
 import 'package:fide/widget_services/quick_fix_prompts.dart';
@@ -184,9 +184,6 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           projectPath: projectRoot.path,
           metrics: metrics,
           arbTemplate: state.arbFileOf(state.templateLocale),
-          arbRepeats: ArbService.keysByDuplicatedEnglishValue(
-            state.comparisons,
-          ),
         ),
     ];
     if (sections.isEmpty) return statusView;
@@ -385,9 +382,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     final filteredComparisons = state.comparisons
         .where((comparison) => comparison.matches(_filterQuery))
         .toList();
-    final duplicatedValues = ArbService.duplicatedEnglishValues(
-      filteredComparisons,
-    );
+    final duplicatedValues = ref.watch(arbRepeatsProvider).keys.toSet();
     // Repeated Strings lists the duplicated values; each entry is flagged
     final entry = _entryBuilder(state, duplicatedValues: duplicatedValues);
 

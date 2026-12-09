@@ -11,29 +11,17 @@ import 'package:yaml/yaml.dart';
 
 part 'outline_parser.dart_outline_parser.dart';
 part 'outline_parser.markdown_outline_parser.dart';
+part 'outline_parser.outline_parsers.dart';
 part 'outline_parser.outline_visitor.dart';
 part 'outline_parser.return_collector.dart';
 part 'outline_parser.widget_tree.dart';
 part 'outline_parser.yaml_outline_parser.dart';
 
-/// Turns a file's text into its outline.
+/// Turns a file's text into its outline; [OutlineParsers] picks the one
+/// of a file's type.
 abstract class OutlineParser {
-  /// Parsers by file extension.
-  static const Map<String, OutlineParser> _byExtension = {
-    'dart': DartOutlineParser(),
-    'md': MarkdownOutlineParser(),
-    'markdown': MarkdownOutlineParser(),
-    'yaml': YamlOutlineParser(),
-    'yml': YamlOutlineParser(),
-  };
-
   /// Base constructor for the const parsers.
   const OutlineParser();
-
-  /// The parser for [filePath]'s type, or null when it has no outline.
-  static OutlineParser? forFile(String filePath) {
-    return _byExtension[FileTypeUtils.extensionOf(filePath)];
-  }
 
   /// The outline of [content]; throws when it can't be parsed.
   List<OutlineNode> parse(String content);

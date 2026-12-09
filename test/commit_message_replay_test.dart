@@ -224,7 +224,7 @@ void main() {
       }
       final n = cases.length;
       print(
-        '\n${model.model}, $n changes\n'
+        '\n${model.name}, $n changes\n'
         '  before: ${(beforeWords / n * 100).round()}% of the words, '
         'area named $beforeAreas/$n, '
         '${beforeTime.inMilliseconds ~/ n} ms each\n'

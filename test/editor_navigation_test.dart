@@ -37,7 +37,7 @@ void main() {
         FileSystemItem.fromPath('/p/lib/a.dart');
     container.read(centerViewProvider.notifier).state = CenterView.overview;
 
-    openFile(ref, '/p/lib/a.dart');
+    openFile(ref.read, '/p/lib/a.dart');
 
     expect(container.read(centerViewProvider), isNull);
     expect(container.read(centerViewOpenedFileProvider), (
@@ -55,7 +55,7 @@ void main() {
     final editor = container.read(activeEditorProvider);
 
     openFileDiff(
-      ref,
+      ref.read,
       FileSystemItem.fromPath(
         '/p/lib/a.dart',
         gitStatus: GitFileStatus.modified,
@@ -64,7 +64,7 @@ void main() {
 
     expect(container.read(selectedFileProvider)?.path, '/p/lib/a.dart');
     expect(editor.takeDiffRequest('/p/lib/b.dart'), isFalse);
-    openFileDiff(ref, FileSystemItem.fromPath('/p/lib/a.dart'));
+    openFileDiff(ref.read, FileSystemItem.fromPath('/p/lib/a.dart'));
     expect(editor.takeDiffRequest('/p/lib/a.dart'), isTrue);
     expect(editor.takeDiffRequest('/p/lib/a.dart'), isFalse);
   });
@@ -78,7 +78,7 @@ void main() {
     final editor = container.read(activeEditorProvider);
 
     openFileDiff(
-      ref,
+      ref.read,
       FileSystemItem.fromPath(
         '/p/lib/gone.dart',
         gitStatus: GitFileStatus.deleted,
@@ -87,7 +87,7 @@ void main() {
     expect(container.read(selectedFileProvider)?.path, '/p/lib/gone.dart');
     expect(editor.takeDiffRequest('/p/lib/gone.dart'), isFalse);
 
-    openFileDiff(ref, FileSystemItem.fromPath('/p/new/', isDirectory: true));
+    openFileDiff(ref.read, FileSystemItem.fromPath('/p/new/', isDirectory: true));
     expect(editor.takeDiffRequest('/p/new/'), isFalse);
   });
 }

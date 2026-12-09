@@ -76,14 +76,24 @@ void main() {
     /// The project file at the relative [path].
     File file(String path) => File(p.join(project.path, path));
 
+    /// Writes what adding [words] to the project's list plans.
+    void add(List<String> words) {
+      for (final MapEntry(key: path, value: text)
+          in const CspellWords().added(project.path, words).entries) {
+        File(path)
+          ..createSync(recursive: true)
+          ..writeAsStringSync(text);
+      }
+    }
+
     test('writes to a new cspell.json without VS Code settings', () {
-      CspellWords.add(project.path, ['texel']);
+      add(['texel']);
 
       expect(
         file('cspell.json').readAsStringSync(),
         '{\n  "version": "0.2",\n  "words": [\n    "texel"\n  ]\n}\n',
       );
-      expect(CspellWords.read(project.path), {'texel'});
+      expect(const CspellWords().read(project.path), {'texel'});
     });
 
     test("writes to VS Code's settings when the project has them", () {
@@ -91,7 +101,7 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('{\n  "editor.rulers": [120]\n}\n');
 
-      CspellWords.add(project.path, ['texel']);
+      add(['texel']);
 
       expect(file('cspell.json').existsSync(), isFalse);
       expect(
@@ -106,13 +116,13 @@ void main() {
         ..writeAsStringSync('{}\n');
       file('cspell.config.yaml').writeAsStringSync('words:\n  - zeta\n');
 
-      CspellWords.add(project.path, ['Alpha']);
+      add(['Alpha']);
 
       expect(
         file('cspell.config.yaml').readAsStringSync(),
         'words:\n  - Alpha\n  - zeta\n',
       );
-      expect(CspellWords.read(project.path), {'alpha', 'zeta'});
+      expect(const CspellWords().read(project.path), {'alpha', 'zeta'});
     });
   });
 }

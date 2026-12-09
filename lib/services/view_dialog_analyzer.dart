@@ -11,7 +11,7 @@ import 'package:fide/models/code_category.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
-import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/models/view_dialog_review.dart';
@@ -26,8 +26,10 @@ import 'package:path/path.dart' as p;
 
 part 'view_dialog_analyzer.capture.dart';
 part 'view_dialog_analyzer.dialog_call.dart';
+part 'view_dialog_analyzer.dialog_capture.dart';
 part 'view_dialog_analyzer.dialog_extraction.dart';
 part 'view_dialog_analyzer.dialog_finder.dart';
+part 'view_dialog_analyzer.dialog_widget_code.dart';
 
 /// Finds the dialogs a Flutter project's views build themselves: each
 /// call opening a dialog (`showDialog` and its kin) in a view whose

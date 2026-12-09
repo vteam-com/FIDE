@@ -491,7 +491,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             showPath: true,
             rootPath: widget.projectPath,
             trailing: DiffCounter(gitStats: stats[file]),
-            onTap: () => openFileDiff(ref, item),
+            onTap: () => openFileDiff(ref.read, item),
             actions: [
               if (onStage != null)
                 CompactIconButton(

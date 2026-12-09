@@ -24,7 +24,7 @@ class RepeatedSettingsFinding {
 
   /// The deterministic fixes offered, one per way to remove the
   /// repetition; none when it takes a choice code cannot make.
-  final List<RepeatedSettingsFix> fixes;
+  final List<SourceFix> fixes;
 
   /// What repeats.
   final RepeatedSettingsFindingKind kind;

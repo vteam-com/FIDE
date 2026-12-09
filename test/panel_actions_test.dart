@@ -35,7 +35,7 @@ void main() {
     return [
       for (final large in clicks)
         () {
-          togglePanelVisible(ref, SidePanel.bottom, large: large);
+          togglePanelVisible(ref.read, SidePanel.bottom, large: large);
           return !ref.read(bottomPanelVisibleProvider)
               ? 'hide'
               : ref.read(bottomPanelExpandedProvider)
@@ -71,13 +71,13 @@ void main() {
     final ref = await pumpRef(tester);
     ref.read(bottomPanelVisibleProvider.notifier).state = false;
 
-    togglePanelVisible(ref, SidePanel.bottom);
+    togglePanelVisible(ref.read, SidePanel.bottom);
     expect(ref.read(activePanelProvider), SidePanel.bottom);
 
-    nextLeftPanelTab(ref);
+    nextLeftPanelTab(ref.read);
     expect(ref.read(activePanelProvider), SidePanel.left);
 
-    nextRightPanelTab(ref);
+    nextRightPanelTab(ref.read);
     expect(ref.read(activePanelProvider), SidePanel.right);
   });
 
@@ -88,7 +88,7 @@ void main() {
     ref.read(rightPanelExpandedProvider.notifier).state = true;
     ref.read(activePanelProvider.notifier).state = SidePanel.right;
 
-    togglePanelVisible(ref, SidePanel.right);
+    togglePanelVisible(ref.read, SidePanel.right);
 
     expect(ref.read(rightPanelVisibleProvider), isFalse);
     expect(ref.read(activePanelProvider), isNull);
@@ -100,8 +100,8 @@ void main() {
         LeftPanelTab.values.last;
     ref.read(rightPanelVisibleProvider.notifier).state = false;
 
-    nextLeftPanelTab(ref);
-    nextRightPanelTab(ref);
+    nextLeftPanelTab(ref.read);
+    nextRightPanelTab(ref.read);
 
     expect(ref.read(activeLeftPanelTabProvider), LeftPanelTab.values.first);
     expect(ref.read(activeRightPanelTabProvider), RightPanelTab.values[1]);
@@ -113,7 +113,7 @@ void main() {
     for (final tab in LeftPanelTab.values) {
       ref.read(leftPanelVisibleProvider.notifier).state = false;
 
-      switchLeftPanelTab(ref, tab);
+      switchLeftPanelTab(ref.read, tab);
 
       expect(ref.read(leftPanelVisibleProvider), isTrue, reason: tab.label);
       expect(ref.read(activeLeftPanelTabProvider), tab);
@@ -123,10 +123,10 @@ void main() {
   testWidgets('switching to Search asks it to focus its input', (tester) async {
     final ref = await pumpRef(tester);
 
-    switchLeftPanelTab(ref, LeftPanelTab.git);
+    switchLeftPanelTab(ref.read, LeftPanelTab.git);
     expect(ref.read(projectSearchRequestProvider), isNull);
 
-    switchLeftPanelTab(ref, LeftPanelTab.search);
+    switchLeftPanelTab(ref.read, LeftPanelTab.search);
     expect(ref.read(projectSearchRequestProvider), isEmpty);
   });
 

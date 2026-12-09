@@ -39,7 +39,7 @@ void main() {
     File(nestedFile).writeAsStringSync('edited\n');
 
     expect(
-      await const GitService(ProcessRunner()).getHeadContent(nestedFile),
+      await GitService(ProcessRunner()).getHeadContent(nestedFile),
       'committed\n',
     );
   });
@@ -48,7 +48,7 @@ void main() {
     final newFile = path.join(repo.path, 'lib', 'new.dart');
     File(newFile).writeAsStringSync('new\n');
 
-    expect(await const GitService(ProcessRunner()).getHeadContent(newFile), '');
+    expect(await GitService(ProcessRunner()).getHeadContent(newFile), '');
   });
 
   test('getHeadBytes reads binary content from HEAD', () async {
@@ -59,7 +59,7 @@ void main() {
     File(image).writeAsBytesSync([1, 2]);
     _git(repo.path, ['add', '.']);
     File(image).writeAsBytesSync([3]);
-    const git = GitService(ProcessRunner());
+    final git = GitService(ProcessRunner());
 
     expect(await git.getHeadBytes(image), [0, 255, 10, 0, 13, 0]);
     expect(await git.getHeadBytes(path.join(repo.path, 'missing.bin')), isNull);
@@ -72,7 +72,7 @@ void main() {
     _git(repo.path, ['commit', '-q', '-m', 'binary']);
     File(image).writeAsBytesSync([0, 255, 10, 0, 13, 1]);
 
-    final stats = await const GitService(ProcessRunner())
+    final stats = await GitService(ProcessRunner())
         .getFileDiffStats(image);
 
     expect(stats!.isBinary, isTrue);
@@ -82,7 +82,7 @@ void main() {
 
   test('getFileDiff is empty for an unchanged tracked file', () async {
     expect(
-      await const GitService(ProcessRunner())
+      await GitService(ProcessRunner())
           .getFileDiff(repo.path, nestedFile),
       '',
     );
@@ -93,7 +93,7 @@ void main() {
     _git(repo.path, ['add', 'lib/main.dart']);
     File(nestedFile).writeAsStringSync('working\n');
 
-    final diff = await const GitService(ProcessRunner())
+    final diff = await GitService(ProcessRunner())
         .getFileDiff(repo.path, nestedFile);
 
     expect(diff, contains('-committed'));
@@ -104,7 +104,7 @@ void main() {
     final newFile = path.join(repo.path, 'lib', 'new.dart');
     File(newFile).writeAsStringSync('new\n');
 
-    final diff = await const GitService(ProcessRunner())
+    final diff = await GitService(ProcessRunner())
         .getFileDiff(repo.path, newFile);
 
     expect(diff, contains('+new'));
@@ -112,13 +112,13 @@ void main() {
 
   test('a failing mutation throws GitException', () async {
     expect(
-      const GitService(ProcessRunner()).commit(repo.path, 'nothing to commit'),
+      GitService(ProcessRunner()).commit(repo.path, 'nothing to commit'),
       throwsA(isA<GitException>()),
     );
   });
 
   test('canAmend is true for an unpushed commit', () async {
-    expect(await const GitService(ProcessRunner()).canAmend(repo.path), isTrue);
+    expect(await GitService(ProcessRunner()).canAmend(repo.path), isTrue);
   });
 
   test('canAmend is false once the commit is on a remote branch', () async {
@@ -129,7 +129,7 @@ void main() {
     _git(repo.path, ['push', '-q', 'origin', 'HEAD']);
 
     expect(
-      await const GitService(ProcessRunner()).canAmend(repo.path),
+      await GitService(ProcessRunner()).canAmend(repo.path),
       isFalse,
     );
   });
@@ -138,21 +138,21 @@ void main() {
     File(nestedFile).writeAsStringSync('amended\n');
     _git(repo.path, ['add', 'lib/main.dart']);
 
-    await const GitService(ProcessRunner()).amend(repo.path, '');
+    await GitService(ProcessRunner()).amend(repo.path, '');
 
-    final commits = await const GitService(ProcessRunner())
+    final commits = await GitService(ProcessRunner())
         .getRecentCommits(repo.path);
     expect(commits.map((c) => c.message), ['init']);
     expect(
-      await const GitService(ProcessRunner()).getHeadContent(nestedFile),
+      await GitService(ProcessRunner()).getHeadContent(nestedFile),
       'amended\n',
     );
   });
 
   test('amend with a message rewords the last commit', () async {
-    await const GitService(ProcessRunner()).amend(repo.path, 'reworded');
+    await GitService(ProcessRunner()).amend(repo.path, 'reworded');
 
-    final commits = await const GitService(ProcessRunner())
+    final commits = await GitService(ProcessRunner())
         .getRecentCommits(repo.path);
     expect(commits.map((c) => c.message), ['reworded']);
   });
@@ -162,7 +162,7 @@ void main() {
     _git(repo.path, ['add', '.']);
     File(path.join(repo.path, 'other.txt')).writeAsStringSync('unstaged\n');
 
-    final diff = await const GitService(ProcessRunner())
+    final diff = await GitService(ProcessRunner())
         .getStagedDiff(repo.path);
 
     expect(diff, contains('lib/main.dart'));
@@ -173,7 +173,7 @@ void main() {
   test('staged diff shows a moved file as renamed', () async {
     _git(repo.path, ['mv', 'lib/main.dart', 'lib/app.dart']);
 
-    final diff = await const GitService(ProcessRunner())
+    final diff = await GitService(ProcessRunner())
         .getStagedDiff(repo.path);
 
     expect(diff, contains('rename from lib/main.dart'));
@@ -183,7 +183,7 @@ void main() {
   test(
     'syncCounts reports commits to push and, after a fetch, to pull',
     () async {
-      const git = GitService(ProcessRunner());
+      final git = GitService(ProcessRunner());
       expect(await git.syncCounts(repo.path), (ahead: 0, behind: 0));
 
       final remote = Directory.systemTemp.createTempSync('fide_git_remote_');
@@ -224,7 +224,7 @@ void main() {
     File(path.join(repo.path, 'gone.txt')).deleteSync();
     File(nestedFile).writeAsStringSync('edited\n');
 
-    final status = await const GitService(ProcessRunner()).getStatus(repo.path);
+    final status = await GitService(ProcessRunner()).getStatus(repo.path);
 
     expect(status.stagedKinds, {'new.txt': GitFileStatus.added});
     expect(status.unstagedKinds, {
@@ -239,7 +239,7 @@ void main() {
     File(nestedFile).writeAsStringSync('one\ntwo\n');
     _git(repo.path, ['add', '.']);
     File(path.join(repo.path, 'new.txt')).writeAsStringSync('x\ny\nz');
-    const git = GitService(ProcessRunner());
+    final git = GitService(ProcessRunner());
 
     final stats = await git.getChangeStats(
       repo.path,
@@ -256,7 +256,7 @@ void main() {
     () async {
       // Not valid UTF-8, like the bytes of a PNG
       File(path.join(repo.path, 'image.png')).writeAsBytesSync([0x89, 0xff]);
-      const git = GitService(ProcessRunner());
+      final git = GitService(ProcessRunner());
 
       final stats = await git.getChangeStats(
         repo.path,
@@ -276,7 +276,7 @@ void main() {
     File(nestedFile).writeAsStringSync('local\n');
     _git(repo.path, ['commit', '-q', '-am', 'local only']);
 
-    final commits = await const GitService(ProcessRunner())
+    final commits = await GitService(ProcessRunner())
         .getRecentCommits(repo.path);
 
     expect(commits.map((c) => (c.message, c.isUnpushed)), [
@@ -296,7 +296,7 @@ void main() {
       _git(repo.path, ['add', 'lib/main.dart']);
       File(nestedFile).writeAsStringSync('staged\nworking\n');
 
-      final stats = await const GitService(ProcessRunner())
+      final stats = await GitService(ProcessRunner())
           .getFileDiffStats(nestedFile);
 
       expect((stats!.added, stats.removed, stats.isNewFile), (2, 1, false));
@@ -304,7 +304,7 @@ void main() {
   );
 
   test('getFileDiffStats is zero for an unchanged file', () async {
-    final stats = await const GitService(ProcessRunner())
+    final stats = await GitService(ProcessRunner())
         .getFileDiffStats(nestedFile);
 
     expect(stats!.hasChanges, isFalse);
@@ -319,7 +319,7 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('a\nb');
     }
-    const git = GitService(ProcessRunner());
+    final git = GitService(ProcessRunner());
 
     for (final file in [fresh, ignored]) {
       final stats = await git.getFileDiffStats(file);
@@ -336,7 +336,7 @@ void main() {
     _git(fresh.path, ['add', '.']);
 
     expect(
-      const GitService(ProcessRunner()).getFileDiffStats(file),
+      GitService(ProcessRunner()).getFileDiffStats(file),
       completion(
         isA<GitDiffStats>().having((stats) => stats.added, 'added', 2),
       ),
@@ -350,7 +350,7 @@ void main() {
     File(file).writeAsStringSync('a\n');
 
     expect(
-      await const GitService(ProcessRunner()).getFileDiffStats(file),
+      await GitService(ProcessRunner()).getFileDiffStats(file),
       null,
     );
   });
@@ -365,7 +365,7 @@ void main() {
           ..writeAsStringSync('x\n');
       }
 
-      final status = await const GitService(ProcessRunner())
+      final status = await GitService(ProcessRunner())
           .getStatus(repo.path);
 
       expect(status.untracked.toSet(), {
@@ -377,7 +377,7 @@ void main() {
   );
 
   test('diffAgainstHead pairs HEAD with the given text', () async {
-    final diff = await const GitService(ProcessRunner())
+    final diff = await GitService(ProcessRunner())
         .diffAgainstHead(nestedFile, newText: 'buffer\n');
 
     expect((diff!.oldText, diff.newText), ('committed\n', 'buffer\n'));
@@ -388,7 +388,7 @@ void main() {
     _git(repo.path, ['add', 'lib/main.dart']);
     File(nestedFile).writeAsStringSync('working\n');
 
-    final diff = await const GitService(ProcessRunner())
+    final diff = await GitService(ProcessRunner())
         .diffAgainstHead(nestedFile);
 
     expect(diff!.newText, 'working\n');
@@ -400,7 +400,7 @@ void main() {
     final file = File(path.join(outside.path, 'a.txt'))..writeAsStringSync('a');
 
     expect(
-      await const GitService(ProcessRunner()).diffAgainstHead(file.path),
+      await GitService(ProcessRunner()).diffAgainstHead(file.path),
       isNull,
     );
   });
@@ -420,7 +420,7 @@ void main() {
     });
 
     test('is one unstaged rename, the index left alone', () async {
-      final status = await const GitService(ProcessRunner())
+      final status = await GitService(ProcessRunner())
           .getStatus(repo.path);
 
       expect(status.unstaged, ['lib/views/main.dart']);
@@ -438,7 +438,7 @@ void main() {
     });
 
     test('counts the lines it changed, staged or not', () async {
-      const git = GitService(ProcessRunner());
+      final git = GitService(ProcessRunner());
       final unstaged = (await git.getChangeStats(
         repo.path,
         await git.getStatus(repo.path),
@@ -457,7 +457,7 @@ void main() {
     });
 
     test('diffs against where it was in HEAD, staged or not', () async {
-      const git = GitService(ProcessRunner());
+      final git = GitService(ProcessRunner());
       expect(await git.getHeadContent(moved), committed);
       expect(utf8.decode((await git.getHeadBytes(moved))!), committed);
       expect((await git.getFileDiffStats(moved))!.added, 1);

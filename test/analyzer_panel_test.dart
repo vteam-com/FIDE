@@ -6,6 +6,7 @@ import 'package:fide/models/code_category.dart';
 import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/import_graph.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/panels/right/analyzer_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
@@ -73,8 +74,8 @@ const RepeatedSettingsReview _numberReview = RepeatedSettingsReview(
       ],
       suggestion: 'Use AppIconSize.large',
       fixes: [
-        RepeatedSettingsFix('Use AppIconSize.large', [
-          RepeatedSettingsEdit(
+        SourceFix('Use AppIconSize.large', [
+          SourceEdit(
             'lib/a.dart',
             _numberOffset,
             '32',
@@ -106,8 +107,8 @@ const RepeatedSettingsReview _cycleReview = RepeatedSettingsReview(
         ]),
       ],
       fixes: [
-        RepeatedSettingsFix('Use Sizes.large', [
-          RepeatedSettingsEdit(
+        SourceFix('Use Sizes.large', [
+          SourceEdit(
             'lib/a.dart',
             _numberOffset,
             '32',
@@ -135,21 +136,21 @@ const RepeatedSettingsReview _extractReview = RepeatedSettingsReview(
         ]),
       ],
       fixes: [
-        RepeatedSettingsFix(
+        SourceFix(
           'Extract widget…',
           [
-            RepeatedSettingsEdit(
+            SourceEdit(
               'lib/a.dart',
               0,
               'FittedBox()',
-              '${RepeatedSettingsFix.widgetName}()',
+              '${SourceFix.widgetName}()',
               importUri:
-                  'package:demo/widgets/${RepeatedSettingsFix.widgetFile}.dart',
+                  'package:demo/widgets/${SourceFix.widgetFile}.dart',
             ),
           ],
           created: {
-            'lib/widgets/${RepeatedSettingsFix.widgetFile}.dart':
-                'class ${RepeatedSettingsFix.widgetName} {}',
+            'lib/widgets/${SourceFix.widgetFile}.dart':
+                'class ${SourceFix.widgetName} {}',
           },
           nameHint: 'HighFittedBox',
         ),

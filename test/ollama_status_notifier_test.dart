@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/ollama_step.dart';
@@ -7,6 +9,7 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/ollama_client.dart';
 import 'package:fide/services/ollama_installer.dart';
+import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +53,7 @@ class _FakeInstaller extends OllamaInstaller {
 
 /// An Ollama client whose downloaded models are set by the test; it
 /// resolves the preferred one when downloaded, else any.
-class _FakeAi extends OllamaClient {
+class _FakeAi extends OllamaModelCatalog {
   _FakeAi() : super(http.Client());
 
   /// The models downloaded, by tag.
@@ -64,8 +67,22 @@ class _FakeAi extends OllamaClient {
       pulled.contains(preferred) ? preferred : pulled.firstOrNull;
 }
 
+/// An Ollama client whose server starts the test tells.
+class _FakeClient extends OllamaClient {
+  _FakeClient() : super(http.Client());
+
+  /// The server starts [serverStarts] tells.
+  final StreamController<void> starts = StreamController<void>.broadcast(
+    sync: true,
+  );
+
+  @override
+  Stream<void> get serverStarts => starts.stream;
+}
+
 void main() {
   late _FakeAi ai;
+  late _FakeClient client;
   late _FakeInstaller installer;
   late ProviderContainer container;
 
@@ -74,10 +91,12 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     ai = _FakeAi();
+    client = _FakeClient();
     installer = _FakeInstaller(ai);
     container = ProviderContainer(
       overrides: [
-        ollamaClientProvider.overrideWithValue(ai),
+        ollamaModelCatalogProvider.overrideWithValue(ai),
+        ollamaClientProvider.overrideWithValue(client),
         ollamaInstallerProvider.overrideWithValue(installer),
       ],
     );
@@ -135,14 +154,14 @@ void main() {
       overrides: [ollamaInstallerProvider.overrideWithValue(installer)],
     );
     addTearDown(app.dispose);
-    final client = app.read(ollamaClientProvider);
-    expect(client.preferred, LocalModel.defaultModel.tag);
+    final models = app.read(ollamaModelCatalogProvider);
+    expect(models.preferred, LocalModel.defaultModel.tag);
 
     await app
         .read(localModelProvider.notifier)
         .select(LocalModel.qwenCoder.tag);
 
-    expect(client.preferred, LocalModel.qwenCoder.tag);
+    expect(models.preferred, LocalModel.qwenCoder.tag);
   });
 
   test('the setup is checked again once the client started Ollama', () async {
@@ -155,7 +174,7 @@ void main() {
     );
 
     installer.running = true;
-    ai.onServerStarted?.call();
+    client.starts.add(null);
 
     expect(await container.read(ollamaStatusProvider.future), OllamaStep.ready);
   });

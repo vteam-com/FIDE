@@ -1,9 +1,15 @@
 import 'dart:io';
 
+import 'package:fide/services/file_content_reader.dart';
+import 'package:fide/services/file_entry_service.dart';
 import 'package:flutter/services.dart';
 
 /// Registers font files with the engine so text can be drawn in them,
 /// each version of a file once, under a family name of its own.
+///
+/// Keeps the families it registered, so one loader is shared by the app
+/// (`fontFileLoaderProvider`); reads files through the injected
+/// [FileContentReader] and [FileEntryService].
 class FontFileLoader {
   /// Bytes of a font file's signature, at its start.
   static const int _signatureLength = 4;
@@ -18,9 +24,18 @@ class FontFileLoader {
   ];
 
   /// Families registered or registering, by family name.
-  static final Map<String, Future<String>> _families = {};
+  final Map<String, Future<String>> _families = {};
 
-  const FontFileLoader._();
+  final FileContentReader _reader;
+
+  final FileEntryService _entries;
+
+  /// Creates a loader reading font files with [reader] and their
+  /// modification time with [entries].
+  FontFileLoader({
+    this._reader = const FileContentReader(),
+    this._entries = const FileEntryService(),
+  });
 
   /// Whether [bytes] start like a TrueType or OpenType font file.
   static bool isFontData(Uint8List bytes) {
@@ -37,13 +52,16 @@ class FontFileLoader {
   ///
   /// Throws a [FormatException] when the file isn't a TrueType or OpenType
   /// font, and a [FileSystemException] when it can't be read.
-  static Future<String> load(String filePath) async {
-    final file = File(filePath);
-    final modified = await file.lastModified();
-    final family = 'fide-font:$filePath@${modified.microsecondsSinceEpoch}';
+  Future<String> load(String filePath) async {
+    final stamp = await _entries.stamp(filePath);
+    if (stamp == null) {
+      throw FileSystemException('No such font file', filePath);
+    }
+    final family =
+        'fide-font:$filePath@${stamp.modified.microsecondsSinceEpoch}';
     final loading = _families.putIfAbsent(
       family,
-      () => _register(file, family),
+      () => _register(filePath, family),
     );
     try {
       return await loading;
@@ -54,9 +72,9 @@ class FontFileLoader {
     }
   }
 
-  /// Reads [file] and registers it as [family].
-  static Future<String> _register(File file, String family) async {
-    final bytes = await file.readAsBytes();
+  /// Reads the file at [filePath] and registers it as [family].
+  Future<String> _register(String filePath, String family) async {
+    final bytes = await _reader.readBytes(filePath);
     if (!isFontData(bytes)) {
       throw const FormatException('Not a TrueType or OpenType font');
     }

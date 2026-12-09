@@ -22,12 +22,12 @@ void main() {
     expect(NumberLocale.fallback.format(1234.567), '1,234.57');
   });
 
-  test('the locale set once from main formats every number', () {
-    addTearDown(() => LocaleNumber.locale = NumberLocale.fallback);
+  test('the locale run with formats every number, and only there', () {
+    LocaleNumber.runWithLocale(NumberLocale('de'), () {
+      expect(1234.5.localized, '1.234,5');
+      expect(1204.count('issue'), '1.204 issues');
+    });
 
-    LocaleNumber.locale = NumberLocale('de');
-
-    expect(1234.5.localized, '1.234,5');
-    expect(1204.count('issue'), '1.204 issues');
+    expect(1234.5.localized, '1,234.5');
   });
 }

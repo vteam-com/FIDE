@@ -7,21 +7,31 @@ import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_data.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/code_formatter.dart';
+import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 /// Reads, writes and compares ARB files: decoding and encoding their JSON,
 /// loading a folder of them into [ArbFile] models and comparing the
 /// languages' coverage of each key.
+///
+/// Its file reads and writes go through the injected [ProjectConfigReader],
+/// [FileContentReader] and [ProjectFileWalker]; its pure helpers on ARB
+/// content are static.
 class ArbService {
   static final Logger _logger = Logger('ArbService');
 
-  /// Creates an ARB service finding a project's ARB files with [_config].
-  const ArbService([this._config = const ProjectConfigReader()]);
+  /// Creates an ARB service finding a project's ARB files with [_config],
+  /// writing them with [_files] and listing them with [_walker].
+  const ArbService([
+    this._config = const ProjectConfigReader(),
+    this._files = const FileContentReader(),
+    this._walker = const ProjectFileWalker(),
+  ]);
 
   /// ARB key naming the file's locale.
   static const String localeKey = '@@locale';
@@ -37,6 +47,10 @@ class ArbService {
   static const int _isolateDecodeChars = 64 * 1024;
 
   final ProjectConfigReader _config;
+
+  final FileContentReader _files;
+
+  final ProjectFileWalker _walker;
 
   /// Decodes ARB [content] (ignoring a leading byte-order mark), or null
   /// when it isn't a JSON object.
@@ -58,19 +72,19 @@ class ArbService {
 
   /// The ARB file at [path], decoded; null when it does not exist or is
   /// not a JSON object.
-  static Future<Map<String, dynamic>?> read(String path) async {
-    final content = await ProjectConfigReader.readIfExists(path);
+  Future<Map<String, dynamic>?> read(String path) async {
+    final content = await _config.readIfExists(path);
     return content == null ? null : decode(content);
   }
 
   /// Writes [arb] as the ARB file at [path].
-  static Future<void> write(String path, Map<String, dynamic> arb) =>
-      File(path).writeAsString(encode(arb));
+  Future<void> write(String path, Map<String, dynamic> arb) =>
+      _files.write(path, encode(arb));
 
   /// Reads the ARB file at [path], or starts from [orElse] (nothing by
   /// default) when it does not exist or is not valid, makes [change] to
   /// it and writes it back.
-  static Future<void> update(
+  Future<void> update(
     String path,
     void Function(Map<String, dynamic> arb) change, {
     Map<String, dynamic> Function()? orElse,
@@ -82,20 +96,14 @@ class ArbService {
 
   /// Paths of the ARB files directly in [directory]; none when it does
   /// not exist.
-  static Future<List<String>> arbFilesIn(String directory) =>
-      ProjectFiles.filesIn(directory, extension: arbExtension);
+  Future<List<String>> arbFilesIn(String directory) =>
+      _walker.filesIn(directory, extension: arbExtension);
 
   /// Number of translatable entries (keys not starting with `@`) in ARB
   /// [content], or null when it isn't valid.
   static int? countEntries(String content) {
     return decode(content)?.keys.where(ArbKeys.isMessageKey).length;
   }
-
-  /// English values shared by at least [AppMetric.duplicateThreshold] of
-  /// [comparisons].
-  static Set<String> duplicatedEnglishValues(
-    Iterable<ArbComparison> comparisons,
-  ) => keysByDuplicatedEnglishValue(comparisons).keys.toSet();
 
   /// The keys of each English value shared by at least
   /// [AppMetric.duplicateThreshold] of [comparisons], in their order.
@@ -137,7 +145,7 @@ class ArbService {
     final malformed = <String>[];
 
     if (await directory.exists()) {
-      await for (final file in ProjectFiles.walk(
+      await for (final file in _walker.walk(
         directoryPath,
         extension: arbExtension,
       )) {

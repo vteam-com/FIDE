@@ -87,7 +87,7 @@ class DartLanguageServer {
       workspacePath: projectPath,
       languageId: languageId,
       capabilities: capabilities,
-      environment: await LoginShellEnvironment.overrides,
+      environment: await LoginShellEnvironment.loadShared(),
     );
     // Listening before it starts, to answer its first requests
     final server = DartLanguageServer._(config, projectPath);

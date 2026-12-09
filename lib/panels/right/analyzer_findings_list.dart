@@ -2,7 +2,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
-import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
@@ -102,7 +102,7 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
   Future<void> runFix(
     BuildContext context,
     WidgetRef ref,
-    RepeatedSettingsFix fix, {
+    SourceFix fix, {
     required String title,
     required String nameLabel,
     required Set<String> takenNames,
@@ -121,7 +121,7 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
         confirmLabel: 'Extract',
       );
       if (name == null || name.isEmpty || !context.mounted) return;
-      if (RepeatedSettingsFix.nameError(name, takenNames) case final error?) {
+      if (SourceFix.nameError(name, takenNames) case final error?) {
         MessageBox.showError(context, error);
         return;
       }

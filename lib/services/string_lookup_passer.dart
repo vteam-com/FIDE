@@ -11,22 +11,31 @@ import 'package:fide/models/lookup_rewrite.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/services/code_formatter.dart';
+import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/l10n_generator.dart';
-import 'package:fide/services/reference_finder.dart';
+import 'package:fide/services/lookup_field_resolver.dart';
 import 'package:fide/services/string_localizer.dart';
 
 /// Localizes hardcoded strings passed, where no `BuildContext` is, to a
 /// widget's `String` field, without AI: [plan] finds the field each fills
-/// through the resolved analysis of [ReferenceFinder], and [apply] turns
+/// through the resolved analysis of a [LookupFieldResolver], and [apply] turns
 /// the fields into lookup functions the widgets call with their context,
 /// passes lookups of new ARB keys in place of the strings, regenerates the
 /// localizations class, and keeps the change only if it compiles.
 class StringLookupPasser {
-  /// Creates a passer resolving through [_finder], regenerating through
+  /// Creates a passer resolving fields through [_fields], checking the
+  /// change compiles through [_compiler], regenerating through
   /// [_generator] and formatting through [_formatter].
-  const StringLookupPasser(this._finder, this._generator, this._formatter);
+  const StringLookupPasser(
+    this._fields,
+    this._compiler,
+    this._generator,
+    this._formatter,
+  );
 
-  final ReferenceFinder _finder;
+  final CompileChecker _compiler;
+
+  final LookupFieldResolver _fields;
 
   final CodeFormatter _formatter;
 
@@ -53,7 +62,7 @@ class StringLookupPasser {
     try {
       // One request for all, so a field filled by many strings is looked
       // up once
-      found = await _finder.lookupFields([
+      found = await _fields.lookupFields([
         for (final string in strings)
           (filePath: string.path, offset: string.site.offset),
       ]);
@@ -117,7 +126,7 @@ class StringLookupPasser {
       ...keys.added,
     });
     try {
-      await _finder.checkCompiles(contents, 'Passing lookups');
+      await _compiler.checkCompiles(contents, 'Passing lookups');
     } catch (_) {
       await template.writeAsString(original);
       await _generator.generateClasses(projectPath);

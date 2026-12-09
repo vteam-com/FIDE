@@ -96,7 +96,7 @@ class StringConstantsExtractor {
     for (final (:plan, :selected) in picks) {
       final namer = _Namer(
         plan,
-        await ProjectConfigReader.readIfExists(plan.constantsPath),
+        await _config.readIfExists(plan.constantsPath),
       );
       namers.add(namer);
       final picked = HardcodedStringFinder.selection(

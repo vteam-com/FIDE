@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/sound_player.dart';
 import 'package:path/path.dart' as p;
 
 part 'desktop_shell.linux_desktop_shell.dart';
@@ -15,7 +16,7 @@ part 'desktop_shell.windows_desktop_shell.dart';
 ///
 /// One implementation per operating system, each launching its commands
 /// through a [ProcessRunner]; [DesktopShell.forOperatingSystem] picks it.
-abstract class DesktopShell {
+abstract class DesktopShell implements SoundPlayer {
   /// Creates a shell launching its commands with [runner].
   const DesktopShell(this.runner);
 
@@ -35,10 +36,6 @@ abstract class DesktopShell {
 
   /// Name of the file manager, for menu labels.
   String get fileManagerName;
-
-  /// Starts playing the WAV file [file] with the desktop's own player;
-  /// the process exits when the sound ends, and killing it stops the sound.
-  Future<Process> playSound(String file);
 
   /// Opens [file] with the application the OS associates with its type.
   Future<void> openWithDefaultApp(String file);

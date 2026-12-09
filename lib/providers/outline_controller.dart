@@ -7,6 +7,7 @@ import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_providers.dart';
+import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/debouncer.dart';
@@ -101,7 +102,7 @@ class OutlineController extends Notifier<OutlineState> {
     state = state.copyWith(isRenaming: true);
     try {
       return await ref
-          .read(openDocumentsProvider.notifier)
+          .read(projectEditorProvider)
           .applyEdits(
             () => finder.rename(
               filePath: filePath,
@@ -129,14 +130,16 @@ class OutlineController extends Notifier<OutlineState> {
     state = state.copyWith(edited: (node: node));
     try {
       int? offset;
-      final written = await ref
-          .read(openDocumentsProvider.notifier)
-          .applyFileEdit(filePath, (content) {
-            final editor = WidgetEditor.find(content, node);
-            final result = editor == null ? null : edit(editor);
-            offset = result?.offset;
-            return result?.content;
-          }, formatter: ref.read(codeFormatterProvider));
+      final written = await ref.read(projectEditorProvider).applyFileEdit(
+        filePath,
+        (content) {
+          final editor = WidgetEditor.find(content, node);
+          final result = editor == null ? null : edit(editor);
+          offset = result?.offset;
+          return result?.content;
+        },
+        formatter: ref.read(codeFormatterProvider),
+      );
       final at = offset;
       if (written == null || at == null) {
         throw StateError('${node.name} changed since it was outlined');

@@ -67,7 +67,7 @@ class _SidePanelTabsState<T extends PanelTab>
       showTabBar: widget.showTabBar,
       onTap: (index) =>
           ref.read(widget.selected.notifier).state = widget.tabs[index].tab,
-      onReselect: () => togglePanelExpanded(ref, widget.side),
+      onReselect: () => togglePanelExpanded(ref.read, widget.side),
       tabs: [
         for (final spec in widget.tabs)
           PanelTabHeader(

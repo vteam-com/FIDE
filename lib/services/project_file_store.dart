@@ -7,6 +7,7 @@ import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/parsed_source_file.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/project_search_service.dart';
 import 'package:path/path.dart' as p;
 
@@ -51,7 +52,7 @@ class ProjectFileStore {
     // Each walk stops at the limit, the source folders walked first, so
     // a large platform folder is walked only while room is left
     Future<void> walk(String dir, List<String> into) async {
-      await for (final file in ProjectFiles.walk(dir)) {
+      await for (final file in const ProjectFileWalker().walk(dir)) {
         if (source.length + rest.length >= limit) return;
         if (into == rest && sourceDirs.any((s) => p.isWithin(s, file.path))) {
           continue;

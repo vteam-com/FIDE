@@ -4,18 +4,26 @@ import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 
+/// Reads the environment variables to set on launched processes, as
+/// [LoginShellEnvironment.load] does.
+typedef EnvironmentLoader = Future<Map<String, String>> Function();
+
 /// The `PATH` of the user's login shell, and a UTF-8 locale, for launching
 /// tools like `flutter` or `pod`.
 ///
 /// A macOS app opened from the Dock or Finder inherits launchd's minimal
 /// `PATH` (`/usr/bin:/bin:/usr/sbin:/sbin`), not the one the user's shell
 /// profile builds, so commands such as `flutter`, `pod` or `ollama` are not
-/// found. [load] asks the login shell for its `PATH` once, and [overrides]
-/// hands it to every launched process.
+/// found. [load] asks the login shell for its `PATH` once and hands it to
+/// every launched process; the app shares one environment, read through
+/// [loadShared], which the process launchers take as their default
+/// [EnvironmentLoader].
 ///
 /// launchd sets no locale either, which leaves CocoaPods reading paths as
 /// ASCII: `pod` warns that it requires UTF-8 and fails. [overrides] then
 /// sets [utf8Locale], as Flutter does when it runs `pod`.
+///
+/// Each instance keeps its own read, so a test makes a fresh one.
 class LoginShellEnvironment {
   static const String _pathKey = 'PATH';
   static const String _marker = '__FIDE_PATH__';
@@ -44,19 +52,31 @@ class LoginShellEnvironment {
   static const String _defaultShell = '/bin/zsh';
   static const int _timedOutExitCode = -1;
 
-  static Future<Map<String, String>>? _overrides;
+  /// The environment the whole app shares, read once.
+  static final LoginShellEnvironment _shared = LoginShellEnvironment();
+
+  Future<Map<String, String>>? _overrides;
 
   /// When the last read failed; null while none did.
-  static DateTime? _failedAt;
+  DateTime? _failedAt;
 
   /// Whether a read after a failure runs now.
-  static bool _retrying = false;
+  bool _retrying = false;
 
-  const LoginShellEnvironment._();
+  /// Creates an environment not read yet.
+  LoginShellEnvironment();
+
+  /// [load] of the environment the whole app shares: the default
+  /// [EnvironmentLoader] of every process launcher.
+  static Future<Map<String, String>> loadShared() => _shared.load();
 
   /// The user's shell, as `$SHELL` names it, else zsh.
   static String get shell => Platform.environment[_shellKey] ?? _defaultShell;
 
+  /// Environment variables to set on launched processes: the login shell's
+  /// `PATH`, unless it couldn't be read, and [utf8Locale] when the app's
+  /// environment names no locale; nothing where neither is needed.
+  ///
   /// Starts reading the login shell's `PATH`; safe to call more than once.
   ///
   /// A failed read is kept, so launches don't each wait on the shell
@@ -65,7 +85,7 @@ class LoginShellEnvironment {
   /// the `PATH`: the profile may have been waiting on a macOS privacy
   /// prompt (for example, a `.zshrc` sourcing a file from `~/Downloads`)
   /// that the user answered since.
-  static Future<Map<String, String>> load() {
+  Future<Map<String, String>> load() {
     final failedAt = _failedAt;
     if (failedAt != null &&
         !_retrying &&
@@ -85,7 +105,7 @@ class LoginShellEnvironment {
   }
 
   /// Reads the overrides, noting when the read of `PATH` fails.
-  static Future<Map<String, String>> _read() async {
+  Future<Map<String, String>> _read() async {
     final overrides = await _readOverrides();
     _failedAt = !overrides.containsKey(_pathKey) && _needsLoginShell
         ? DateTime.now()
@@ -95,11 +115,6 @@ class LoginShellEnvironment {
 
   /// Whether this platform's apps miss the login shell's `PATH`.
   static bool get _needsLoginShell => Platform.isMacOS || Platform.isLinux;
-
-  /// Environment variables to set on launched processes: the login shell's
-  /// `PATH`, unless it couldn't be read, and [utf8Locale] when the app's
-  /// environment names no locale; nothing where neither is needed.
-  static Future<Map<String, String>> get overrides => load();
 
   static Future<Map<String, String>> _readOverrides() async {
     if (!_needsLoginShell) return const {};

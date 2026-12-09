@@ -45,6 +45,22 @@ class FakeRunRunner extends ProcessRunner {
   }
 }
 
+// Keeps pubspec.yaml in memory, recording each text written to it
+class _MemoryPubspecReader extends ProjectConfigReader {
+  String yaml = _pubspec;
+  final List<String> writes = [];
+
+  @override
+  Future<bool> updatePubspec(
+    String projectPath,
+    String Function(String yaml) change,
+  ) async {
+    final changed = change(yaml);
+    if (changed != yaml) writes.add(yaml = changed);
+    return true;
+  }
+}
+
 void main() {
   late Directory project;
 
@@ -348,5 +364,33 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
       );
       expect(File('${project.path}/pubspec.yaml').readAsStringSync(), _pubspec);
     });
+
+    test(
+      'rolls the pubspec back through its reader when pub get fails',
+      () async {
+        final runner = FakeRunRunner({
+          'flutter pub get': ProcessResult(0, 1, '', 'network unreachable'),
+        });
+        final config = _MemoryPubspecReader();
+
+        await expectLater(
+          ProjectMaintenanceService(runner, config: config).upgrade(
+            '/demo',
+            const [
+              PubOutdatedPackage(
+                name: 'http',
+                kind: PubOutdatedPackage.directKind,
+                current: '1.0.0',
+                resolvable: '2.0.0',
+              ),
+            ],
+          ),
+          throwsA(isA<MaintenanceException>()),
+        );
+        expect(config.writes, hasLength(2));
+        expect(config.writes.first, contains('http: 2.0.0'));
+        expect(config.yaml, _pubspec);
+      },
+    );
   });
 }

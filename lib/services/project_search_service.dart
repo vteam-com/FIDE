@@ -7,6 +7,8 @@ import 'package:fide/models/project_files.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/search_result_node.dart';
 import 'package:fide/models/tree_order.dart';
+import 'package:fide/services/file_content_reader.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// The matches of a project search: the first [results] found, up to the
@@ -20,8 +22,12 @@ typedef ProjectSearchHits = ({
 
 /// Searches the files of a folder tree for text, line by line.
 class ProjectSearchService {
-  /// Creates a stateless search service.
-  const ProjectSearchService();
+  /// Creates a search service reading the files Replace All changes with
+  /// [_reader].
+  const ProjectSearchService({this._reader = const FileContentReader()});
+
+  /// Reads the files [replaceAll] changes.
+  final FileContentReader _reader;
 
   /// No match at all.
   static const ProjectSearchHits _none = (results: [], files: [], total: 0);
@@ -89,7 +95,7 @@ class ProjectSearchService {
     final results = <SearchResult>[];
     final files = <String>[];
     var total = 0;
-    await for (final entity in ProjectFiles.walk(directoryPath)) {
+    await for (final entity in const ProjectFileWalker().walk(directoryPath)) {
       final String content;
       try {
         content = await entity.readAsString();
@@ -127,7 +133,8 @@ class ProjectSearchService {
   /// The new content of each of [filePaths] with every match of [query]
   /// replaced by [replacement], and how many were replaced; files without
   /// a match are left out. [contents] overrides the text on disk, such as
-  /// unsaved editor edits; unreadable files are skipped.
+  /// unsaved editor edits; unreadable files, and those too big to edit,
+  /// are skipped.
   Future<({Map<String, String> files, int count})> replaceAll(
     Iterable<String> filePaths,
     String query,
@@ -139,12 +146,13 @@ class ProjectSearchService {
     final files = <String, String>{};
     var count = 0;
     for (final filePath in filePaths) {
-      final String content;
+      final String? content;
       try {
-        content = contents[filePath] ?? await File(filePath).readAsString();
+        content = contents[filePath] ?? await _reader.tryRead(filePath);
       } on FileSystemException {
         continue;
       }
+      if (content == null) continue;
       final replaced = EditorSearch.replaceAll(
         content,
         query,

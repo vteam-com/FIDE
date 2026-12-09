@@ -6,6 +6,7 @@ import 'package:fide/models/project_files.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// What a [ProjectCommand] did: how it went, for the model, and the
@@ -107,7 +108,7 @@ class ProjectCommandService {
   ) async {
     final times = <String, DateTime>{};
     try {
-      await for (final file in ProjectFiles.walk(projectPath)) {
+      await for (final file in const ProjectFileWalker().walk(projectPath)) {
         try {
           times[file.path] = file.statSync().modified;
         } on FileSystemException {

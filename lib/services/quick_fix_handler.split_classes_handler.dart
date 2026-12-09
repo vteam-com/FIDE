@@ -15,7 +15,7 @@ class SplitClassesHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
-    final metrics = request.metrics;
+    final metrics = await request.metrics();
     final paths = [
       for (final file in metrics.fileMetrics)
         if (!file.isOneClassPerFileCompliant) metrics.absolutePathOf(file.path),

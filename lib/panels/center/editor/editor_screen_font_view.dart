@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/font_sample_colors.dart';
 import 'package:fide/models/readable_error.dart';
-import 'package:fide/services/font_file_loader.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/empty_state.dart';
@@ -12,13 +12,14 @@ import 'package:fide/widgets/image_backdrop_box.dart';
 import 'package:fide/widgets/image_backdrop_icon.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/viewer_toolbar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Previews a TrueType or OpenType font file: its alphabet, digits and
 /// punctuation, then a sentence at sizes from small to large, under a
 /// strip toggling bold, italic, underline and strikethrough and picking
 /// black on white or white on black.
-class EditorScreenFontView extends StatefulWidget {
+class EditorScreenFontView extends ConsumerStatefulWidget {
   /// Creates the preview of the font file at [filePath].
   const EditorScreenFontView({super.key, required this.filePath});
 
@@ -26,10 +27,11 @@ class EditorScreenFontView extends StatefulWidget {
   final String filePath;
 
   @override
-  State<EditorScreenFontView> createState() => _EditorScreenFontViewState();
+  ConsumerState<EditorScreenFontView> createState() =>
+      _EditorScreenFontViewState();
 }
 
-class _EditorScreenFontViewState extends State<EditorScreenFontView> {
+class _EditorScreenFontViewState extends ConsumerState<EditorScreenFontView> {
   /// Whether the samples show the font's bold face.
   bool _bold = false;
 
@@ -61,14 +63,14 @@ class _EditorScreenFontViewState extends State<EditorScreenFontView> {
   @override
   void initState() {
     super.initState();
-    _family = FontFileLoader.load(widget.filePath);
+    _family = ref.read(fontFileLoaderProvider).load(widget.filePath);
   }
 
   @override
   void didUpdateWidget(EditorScreenFontView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.filePath != widget.filePath) {
-      _family = FontFileLoader.load(widget.filePath);
+      _family = ref.read(fontFileLoaderProvider).load(widget.filePath);
     }
   }
 

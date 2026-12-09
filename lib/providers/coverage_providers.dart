@@ -5,10 +5,30 @@ import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/coverage_analyzer.dart';
+import 'package:fide/services/coverage_ignorer.dart';
 import 'package:fide/services/serial_runs.dart';
+import 'package:fide/services/widget_test_generator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+
+/// Provides the [CoverageAnalyzer] reading the coverage report behind
+/// [coverageProvider].
+final coverageAnalyzerProvider = Provider<CoverageAnalyzer>(
+  (_) => const CoverageAnalyzer(),
+);
+
+/// Provides the [CoverageIgnorer] behind Ignore in Coverage, reading the
+/// files as the editor does.
+final coverageIgnorerProvider = Provider<CoverageIgnorer>(
+  (ref) => CoverageIgnorer(reader: ref.read(fileContentReaderProvider)),
+);
+
+/// Provides the [WidgetTestGenerator] behind Write Widget Tests.
+final widgetTestGeneratorProvider = Provider<WidgetTestGenerator>(
+  (_) => const WidgetTestGenerator(),
+);
 
 /// The reads of the coverage report behind [coverageProvider], one at a
 /// time.
@@ -24,12 +44,11 @@ final coverageProvider = FutureProvider<CoverageReport?>((ref) async {
   if (projectPath == null) return null;
   final code = ref.watch(projectOverviewProvider).value?.code;
   final hints = code == null ? const CoverageHints() : CoverageHints.of(code);
+  final analyzer = ref.read(coverageAnalyzerProvider);
   return afterSavesPause(
     ref,
     ref.read(_coverageRunsProvider),
-    () => Isolate.run(
-      () => const CoverageAnalyzer().analyze(projectPath, hints: hints),
-    ),
+    () => Isolate.run(() => analyzer.analyze(projectPath, hints: hints)),
   );
 });
 

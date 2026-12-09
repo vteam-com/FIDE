@@ -22,7 +22,7 @@ class ViewDialog {
   /// Extract Dialog: moves the dialog into its own widget in the dialogs
   /// folder, named by the user; null when code can't, saying why in
   /// [noFix].
-  final RepeatedSettingsFix? fix;
+  final SourceFix? fix;
 
   /// Why code can't extract the dialog; null when [fix] does.
   final String? noFix;

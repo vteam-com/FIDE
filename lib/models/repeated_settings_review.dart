@@ -1,13 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/import_graph.dart';
-import 'package:fide/models/project_name.dart';
-import 'package:fide/models/text_offsets.dart';
+import 'package:fide/models/source_fix.dart';
 
-part 'repeated_settings_review.repeated_settings_edit.dart';
 part 'repeated_settings_review.repeated_settings_finding.dart';
 part 'repeated_settings_review.repeated_settings_finding_kind.dart';
-part 'repeated_settings_review.repeated_settings_fix.dart';
 part 'repeated_settings_review.repeated_settings_location.dart';
 part 'repeated_settings_review.repeated_settings_variant.dart';
 

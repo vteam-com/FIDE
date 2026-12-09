@@ -17,7 +17,7 @@ class FixStatesHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
-    final metrics = request.metrics;
+    final metrics = await request.metrics();
     final findings = metrics.widgetStateIssues;
     if (findings.isEmpty) return _nothingToDo('Every State is in place');
     final widgetFiles = {

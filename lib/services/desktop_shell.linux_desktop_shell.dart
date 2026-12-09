@@ -7,6 +7,23 @@ class LinuxDesktopShell extends DesktopShell {
   /// Creates the Linux shell launching `xdg-open` with [runner].
   const LinuxDesktopShell(super.runner);
 
+  /// The session bus tool calling the file manager's D-Bus interface.
+  static const String _dbusSend = 'dbus-send';
+
+  /// The arguments of [_dbusSend] before the file's URI: the freedesktop
+  /// `FileManager1.ShowItems` call, which Nautilus, Dolphin, Nemo, Caja
+  /// and Thunar answer by showing the items selected.
+  static const List<String> _showItemsCall = [
+    '--session',
+    '--dest=org.freedesktop.FileManager1',
+    '--type=method_call',
+    '/org/freedesktop/FileManager1',
+    'org.freedesktop.FileManager1.ShowItems',
+  ];
+
+  /// The last argument of [_showItemsCall]: no startup notification id.
+  static const String _noStartupId = 'string:';
+
   @override
   String get fileManagerName => 'File Manager';
 
@@ -23,9 +40,23 @@ class LinuxDesktopShell extends DesktopShell {
     }
   }
 
-  /// Opens the folder holding [file]: there is no common way to select it.
+  /// Shows [file] selected through the freedesktop file manager D-Bus
+  /// interface, or opens the folder holding it when no file manager
+  /// answers that call.
   @override
-  Future<void> revealFile(String file) => revealInFileManager(p.dirname(file));
+  Future<void> revealFile(String file) async {
+    try {
+      final result = await runner.run(_dbusSend, [
+        ..._showItemsCall,
+        'array:string:${Uri.file(file)}',
+        _noStartupId,
+      ]);
+      if (result.exitCode == 0) return;
+    } on ProcessException {
+      // No D-Bus tool: open the folder instead
+    }
+    await revealInFileManager(p.dirname(file));
+  }
 
   @override
   Future<void> revealInFileManager(String directory) =>

@@ -3,6 +3,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/panels/right/analyzer_findings_list.dart';
 import 'package:fide/providers/ai_request.dart';
 import 'package:fide/widget_services/file_location_row.dart';
@@ -137,7 +138,7 @@ class RepeatedSettingsList
                   : () => _fix(
                       context,
                       ref,
-                      RepeatedSettingsFix.all(AppStrings.fixAll, fixes),
+                      SourceFix.all(AppStrings.fixAll, fixes),
                       key: kind,
                     ),
             ),
@@ -178,7 +179,7 @@ class RepeatedSettingsList
   Future<void> _fix(
     BuildContext context,
     WidgetRef ref,
-    RepeatedSettingsFix fix, {
+    SourceFix fix, {
     Object? key,
   }) => runFix(
     context,

@@ -7,8 +7,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/repeated_string.dart';
-import 'package:fide/providers/open_documents_notifier.dart';
-import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -23,8 +22,8 @@ import 'package:path/path.dart' as p;
 /// the hardcoded ones [metrics] finds, each with where, and Share Strings,
 /// naming each one once as a constant: the data ids in `DataKeys`, the
 /// text users read, in a project that doesn't localize, in `AppStrings`;
-/// then the English texts [arbRepeats] finds under several keys of
-/// [arbTemplate], each with its keys. Each value is a branch, collapsed
+/// then the English texts `arbRepeatsProvider` finds under several keys
+/// of [arbTemplate], each with its keys. Each value is a branch, collapsed
 /// until the user opens it.
 class RepeatedStringsSection extends ConsumerStatefulWidget {
   /// Creates the section of [metrics]'s repeated strings.
@@ -33,14 +32,10 @@ class RepeatedStringsSection extends ConsumerStatefulWidget {
     required this.projectPath,
     required this.metrics,
     this.arbTemplate,
-    this.arbRepeats = const {},
   });
 
-  /// The keys of each English text written under several of them in
-  /// [arbTemplate].
-  final Map<String, List<String>> arbRepeats;
-
-  /// The template ARB file, holding [arbRepeats]' keys; null without one.
+  /// The template ARB file, holding the repeated English texts' keys; null
+  /// without one.
   final ArbFile? arbTemplate;
 
   /// fCheck's analysis of the project.
@@ -67,11 +62,11 @@ class _RepeatedStringsSectionState
 
   @override
   Widget build(BuildContext context) {
-    final repeated = RepeatedString.allIn(metrics);
+    final repeated = ref.watch(repeatedStringsProvider);
     final template = widget.arbTemplate;
     final arbRepeats = template == null
         ? const <String, List<String>>{}
-        : widget.arbRepeats;
+        : ref.watch(arbRepeatsProvider);
     return SectionPanel(
       title: 'Repeated Strings',
       icon: Icons.format_quote,
@@ -187,15 +182,7 @@ class _RepeatedStringsSectionState
   /// place, the app blocked meanwhile, after the user confirms in the
   /// task's dialog.
   Future<void> _share(List<RepeatedString> repeated) async {
-    final dataValues = {
-      for (final group in repeated)
-        if (group.isData) group.value,
-    };
-    final textValues = {
-      for (final group in repeated)
-        if (!group.isData) group.value,
-    };
-    final extractor = ref.read(stringConstantsExtractorProvider);
+    final controller = ref.read(repeatedStringsControllerProvider);
     final outcome = await BlockingTaskDialog.run<ActionOutcome?>(
       context,
       title: 'Share Strings',
@@ -209,29 +196,7 @@ class _RepeatedStringsSectionState
           confirmLabel: AppStrings.shareStrings,
         );
         if (!confirmed || task.isCancelled) return null;
-        final data = await extractor.plan(
-          projectPath,
-          metrics,
-          only: (string) => dataValues.contains(string.site.textParts.single),
-        );
-        final text = await extractor.plan(
-          projectPath,
-          metrics,
-          into: ConstantsClass.appStrings,
-          only: (string) => textValues.contains(string.site.textParts.single),
-        );
-        if (task.isCancelled) return null;
-        task.report('Rewriting the strings…');
-        final rewrite = await extractor.applyAll([
-          (plan: data, selected: data.candidates),
-          (plan: text, selected: text.candidates),
-        ]);
-        await ref
-            .read(openDocumentsProvider.notifier)
-            .reloadWritten(rewrite.changedFiles);
-        return rewrite.rewritten == 0
-            ? ActionOutcome.info(rewrite.summary)
-            : ActionOutcome.success(rewrite.summary);
+        return controller.share(projectPath, metrics, repeated, task: task);
       },
     );
     if (outcome != null && mounted) {

@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:fide/models/file_stamp.dart';
 import 'package:path/path.dart' as p;
 
-/// Creates, renames and deletes files and folders for the project trees.
+/// Creates, renames and deletes files and folders for the project trees,
+/// and tells whether they exist and when a file last changed.
 ///
 /// Kept apart from the tree panels' dialogs so the file-system side can be
 /// replaced in tests and reused without a `BuildContext`.
@@ -33,6 +35,13 @@ class FileEntryService {
   bool exists(String entryPath) {
     return FileSystemEntity.typeSync(entryPath) !=
         FileSystemEntityType.notFound;
+  }
+
+  /// The modification time and size of the file at [filePath]; null when
+  /// no file is there, nothing or a folder.
+  Future<FileStamp?> stamp(String filePath) async {
+    final stat = await FileStat.stat(filePath);
+    return stat.type == FileSystemEntityType.file ? stat.stamp : null;
   }
 
   /// Whether a folder exists at [folderPath].

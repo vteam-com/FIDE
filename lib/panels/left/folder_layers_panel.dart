@@ -92,9 +92,9 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel>
           showAllImports: true,
           onHover: _hovered.onHover,
           onSelect: (file) {
-            if (file != null) openFile(ref, file);
+            if (file != null) openFile(ref.read, file);
           },
-          onOpen: (file) => openFile(ref, file),
+          onOpen: (file) => openFile(ref.read, file),
           onToggleFolder: (path) => setState(() => _folders.toggle(path)),
           onInteractionStart: _viewport.stop,
         );

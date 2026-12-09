@@ -31,7 +31,12 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
   Future<OllamaStep> build() {
     // Checked again with each model picked, which the client follows
     ref.watch(localModelProvider);
-    ref.read(ollamaClientProvider).onServerStarted = ref.invalidateSelf;
+    // Checked again each time a request started Ollama
+    final starts = ref
+        .read(ollamaClientProvider)
+        .serverStarts
+        .listen((_) => ref.invalidateSelf());
+    ref.onDispose(starts.cancel);
     return _check();
   }
 
@@ -62,8 +67,8 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
     // Checks the setup again with it
     await ref.read(localModelProvider.notifier).select(tag);
     final canDownload = step == OllamaStep.ready || step == OllamaStep.noModel;
-    final client = ref.read(ollamaClientProvider);
-    if (!canDownload || client.downloaded.contains(tag)) return null;
+    final models = ref.read(ollamaModelCatalogProvider);
+    if (!canDownload || models.downloaded.contains(tag)) return null;
     return _download(tag);
   }
 
@@ -94,7 +99,7 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
     try {
       if (!await _installer.isInstalled()) return OllamaStep.notInstalled;
       if (!await _installer.isRunning()) return OllamaStep.notRunning;
-      final model = await ref.read(ollamaClientProvider).resolveModel();
+      final model = await ref.read(ollamaModelCatalogProvider).resolveModel();
       return model == null ? OllamaStep.noModel : OllamaStep.ready;
     } catch (_) {
       // Ollama not available

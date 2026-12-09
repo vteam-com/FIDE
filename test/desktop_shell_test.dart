@@ -16,6 +16,9 @@ class RecordingRunner extends ProcessRunner {
     bool runInShell = false,
     Map<String, String> environment = const {},
   }) async {
+    if (missing.contains(executable)) {
+      throw ProcessException(executable, arguments, 'No such file');
+    }
     commands.add([executable, ...arguments].join(' '));
     return ProcessResult(0, 0, '', '');
   }
@@ -35,7 +38,7 @@ class RecordingRunner extends ProcessRunner {
     return Process.start('true', const []);
   }
 
-  /// Executables [start] fails to find.
+  /// Executables [run] and [start] fail to find.
   final Set<String> missing = {};
 }
 
@@ -79,7 +82,8 @@ void main() {
     ]);
   });
 
-  test('Linux and other desktops use xdg-open, revealing the folder', () async {
+  test('Linux and other desktops use xdg-open, selecting the file revealed '
+      'through the file manager D-Bus call', () async {
     for (final os in ['linux', 'fuchsia']) {
       runner.commands.clear();
       final shell = await exercise(os);
@@ -87,11 +91,20 @@ void main() {
       expect(shell.fileManagerName, 'File Manager');
       expect(runner.commands, [
         'xdg-open /p/a.png',
-        'xdg-open /p',
+        'dbus-send --session --dest=org.freedesktop.FileManager1 '
+            '--type=method_call /org/freedesktop/FileManager1 '
+            'org.freedesktop.FileManager1.ShowItems '
+            'array:string:file:///p/a.png string:',
         'xdg-open /p',
         "paplay /p/it's.wav",
       ]);
     }
+  });
+
+  test('Linux reveals the folder without the D-Bus tool', () async {
+    runner.missing.add('dbus-send');
+    await DesktopShell.forOperatingSystem('linux', runner).revealFile('/p/a');
+    expect(runner.commands, ['xdg-open /p']);
   });
 
   test('Linux plays with aplay without PulseAudio', () async {

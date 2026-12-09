@@ -26,7 +26,7 @@ Future<void> quickOpenFile(BuildContext context, WidgetRef ref) async {
       ...projectFiles.where((file) => !openFiles.contains(file)),
     ],
   );
-  if (chosen != null) openFile(ref, chosen);
+  if (chosen != null) openFile(ref.read, chosen);
 }
 
 /// Open File: picks any file with the platform's file dialog, starting in
@@ -40,5 +40,5 @@ Future<void> pickAndOpenFile(WidgetRef ref) async {
     initialDirectory: projectPath,
   );
   final path = picked?.path;
-  if (path != null) openFile(ref, path);
+  if (path != null) openFile(ref.read, path);
 }

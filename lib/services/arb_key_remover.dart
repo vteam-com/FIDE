@@ -12,11 +12,18 @@ import 'package:path/path.dart' as p;
 /// file of the project with their `@key` metadata, then regenerates the
 /// localizations classes.
 class ArbKeyRemover {
-  /// Creates a remover reading project settings with [_config] and
-  /// regenerating through [_generator].
-  const ArbKeyRemover(this._config, this._generator);
+  /// Creates a remover reading project settings with [_config],
+  /// regenerating through [_generator] and reading and writing ARB files
+  /// with [arb].
+  const ArbKeyRemover(
+    this._config,
+    this._generator, {
+    this._arb = const ArbService(),
+  });
 
   final ProjectConfigReader _config;
+
+  final ArbService _arb;
 
   final L10nGenerator _generator;
 
@@ -33,7 +40,7 @@ class ArbKeyRemover {
     final config = await _config.l10nConfig(projectPath);
     final prefix = config.templateParts?.prefix ?? '';
     final paths = [
-      for (final path in await ArbService.arbFilesIn(
+      for (final path in await _arb.arbFilesIn(
         config.arbDirIn(projectPath),
       ))
         if (p.basename(path).startsWith(prefix)) path,
@@ -41,7 +48,7 @@ class ArbKeyRemover {
     final removed = <String>{};
     final changedFiles = <String>[];
     for (final path in paths) {
-      final arb = await ArbService.read(path);
+      final arb = await _arb.read(path);
       if (arb == null) continue;
       final found = keys.where(arb.containsKey).toList();
       if (found.isEmpty) continue;
@@ -50,7 +57,7 @@ class ArbKeyRemover {
           ..remove(key)
           ..remove(ArbKeys.metadataKeyOf(key));
       }
-      await ArbService.write(path, arb);
+      await _arb.write(path, arb);
       removed.addAll(found);
       changedFiles.add(path);
     }

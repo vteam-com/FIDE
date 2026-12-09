@@ -1,13 +1,13 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/asset_kind.dart';
-import 'package:fide/models/class_split_result.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
+import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
@@ -258,7 +258,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
           ),
           name: 'App Icons',
           highlighted: isVisible,
-          onTap: () => showCenterView(ref, CenterView.appIcons),
+          onTap: () => showCenterView(ref.read, CenterView.appIcons),
           trailing: [
             if (issueCount > 0)
               ContainerCounter.warning(
@@ -354,52 +354,25 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
   /// into its own file, updating imports across the project, with the app
   /// blocked meanwhile.
   Future<void> _splitClasses(ProjectNode node, int classCount) async {
-    try {
-      ClassSplitResult? split;
-      var declined = false;
-      // The part files the split empties, filled in once it is planned:
-      // they go, their tabs showing the file that took in what they held
-      final merged = <String, String>{};
-      await BlockingTaskDialog.run(
-        context,
-        title: 'Split ${node.name}',
-        step: 'Planning the split of ${node.name}…',
-        run: (task) async {
-          // Confirmed in the blocking dialog, which then shows the steps
-          final confirmed = await task.confirm(
-            'Split ${node.name}? It declares $classCount public classes: '
-            'each widget\'s State becomes private, every other public '
-            'class but one moves into its own file, and imports are '
-            'updated across the project.',
-            confirmLabel: 'Split',
-          );
-          if (!confirmed) {
-            declined = true;
-            return;
-          }
-          await ref.read(openDocumentsProvider.notifier).applyMoves(
-            merged,
-            () async {
-              final result = await ref
-                  .read(classSplitServiceProvider)
-                  .plan(projectPath: projectRoot!.path, filePath: node.path);
-              // Cancelled while planning: nothing is written
-              if (task.isCancelled) return const {};
-              split = result;
-              merged.addAll(result.mergedFiles);
-              return result.files;
-            },
-          );
-        },
-      );
-      if (!mounted || declined) return;
-      if (split case final split?) {
-        MessageBox.showSuccess(context, split.summary);
-      } else {
-        MessageBox.show(context, 'Split cancelled', StatusTone.info);
-      }
-    } catch (e) {
-      if (mounted) MessageBox.showError(context, 'Split failed: $e');
-    }
+    final outcome = await BlockingTaskDialog.run<ActionOutcome?>(
+      context,
+      title: 'Split ${node.name}',
+      step: 'Planning the split of ${node.name}…',
+      run: (task) async {
+        // Confirmed in the blocking dialog, which then shows the steps
+        final confirmed = await task.confirm(
+          'Split ${node.name}? It declares $classCount public classes: '
+          'each widget\'s State becomes private, every other public '
+          'class but one moves into its own file, and imports are '
+          'updated across the project.',
+          confirmLabel: 'Split',
+        );
+        if (!confirmed) return null;
+        return ref
+            .read(analyzerFixControllerProvider.notifier)
+            .split(projectRoot!.path, node.path, task: task);
+      },
+    );
+    if (outcome != null && mounted) MessageBox.showOutcome(context, outcome);
   }
 }

@@ -11,10 +11,10 @@ class RemoveDeadCodeHandler implements QuickFixHandler {
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
     final remover = _remover();
-    if (remover == null) return _nothingToDo('No project is open');
+    if (remover == null) return _nothingToDo(AppStrings.noProjectIsOpen);
     final plan = await DeadCodeRemover.plan(
       request.projectPath,
-      request.metrics,
+      await request.metrics(),
     );
     if (plan.deleted.isEmpty && plan.edited.isEmpty) {
       return _nothingToDo(

@@ -95,7 +95,7 @@ enum FileAction {
   }) async {
     switch (this) {
       case open:
-        openFile(ref, path);
+        openFile(ref.read, path);
       case openWithDefaultApp:
         await _orShowError(
           context,
@@ -104,11 +104,11 @@ enum FileAction {
           () => ref.read(desktopShellProvider).openWithDefaultApp(path),
         );
       case revealInExplorer:
-        panel_actions.revealInExplorer(ref, path);
+        panel_actions.revealInExplorer(ref.read, path);
       case revealInOrganized:
-        panel_actions.revealInOrganized(ref, path);
+        panel_actions.revealInOrganized(ref.read, path);
       case revealInAnalyzer:
-        panel_actions.revealInAnalyzer(ref, path);
+        panel_actions.revealInAnalyzer(ref.read, path);
       case revealInFileManager:
         final shell = ref.read(desktopShellProvider);
         await _orShowError(

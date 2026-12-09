@@ -51,15 +51,20 @@ class ProjectCreationService {
   final LocalizationSetup _localization;
   final L10nGenerator _generator;
   final ProjectTemplate _template;
+  final ProjectConfigReader _config;
+  final ArbService _arb;
 
-  /// Creates the service from the tools each step needs.
+  /// Creates the service from the tools each step needs: [config] edits
+  /// the pubspec, [arb] the ARB files.
   const ProjectCreationService(
     this._runner,
     this._git,
     this._localization,
     this._generator,
-    this._template,
-  );
+    this._template, {
+    this._config = const ProjectConfigReader(),
+    this._arb = const ArbService(),
+  });
 
   /// Runs every step for [request]; true when the project was created.
   ///
@@ -141,7 +146,7 @@ class ProjectCreationService {
   /// `flutter create` wrote, editing only that field.
   Future<void> _describe(ProjectCreationRequest request) async {
     if (request.description.isEmpty) return;
-    await ProjectConfigReader.updatePubspec(
+    await _config.updatePubspec(
       request.projectPath,
       (yaml) => (YamlEditor(
         yaml,
@@ -228,15 +233,15 @@ class ProjectCreationService {
   /// first supported locale.
   Future<void> _makeTemplate(String projectPath, String language) async {
     final arb = _l10n.arbPathFor(projectPath, language);
-    final messages = await ArbService.read(arb);
+    final messages = await _arb.read(arb);
     final hasMessages = messages?.keys.any(ArbKeys.isMessageKey) ?? false;
     if (!hasMessages) {
       final starter =
-          await ArbService.read(
+          await _arb.read(
             _l10n.arbPathFor(projectPath, _templateLanguage),
           ) ??
           {};
-      await ArbService.write(arb, {...starter, ArbService.localeKey: language});
+      await _arb.write(arb, {...starter, ArbService.localeKey: language});
     }
     // The ARB files stay in Flutter's default folder, where they are
     await File(p.join(projectPath, L10nConfig.fileName))

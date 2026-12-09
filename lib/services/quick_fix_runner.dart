@@ -93,7 +93,7 @@ class QuickFixRunner {
     return handler.run(
       QuickFixRequest(
         projectPath: projectPath,
-        metrics: await _analyze(projectPath),
+        analyze: () => _analyze(projectPath),
         confirm: (message) async => await confirm?.call(fix, message) ?? true,
         onProgress: onProgress,
         cancel: cancel,

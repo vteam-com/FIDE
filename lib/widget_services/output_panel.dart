@@ -514,7 +514,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   TapGestureRecognizer _recognizerOpening(FileLocation location) =>
       TapGestureRecognizer()
         ..onTap = () => openFileAtLine(
-          ref,
+          ref.read,
           location.path,
           location.line,
           column: location.column,

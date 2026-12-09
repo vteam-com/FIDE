@@ -1,15 +1,21 @@
-part of 'repeated_settings_review.dart';
+import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/project_name.dart';
+import 'package:fide/models/text_offsets.dart';
 
-/// A deterministic fix of a [RepeatedSettingsFinding], such as using a constant for a
-/// number: the [edits] it makes across the project and the files it
-/// [created], with its [label].
+part 'source_fix.source_edit.dart';
+
+/// A deterministic fix of a finding, such as using a constant for a
+/// number or extracting a dialog: the [edits] it makes across the project
+/// and the files it [created], with its [label]. Shared by the analyzers
+/// under evaluation (Repeated Widget Settings, Dialogs in Views), so each
+/// depends on it rather than on the other.
 ///
 /// A fix extracting a shared widget leaves its name to the user: its
 /// code says [widgetName] and [widgetFile] until [named] fills them in.
-class RepeatedSettingsFix {
+class SourceFix {
   /// Creates the fix named [label] making [edits] and adding the [created]
   /// files, its widget named after [nameHint] when it has one to name.
-  const RepeatedSettingsFix(
+  const SourceFix(
     this.label,
     this.edits, {
     this.created = const {},
@@ -18,7 +24,7 @@ class RepeatedSettingsFix {
   });
 
   /// The fix of every one of [fixes] at once, named [label].
-  RepeatedSettingsFix.all(this.label, Iterable<RepeatedSettingsFix> fixes)
+  SourceFix.all(this.label, Iterable<SourceFix> fixes)
     : edits = [for (final fix in fixes) ...fix.edits],
       created = {for (final fix in fixes) ...fix.created},
       nameHint = null,
@@ -38,7 +44,7 @@ class RepeatedSettingsFix {
   final Map<String, String> created;
 
   /// The replacements, in any order.
-  final List<RepeatedSettingsEdit> edits;
+  final List<SourceEdit> edits;
 
   /// What the fix does, as its button says: `Use AppIconSize.large`.
   final String label;
@@ -62,15 +68,15 @@ class RepeatedSettingsFix {
   }
 
   /// The fix with its widget called [name], in a file named after it.
-  RepeatedSettingsFix named(String name) {
+  SourceFix named(String name) {
     final file = ProjectName.normalize(name) ?? name;
     String fill(String text) =>
         text.replaceAll(widgetName, name).replaceAll(widgetFile, file);
-    return RepeatedSettingsFix(
+    return SourceFix(
       fill(label),
       [
         for (final edit in edits)
-          RepeatedSettingsEdit(
+          SourceEdit(
             edit.path,
             edit.offset,
             edit.original,
@@ -115,7 +121,7 @@ class RepeatedSettingsFix {
                 ? a.offset - b.offset
                 : b.original.length - a.original.length,
           );
-      final kept = <RepeatedSettingsEdit>[];
+      final kept = <SourceEdit>[];
       for (final edit in edits) {
         if (kept.isNotEmpty && edit.offset < kept.last.end) continue;
         if (edit.end > content.length ||

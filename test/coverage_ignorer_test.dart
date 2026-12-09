@@ -12,7 +12,7 @@ void main() {
   });
   tearDown(() => project.deleteSync(recursive: true));
 
-  test('wraps each declaration with its doc comment, once', () {
+  test('wraps each declaration with its doc comment, once', () async {
     final path = p.join(project.path, 'main.dart');
     File(path).writeAsStringSync('''
 /// Starts the app.
@@ -26,7 +26,7 @@ class App {
 }
 ''');
 
-    final planned = const CoverageIgnorer().plan([
+    final planned = await const CoverageIgnorer().plan([
       (path: path, line: 2),
       (path: path, line: 8),
     ]);
@@ -47,6 +47,9 @@ class App {
 }
 ''');
     File(path).writeAsStringSync(planned[path]!);
-    expect(const CoverageIgnorer().plan([(path: path, line: 3)]), isEmpty);
+    expect(
+      await const CoverageIgnorer().plan([(path: path, line: 3)]),
+      isEmpty,
+    );
   });
 }

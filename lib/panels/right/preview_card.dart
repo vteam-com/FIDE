@@ -88,7 +88,7 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
             children: [
               Expanded(
                 child: Clickable(
-                  onTap: () => openFileAtLine(ref, widget.path, item.line),
+                  onTap: () => openFileAtLine(ref.read, widget.path, item.line),
                   child: Tooltip(
                     message: 'Show ${item.function} in the editor',
                     child: Text(

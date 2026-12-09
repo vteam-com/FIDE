@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:path/path.dart' as p;
 
@@ -135,7 +135,7 @@ class CocoaPodsMigrator {
   /// [folder]; returns the files it rewrote.
   Future<List<String>> _dropPodsIncludes(String folder) async {
     final changed = <String>[];
-    for (final path in await ProjectFiles.filesIn(
+    for (final path in await const ProjectFileWalker().filesIn(
       folder,
       extension: _xcconfigExtension,
     )) {

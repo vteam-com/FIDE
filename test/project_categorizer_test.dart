@@ -5,6 +5,7 @@ import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/services/asset_categorizer.dart';
 import 'package:fide/services/code_review.dart';
+import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/project_categorizer.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_tree_reader.dart';
@@ -176,10 +177,9 @@ void main() {
     final categorizer = ProjectCategorizer(
       const ProjectTreeReader(),
       const AssetCategorizer(ProjectTreeReader(), ProjectConfigReader()),
-      readFile: (path) {
-        reads.add(p.relative(path, from: project.path));
-        return File(path).readAsString();
-      },
+      contents: _CountingReader(
+        (path) => reads.add(p.relative(path, from: project.path)),
+      ),
     );
 
     final first = await categorizer.categorize(await loadedRoot());
@@ -204,4 +204,17 @@ void main() {
     expect(reads, ['lib/card.dart']);
     expect(names(again.nodes[CodeCategory.widgets]!), ['card.dart']);
   });
+}
+
+/// Reads files from disk, telling [onRead] about each.
+class _CountingReader extends FileContentReader {
+  _CountingReader(this.onRead);
+
+  final void Function(String path) onRead;
+
+  @override
+  Future<String> read(String filePath) {
+    onRead(filePath);
+    return super.read(filePath);
+  }
 }

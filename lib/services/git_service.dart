@@ -5,12 +5,12 @@ import 'dart:typed_data';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
-import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_entry_service.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/untracked_line_counter.dart';
 import 'package:path/path.dart' as p;
 
 part 'git_service.git_status.dart';
@@ -27,19 +27,28 @@ part 'git_service.git_repo_location.dart';
 /// Mutations return nothing and throw a [GitException] with git's stderr;
 /// the callers word what the user sees. Output parsing lives in
 /// [GitPorcelain]; the working copy is read through the injected
-/// [FileContentReader] and [FileEntryService].
+/// [FileContentReader] and [FileEntryService], and its untracked files
+/// counted by the [UntrackedLineCounter].
 class GitService {
   final ProcessRunner _runner;
   final FileContentReader _reader;
   final FileEntryService _entries;
+  final UntrackedLineCounter _lineCounter;
 
-  /// Creates a Git service that launches commands through [_runner] and
-  /// reads the working copy with [reader] and [entries].
-  const GitService(
+  /// Creates a Git service that launches commands through [_runner],
+  /// reads the working copy with [reader] and [entries] and counts its
+  /// untracked files' lines with [lineCounter], by default one reading
+  /// them as [reader] and [entries] do.
+  GitService(
     this._runner, {
-    this._reader = const FileContentReader(),
-    this._entries = const FileEntryService(),
-  });
+    FileContentReader reader = const FileContentReader(),
+    FileEntryService entries = const FileEntryService(),
+    UntrackedLineCounter? lineCounter,
+  }) : _reader = reader,
+       _entries = entries,
+       _lineCounter =
+           lineCounter ??
+           UntrackedLineCounter(reader: reader, entries: entries);
 
   /// The revision of the last commit, as `git show` names it.
   static const String headRevision = 'HEAD';
@@ -69,11 +78,6 @@ class GitService {
 
   /// The pathspec of the whole repository, wherever git runs in it.
   static const String _wholeRepository = ':/';
-
-  /// Line counts of untracked files already read, by absolute path, with
-  /// the modification time and size they were read at: a reload reads
-  /// only the files that changed since.
-  static final Map<String, ({FileStamp stamp, int lines})> _lineCounts = {};
 
   /// Runs `git` with [args] in [path] and returns its result when it
   /// exits with [expectedExitCode].
@@ -534,37 +538,10 @@ class GitService {
     return GitDiffStats.parseNumstat(output ?? '', recordSeparator: _nul);
   }
 
-  /// Counts every line of the untracked file at [filePath] as added; zero
-  /// lines when it is missing, too big to load or binary, as
-  /// `git diff --numstat` counts binary files.
-  ///
-  /// A file unchanged since it was last counted (same modification time and
-  /// size) isn't read again.
-  Future<GitDiffStats> _newFileStats(String filePath) async {
-    final stat = await File(filePath).stat();
-    if (stat.type != FileSystemEntityType.file) return _wholeNewFile(0);
-    final cached = _lineCounts[filePath];
-    if (cached != null && cached.stamp == stat.stamp) {
-      return _wholeNewFile(cached.lines);
-    }
-    final lines = await _countLines(filePath);
-    if (_lineCounts.length >= AppMetric.gitLineCountCacheLimit) {
-      _lineCounts.clear();
-    }
-    _lineCounts[filePath] = (stamp: stat.stamp, lines: lines);
-    return _wholeNewFile(lines);
-  }
-
-  /// Lines of the text file at [filePath]; zero when it is too big to load
-  /// or isn't text.
-  Future<int> _countLines(String filePath) async {
-    try {
-      return (await _reader.tryRead(filePath))?.split('\n').length ?? 0;
-    } on FileSystemException {
-      // Not UTF-8 text, such as an image
-      return 0;
-    }
-  }
+  /// Counts every line of the untracked file at [filePath] as added, as
+  /// the [UntrackedLineCounter] counts them.
+  Future<GitDiffStats> _newFileStats(String filePath) async =>
+      _wholeNewFile(await _lineCounter.linesOf(filePath));
 
   /// Line counts of a file not in HEAD with [added] lines.
   static GitDiffStats _wholeNewFile(int added) =>

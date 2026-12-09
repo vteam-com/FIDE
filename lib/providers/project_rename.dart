@@ -1,7 +1,8 @@
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/project_editor.dart';
+import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:path/path.dart' as p;
 
@@ -50,7 +51,7 @@ Future<Map<String, String>> renameInProject(
   };
   final packageName = await read(projectConfigReaderProvider)
       .packageName(projectPath);
-  return read(openDocumentsProvider.notifier).applyRename(
+  return read(projectEditorProvider).applyRename(
     from,
     to,
     rename: () => entries.rename(from, to, isDirectory: isDirectory),

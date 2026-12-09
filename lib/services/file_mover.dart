@@ -5,6 +5,7 @@ import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/file_content_reader.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// Lists the absolute paths of the Dart files of the project at a path.
@@ -96,7 +97,7 @@ class FileMover {
   /// The Dart files of the project at [projectPath], leaving out tool
   /// output and hidden folders.
   static Future<List<String>> _walk(String projectPath) async => [
-    await for (final file in ProjectFiles.walk(
+    await for (final file in const ProjectFileWalker().walk(
       projectPath,
       extension: ProjectFiles.dartExtension,
     ))

@@ -201,7 +201,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
           '${count.count('app icon problem')} on '
           '${widget.selectedPlatform.displayName}.'
           '\nClick to review and fix them.',
-      onTap: () => showCenterView(ref, CenterView.appIcons),
+      onTap: () => showCenterView(ref.read, CenterView.appIcons),
     );
   }
 

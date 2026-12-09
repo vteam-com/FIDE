@@ -25,10 +25,17 @@ import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/widget_states.dart';
 import 'package:path/path.dart' as p;
 
+part 'class_splitter.class_mover.dart';
 part 'class_splitter.class_split_exception.dart';
+part 'class_splitter.dependent_updater.dart';
 part 'class_splitter.method_finder.dart';
 part 'class_splitter.planner.dart';
+part 'class_splitter.privatizer.dart';
 part 'class_splitter.pure_methods.dart';
+part 'class_splitter.source_ranges.dart';
+part 'class_splitter.split_plan.dart';
+part 'class_splitter.state_gatherer.dart';
+part 'class_splitter.state_test_cleaning.dart';
 part 'class_splitter.test_cleaner.dart';
 
 /// Deterministic "one public class per file" refactoring for Dart sources.

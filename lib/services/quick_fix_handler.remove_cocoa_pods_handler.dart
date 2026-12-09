@@ -16,7 +16,7 @@ class RemoveCocoaPodsHandler implements QuickFixHandler {
     final migration = await _migrator.inspect(
       request.projectPath,
       _config.platforms(request.projectPath),
-      request.metrics.packagePlatformWarnings,
+      (await request.metrics()).packagePlatformWarnings,
     );
     if (migration.podPlatforms.isEmpty) {
       return _nothingToDo('CocoaPods is already gone');

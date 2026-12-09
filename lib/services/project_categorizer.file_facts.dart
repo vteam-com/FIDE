@@ -3,11 +3,10 @@ part of 'project_categorizer.dart';
 /// What [ProjectCategorizer] looks for in a file's content, worked out
 /// once and kept while the file keeps its date and size.
 class _FileFacts {
-  /// Reads the facts of [content], the file at [path] as [stat]
+  /// Reads the facts of [content], the file at [path] as [stamp]
   /// describes it.
-  _FileFacts(String path, String content, FileStat stat)
-    : stamp = stat.stamp,
-      isApp = content.contains('MaterialApp('),
+  _FileFacts(String path, String content, this.stamp)
+    : isApp = content.contains('MaterialApp('),
       declaresWidget = _declaresWidget(content),
       showsDialog = content.contains('showDialog'),
       arbEntries = path.endsWith(ArbService.arbExtension)
@@ -29,9 +28,6 @@ class _FileFacts {
   /// Translatable entries, for an ARB file; null for other files and
   /// when not valid ARB.
   final int? arbEntries;
-
-  /// Whether these facts still describe the file [stat] describes.
-  bool isCurrent(FileStat stat) => stat.stamp == stamp;
 
   /// Whether [content] declares a class extending a `...Widget` type.
   ///

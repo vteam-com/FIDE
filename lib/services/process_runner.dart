@@ -18,8 +18,14 @@ class ProcessRunner {
   /// `PATH`; always launched in a shell, as it is a shell script.
   static const String flutterExecutable = 'flutter';
 
-  /// Creates a runner that executes real system processes.
-  const ProcessRunner();
+  /// Creates a runner that executes real system processes, setting the
+  /// variables [environment] reads on them: by default the login shell's
+  /// `PATH` and locale the app shares
+  /// ([LoginShellEnvironment.loadShared]).
+  const ProcessRunner({this._environment = LoginShellEnvironment.loadShared});
+
+  /// Reads the variables set on every launched process.
+  final EnvironmentLoader _environment;
 
   /// Whether [executable] launches in a shell: when asked, and always for
   /// [flutterExecutable], so no caller has to remember it.
@@ -40,7 +46,7 @@ class ProcessRunner {
       executable,
       arguments,
       workingDirectory: workingDirectory,
-      environment: {...await LoginShellEnvironment.overrides, ...environment},
+      environment: {...await _environment(), ...environment},
       runInShell: _inShell(executable, runInShell),
     );
   }
@@ -140,7 +146,7 @@ class ProcessRunner {
         executable,
         arguments,
         workingDirectory: workingDirectory,
-        environment: await LoginShellEnvironment.overrides,
+        environment: await _environment(),
         stdoutEncoding: null,
       );
       if (result.exitCode != 0) return null;
@@ -200,7 +206,7 @@ class ProcessRunner {
       executable,
       arguments,
       workingDirectory: workingDirectory,
-      environment: await LoginShellEnvironment.overrides,
+      environment: await _environment(),
       runInShell: _inShell(executable, runInShell),
       mode: mode,
     );

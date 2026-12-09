@@ -4,6 +4,7 @@ import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/preview_scope.dart';
 import 'package:fide/panels/right/preview_panel.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/preview_code_actions.dart';
 import 'package:fide/providers/preview_controller.dart';
 import 'package:fide/services/preview_scanner.dart';
 import 'package:fide/widgets/header_bar.dart';
@@ -35,6 +36,16 @@ class _FakeController extends PreviewController {
   }) {}
 }
 
+/// Code actions showing [shown] without writing any code.
+class _FakeCodeActions extends PreviewCodeActions {
+  _FakeCodeActions(this.shown);
+
+  final PreviewGenerationState shown;
+
+  @override
+  PreviewGenerationState build() => shown;
+}
+
 /// Width of a narrow right panel, where the toolbar must wrap.
 const double _narrowPanel = 234;
 
@@ -42,13 +53,20 @@ const String _project = '/work/app';
 
 PreviewScan _scan(String source) => const PreviewScanner().scan(source);
 
-Future<_FakeController> _pump(WidgetTester tester, PreviewState state) async {
+Future<_FakeController> _pump(
+  WidgetTester tester,
+  PreviewState state, {
+  PreviewGenerationState generation = const PreviewGenerationState(),
+}) async {
   SharedPreferences.setMockInitialValues({});
   final controller = _FakeController(state);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         previewControllerProvider.overrideWith(() => controller),
+        previewCodeActionsProvider.overrideWith(
+          () => _FakeCodeActions(generation),
+        ),
         currentProjectPathProvider.overrideWith((_) => _project),
       ],
       child: const MaterialApp(
@@ -182,7 +200,9 @@ class UserCard extends StatelessWidget {
   final User user;
 }
 '''),
-        skipped: const [(widget: 'UserCard', type: 'User')],
+      ),
+      generation: const PreviewGenerationState(
+        skipped: [(widget: 'UserCard', type: 'User')],
       ),
     );
     expect(tester.takeException(), isNull);

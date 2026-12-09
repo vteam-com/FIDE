@@ -27,12 +27,15 @@ import 'package:fide/services/file_mover.dart';
 import 'package:fide/services/file_system_watcher.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/flutter_sdk.dart';
+import 'package:fide/services/font_file_loader.dart';
 import 'package:fide/services/git_service.dart';
 import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/l10n_generator.dart';
+import 'package:fide/services/locale_files.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/ollama_client.dart';
 import 'package:fide/services/ollama_installer.dart';
+import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_analyzer.dart';
@@ -46,6 +49,7 @@ import 'package:fide/services/project_search_service.dart';
 import 'package:fide/services/project_service.dart';
 import 'package:fide/services/project_template.dart';
 import 'package:fide/services/project_tree_reader.dart';
+import 'package:fide/services/pubspec_sorter.dart';
 import 'package:fide/services/spelling_analyzer.dart';
 import 'package:fide/services/string_constants_extractor.dart';
 import 'package:fide/services/string_localizer.dart';
@@ -142,20 +146,30 @@ final appVersionProvider = FutureProvider<String>(
   (_) async => (await PackageInfo.fromPlatform()).version,
 );
 
-/// Provides the shared [OllamaClient], which picks the local model and
-/// says whether it can call tools: it prefers the model picked in
-/// [localModelProvider] and starts Ollama when it is stopped, so every AI
-/// feature works whether the AI panel was opened or not.
+/// Provides the shared [OllamaModelCatalog], which picks the local model
+/// and says whether it can call tools: it prefers the model picked in
+/// [localModelProvider].
+final ollamaModelCatalogProvider = Provider<OllamaModelCatalog>((ref) {
+  final catalog = OllamaModelCatalog(ref.read(httpClientProvider));
+  ref.listen(
+    localModelProvider,
+    (_ /*previous*/, tag) => catalog.preferred = tag,
+    fireImmediately: true,
+  );
+  return catalog;
+});
+
+/// Provides the shared [OllamaClient], asking the model
+/// [ollamaModelCatalogProvider] picks, which starts Ollama when it is
+/// stopped, so every AI feature works whether the AI panel was opened or
+/// not.
 final ollamaClientProvider = Provider<OllamaClient>((ref) {
-  final client = OllamaClient(
+  final client = OllamaClient.withModels(
+    ref.read(ollamaModelCatalogProvider),
     ref.read(httpClientProvider),
     startServer: ref.read(ollamaInstallerProvider).startIfStopped,
   );
-  ref.listen(
-    localModelProvider,
-    (_ /*previous*/, tag) => client.preferred = tag,
-    fireImmediately: true,
-  );
+  ref.onDispose(client.dispose);
   return client;
 });
 
@@ -216,7 +230,10 @@ final ollamaInstallerProvider = Provider<OllamaInstaller>(
 /// Provides the [L10nGenerator] running `flutter gen-l10n` for every
 /// service that rewrites ARB files.
 final l10nGeneratorProvider = Provider<L10nGenerator>(
-  (ref) => L10nGenerator(ref.read(processRunnerProvider)),
+  (ref) => L10nGenerator(
+    ref.read(processRunnerProvider),
+    arb: ref.read(arbServiceProvider),
+  ),
 );
 
 /// Provides the shared [LocalizationSetup] for project l10n setup.
@@ -225,6 +242,18 @@ final localizationSetupProvider = Provider<LocalizationSetup>(
     ref.read(processRunnerProvider),
     ref.read(projectConfigReaderProvider),
     ref.read(l10nGeneratorProvider),
+    localeFiles: ref.read(localeFilesProvider),
+    files: ref.read(fileContentReaderProvider),
+    entries: ref.read(fileEntryServiceProvider),
+  ),
+);
+
+/// Provides the [LocaleFiles] that write and remove a project's locale
+/// files.
+final localeFilesProvider = Provider<LocaleFiles>(
+  (ref) => LocaleFiles(
+    arb: ref.read(arbServiceProvider),
+    entries: ref.read(fileEntryServiceProvider),
   ),
 );
 
@@ -234,6 +263,7 @@ final stringLocalizerProvider = Provider<StringLocalizer>(
     ref.read(projectConfigReaderProvider),
     ref.read(l10nGeneratorProvider),
     ref.read(codeFormatterProvider),
+    arb: ref.read(arbServiceProvider),
   ),
 );
 
@@ -244,6 +274,7 @@ final arbMigratorProvider = Provider<ArbMigrator>(
     ref.read(projectConfigReaderProvider),
     ref.read(l10nGeneratorProvider),
     ref.read(codeFormatterProvider),
+    arb: ref.read(arbServiceProvider),
   ),
 );
 
@@ -252,6 +283,7 @@ final arbKeyRemoverProvider = Provider<ArbKeyRemover>(
   (ref) => ArbKeyRemover(
     ref.read(projectConfigReaderProvider),
     ref.read(l10nGeneratorProvider),
+    arb: ref.read(arbServiceProvider),
   ),
 );
 
@@ -262,6 +294,7 @@ final arbTranslatorProvider = Provider<ArbTranslator>(
     ref.read(chatModelProvider),
     ref.read(projectConfigReaderProvider),
     ref.read(l10nGeneratorProvider),
+    arb: ref.read(arbServiceProvider),
   ),
 );
 
@@ -366,12 +399,17 @@ final projectCreationServiceProvider = Provider<ProjectCreationService>(
     ref.read(localizationSetupProvider),
     ref.read(l10nGeneratorProvider),
     ref.read(projectTemplateProvider),
+    config: ref.read(projectConfigReaderProvider),
+    arb: ref.read(arbServiceProvider),
   ),
 );
 
 /// Provides the [ProjectMaintenanceService] for dependency and cleanup chores.
 final projectMaintenanceServiceProvider = Provider<ProjectMaintenanceService>(
-  (ref) => ProjectMaintenanceService(ref.read(processRunnerProvider)),
+  (ref) => ProjectMaintenanceService(
+    ref.read(processRunnerProvider),
+    config: ref.read(projectConfigReaderProvider),
+  ),
 );
 
 /// Provides the [FlutterSdk] probe for the installed Flutter and Dart versions.
@@ -405,7 +443,10 @@ Future<String> requireDartSdkPath(Ref ref) async {
 
 /// Provides the shared [ArbService] for reading and writing ARB files.
 final arbServiceProvider = Provider<ArbService>(
-  (ref) => ArbService(ref.read(projectConfigReaderProvider)),
+  (ref) => ArbService(
+    ref.read(projectConfigReaderProvider),
+    ref.read(fileContentReaderProvider),
+  ),
 );
 
 /// Provides the [CocoaPodsMigrator] moving iOS and macOS apps to Swift
@@ -462,7 +503,7 @@ final projectTreeReaderProvider = Provider<ProjectTreeReader>(
 
 /// Provides the [ProjectSearchService] behind the Search panel.
 final projectSearchServiceProvider = Provider<ProjectSearchService>(
-  (_) => const ProjectSearchService(),
+  (ref) => ProjectSearchService(reader: ref.read(fileContentReaderProvider)),
 );
 
 /// Provides the [ProjectCategorizer] behind the Organized view.
@@ -470,6 +511,22 @@ final projectCategorizerProvider = Provider<ProjectCategorizer>(
   (ref) => ProjectCategorizer(
     ref.read(projectTreeReaderProvider),
     ref.read(assetCategorizerProvider),
+    contents: ref.read(fileContentReaderProvider),
+    entries: ref.read(fileEntryServiceProvider),
+  ),
+);
+
+/// Provides the [PubspecSorter] behind the Sort Dependencies quick fix.
+final pubspecSorterProvider = Provider<PubspecSorter>(
+  (ref) => PubspecSorter(files: ref.read(fileContentReaderProvider)),
+);
+
+/// Provides the [FontFileLoader] the font preview registers font files
+/// with, keeping the families registered for the whole session.
+final fontFileLoaderProvider = Provider<FontFileLoader>(
+  (ref) => FontFileLoader(
+    reader: ref.read(fileContentReaderProvider),
+    entries: ref.read(fileEntryServiceProvider),
   ),
 );
 

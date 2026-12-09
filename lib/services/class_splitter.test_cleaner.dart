@@ -189,7 +189,7 @@ class _TestCleaner {
   static _Removal _rangeOf(String content, AstNode node) {
     final comment = node.beginToken.precedingComments;
     final start = comment == null ? node.offset : comment.offset;
-    return _Planner._tidied(content, (
+    return _SourceRanges.tidied(content, (
       offset: TextOffsets.lineStartOf(content, start),
       end: TextOffsets.lineEndAfter(content, node.end),
     ));
@@ -260,7 +260,7 @@ class _TestCleaner {
             !uses(after, directive) &&
             !(keepsState &&
                 directive.libraryImport?.importedLibrary == _state.library))
-          _Planner._lineRange(_unit.content, directive),
+          _SourceRanges.lineRange(_unit.content, directive),
     ];
   }
 }

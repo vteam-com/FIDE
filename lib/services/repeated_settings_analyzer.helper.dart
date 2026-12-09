@@ -68,7 +68,7 @@ class _Helper {
   /// in its place. Null when an argument has no such parameter, a
   /// required parameter would go unset, an unset parameter with a default
   /// would replace the widget's own, or [call] must stay constant.
-  RepeatedSettingsEdit? rewrite(_WidgetCall call, _WidgetCall built) {
+  SourceEdit? rewrite(_WidgetCall call, _WidgetCall built) {
     if (call.mustBeConst) return null;
     final positional = <int, String>{};
     final named = <String, String>{};
@@ -106,7 +106,7 @@ class _Helper {
         positional[position]!,
       for (final MapEntry(:key, :value) in named.entries) '$key: $value',
     ];
-    return RepeatedSettingsEdit(
+    return SourceEdit(
       call.location.path,
       call.offset,
       call.source,

@@ -12,7 +12,7 @@ class TranslateKeysHandler implements QuickFixHandler {
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
     final translations = await _translator.plan(
       request.projectPath,
-      request.metrics,
+      await request.metrics(),
     );
     if (translations.isEmpty) return _nothingToDo('Nothing to translate');
     final languages = {for (final t in translations) t.language};

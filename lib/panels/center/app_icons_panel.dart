@@ -254,7 +254,7 @@ class AppIconsPanel extends ConsumerWidget {
 
   /// Opens the image at [path] on double-click; null without one.
   VoidCallback? _onDoubleTap(WidgetRef ref, String? path) =>
-      path == null ? null : () => openFile(ref, path);
+      path == null ? null : () => openFile(ref.read, path);
 
   /// Shows the details of the icon file at [path] in the Info tab.
   void _select(WidgetRef ref, String path) {

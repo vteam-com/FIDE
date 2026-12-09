@@ -1,12 +1,12 @@
-part of 'repeated_settings_review.dart';
+part of 'source_fix.dart';
 
-/// One replacement a [RepeatedSettingsFix] makes: the [original] code at [offset] in
+/// One replacement a [SourceFix] makes: the [original] code at [offset] in
 /// the file at [path] becomes [replacement], importing [importUri] into
 /// the file when the replacement names something it doesn't import yet.
-class RepeatedSettingsEdit {
+class SourceEdit {
   /// Creates the replacement of [original], at [offset] in [path], by
   /// [replacement].
-  const RepeatedSettingsEdit(
+  const SourceEdit(
     this.path,
     this.offset,
     this.original,
