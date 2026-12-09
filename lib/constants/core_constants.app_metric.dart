@@ -69,6 +69,10 @@ class AppMetric {
   /// Most lines the agent's `search` returns.
   static const int aiSearchMaxResults = 50;
 
+  /// Most characters of a line the agent's `search` shows: a minified
+  /// script's line runs to hundreds of thousands.
+  static const int aiSearchLineChars = 200;
+
   /// Most characters of the staged changes the commit message writer
   /// reads, as a digest of the whole change.
   static const int aiCommitDiffChars = 12000;

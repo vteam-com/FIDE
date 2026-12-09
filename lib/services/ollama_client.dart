@@ -199,20 +199,33 @@ class OllamaClient implements ChatModel {
     ReplyText? onText,
     int? maxTokens,
   }) async {
-    final reply = await _stream(
-      _chatPath,
-      // The same request writes the same broken call: a retry says what
-      // went wrong
-      (retry) => {
-        'messages': retry == 0 ? messages : [...messages, _unreadableCall],
-        'tools': tools,
-      },
-      AppDuration.aiToolStepTimeout,
-      think: think,
-      cancel: cancel,
-      onText: onText,
-      maxTokens: maxTokens,
-    );
+    Future<({String text, List<Object?> toolCalls})> send(bool think) =>
+        _stream(
+          _chatPath,
+          // The same request writes the same broken call: a retry says
+          // what went wrong
+          (retry) => {
+            'messages': retry == 0 ? messages : [...messages, _unreadableCall],
+            'tools': tools,
+          },
+          AppDuration.aiToolStepTimeout,
+          think: think,
+          cancel: cancel,
+          onText: onText,
+          maxTokens: maxTokens,
+        );
+    var reply = await send(think);
+    // Not thinking, gemma4 answers a tool's result with nothing at all,
+    // ending the task on an empty reply; thinking, it reads on. Only an
+    // uncapped step, an edit's, is asked again: a capped answer's thinking
+    // would spend its cap, coming back empty after a longer wait
+    if (!think &&
+        maxTokens == null &&
+        _supportsThinking &&
+        reply.text.trim().isEmpty &&
+        reply.toolCalls.isEmpty) {
+      reply = await send(true);
+    }
     return _withWrittenCalls({
       ...ModelMessage.of(ModelMessage.assistantRole, reply.text),
       if (reply.toolCalls.isNotEmpty)

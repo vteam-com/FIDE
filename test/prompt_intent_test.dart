@@ -13,6 +13,15 @@ void main() {
       'Now, update the README',
       'run flutter pub upgrade google_sign_in_ios',
       'install the firebase_auth package',
+      'we added the new locale Portuguese\nadd it to the language menu',
+      'The menu lacks Portuguese. Add it.',
+      'Why does it crash? Fix it',
+      'we added the Portuguese locale, but the menu UI for language '
+          'selection needs to have the new selection added',
+      'the settings screen should show the version',
+      'Portuguese is missing from the language menu',
+      'rename `_scroll` to `_follow`',
+      'the menu has to list Portuguese',
     ]) {
       expect(PromptIntent.asksForChange(prompt), isTrue, reason: prompt);
     }
@@ -26,6 +35,18 @@ void main() {
       'why is the build slow',
       'explain the fix',
       'fixes are slow',
+      'is user.update() called anywhere?',
+      'what does lib/fix.dart do?',
+      'should I use Riverpod here',
+      'does the menu need to list Portuguese?',
+      'what must a widget test check',
+      'why does this crash?\n```\nupdate(user);\n```',
+      'what is wrong here\nadd(item);\nremove(x);',
+      'tell me what the cache needs to hold',
+      'explain why the menu should rebuild',
+      'can you explain why the menu should rebuild',
+      'this file has to do with routing',
+      'what goes in `use_build_context` and must it be async',
       '',
     ]) {
       expect(PromptIntent.asksForChange(prompt), isFalse, reason: prompt);

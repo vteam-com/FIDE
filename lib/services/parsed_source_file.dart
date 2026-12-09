@@ -105,6 +105,18 @@ class ParsedSourceFile {
       generatedSuffixes.any(path.endsWith) ||
       startsAsGenerated(File(path).readAsLinesSync());
 
+  /// Whether the file at [path] holds generated code, as [isGenerated]
+  /// tells, read without blocking; a file that can't be read, deleted or
+  /// not UTF-8, counts as hand-written.
+  static Future<bool> readsAsGenerated(String path) async {
+    if (generatedSuffixes.any(path.endsWith)) return true;
+    try {
+      return startsAsGenerated(await File(path).readAsLines());
+    } on FileSystemException {
+      return false;
+    }
+  }
+
   /// The hand-written Dart files of the [folders] of the project at
   /// [projectPath], normalized and in order: generated code and the
   /// folders [ProjectFiles] skips left out; none for a missing folder.

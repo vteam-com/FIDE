@@ -228,13 +228,15 @@ void main() {
 
   /// A client whose Ollama lists [models], of which [toolModels] can call
   /// tools and [thinkingModels] think, and records the model each generate
-  /// request names, and its whole body in [bodies].
+  /// request names, and its whole body in [bodies]; each request is
+  /// answered with [reply].
   OllamaClient clientWithModels(
     List<String> models,
     Set<String> toolModels,
     List<String> requested, {
     Set<String> thinkingModels = const {},
     List<Map<String, dynamic>>? bodies,
+    String reply = 'ok',
   }) => OllamaClient(
     MockClient((request) async {
       if (request.method == 'GET') {
@@ -263,7 +265,7 @@ void main() {
       }
       requested.add(model);
       bodies?.add(body);
-      return http.Response(jsonEncode({'response': 'ok'}), HttpStatus.ok);
+      return http.Response(jsonEncode({'response': reply}), HttpStatus.ok);
     }),
   );
 
@@ -339,6 +341,43 @@ void main() {
     expect({
       for (final body in bodies) jsonEncode(body['options']),
     }, hasLength(1));
+  });
+
+  test('an empty chat reply is asked again, thinking', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final thinking = clientWithModels(
+      ['gemma4:latest'],
+      {'gemma4:latest'},
+      [],
+      thinkingModels: {'gemma4:latest'},
+      bodies: bodies,
+      reply: '',
+    );
+
+    await thinking.chat(const [], const []);
+
+    expect([for (final body in bodies) body['think']], [false, true]);
+
+    bodies.clear();
+    await thinking.chat(
+      const [],
+      const [],
+      maxTokens: AppMetric.aiAnswerMaxTokens,
+    );
+
+    expect(bodies, hasLength(1));
+
+    bodies.clear();
+    final plain = clientWithModels(
+      ['llama3:8b'],
+      {'llama3:8b'},
+      [],
+      bodies: bodies,
+      reply: '',
+    );
+    await plain.chat(const [], const []);
+
+    expect(bodies, hasLength(1));
   });
 
   test('a chat reply is capped only when asked', () async {

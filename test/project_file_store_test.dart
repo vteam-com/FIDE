@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/search_result.dart';
 import 'package:fide/services/project_file_store.dart';
+import 'package:fide/services/project_search_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -30,6 +33,14 @@ void main() {
     expect(await store.list('lib', limit: 1), hasLength(1));
   });
 
+  test('lists the source folders first', () async {
+    await store.write('docs/a.md', '');
+    await store.write('macos/b.swift', '');
+
+    expect(await store.list('.', limit: 1), [p.join('lib', 'main.dart')]);
+    expect((await store.list('.', limit: 10)).last, p.join('macos', 'b.swift'));
+  });
+
   test('reads and writes files inside the project, creating folders', () async {
     expect(await store.read('lib/main.dart'), 'void main() {}');
 
@@ -46,10 +57,79 @@ void main() {
     expect(store.resolve('.'), p.normalize(project.path));
   });
 
+  test('searches hand-written Dart first, each line once, cut short', () async {
+    await store.write('coverage/report.html', 'language');
+    await store.write('lib/l10n/app_localizations.dart', 'language');
+    await store.write('lib/l10n/app_en.arb', '"language": "Language"');
+    await store.write('lib/menu.dart', "const language = 'language';");
+    await store.write('web/min.js', 'language${'x' * 1000}');
+
+    final found = await store.search('language', limit: 10);
+
+    expect(
+      found.first,
+      "${p.join('lib', 'menu.dart')}:1: "
+      "const language = 'language';",
+    );
+    expect(found.where((line) => line.contains('menu.dart')), hasLength(1));
+    expect(
+      found.indexWhere((line) => line.startsWith('coverage')),
+      greaterThan(found.indexWhere((line) => line.contains('app_en.arb'))),
+    );
+    expect(found.every((line) => line.length < 300), isTrue);
+    expect(await store.search('language', limit: 1), hasLength(1));
+  });
+
+  test('lists a folder holding no source folder alone', () async {
+    await store.write('macos/a.swift', '');
+    await store.write('macos/b.swift', '');
+
+    expect(await store.list('macos', limit: 1), hasLength(1));
+    expect(await store.list('lib', limit: 10), [p.join('lib', 'main.dart')]);
+  });
+
+  test('ranks a Dart file gone since the search as hand-written', () async {
+    final gone = p.join(project.path, 'lib', 'gone.dart');
+    final searching = ProjectFileStore(
+      project.path,
+      searcher: _FakeSearcher([
+        SearchResult(
+          filePath: gone,
+          lineNumber: 1,
+          lineContent: 'language',
+          matchStart: 0,
+          matchEnd: 'language'.length,
+        ),
+      ]),
+    );
+
+    expect(await searching.search('language', limit: 10), [
+      '${p.join('lib', 'gone.dart')}:1: language',
+    ]);
+  });
+
   test('refuses paths outside the project', () {
     expect(() => store.resolve('../escape.dart'), throwsFormatException);
     expect(store.read('../escape.dart'), throwsFormatException);
     expect(store.write('../escape.dart', ''), throwsFormatException);
     expect(store.list('..', limit: 1), throwsFormatException);
   });
+}
+
+/// A search finding [results] in any folder.
+class _FakeSearcher extends ProjectSearchService {
+  /// Creates a search finding [results].
+  const _FakeSearcher(this.results);
+
+  /// The lines every search finds.
+  final List<SearchResult> results;
+
+  @override
+  Future<ProjectSearchHits> search(
+    String directoryPath,
+    String query, {
+    bool caseSensitive = false,
+    bool wholeWord = false,
+    int limit = AppMetric.projectSearchMaxResults,
+  }) async => (results: results, files: <String>[], total: results.length);
 }
