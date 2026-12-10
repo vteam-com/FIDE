@@ -2,6 +2,17 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.8.1 - 2026-12-10
+
+- Git: merge conflicts parsed by XY pair into a Conflicts pane (stage to resolve), commits refused while one remains, copies shown as copied; DI: I/O services required and served by providers (login shell environment, ProjectFileWalker); EditorScreen split into focused collaborators (881 → 465 lines), caret coverage action tested per gap kind
+- SOLID: fixes write through ProjectEditor (unsaved edits kept), one per-kind coverage action, workflows moved from widgets to controllers (Split, Share Strings, Search with Replace All blocking), static services and caches injected, narrow interfaces (ReferenceFinder, EditorCommands, SoundPlayer), lazy quick-fix metrics, GitFileStatus enum, big classes split (ClassSplitter planner, Extract Dialog, Repeated Settings, CommitDigest, PreviewController, AiChatNotifier, OllamaClient)
+- SOLID: fixes write through ProjectEditor (unsaved edits kept), one per-kind coverage action, workflows moved from widgets to controllers (Split, Share Strings, Search with Replace All blocking), static services and caches injected, narrow interfaces (ReferenceFinder, EditorCommands, SoundPlayer), lazy quick-fix metrics, GitFileStatus enum, big classes split (ClassSplitter planner, Extract Dialog, Repeated Settings, CommitDigest, PreviewController, AiChatNotifier, OllamaClient
+- Colors: status tones from one source (AppColor via StatusToneStyle), popups outlined in the one line color, OutputSeverity.tone, no translucent text (platform icons, syntax variables), running actions in the selected fill, unused AppOpacity/AppShade steps dropped
+- DRY: Git panes built from one title each (_sectionPane, _buildFilePane), no dead isExpanded on pane sections; SplitPanes shares and loose layout in one place each (_sharesOf, _layoutUpTo)
+- Side panels: SplitPanes, each section a pane of its own (Git: Staged Changes, Changes, Untracked, Recent Commits; Strings: Locales, Unlocalized Strings, Repeated Strings, Keys), its SectionPanel heading it without a box, folding it when collapsed, short panes taking their height and open ones sharing the rest; SectionHeader shared by boxes and panes
+- Side panels: VerticalSplit, two panes split by the editor/terminal splitter, its gap showing the workspace gradient as between islands (PanelSurface, PanelSurfaceGap, one island corner radius) and its height kept; Git tab splits its changes above its recent commits, Strings tab its localization sections above its keys
+- flutter-version: '3.50.2'
+
 ## 1.8.0 - 2026-12-09
 
 - DRY: SemanticVersion.tryParse shared by changelog, pub outdated and releases; one hand-written Dart check (ParsedSourceFile.isHandWrittenDart) for analyzers, search ranking and Repeated Widget Settings; ProjectMetrics.isHostedPackage; one .dart constant; one fake project search for tests
