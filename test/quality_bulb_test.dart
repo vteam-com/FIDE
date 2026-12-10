@@ -7,13 +7,17 @@ import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_title_bar.dart';
+import 'package:fide/widget_services/quality_score_button.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The title bar's light bulb.
+/// The light bulb before the score while something needs fixing.
 const Key _bulb = Key('keyQualityBulb');
+
+/// The score button beside the project's name.
+final Finder _score = find.byType(QualityScoreButton);
 
 /// A container with a project open whose quality is [quality].
 ProviderContainer _container(ProjectQuality quality) => ProviderContainer(
@@ -41,7 +45,7 @@ Future<void> _pumpTitleBar(
 }
 
 void main() {
-  testWidgets('the bulb opens the overview and the Info tab', (tester) async {
+  testWidgets('the score opens the overview and the Info tab', (tester) async {
     final container = _container(
       const ProjectQuality(
         score: AppMetric.warningScoreThreshold,
@@ -50,18 +54,24 @@ void main() {
     );
     await _pumpTitleBar(tester, container);
 
-    final bulb = find.byKey(_bulb);
-    expect(bulb, findsOneWidget);
+    expect(find.byKey(_bulb), findsOneWidget);
+    expect(
+      find.descendant(
+        of: _score,
+        matching: find.text('${AppMetric.warningScoreThreshold}%'),
+      ),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<Tooltip>(
-            find.descendant(of: bulb, matching: find.byType(Tooltip)).first,
+            find.descendant(of: _score, matching: find.byType(Tooltip)).first,
           )
           .message,
       'Quality ${AppMetric.warningScoreThreshold}%\nDart analyzer: 1 error',
     );
 
-    await tester.tap(bulb);
+    await tester.tap(_score);
     // The title bar's double click to zoom holds a tap until it times out
     await tester.pump(kDoubleTapTimeout);
 
@@ -70,12 +80,19 @@ void main() {
     expect(container.read(SidePanel.right.visibleProvider), true);
   });
 
-  testWidgets('no bulb while the quality needs no attention', (tester) async {
+  testWidgets('the score alone while nothing needs fixing', (tester) async {
     await _pumpTitleBar(
       tester,
       _container(const ProjectQuality(score: AppMetric.maxScore, issues: [])),
     );
 
     expect(find.byKey(_bulb), findsNothing);
+    expect(
+      find.descendant(
+        of: _score,
+        matching: find.text('${AppMetric.maxScore}%'),
+      ),
+      findsOneWidget,
+    );
   });
 }

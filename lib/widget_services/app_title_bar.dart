@@ -6,9 +6,7 @@ import 'dart:math';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_view_state.dart';
-import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/app_view_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
@@ -16,6 +14,7 @@ import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/project_icon.dart';
+import 'package:fide/widget_services/quality_score_button.dart';
 import 'package:fide/widget_services/recent_project_icon.dart';
 import 'package:fide/widget_services/update_button.dart';
 import 'package:fide/widgets/app_menu_bar.dart';
@@ -23,7 +22,6 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/priority_row.dart';
-import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/truncated_text.dart';
 import 'package:fide/widgets/window_buttons.dart';
 import 'package:flutter/services.dart';
@@ -34,10 +32,10 @@ import 'package:window_manager/window_manager.dart';
 
 // Widgets
 
-/// The window's title bar: the project menu, the app menus where the
+/// The window's title bar: the project menu with the project's quality
+/// score beside it ([QualityScoreButton]), the app menus where the
 /// platform has no native menu bar, the side panel buttons while a project
-/// is open, a light bulb while the project's quality needs attention, the
-/// update button while a newer FIDE is out, the settings button, and the
+/// is open, the update button while a newer FIDE is out, the settings button, and the
 /// window buttons on Linux. While the settings screen shows, it holds only
 /// the button closing it.
 class AppTitleBar extends ConsumerStatefulWidget {
@@ -78,7 +76,6 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
     final showsWorkspace =
         !settingsVisible &&
         ref.watch(appViewProvider) == AppViewState.mainLayout;
-    final quality = showsWorkspace ? ref.watch(projectQualityProvider) : null;
     return Container(
       // Transparent so the window's workspace gradient runs behind it
       color: Colors.transparent,
@@ -97,9 +94,6 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                // Centered between the panel buttons and the settings one
-                if (quality != null && quality.needsAttention)
-                  Expanded(child: Center(child: _buildQualityButton(quality))),
                 if (!settingsVisible) const UpdateButton(),
                 settingsVisible
                     ? _buildCloseSettingsButton()
@@ -144,9 +138,17 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
         for (final folder in ref.watch(accessibleMruFoldersProvider)) {
           ref.read(projectIconPathProvider(folder));
         }
-        return currentProjectPath == null
-            ? _buildAppTitle()
-            : _buildProjectDropdown(currentProjectPath, mruFolders, ref);
+        if (currentProjectPath == null) return _buildAppTitle();
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.tiny,
+          children: [
+            Flexible(
+              child: _buildProjectDropdown(currentProjectPath, mruFolders, ref),
+            ),
+            const QualityScoreButton(),
+          ],
+        );
       },
     );
   }
@@ -182,19 +184,6 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
   /// Builds the centred app title text widget.
   Widget _buildAppTitle() {
     return TruncatedText('The Flutter IDE', style: AppTextStyle.body);
-  }
-
-  /// The light bulb telling the project's [quality] needs attention, its
-  /// score and most pressing issue as tooltip, showing the overview and
-  /// the Info tab when pressed.
-  Widget _buildQualityButton(ProjectQuality quality) {
-    return CompactIconButton(
-      key: const Key('keyQualityBulb'),
-      icon: Icons.lightbulb,
-      color: StatusTone.warning.readableIn(Theme.of(context).colorScheme),
-      tooltip: quality.summary,
-      onPressed: () => showProjectQuality(ref.read),
-    );
   }
 
   /// The buttons showing or hiding each [SidePanel], an ⌥-click showing it

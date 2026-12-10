@@ -111,7 +111,7 @@ void showCenterView(ProviderRead read, CenterView view) {
 }
 
 /// Shows the project's quality: the overview in the center panel and the
-/// Info tab in the right panel, as the title bar's light bulb does.
+/// Info tab in the right panel, as the title bar's score does.
 void showProjectQuality(ProviderRead read) {
   showCenterView(read, CenterView.overview);
   showRightPanelTab(read, RightPanelTab.info);

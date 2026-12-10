@@ -3,7 +3,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 
 /// The open project's one quality picture, the same wherever it shows (the
-/// title bar's light bulb, the overview, the Info tab, the editor): fCheck's
+/// title bar's score, the overview, the Info tab, the editor): fCheck's
 /// score less what `dart analyze`'s diagnostics and the colors below WCAG 2
 /// level AA cost, over every issue found by fCheck, `dart analyze`, the
 /// color contrast analyzer and the project's health checks.
@@ -25,7 +25,7 @@ class ProjectQuality {
       issues.any((issue) => issue.tone.needsAttention);
 
   /// The score, then the most pressing issue on one line with how many
-  /// others there are: the light bulb's tooltip.
+  /// others there are: the title bar score's tooltip.
   String get summary {
     final first = issues.firstOrNull;
     final others = issues.length - 1;
