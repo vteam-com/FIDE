@@ -8,7 +8,7 @@ import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/git_service.dart';
 import 'package:fide/widget_services/selected_file_builder.dart';
 import 'package:fide/widgets/app_text_field.dart';
-import 'package:fide/widgets/commit_row.dart';
+import 'package:fide/panels/left/git_commit_row.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/diff_counter.dart';
@@ -70,6 +70,9 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   static const String _splitId = 'git';
 
   final TextEditingController _commitController = TextEditingController();
+
+  /// Hashes of the recent commits opened, showing their details and files.
+  final Set<String> _openCommits = {};
   bool _isCommitting = false;
 
   /// Stops the AI writing the commit message; null while it isn't.
@@ -404,7 +407,20 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                 repo.commits.isEmpty
                     ? const EmptyLabel('No commits yet')
                     : Column(
-                        children: [for (final c in repo.commits) CommitRow(c)],
+                        children: [
+                          for (final commit in repo.commits)
+                            CommitRow(
+                              commit,
+                              key: ValueKey(commit.hash),
+                              projectPath: widget.projectPath,
+                              isExpanded: _openCommits.contains(commit.hash),
+                              onToggle: () => setState(
+                                () => _openCommits.contains(commit.hash)
+                                    ? _openCommits.remove(commit.hash)
+                                    : _openCommits.add(commit.hash),
+                              ),
+                            ),
+                        ],
                       ),
               ),
             ],

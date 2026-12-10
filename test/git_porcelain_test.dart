@@ -172,6 +172,21 @@ void main() {
     });
   });
 
+  test('GitPorcelain.parseNameStatus keys renames by their new path', () {
+    expect(
+      GitPorcelain.parseNameStatus(
+        'M\x00a.dart\x00R092\x00old.dart\x00new.dart\x00A\x00b.dart\x00'
+        'D\x00c.dart\x00',
+      ),
+      {
+        'a.dart': GitFileStatus.modified,
+        'new.dart': GitFileStatus.renamed,
+        'b.dart': GitFileStatus.added,
+        'c.dart': GitFileStatus.deleted,
+      },
+    );
+  });
+
   group('GitPorcelain.parseCommit', () {
     test('reads the hash, date, author and tabbed subject, flagging '
         'unpushed', () {

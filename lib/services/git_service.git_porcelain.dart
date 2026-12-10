@@ -17,6 +17,10 @@ abstract final class GitPorcelain {
   /// Index of the author among a `git log` line's fields.
   static const int _commitAuthorField = 2;
 
+  /// Paths following the status of a rename or copy in `--name-status -z`
+  /// output: the old one, then the new one.
+  static const int _movePaths = 2;
+
   /// Letters of a porcelain status code: the index's, then the work tree's.
   static const int _statusCodeLength = 2;
 
@@ -75,6 +79,28 @@ abstract final class GitPorcelain {
       ));
     }
     return entries;
+  }
+
+  /// How each file changed in `git show --name-status -z` [output], keyed
+  /// by its path: a rename or copy, whose status (`R100`) is followed by
+  /// its old and new paths, at the new one.
+  static Map<String, GitFileStatus> parseNameStatus(String output) {
+    final records = output.split('\x00');
+    final kinds = <String, GitFileStatus>{};
+    var i = 0;
+    while (i + 1 < records.length) {
+      final status = records[i];
+      if (status.isEmpty) break;
+      final kind = kindOf(status[0]);
+      final pathCount =
+          kind == GitFileStatus.renamed || kind == GitFileStatus.copied
+          ? _movePaths
+          : 1;
+      if (i + pathCount >= records.length) break;
+      kinds[records[i + pathCount]] = kind;
+      i += pathCount + 1;
+    }
+    return kinds;
   }
 
   /// Whether the two-letter porcelain [code] is that of a merge conflict,

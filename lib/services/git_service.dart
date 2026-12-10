@@ -7,6 +7,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/git_file_status.dart';
+import 'package:fide/models/git_remote.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_entry_service.dart';
@@ -16,6 +17,7 @@ import 'package:path/path.dart' as p;
 
 part 'git_service.git_status.dart';
 part 'git_service.git_commit.dart';
+part 'git_service.git_commit_file.dart';
 part 'git_service.git_diff_stats.dart';
 part 'git_service.git_exception.dart';
 part 'git_service.git_head_changes.dart';
@@ -390,6 +392,49 @@ class GitService {
       for (final line in output.split('\n'))
         if (line.isNotEmpty) ?GitPorcelain.parseCommit(line, unpushed),
     ];
+  }
+
+  /// The files the commit [hash] changed, in the order git lists them,
+  /// a merge's against its first parent; empty when git fails.
+  Future<List<GitCommitFile>> getCommitFiles(String path, String hash) async {
+    const base = [
+      'show',
+      '--format=',
+      '--diff-merges=first-parent',
+      '-M',
+      '-z',
+    ];
+    final (names, counts) = await (
+      _runner.outputOf(AppStrings.git, [
+        ...base,
+        '--name-status',
+        hash,
+      ], workingDirectory: path),
+      _runner.outputOf(AppStrings.git, [
+        ...base,
+        '--numstat',
+        hash,
+      ], workingDirectory: path),
+    ).wait;
+    final stats = GitDiffStats.parseNumstat(
+      counts ?? '',
+      recordSeparator: _nul,
+    );
+    return [
+      for (final MapEntry(key: file, value: status)
+          in GitPorcelain.parseNameStatus(names ?? '').entries)
+        GitCommitFile(path: file, status: status, stats: stats[file]),
+    ];
+  }
+
+  /// The web site of the remote the current branch pulls from (else
+  /// `origin`); null when there is none, or it is no network address.
+  Future<GitRemote?> getRemote(String path) async {
+    final url = await _runner.outputOf(AppStrings.git, [
+      'ls-remote',
+      '--get-url',
+    ], workingDirectory: path);
+    return url == null ? null : GitRemote.parse(url);
   }
 
   /// Full hashes of the commits the upstream branch lacks; empty when the
