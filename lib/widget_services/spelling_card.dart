@@ -1,3 +1,4 @@
+import 'package:fide/models/set_toggle.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
@@ -254,9 +255,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     return TreeBranch.toggled(
       name: '$word (${places.length})',
       isExpanded: isExpanded,
-      onToggle: () => setState(
-        () => isExpanded ? _expanded.remove(word) : _expanded.add(word),
-      ),
+      onToggle: () => setState(() => _expanded.toggle(word)),
       actions: [
         CompactIconButton(
           icon: Icons.edit,

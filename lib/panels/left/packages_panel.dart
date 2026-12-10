@@ -1,3 +1,5 @@
+import 'package:fide/models/set_toggle.dart';
+import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
@@ -20,7 +22,6 @@ import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
-import 'package:fide/widgets/open_url.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
@@ -226,8 +227,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     return TreeBranch.toggled(
       name: name,
       isExpanded: isOpen,
-      onToggle: () =>
-          setState(() => isOpen ? _open.remove(name) : _open.add(name)),
+      onToggle: () => setState(() => _open.toggle(name)),
       trailing: [
         if (package.needsAttention) StatusIndicator.tone(StatusTone.error),
         _version(switch (package) {
@@ -263,11 +263,9 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       Text(version, style: AppTextStyle.secondary(context));
 
   /// The button opening [package]'s page on pub.dev.
-  Widget _pubDevButton(PubOutdatedPackage package) => CompactIconButton(
-    icon: Icons.open_in_new,
-    tooltip: 'Open on pub.dev',
-    onPressed: () =>
-        openUrl(context, 'https://pub.dev/packages/${package.name}'),
+  static Widget _pubDevButton(PubOutdatedPackage package) => OpenOnSiteButton(
+    site: 'pub.dev',
+    url: 'https://pub.dev/packages/${package.name}',
   );
 
   /// Upgrades [package] to its resolvable version, the app blocked

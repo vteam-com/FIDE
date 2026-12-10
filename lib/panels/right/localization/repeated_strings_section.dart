@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/models/set_toggle.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
@@ -159,8 +160,7 @@ class _RepeatedStringsSectionState
     return TreeBranch.toggled(
       name: name,
       isExpanded: isExpanded,
-      onToggle: () =>
-          setState(() => isExpanded ? _expanded.remove(id) : _expanded.add(id)),
+      onToggle: () => setState(() => _expanded.toggle(id)),
       children: children,
     );
   }

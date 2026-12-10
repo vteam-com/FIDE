@@ -1,20 +1,19 @@
+import 'package:fide/models/set_toggle.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/panels/left/git_commit_row.dart';
+import 'package:fide/panels/left/git_file_row.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/git_service.dart';
-import 'package:fide/widget_services/selected_file_builder.dart';
 import 'package:fide/widgets/app_text_field.dart';
-import 'package:fide/panels/left/git_commit_row.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
-import 'package:fide/widgets/diff_counter.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/empty_state.dart';
-import 'package:fide/widgets/filename_widget.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -28,7 +27,6 @@ import 'package:fide/widgets/task_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 /// The Git tab: the repository of the project at [projectPath], its
 /// changes to stage, commit, push and pull, and their diffs.
@@ -415,9 +413,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                               projectPath: widget.projectPath,
                               isExpanded: _openCommits.contains(commit.hash),
                               onToggle: () => setState(
-                                () => _openCommits.contains(commit.hash)
-                                    ? _openCommits.remove(commit.hash)
-                                    : _openCommits.add(commit.hash),
+                                () => _openCommits.toggle(commit.hash),
                               ),
                             ),
                         ],
@@ -484,29 +480,15 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     // Build content widget with file list
     final contentWidget = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: files.map((file) {
-        final filePath = p.join(widget.projectPath, file);
-        final origin = movedFrom[file];
-        // Porcelain lists an untracked folder as one entry ending in '/'
-        final item = FileSystemItem.fromPath(
-          filePath,
-          isDirectory: file.endsWith('/'),
-          gitStatus: kindOf(file),
-          movedFrom: origin == null ? null : p.join(widget.projectPath, origin),
-        );
-
-        // Selecting a file rebuilds its row and the one it leaves, not the
-        // whole list
-        return SelectedFileBuilder(
-          path: item.path,
-          builder: (_, isSelected) => FileNameWidget(
-            fileItem: item,
-            isSelected: isSelected,
-            showGitBadge: false,
-            showPath: true,
-            rootPath: widget.projectPath,
-            trailing: DiffCounter(gitStats: stats[file]),
-            onTap: () => openFileDiff(ref.read, item),
+      children: [
+        for (final file in files)
+          GitFileRow(
+            projectPath: widget.projectPath,
+            path: file,
+            status: kindOf(file),
+            movedFrom: movedFrom[file],
+            stats: stats[file],
+            onTap: (item) => openFileDiff(ref.read, item),
             actions: [
               if (onStage != null)
                 CompactIconButton(
@@ -528,8 +510,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                 ),
             ],
           ),
-        );
-      }).toList(),
+      ],
     );
 
     return _sectionPane(titleText, contentWidget, rightWidget: rightWidget);

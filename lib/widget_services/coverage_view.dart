@@ -1,3 +1,4 @@
+import 'package:fide/models/set_toggle.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_report.dart';
@@ -190,9 +191,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
         highlighted: isExpanded,
         trailing: [?trailing],
         actions: actions,
-        onTap: () => setState(
-          () => isExpanded ? _expanded.remove(key) : _expanded.add(key),
-        ),
+        onTap: () => setState(() => _expanded.toggle(key)),
       ),
       isExpanded: isExpanded,
       children: children,
