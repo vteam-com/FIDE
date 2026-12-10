@@ -9,6 +9,7 @@ import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/package_health.dart';
 import 'package:fide/models/package_freshness.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/semantic_version.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/left_panel_tabs.dart';
@@ -328,8 +329,17 @@ void main() {
 
       expect(health.dartRequired, (version: Version(3, 6, 0), package: 'path'));
       expect(health.flutterRequired?.version, Version(3, 10, 0));
+      // The pubspec's own choice beside them; an SDK nobody constrains
+      // left out
+      expect(
+        PackagesHealth(health.packages, dartDeclared: '^3.14.0').sdks.map(
+          (sdk) => (sdk.name, '${sdk.allowed}', '${sdk.needed?.version}'),
+        ),
+        [('Dart', '3.14.0', '3.6.0'), ('Flutter', 'null', '3.10.0')],
+      );
+      expect(PackagesHealth(const []).sdks, isEmpty);
       expect(health.weak.map((weak) => weak.name), ['http']);
-      expect(PackageHealth.lowerBound('any'), isNull);
+      expect(SemanticVersion.lowerBound('any'), isNull);
     });
   });
 
@@ -622,15 +632,19 @@ void main() {
             (ref, _) async => Changelog.parse(_changelog),
           ),
           packageHealthProvider.overrideWith(
-            (ref) async => PackagesHealth([
-              _health(
-                report.packages.first,
-                lastRelease: DateTime.utc(2023),
-                granted: 120,
-                flutter: '>=3.22.0',
-              ),
-              _health(report.packages[1], lastRelease: DateTime.utc(2026, 9)),
-            ]),
+            (ref) async => PackagesHealth(
+              [
+                _health(
+                  report.packages.first,
+                  lastRelease: DateTime.utc(2023),
+                  granted: 120,
+                  flutter: '>=3.22.0',
+                ),
+                _health(report.packages[1], lastRelease: DateTime.utc(2026, 9)),
+              ],
+              dartDeclared: '>=3.14.0',
+              flutterDeclared: '>=3.50.0',
+            ),
           ),
         ],
         child: const MaterialApp(home: Scaffold(body: PackagesPanel())),
@@ -658,8 +672,13 @@ void main() {
     // Each package scored, the weak ones told on the card
     expect(find.text('37%'), findsOneWidget);
     expect(find.textContaining('1 weak package'), findsOneWidget);
+    // What the project asks for, apart from what its packages accept
     expect(
-      find.text('Needs Dart 3.4.0+, Flutter 3.22.0+ (http)'),
+      find.text('pubspec.yaml requires Dart 3.14.0+, Flutter 3.50.0+'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Packages accept Dart 3.4.0+, Flutter 3.22.0+ (http)'),
       findsOneWidget,
     );
 

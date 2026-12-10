@@ -75,6 +75,7 @@ class _SidePanelTabsState<T extends PanelTab>
             tooltip: spec.tab.tooltip,
             badgeCount: spec.badgeCount(ref),
             busy: spec.isBusy(ref),
+            dot: spec.hasDot(ref),
             icon: _glyph(spec.tab),
           ),
       ],

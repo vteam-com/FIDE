@@ -14,8 +14,9 @@ import 'package:material_ui/material_ui.dart';
 /// Packages tab alike: how many it declares and, checked on pub.dev as the
 /// project opens, how many to review (in the error tone when one is
 /// discontinued, retracted or under a security advisory), how many are
-/// weak (stale or short of pub points), the lowest Dart and Flutter SDKs
-/// their versions in use allow the project, and how many newer versions
+/// weak (stale or short of pub points), the Dart and Flutter SDKs
+/// pubspec.yaml requires beside the oldest its packages accept, and how
+/// many newer versions
 /// may not be mutually compatible yet, which is no alarm.
 class PackagesCard extends ConsumerWidget {
   /// Creates the card, ending with [action]; the Packages tab's
@@ -74,7 +75,7 @@ class PackagesCard extends ConsumerWidget {
       ],
       details: [
         '${direct.localized} dependencies, ${dev.localized} dev',
-        ?_needs(health),
+        ..._sdks(health),
         // Told, not counted: nothing to do until the others move
         if (incompatible > 0)
           '${incompatible.count('newer version')} '
@@ -85,29 +86,36 @@ class PackagesCard extends ConsumerWidget {
     );
   }
 
-  /// The lowest Dart and Flutter SDKs [health]'s packages allow the
-  /// project, each naming the package demanding it, in one line such as
-  /// `Needs Dart 3.13.0+, Flutter 3.47.0+ (cupertino_ui)`; null when none
-  /// is known.
-  static String? _needs(PackagesHealth? health) {
-    final sdks = [
-      ('Dart', health?.dartRequired),
-      ('Flutter', health?.flutterRequired),
+  /// The SDKs [health]'s project asks for beside those its packages
+  /// accept, so the two read apart: `pubspec.yaml requires Dart 3.14.0+,
+  /// Flutter 3.50.0+`, the project's own choice, then `Packages accept
+  /// Dart 3.13.0+, Flutter 3.47.0+ (cupertino_ui)`, the oldest its
+  /// packages work with, each naming the package demanding it, a package
+  /// demanding both named once; a line only when known. pubspec.yaml
+  /// asking less than its packages accept is the SDK constraint health
+  /// check's to tell.
+  static List<String> _sdks(PackagesHealth? health) {
+    final sdks = health?.sdks ?? const [];
+    final required = [
+      for (final (:name, :allowed, needed: _) in sdks)
+        if (allowed != null) '$name $allowed+',
     ];
-    final known = [
-      for (final (sdk, required) in sdks)
-        if (required != null) (sdk: sdk, required: required),
+    final needed = [
+      for (final (:name, allowed: _, :needed) in sdks)
+        if (needed != null) (name: name, needed: needed),
     ];
-    if (known.isEmpty) return null;
-    // One package demanding both: named once, at the end
-    final byOne = known.map((n) => n.required.package).toSet().length == 1;
-    final parts = [
-      for (final (:sdk, :required) in known)
+    final byOne = needed.map((sdk) => sdk.needed.package).toSet().length == 1;
+    final accepted = [
+      for (final (:name, :needed) in needed)
         byOne
-            ? '$sdk ${required.version}+'
-            : '$sdk ${required.version}+ (${required.package})',
+            ? '$name ${needed.version}+'
+            : '$name ${needed.version}+ (${needed.package})',
     ];
-    return 'Needs ${parts.join(', ')}'
-        '${byOne ? ' (${known.first.required.package})' : ''}';
+    return [
+      if (required.isNotEmpty) 'pubspec.yaml requires ${required.join(', ')}',
+      if (accepted.isNotEmpty)
+        'Packages accept ${accepted.join(', ')}'
+            '${byOne ? ' (${needed.first.needed.package})' : ''}',
+    ];
   }
 }

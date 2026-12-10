@@ -5,6 +5,7 @@ import 'package:fide/panels/left/left_panel_tabs.dart';
 import 'package:fide/panels/right/right_panel_tabs.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
+import 'package:fide/providers/panel_tab_badges.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_tab_header.dart';
@@ -50,6 +51,27 @@ void main() {
     );
 
     expect(counts, [3, 0]);
+  });
+
+  testWidgets('the Git tab dots commits waiting to be pushed', (tester) async {
+    final git = leftPanelTabs.firstWhere(
+      (spec) => spec.tab == LeftPanelTab.git,
+    );
+    const noDot = PanelTabSpec(LeftPanelTab.run, build: SizedBox.new);
+    late List<bool> dots;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [gitPendingPushProvider.overrideWithValue(true)],
+        child: Consumer(
+          builder: (_, ref, _) {
+            dots = [git.hasDot(ref), noDot.hasDot(ref)];
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(dots, [true, false]);
   });
 
   testWidgets('busy is read from its provider, false without one', (

@@ -6,6 +6,7 @@ import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/pubspec.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -68,6 +69,8 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
       for (final package in report.declared)
         if (package.current != null && isHosted(package)) package,
     ]),
+    dartDeclared: pubspec?.environment['sdk']?.toString(),
+    flutterDeclared: pubspec?.environment[Pubspec.flutterKey]?.toString(),
   );
 }, retry: (_, _) => null);
 

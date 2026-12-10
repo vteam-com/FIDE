@@ -34,6 +34,7 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
     LeftPanelTab.git,
     build: () => ProjectScoped((path) => GitPanel(projectPath: path)),
     badge: gitChangeCountProvider,
+    dot: gitPendingPushProvider,
   ),
   PanelTabSpec(
     LeftPanelTab.search,

@@ -10,6 +10,10 @@ class PanelTabSpec<T extends Enum> {
   /// without a badge.
   final ProviderListenable<int>? badge;
 
+  /// Whether work done waits to go out, such as commits to push, flagged
+  /// as a green dot on the tab's header; null for a tab without one.
+  final ProviderListenable<bool>? dot;
+
   /// Builds the panel shown under the tab.
   final Widget Function() build;
 
@@ -25,13 +29,26 @@ class PanelTabSpec<T extends Enum> {
   final T tab;
 
   /// Creates the spec of [tab].
-  const PanelTabSpec(this.tab, {required this.build, this.badge, this.busy});
+  const PanelTabSpec(
+    this.tab, {
+    required this.build,
+    this.badge,
+    this.busy,
+    this.dot,
+  });
 
   /// The count flagged on the tab's header, watched through [ref]; zero
   /// for a tab without a badge.
   int badgeCount(WidgetRef ref) {
     final badge = this.badge;
     return badge == null ? 0 : ref.watch(badge);
+  }
+
+  /// Whether the tab's header wears the green dot, watched through [ref];
+  /// false for a tab without [dot].
+  bool hasDot(WidgetRef ref) {
+    final dot = this.dot;
+    return dot != null && ref.watch(dot);
   }
 
   /// Whether the tab's header rings its icon, watched through [ref];

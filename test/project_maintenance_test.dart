@@ -418,4 +418,62 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
       },
     );
   });
+
+  group('ProjectMaintenanceService.raiseSdkConstraints', () {
+    const lock = '''
+sdks:
+  dart: ">=3.13.0 <4.0.0"
+''';
+
+    setUp(() {
+      File('${project.path}/pubspec.yaml').writeAsStringSync(
+        "name: demo\npublish_to: 'none'\nenvironment:\n  sdk: ^3.4.0\n",
+      );
+      File('${project.path}/pubspec.lock').writeAsStringSync(lock);
+    });
+
+    test('raises the bound to the lock\'s, then gets the packages', () async {
+      final runner = FakeRunRunner({});
+
+      final raised = await ProjectMaintenanceService(
+        runner,
+        config: ProjectConfigReader(),
+      ).raiseSdkConstraints(project.path);
+
+      expect(raised.map((gap) => '${gap.needed}'), ['3.13.0']);
+      expect(
+        File('${project.path}/pubspec.yaml').readAsStringSync(),
+        contains('sdk: ^3.13.0'),
+      );
+      expect(runner.commands.single, endsWith('pub get'));
+    });
+
+    test('puts pubspec.yaml back when pub fails', () async {
+      final runner = _FailingRunner();
+
+      await expectLater(
+        ProjectMaintenanceService(
+          runner,
+          config: ProjectConfigReader(),
+        ).raiseSdkConstraints(project.path),
+        throwsA(isA<MaintenanceException>()),
+      );
+      expect(
+        File('${project.path}/pubspec.yaml').readAsStringSync(),
+        contains('sdk: ^3.4.0'),
+      );
+    });
+  });
+}
+
+// Fails every command, as pub does offline
+class _FailingRunner extends ProcessRunner {
+  @override
+  Future<ProcessResult> run(
+    String executable,
+    List<String> arguments, {
+    String? workingDirectory,
+    bool runInShell = false,
+    Map<String, String> environment = const {},
+  }) async => ProcessResult(0, 1, '', 'offline');
 }

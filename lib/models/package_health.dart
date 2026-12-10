@@ -3,7 +3,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_freshness.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/relative_time.dart';
-import 'package:pub_semver/pub_semver.dart';
+import 'package:fide/models/semantic_version.dart';
 
 /// How sound a dependency is, from what pub.dev tells of it: when its
 /// authors last released a version and the one the project uses, the
@@ -198,24 +198,14 @@ class PackageHealth {
   List<String> get facts => [
     if (likes case final likes?) '${likes.compact} likes',
     if (downloads case final downloads?) '${downloads.compact} downloads/month',
-    if (lowerBound(dartConstraint) case final dart?) 'Dart $dart+',
-    if (lowerBound(flutterConstraint) case final flutter?) 'Flutter $flutter+',
+    if (SemanticVersion.lowerBound(dartConstraint) case final dart?)
+      'Dart $dart+',
+    if (SemanticVersion.lowerBound(flutterConstraint) case final flutter?)
+      'Flutter $flutter+',
     if ((package.current, currentRelease) case (final version?, final date?)
         when date != lastRelease)
       'uses $version from ${date.timeAgo(checkedAt)}',
   ];
-
-  /// The lowest version [constraint] allows, such as `3.4.0` for `^3.4.0`
-  /// or `>=3.4.0 <4.0.0`; null when it sets none or isn't a constraint.
-  static Version? lowerBound(String? constraint) {
-    if (constraint == null) return null;
-    try {
-      final range = VersionConstraint.parse(constraint);
-      return range is VersionRange ? range.min : null;
-    } on FormatException {
-      return null;
-    }
-  }
 
   /// The date [version] of a listing was published; null when unknown.
   static DateTime? _published(Map<String, dynamic> version) =>

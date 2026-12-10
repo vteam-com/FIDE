@@ -122,6 +122,14 @@ enum QuickFix {
     topics: {'upgrade', AppStrings.outdated, 'dependenc'},
   ),
 
+  /// Raise the Dart and Flutter SDK constraints of an app's pubspec.yaml
+  /// to the oldest SDKs its locked packages accept, as pubspec.lock tells.
+  raiseSdkConstraint(
+    'Raise SDK Constraint',
+    'raises the SDK constraints of pubspec.yaml to what its packages need',
+    topics: {'sdk constraint', 'minimum sdk', 'environment'},
+  ),
+
   /// Remove CocoaPods from the iOS and macOS projects once no plugin
   /// needs it, leaving Swift Package Manager alone.
   removeCocoaPods(

@@ -133,6 +133,9 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       // Read when it runs: the notifier checks the open project
       () => ref.read(packageUpdatesProvider.notifier).upgrade(),
     ),
+    QuickFix.raiseSdkConstraint: RaiseSdkConstraintHandler(
+      ref.read(projectMaintenanceServiceProvider).raiseSdkConstraints,
+    ),
     QuickFix.removeCocoaPods: RemoveCocoaPodsHandler(
       ref.read(cocoaPodsMigratorProvider),
       ref.read(projectConfigReaderProvider),

@@ -17,6 +17,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.splitClasses: Icons.call_split,
     QuickFix.fixStates: Icons.merge,
     QuickFix.upgradePackages: Icons.arrow_upward,
+    QuickFix.raiseSdkConstraint: Icons.vertical_align_top,
     QuickFix.removeCocoaPods: Icons.delete_outline,
     QuickFix.translateKeys: Icons.g_translate,
   };

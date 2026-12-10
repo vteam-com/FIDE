@@ -1,5 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/sdk_floor.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -65,16 +67,55 @@ class ProjectMaintenanceService {
     String projectPath,
     Iterable<PubOutdatedPackage> packages,
   ) async {
-    String? original;
     var upgraded = const <PubOutdatedPackage>[];
-    final found = await _config.updatePubspec(projectPath, (yaml) {
-      original = yaml;
+    await _editThenGet(projectPath, (yaml) {
       final upgrade = PubspecUpgrader.upgrade(yaml, packages);
       upgraded = upgrade.upgraded;
       return upgrade.yaml;
     });
+    return upgraded;
+  }
+
+  /// Raises the Dart and Flutter SDK constraints of the app at
+  /// [projectPath] to the oldest SDKs its locked packages accept, as
+  /// pubspec.lock tells ([SdkFloor]), then runs `flutter pub get`;
+  /// pubspec.yaml is put back as it was when pub fails.
+  ///
+  /// Returns the constraints raised; empty when none was below. Throws as
+  /// [upgrade] does.
+  Future<List<SdkGap>> raiseSdkConstraints(String projectPath) async {
+    final lock = await _config.readIfExists(
+      ProjectPaths(projectPath).pubspecLock,
+    );
+    var raised = const <SdkGap>[];
+    await _editThenGet(projectPath, (yaml) {
+      raised = SdkFloor.of(yaml, lock).gaps;
+      return SdkFloor.raise(yaml, raised);
+    });
+    return raised;
+  }
+
+  /// Rewrites the pubspec.yaml of the project at [projectPath] with
+  /// [edit], then runs `flutter pub get`, putting pubspec.yaml back as it
+  /// was when pub fails, so a failed change changes nothing; [edit]
+  /// changing nothing runs nothing.
+  ///
+  /// Throws a [MaintenanceException] when pubspec.yaml is missing or the
+  /// command fails, a [VersionConflictException] when pub can't resolve.
+  Future<void> _editThenGet(
+    String projectPath,
+    String Function(String yaml) edit,
+  ) async {
+    String? original;
+    var changed = false;
+    final found = await _config.updatePubspec(projectPath, (yaml) {
+      original = yaml;
+      final edited = edit(yaml);
+      changed = edited != yaml;
+      return edited;
+    });
     if (!found) throw const MaintenanceException('pubspec.yaml not found');
-    if (upgraded.isEmpty) return upgraded;
+    if (!changed) return;
 
     try {
       await _runChecked(FlutterSdk.executable, [
@@ -87,7 +128,6 @@ class ProjectMaintenanceService {
       }
       rethrow;
     }
-    return upgraded;
   }
 
   /// Runs a command to completion.

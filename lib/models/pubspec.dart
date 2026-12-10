@@ -54,6 +54,10 @@ class Pubspec {
   /// The 1-based line declaring each direct and dev dependency.
   final Map<String, int> dependencyLines;
 
+  /// The SDK constraints of `environment:`, by key (`sdk` for Dart,
+  /// `flutter`); empty when unset.
+  final Map<String, Object?> environment;
+
   /// The 1-based line of `flutter: config: enable-swift-package-manager`;
   /// null when the project doesn't set it.
   final int? swiftPackageManagerLine;
@@ -68,6 +72,7 @@ class Pubspec {
     required this.hasFlutterSection,
     required this.launcherIconsSection,
     required this.dependencyLines,
+    required this.environment,
     required this.swiftPackageManagerLine,
   });
 
@@ -94,6 +99,7 @@ class Pubspec {
         ..._keyLines(map.nodes[dependenciesKey]),
         ..._keyLines(map.nodes[devDependenciesKey]),
       },
+      environment: _section(map['environment']),
       swiftPackageManagerLine: _keyLines(
         map.nodes[flutterKey] is YamlMap
             ? (map.nodes[flutterKey]! as YamlMap).nodes['config']
