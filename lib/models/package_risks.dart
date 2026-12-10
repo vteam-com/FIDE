@@ -134,7 +134,7 @@ class PackageRisks {
               QualityFinding(
                 path: pubspecPath,
                 line: lines[health.name] ?? 1,
-                text: '${health.name}: ${health.weaknesses.join('; ')}',
+                text: '${health.name}: ${health.weaknesses.join(', ')}',
               ),
           ],
         );

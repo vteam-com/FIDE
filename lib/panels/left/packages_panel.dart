@@ -7,6 +7,7 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
@@ -16,7 +17,6 @@ import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
-import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
@@ -26,13 +26,14 @@ import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
+import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The left panel's Packages tab: the [PackagesCard] in brief, as the
-/// overview shows it, then the packages to review (a newer version
+/// The left panel's Packages tab: described by the [PackagesCard]'s
+/// lines, as the overview's card shows them, then the packages to review (a newer version
 /// published, or a security advisory, retraction or discontinuation),
 /// each opening its review: its health and what its new releases change,
 /// read from its changelog, then upgraded on its own by its Upgrade once
@@ -72,18 +73,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         HeaderBar(
           child: Row(
             children: [
-              // Every upgradable package at once, as the CocoaPods issue
-              // offers it, confirmed alike
-              CompactTextButton(
-                icon: QuickFix.upgradePackages.icon,
-                label: QuickFix.upgradePackages.label,
-                tooltip:
-                    'Raise every constraint to its latest resolvable version',
-                onPressed: canUpgrade && !checking
-                    ? () =>
-                          applyQuickFix(context, ref, QuickFix.upgradePackages)
-                    : null,
-              ),
+              Text(LeftPanelTab.packages.label, style: AppTextStyle.title),
               CompactIconButton(
                 icon: FileAction.open.icon,
                 tooltip: 'Open pubspec.yaml',
@@ -94,6 +84,22 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
                 ),
               ),
               const Spacer(),
+              // Every upgradable package at once, as the issues offer it,
+              // confirmed alike; only while one can be
+              if (canUpgrade)
+                CompactTextButton(
+                  label: 'Upgrade All',
+                  tooltip:
+                      'Raise every constraint to its latest resolvable '
+                      'version',
+                  onPressed: checking
+                      ? null
+                      : () => applyQuickFix(
+                          context,
+                          ref,
+                          QuickFix.upgradePackages,
+                        ),
+                ),
               // The tab's ring shows the check: only disabled meanwhile
               RefreshButton(
                 onPressed: checking
@@ -111,7 +117,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             errorPrefix: 'Could not check the packages',
             builder: (report) => PanelScrollView(
               children: [
-                const PackagesCard(),
+                const PackagesCard(isDescription: true),
                 if (report != null) _packages(report),
               ],
             ),
@@ -141,15 +147,15 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.large,
       children: [
-        SectionPanel(
-          title: 'To Review',
-          icon: Icons.update,
-          count: review.length,
-          isExpanded: true,
-          child: review.isEmpty
-              ? const EmptyLabel('Every package is up to date')
-              : _byKind(review, _review),
-        ),
+        // None: the card already says all is up to date
+        if (review.isNotEmpty)
+          SectionPanel(
+            title: 'To Review',
+            icon: Icons.update,
+            count: review.length,
+            isExpanded: true,
+            child: _byKind(review, _review),
+          ),
         // Nothing to act on until the other dependencies move: closed
         if (incompatible.isNotEmpty)
           SectionPanel(
@@ -169,9 +175,11 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     );
   }
 
-  /// The rows of [packages], built by [row], in a box per pubspec section:
-  /// what the app ships with, then what only its development uses; a box
-  /// only for a section holding some.
+  /// The rows of [packages], built by [row], grouped by pubspec section:
+  /// what the app ships with, then what only its development uses, each
+  /// group under its heading, a group only for a section holding some; no
+  /// heading when the packages are all dependencies, which goes without
+  /// saying.
   Widget _byKind(
     List<PubOutdatedPackage> packages,
     Widget Function(PubOutdatedPackage package) row,
@@ -192,20 +200,19 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         ],
       ),
     ];
+    final hasDev = groups.last.$2.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.medium,
       children: [
         for (final (title, group) in groups)
           if (group.isNotEmpty)
-            SectionPanel(
-              title: title,
-              count: group.length,
-              isExpanded: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final package in group) row(package)],
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (hasDev) SectionTitle(title),
+                for (final package in group) row(package),
+              ],
             ),
       ],
     );
@@ -238,7 +245,11 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
           ),
         if (package.canUpgrade && package.isBreaking)
           BadgeStatus.tone(StatusTone.warning, text: 'Breaking'),
-        if (health != null && health.isScored) BadgeStatus.score(health.score),
+        if (health != null && health.isScored)
+          // Nothing to tell at full score: a check, the others stand out
+          health.score == AppMetric.maxScore
+              ? StatusIndicator.tone(StatusTone.success)
+              : BadgeStatus.score(health.score),
       ],
       actions: [
         // Accepted once reviewed: offered while the review is open

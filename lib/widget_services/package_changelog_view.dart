@@ -40,17 +40,15 @@ class PackageChangelogView extends ConsumerWidget {
         children: [
           for (final warning in package.warnings)
             StatusIndicator.tone(StatusTone.error, label: warning),
-          if (health != null) ...[
-            for (final weakness in health.weaknesses)
-              StatusIndicator.tone(StatusTone.warning, label: weakness),
-            for (final strength in health.strengths)
-              StatusIndicator.tone(StatusTone.success, label: strength),
-            for (final fact in [
-              health.currentReleaseLabel,
-              health.requiresLabel,
-            ].nonNulls)
-              StatusIndicator.tone(StatusTone.info, label: fact),
-          ],
+          // In brief, a line per tone
+          if (health != null)
+            for (final (tone, lines) in [
+              (StatusTone.warning, health.weaknesses),
+              (StatusTone.success, health.strengths),
+              (StatusTone.info, health.facts),
+            ])
+              if (lines.isNotEmpty)
+                StatusIndicator.tone(tone, label: lines.join(_separator)),
           if (package.canUpgrade && package.isBreaking)
             StatusIndicator.tone(
               StatusTone.warning,
@@ -85,6 +83,9 @@ class PackageChangelogView extends ConsumerWidget {
       ),
     );
   }
+
+  /// What separates the parts of a line of the package's health.
+  static const String _separator = ' · ';
 
   /// [text] saying a newer version may not be compatible with the other
   /// dependencies, in orange, without the warning glyph: nothing the user

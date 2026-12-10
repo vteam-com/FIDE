@@ -18,20 +18,33 @@ class NumberLocale {
 
   final NumberFormat _format;
 
+  final NumberFormat _compact;
+
   /// Formats with the separators of [localeName], such as the host's
   /// `en_US`; the default locale when intl lacks it.
-  NumberLocale(String localeName)
-    : _format = NumberFormat.decimalPattern(
+  factory NumberLocale(String localeName) {
+    final locale =
         Intl.verifiedLocale(
-              localeName,
-              NumberFormat.localeExists,
-              onFailure: (_) => Intl.defaultLocale ?? _fallbackLocale,
-            ) ??
-            _fallbackLocale,
-      )..maximumFractionDigits = _maxFractionDigits;
+          localeName,
+          NumberFormat.localeExists,
+          onFailure: (_) => Intl.defaultLocale ?? _fallbackLocale,
+        ) ??
+        _fallbackLocale;
+    return NumberLocale._(
+      NumberFormat.decimalPattern(locale)
+        ..maximumFractionDigits = _maxFractionDigits,
+      NumberFormat.compact(locale: locale),
+    );
+  }
+
+  NumberLocale._(this._format, this._compact);
 
   /// [value] with this locale's separators.
   String format(num value) => _format.format(value);
+
+  /// [value] in short, as this locale abbreviates large numbers, such as
+  /// `4.1M` in English.
+  String formatCompact(num value) => _compact.format(value);
 }
 
 /// Formats numbers with the [NumberLocale] of the user's system, which
@@ -62,6 +75,9 @@ extension LocaleNumber on num {
 
   /// This number with the user's locale separators.
   String get localized => locale.format(this);
+
+  /// This number in short, such as `4.1M`, in the user's locale.
+  String get compact => locale.formatCompact(this);
 
   /// This number [localized], then [noun], plural unless the number is
   /// one: `1 issue`, `1,204 issues`.

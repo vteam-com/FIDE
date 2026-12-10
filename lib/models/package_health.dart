@@ -7,8 +7,8 @@ import 'package:pub_semver/pub_semver.dart';
 
 /// How sound a dependency is, from what pub.dev tells of it: when its
 /// authors last released a version and the one the project uses, the
-/// Dart and Flutter SDKs that version requires, its pub points, likes and
-/// publisher; scored out of [AppMetric.maxScore], as the project's quality
+/// Dart and Flutter SDKs that version requires, its pub points, likes,
+/// downloads and publisher; scored out of [AppMetric.maxScore], as the project's quality
 /// is.
 class PackageHealth {
   /// Creates the health of [package], checked at [checkedAt].
@@ -22,6 +22,7 @@ class PackageHealth {
     this.grantedPoints,
     this.maxPoints,
     this.likes,
+    this.downloads,
     this.publisher,
   });
 
@@ -66,6 +67,7 @@ class PackageHealth {
       grantedPoints: score?[_grantedPointsKey] as int?,
       maxPoints: score?[_maxPointsKey] as int?,
       likes: score?[_likesKey] as int?,
+      downloads: score?[_downloadsKey] as int?,
       publisher: tags
           .where((tag) => tag.startsWith(_publisherTag))
           .map((tag) => tag.substring(_publisherTag.length))
@@ -86,6 +88,7 @@ class PackageHealth {
   static const String _grantedPointsKey = 'grantedPoints';
   static const String _maxPointsKey = 'maxPoints';
   static const String _likesKey = 'likeCount';
+  static const String _downloadsKey = 'downloadCount30Days';
   static const String _tagsKey = 'tags';
 
   /// The prefix of the score tag naming the package's verified publisher.
@@ -120,6 +123,10 @@ class PackageHealth {
 
   /// How many users like the package on pub.dev; null when unknown.
   final int? likes;
+
+  /// How many times the package was downloaded over the last 30 days;
+  /// null when unknown.
+  final int? downloads;
 
   /// The verified publisher of the package, such as `dart.dev`; null when
   /// it has none, or unknown.
@@ -162,54 +169,41 @@ class PackageHealth {
   bool get isWeak =>
       !package.needsAttention && score < AppMetric.weakPackageScore;
 
-  /// When its authors last released a version, as people say it, such as
-  /// `Last release 3 years ago`; null when unknown.
-  String? get lastReleaseLabel => switch (lastRelease) {
-    final date? => 'Last release ${date.timeAgo(checkedAt)}',
-    null => null,
-  };
-
-  /// What weakens the package, one per line, besides the reasons it needs
-  /// attention ([PubOutdatedPackage.warnings]); empty when nothing does.
+  /// What weakens the package, in brief, besides the reasons it needs
+  /// attention ([PubOutdatedPackage.warnings]): its age when aging or
+  /// stale, such as `No release in 2 years`, and its pub points when it
+  /// misses some; empty when nothing does.
   List<String> get weaknesses => [
-    if (freshness == PackageFreshness.stale)
-      '$lastReleaseLabel: it may be unmaintained'
-    else if (freshness == PackageFreshness.aging)
-      '$lastReleaseLabel: its authors may be moving on',
+    if (freshness case PackageFreshness.aging || PackageFreshness.stale)
+      'No release in ${(checkedAt.difference(lastRelease!).inDays ~/ AppMetric.daysPerYear).count('year')}',
     if (_pointsPenalty > 0) '$_points pub points',
   ];
 
-  /// What makes the package sound, one per line; empty when nothing is
-  /// known to.
+  /// What makes the package sound, in brief: a recent release, every pub
+  /// point and a verified publisher; empty when nothing is known to.
   List<String> get strengths => [
-    if (freshness == PackageFreshness.fresh) ?lastReleaseLabel,
+    if (freshness == PackageFreshness.fresh)
+      'Released ${lastRelease!.timeAgo(checkedAt)}',
     if (_pointsPenalty == 0 && grantedPoints != null) '$_points pub points',
-    if (likes case final likes?) likes.count('like'),
-    if (publisher case final publisher?) 'Verified publisher $publisher',
+    if (publisher case final publisher?) '$publisher publisher',
   ];
 
-  /// `granted of max` pub points.
-  String get _points =>
-      '${grantedPoints?.localized} of ${maxPoints?.localized}';
+  /// `granted/max` pub points.
+  String get _points => '${grantedPoints?.localized}/${maxPoints?.localized}';
 
-  /// When the version the project uses was released, such as
-  /// `1.2.0 released 8 months ago`; null when unknown.
-  String? get currentReleaseLabel =>
-      switch ((package.current, currentRelease)) {
-        (final version?, final date?) =>
-          '$version released ${date.timeAgo(checkedAt)}',
-        _ => null,
-      };
-
-  /// The SDKs the version the project uses requires, such as
-  /// `Requires Dart 3.4.0, Flutter 3.22.0`; null when unknown.
-  String? get requiresLabel {
-    final sdks = [
-      if (lowerBound(dartConstraint) case final dart?) 'Dart $dart',
-      if (lowerBound(flutterConstraint) case final flutter?) 'Flutter $flutter',
-    ];
-    return sdks.isEmpty ? null : 'Requires ${sdks.join(', ')}';
-  }
+  /// The facts on the package, in brief: its likes and monthly downloads,
+  /// the SDKs the version the project uses requires, such as
+  /// `Dart 3.4.0+`, and that version's release when older than the last,
+  /// such as `uses 1.2.0 from 8 months ago`; empty when none is known.
+  List<String> get facts => [
+    if (likes case final likes?) '${likes.compact} likes',
+    if (downloads case final downloads?) '${downloads.compact} downloads/month',
+    if (lowerBound(dartConstraint) case final dart?) 'Dart $dart+',
+    if (lowerBound(flutterConstraint) case final flutter?) 'Flutter $flutter+',
+    if ((package.current, currentRelease) case (final version?, final date?)
+        when date != lastRelease)
+      'uses $version from ${date.timeAgo(checkedAt)}',
+  ];
 
   /// The lowest version [constraint] allows, such as `3.4.0` for `^3.4.0`
   /// or `>=3.4.0 <4.0.0`; null when it sets none or isn't a constraint.

@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -17,8 +18,12 @@ import 'package:material_ui/material_ui.dart';
 /// their versions in use allow the project, and how many newer versions
 /// may not be mutually compatible yet, which is no alarm.
 class PackagesCard extends ConsumerWidget {
-  /// Creates the card, ending with [action].
-  const PackagesCard({super.key, this.action});
+  /// Creates the card, ending with [action]; the Packages tab's
+  /// description, without box, title or headline, when [isDescription].
+  const PackagesCard({super.key, this.action, this.isDescription = false});
+
+  /// Whether the card describes the Packages tab it heads.
+  final bool isDescription;
 
   /// Button at the end of the card, such as the overview's Review opening
   /// the Packages tab; none when null.
@@ -68,20 +73,41 @@ class PackagesCard extends ConsumerWidget {
           ),
       ],
       details: [
-        '${direct.localized} dependencies',
-        '${dev.localized} dev dependencies',
-        for (final (sdk, required) in [
-          ('Dart', health?.dartRequired),
-          ('Flutter', health?.flutterRequired),
-        ])
-          if (required != null)
-            'Needs $sdk ${required.version} or later (${required.package})',
+        '${direct.localized} dependencies, ${dev.localized} dev',
+        ?_needs(health),
         // Told, not counted: nothing to do until the others move
         if (incompatible > 0)
           '${incompatible.count('newer version')} '
               '${AppStrings.mayNotBeMutuallyCompatible}',
       ],
       action: action,
+      isDescription: isDescription,
     );
+  }
+
+  /// The lowest Dart and Flutter SDKs [health]'s packages allow the
+  /// project, each naming the package demanding it, in one line such as
+  /// `Needs Dart 3.13.0+, Flutter 3.47.0+ (cupertino_ui)`; null when none
+  /// is known.
+  static String? _needs(PackagesHealth? health) {
+    final sdks = [
+      ('Dart', health?.dartRequired),
+      ('Flutter', health?.flutterRequired),
+    ];
+    final known = [
+      for (final (sdk, required) in sdks)
+        if (required != null) (sdk: sdk, required: required),
+    ];
+    if (known.isEmpty) return null;
+    // One package demanding both: named once, at the end
+    final byOne = known.map((n) => n.required.package).toSet().length == 1;
+    final parts = [
+      for (final (:sdk, :required) in known)
+        byOne
+            ? '$sdk ${required.version}+'
+            : '$sdk ${required.version}+ (${required.package})',
+    ];
+    return 'Needs ${parts.join(', ')}'
+        '${byOne ? ' (${known.first.required.package})' : ''}';
   }
 }
