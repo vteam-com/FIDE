@@ -11,8 +11,11 @@ abstract final class GitPorcelain {
   static const int _syncCountFields = 2;
 
   /// Tab-separated fields of a `git log` line as [parseCommit] reads it:
-  /// hash, time, subject.
-  static const int _commitFields = 3;
+  /// hash, time, author, subject.
+  static const int _commitFields = 4;
+
+  /// Index of the author among a `git log` line's fields.
+  static const int _commitAuthorField = 2;
 
   /// Letters of a porcelain status code: the index's, then the work tree's.
   static const int _statusCodeLength = 2;
@@ -123,7 +126,7 @@ abstract final class GitPorcelain {
     _ => GitFileStatus.modified,
   };
 
-  /// Parses a `hash<TAB>unix time<TAB>subject` log [line], flagging the
+  /// Parses a `hash<TAB>unix time<TAB>author<TAB>subject` log [line], flagging the
   /// commit unpushed when [unpushed] holds its hash; null when the line
   /// doesn't have that shape.
   static GitCommit? parseCommit(String line, Set<String> unpushed) {
@@ -134,6 +137,7 @@ abstract final class GitPorcelain {
     final hash = fields.first;
     return GitCommit(
       hash: hash,
+      author: fields[_commitAuthorField],
       // A subject may itself hold tabs
       message: fields.skip(_commitFields - 1).join('\t'),
       date: DateTime.fromMillisecondsSinceEpoch(

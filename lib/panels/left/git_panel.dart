@@ -2,13 +2,13 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:fide/models/relative_time.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/git_service.dart';
 import 'package:fide/widget_services/selected_file_builder.dart';
 import 'package:fide/widgets/app_text_field.dart';
+import 'package:fide/widgets/commit_row.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/diff_counter.dart';
@@ -25,7 +25,6 @@ import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/split_pane.dart';
 import 'package:fide/widgets/split_panes.dart';
 import 'package:fide/widgets/task_button.dart';
-import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -405,39 +404,11 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                 repo.commits.isEmpty
                     ? const EmptyLabel('No commits yet')
                     : Column(
-                        children: repo.commits.map(_buildCommitTile).toList(),
+                        children: [for (final c in repo.commits) CommitRow(c)],
                       ),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  /// One recent commit: a solid primary-colored upload glyph marks a
-  /// commit still waiting to be pushed; the subtitle gives its short hash
-  /// and age, with the exact date on hover.
-  Widget _buildCommitTile(GitCommit commit) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return TreeRow(
-      icon: Icon(
-        commit.isUnpushed ? Icons.arrow_circle_up : Icons.commit,
-        size: AppIconSize.medium,
-        color: commit.isUnpushed ? primary : null,
-      ),
-      name: commit.message,
-      nameStyle: commit.isUnpushed
-          ? AppTextStyle.body.copyWith(color: primary)
-          : null,
-      note: commit.isUnpushed
-          ? 'Not pushed yet · ${commit.date}'
-          : '${commit.date}',
-      trailing: [
-        Text(
-          '${commit.hash.substring(0, AppMetric.gitHashShortLength)}'
-          ' · ${commit.date.timeAgo()}',
-          style: AppTextStyle.secondary(context),
         ),
       ],
     );

@@ -1,5 +1,6 @@
 // ignore: fcheck_dead_code
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:fide/constants/app_strings.dart';
@@ -371,15 +372,15 @@ class GitService {
     return output.toString().trim();
   }
 
-  /// Returns up to [count] recent commits, newest first, each with its date
-  /// and whether it still waits to be pushed; empty when git fails.
+  /// Returns up to [count] recent commits, newest first, each with its
+  /// author, date and whether it still waits to be pushed; empty when git fails.
   Future<List<GitCommit>> getRecentCommits(
     String path, {
     int count = AppMetric.gitCommitDefaultCount,
   }) async {
     final output = await _runner.outputOf(AppStrings.git, [
       DataKeys.log,
-      '--format=%H%x09%ct%x09%s',
+      '--format=%H%x09%ct%x09%an%x09%s',
       '-n',
       count.toString(),
     ], workingDirectory: path);

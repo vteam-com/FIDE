@@ -154,13 +154,35 @@ void main() {
     });
   });
 
+  group('GitCommit.authorInitials', () {
+    String initialsOf(String author) => GitCommit(
+      hash: 'abc',
+      author: author,
+      message: 'subject',
+      date: DateTime(2026),
+    ).authorInitials;
+
+    test('takes the first and last words, or two letters of one', () {
+      expect(initialsOf('Jean Pierre Duplessis'), 'JD');
+      expect(initialsOf('jp'), 'JP');
+      expect(initialsOf('j'), 'J');
+      expect(initialsOf('github-actions[bot]'), 'GA');
+      expect(initialsOf('first.last'), 'FL');
+      expect(initialsOf(''), '');
+    });
+  });
+
   group('GitPorcelain.parseCommit', () {
-    test('reads the hash, date and tabbed subject, flagging unpushed', () {
-      final commit = GitPorcelain.parseCommit('abc\t1700000000\tone\ttwo', {
-        'abc',
-      });
+    test('reads the hash, date, author and tabbed subject, flagging '
+        'unpushed', () {
+      final commit = GitPorcelain.parseCommit(
+        'abc\t1700000000\tJP Duplessis\tone\ttwo',
+        {'abc'},
+      );
 
       expect(commit!.hash, 'abc');
+      expect(commit.author, 'JP Duplessis');
+      expect(commit.authorInitials, 'JD');
       expect(commit.message, 'one\ttwo');
       expect(
         commit.date,
@@ -173,7 +195,7 @@ void main() {
 
     test('rejects lines of another shape', () {
       expect(GitPorcelain.parseCommit('abc\tsubject', {}), isNull);
-      expect(GitPorcelain.parseCommit('abc\tsoon\tsubject', {}), isNull);
+      expect(GitPorcelain.parseCommit('abc\tsoon\tme\tsubject', {}), isNull);
     });
   });
 
