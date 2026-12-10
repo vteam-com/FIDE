@@ -46,11 +46,62 @@ void main() {
       expect(status.unstagedMovedFrom, isEmpty);
     });
 
-    test('kindOf treats anything but A, D and R as modified', () {
+    test('kindOf treats anything but A, D, R, C and U as modified', () {
       expect(GitPorcelain.kindOf('A'), GitFileStatus.added);
       expect(GitPorcelain.kindOf('D'), GitFileStatus.deleted);
       expect(GitPorcelain.kindOf('R'), GitFileStatus.renamed);
-      expect(GitPorcelain.kindOf('C'), GitFileStatus.modified);
+      expect(GitPorcelain.kindOf('C'), GitFileStatus.copied);
+      expect(GitPorcelain.kindOf('U'), GitFileStatus.updated);
+      expect(GitPorcelain.kindOf('M'), GitFileStatus.modified);
+      expect(GitPorcelain.kindOf('T'), GitFileStatus.modified);
+    });
+
+    for (final code in ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']) {
+      test('files the unmerged pair $code once, as a conflict', () {
+        final status = GitStatus(staged: [], unstaged: [], untracked: []);
+
+        GitPorcelain.classify(code, 'lib/a.dart', status);
+
+        expect(GitPorcelain.isConflict(code), isTrue);
+        expect(status.conflicted, ['lib/a.dart']);
+        expect(status.staged, isEmpty);
+        expect(status.unstaged, isEmpty);
+        expect(status.hasConflicts, isTrue);
+        expect(status.hasChanges, isTrue);
+        expect(status.changedFileCount, 1);
+        expect(status.statusOf('lib/a.dart'), GitFileStatus.updated);
+      });
+    }
+
+    test('reads A, D and M pairs that are no conflict as changes', () {
+      final status = GitStatus(staged: [], unstaged: [], untracked: []);
+
+      for (final code in ['AM', 'AD', 'MD', 'DM']) {
+        expect(GitPorcelain.isConflict(code), isFalse);
+      }
+      GitPorcelain.classify('AD', 'a.dart', status);
+
+      expect(status.conflicted, isEmpty);
+      expect(status.hasConflicts, isFalse);
+      expect(status.stagedKinds['a.dart'], GitFileStatus.added);
+      expect(status.unstagedKinds['a.dart'], GitFileStatus.deleted);
+    });
+
+    test('files a copy with where it came from', () {
+      final entries = GitPorcelain.parseStatus('C  a.dart -> b.dart\n');
+      final status = GitStatus(staged: [], unstaged: [], untracked: []);
+
+      GitPorcelain.classify(
+        entries.single.code,
+        entries.single.path,
+        status,
+        movedFrom: entries.single.movedFrom,
+      );
+
+      expect(status.staged, ['b.dart']);
+      expect(status.stagedKinds['b.dart'], GitFileStatus.copied);
+      expect(status.stagedMovedFrom, {'b.dart': 'a.dart'});
+      expect(status.statusOf('b.dart'), GitFileStatus.copied);
     });
   });
 

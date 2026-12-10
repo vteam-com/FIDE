@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 /// Runs of each task, from `FIDE_AI_BENCH`; null skips the benchmark,
 /// which needs the local Ollama model and takes minutes.
 final int? _runs = int.tryParse(Platform.environment['FIDE_AI_BENCH'] ?? '');
@@ -410,7 +412,12 @@ void main() {
           container.read(currentProjectPathProvider.notifier).state = root.path;
           final agent = CodeEditAgent(
             model,
-            files: ProjectFileStore(task.project ?? root.path),
+            files: ProjectFileStore(
+              task.project ?? root.path,
+              reader: diskReader,
+              searcher: diskSearch,
+              walker: diskWalker,
+            ),
             hooks: CodeEditHooks(
               onStep: (_) => steps++,
               onFileWritten: (_) async {},

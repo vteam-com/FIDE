@@ -66,4 +66,45 @@ void main() {
       'Coverage not measured',
     );
   });
+
+  testWidgets('showAfterFrame marks after the frame, once per change', (
+    tester,
+  ) async {
+    /// Lays out a frame, running the callbacks after it.
+    Future<void> frame() async {
+      tester.binding.scheduleFrame();
+      await tester.pump();
+    }
+
+    var active = true;
+    final marks = EditorCoverage(controller);
+
+    marks.showAfterFrame(
+      coverage,
+      isDirty: false,
+      colors: colors,
+      isActive: () => active,
+    );
+    expect(controller.gutterDecorations, isEmpty);
+    await frame();
+    expect(controller.gutterDecorations, hasLength(2));
+
+    // The same coverage asks for nothing; a dirty file clears the marks,
+    // unless the editor is gone by then
+    marks.showAfterFrame(
+      coverage,
+      isDirty: false,
+      colors: colors,
+      isActive: () => active,
+    );
+    marks.showAfterFrame(
+      coverage,
+      isDirty: true,
+      colors: colors,
+      isActive: () => active,
+    );
+    active = false;
+    await frame();
+    expect(controller.gutterDecorations, hasLength(2));
+  });
 }

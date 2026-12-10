@@ -32,10 +32,7 @@ class FontFileLoader {
 
   /// Creates a loader reading font files with [reader] and their
   /// modification time with [entries].
-  FontFileLoader({
-    this._reader = const FileContentReader(),
-    this._entries = const FileEntryService(),
-  });
+  FontFileLoader({required this._reader, required this._entries});
 
   /// Whether [bytes] start like a TrueType or OpenType font file.
   static bool isFontData(Uint8List bytes) {

@@ -11,6 +11,8 @@ import 'package:fide/services/project_maintenance_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 const String _pubspec = '''
 name: app
 dependencies:
@@ -97,21 +99,26 @@ void main() {
       write('pubspec.yaml', _pubspec);
       write('ios/Podfile', _podfile);
 
-      final migration = await CocoaPodsMigrator(_FakeRunner()).inspect(
-        project.path,
-        {FlutterPlatform.ios, FlutterPlatform.android},
-        const [
-          fcheck.PackagePlatformWarning(
-            packageName: 'legacy_plugin',
-            version: '1.0.0',
-          ),
-          fcheck.PackagePlatformWarning(
-            packageName: 'firebase_core',
-            version: '2.0.0',
-            introducedBy: 'firebase_auth',
-          ),
-        ],
-      );
+      final migration =
+          await CocoaPodsMigrator(
+            _FakeRunner(),
+            diskConfig,
+            diskWalker,
+          ).inspect(
+            project.path,
+            {FlutterPlatform.ios, FlutterPlatform.android},
+            const [
+              fcheck.PackagePlatformWarning(
+                packageName: 'legacy_plugin',
+                version: '1.0.0',
+              ),
+              fcheck.PackagePlatformWarning(
+                packageName: 'firebase_core',
+                version: '2.0.0',
+                introducedBy: 'firebase_auth',
+              ),
+            ],
+          );
 
       expect(migration.podPlatforms, {FlutterPlatform.ios});
       expect(migration.blockers.map((b) => (b.description, b.line)), [
@@ -131,8 +138,11 @@ void main() {
       write('pubspec.yaml', 'name: app');
       write('macos/Podfile', 'flutter_install_all_macos_pods');
 
-      final migration = await CocoaPodsMigrator(_FakeRunner())
-          .inspect(project.path, {FlutterPlatform.macos}, const []);
+      final migration = await CocoaPodsMigrator(
+        _FakeRunner(),
+        diskConfig,
+        diskWalker,
+      ).inspect(project.path, {FlutterPlatform.macos}, const []);
 
       expect(migration.canRemove, isTrue);
       expect(migration.issues.single.quickFixes, [QuickFix.removeCocoaPods]);
@@ -141,7 +151,11 @@ void main() {
     test(
       'is done without Podfiles or blockers, and for non-Apple apps',
       () async {
-        final migrator = CocoaPodsMigrator(_FakeRunner());
+        final migrator = CocoaPodsMigrator(
+          _FakeRunner(),
+          diskConfig,
+          diskWalker,
+        );
         expect(
           (await migrator.inspect(project.path, {
             FlutterPlatform.ios,
@@ -164,7 +178,7 @@ void main() {
       write('ios/Flutter/Debug.xcconfig', _debugXcconfig);
       write('ios/Flutter/Generated.xcconfig', 'FLUTTER_ROOT=/x\n');
       final runner = _FakeRunner();
-      final migrator = CocoaPodsMigrator(runner);
+      final migrator = CocoaPodsMigrator(runner, diskConfig, diskWalker);
 
       final changed = await migrator.remove(
         await migrator.inspect(project.path, {FlutterPlatform.ios}, const []),
@@ -182,7 +196,11 @@ void main() {
 
     test('leaves the files alone when pod deintegrate fails', () async {
       write('ios/Podfile', 'flutter_install_all_ios_pods');
-      final migrator = CocoaPodsMigrator(_FakeRunner(1));
+      final migrator = CocoaPodsMigrator(
+        _FakeRunner(1),
+        diskConfig,
+        diskWalker,
+      );
 
       final migration = await migrator.inspect(project.path, {
         FlutterPlatform.ios,

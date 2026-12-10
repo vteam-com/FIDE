@@ -9,8 +9,10 @@ import 'package:path/path.dart' as p;
 /// Runs a project's health checks: whether `pubspec.lock` exists and which
 /// files are over the large-file threshold.
 class HealthChecker {
-  /// Creates the checker.
-  const HealthChecker();
+  /// Creates the checker listing the project's files with [_walker].
+  const HealthChecker(this._walker);
+
+  final ProjectFileWalker _walker;
 
   /// Files over this many bytes are large.
   static const int _largeFileBytes =
@@ -24,7 +26,7 @@ class HealthChecker {
 
   /// Project-relative paths of the files over the large-file threshold.
   Future<List<String>> _largeFiles(String projectPath) async => [
-    await for (final entity in const ProjectFileWalker().entities(projectPath))
+    await for (final entity in _walker.entities(projectPath))
       if (entity is File && await _isLarge(entity))
         p.relative(entity.path, from: projectPath),
   ];

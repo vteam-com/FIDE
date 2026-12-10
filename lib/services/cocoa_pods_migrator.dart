@@ -39,12 +39,12 @@ class CocoaPodsMigrator {
 
   final ProjectConfigReader _config;
 
-  /// Creates a migrator running `pod` through [_runner] and reading the
-  /// project's pubspec with [_config].
-  const CocoaPodsMigrator(
-    this._runner, [
-    this._config = const ProjectConfigReader(),
-  ]);
+  final ProjectFileWalker _walker;
+
+  /// Creates a migrator running `pod` through [_runner], reading the
+  /// project's pubspec with [_config] and listing its xcconfig files with
+  /// [_walker].
+  const CocoaPodsMigrator(this._runner, this._config, this._walker);
 
   /// Where the project at [projectPath] stands, reading its pubspec, the
   /// Podfiles of its Apple [platforms] and fCheck's [warnings].
@@ -135,7 +135,7 @@ class CocoaPodsMigrator {
   /// [folder]; returns the files it rewrote.
   Future<List<String>> _dropPodsIncludes(String folder) async {
     final changed = <String>[];
-    for (final path in await const ProjectFileWalker().filesIn(
+    for (final path in await _walker.filesIn(
       folder,
       extension: _xcconfigExtension,
     )) {

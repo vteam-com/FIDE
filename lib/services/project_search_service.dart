@@ -24,7 +24,7 @@ typedef ProjectSearchHits = ({
 class ProjectSearchService {
   /// Creates a search service reading the files Replace All changes with
   /// [_reader].
-  const ProjectSearchService({this._reader = const FileContentReader()});
+  const ProjectSearchService({required this._reader});
 
   /// Reads the files [replaceAll] changes.
   final FileContentReader _reader;

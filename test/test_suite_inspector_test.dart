@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:fide/services/test_suite_inspector.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
+
 void main() {
   late Directory project;
 
@@ -18,7 +20,10 @@ void main() {
     ..writeAsStringSync(content);
 
   test('null without a test folder', () async {
-    expect(await const TestSuiteInspector().inspect(project.path), isNull);
+    expect(
+      await const TestSuiteInspector(diskWalker).inspect(project.path),
+      isNull,
+    );
   });
 
   test('sorts tests into unit and widget tests', () async {
@@ -27,7 +32,8 @@ void main() {
     write('test/helpers.dart', '// shared');
     Directory('${project.path}/integration_test').createSync();
 
-    final suite = (await const TestSuiteInspector().inspect(project.path))!;
+    final suite = (await const TestSuiteInspector(diskWalker)
+        .inspect(project.path))!;
 
     expect(suite.unitTests, ['test/model_test.dart']);
     expect(suite.widgetTests, ['test/ui/button_test.dart']);

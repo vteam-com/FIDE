@@ -27,11 +27,7 @@ class ArbService {
 
   /// Creates an ARB service finding a project's ARB files with [_config],
   /// writing them with [_files] and listing them with [_walker].
-  const ArbService([
-    this._config = const ProjectConfigReader(),
-    this._files = const FileContentReader(),
-    this._walker = const ProjectFileWalker(),
-  ]);
+  const ArbService(this._config, this._files, this._walker);
 
   /// ARB key naming the file's locale.
   static const String localeKey = '@@locale';

@@ -23,6 +23,7 @@ import 'package:fide/services/project_template.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
 import 'fake_chat_model.dart';
 
 /// Records the request instead of creating anything, reporting the first
@@ -35,10 +36,16 @@ class _RecordingService extends ProjectCreationService {
         const LocalizationSetup(
           ProcessRunner(),
           ProjectConfigReader(),
-          L10nGenerator(ProcessRunner()),
+          L10nGenerator(ProcessRunner(), arb: diskArb),
+          localeFiles: diskLocaleFiles,
+          files: diskReader,
+          entries: diskEntries,
+          walker: diskWalker,
         ),
-        const L10nGenerator(ProcessRunner()),
+        const L10nGenerator(ProcessRunner(), arb: diskArb),
         ProjectTemplate(FakeChatModel()),
+        config: diskConfig,
+        arb: diskArb,
       );
 
   final List<ProjectCreationRequest> requests = [];

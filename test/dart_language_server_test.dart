@@ -6,6 +6,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/dart_language_server.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/git_service.dart';
+import 'package:fide/services/login_shell_environment.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -51,6 +52,7 @@ void main() {
     server = await DartLanguageServer.start(
       dart: FlutterSdk.dartExecutable,
       projectPath: project.path,
+      environment: LoginShellEnvironment().load,
     );
   });
 

@@ -33,6 +33,7 @@ import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/locale_files.dart';
 import 'package:fide/services/localization_setup.dart';
+import 'package:fide/services/login_shell_environment.dart';
 import 'package:fide/services/ollama_client.dart';
 import 'package:fide/services/ollama_installer.dart';
 import 'package:fide/services/ollama_model_catalog.dart';
@@ -43,6 +44,7 @@ import 'package:fide/services/project_categorizer.dart';
 import 'package:fide/services/project_command_service.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_creation_service.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:fide/services/project_overview_service.dart';
 import 'package:fide/services/project_search_service.dart';
@@ -68,10 +70,25 @@ typedef FolderPicker = Future<String?> Function();
 /// Finds the user's documents directory.
 typedef DocumentsDirectoryFinder = Future<Directory> Function();
 
-/// Provides the [ProcessRunner] every service uses to launch commands;
-/// override in tests to fake external tools.
+/// Provides the [LoginShellEnvironment] the app shares, so the login
+/// shell is read once per run: every launched process gets the variables
+/// its [LoginShellEnvironment.load] reads.
+final loginShellEnvironmentProvider = Provider<LoginShellEnvironment>(
+  (_) => LoginShellEnvironment(),
+);
+
+/// Provides the [ProcessRunner] every service uses to launch commands, in
+/// the login shell's environment; override in tests to fake external
+/// tools.
 final processRunnerProvider = Provider<ProcessRunner>(
-  (_) => const ProcessRunner(),
+  (ref) => ProcessRunner.withEnvironment(
+    ref.read(loginShellEnvironmentProvider).load,
+  ),
+);
+
+/// Provides the [ProjectFileWalker] services list a project's files with.
+final projectFileWalkerProvider = Provider<ProjectFileWalker>(
+  (_) => const ProjectFileWalker(),
 );
 
 /// The operating system FIDE runs on, as [Platform.operatingSystem]
@@ -215,6 +232,7 @@ final dartAnalyzerProvider = Provider<DartAnalyzer>(
 final projectCommandServiceProvider = Provider<ProjectCommandService>(
   (ref) => ProjectCommandService(
     ref.read(processRunnerProvider),
+    ref.read(projectFileWalkerProvider),
     () => ref.read(bundledDartProvider.future),
   ),
 );
@@ -245,6 +263,7 @@ final localizationSetupProvider = Provider<LocalizationSetup>(
     localeFiles: ref.read(localeFilesProvider),
     files: ref.read(fileContentReaderProvider),
     entries: ref.read(fileEntryServiceProvider),
+    walker: ref.read(projectFileWalkerProvider),
   ),
 );
 
@@ -275,6 +294,7 @@ final arbMigratorProvider = Provider<ArbMigrator>(
     ref.read(l10nGeneratorProvider),
     ref.read(codeFormatterProvider),
     arb: ref.read(arbServiceProvider),
+    walker: ref.read(projectFileWalkerProvider),
   ),
 );
 
@@ -314,7 +334,7 @@ final flutterBuildServiceProvider = Provider<FlutterBuildService>(
 
 /// Provides the [TestSuiteInspector] the Test panel finds tests with.
 final testSuiteInspectorProvider = Provider<TestSuiteInspector>(
-  (_) => const TestSuiteInspector(),
+  (ref) => TestSuiteInspector(ref.read(projectFileWalkerProvider)),
 );
 
 /// Provides the [TestRunner] behind the Test panel's actions.
@@ -359,7 +379,10 @@ final fileContentReaderProvider = Provider<FileContentReader>(
 /// Provides the [FileMover] the File Layout review moves files with,
 /// reading them as the editor does.
 final fileMoverProvider = Provider<FileMover>(
-  (ref) => FileMover(reader: ref.read(fileContentReaderProvider)),
+  (ref) => FileMover(
+    reader: ref.read(fileContentReaderProvider),
+    listDartFiles: ref.read(projectFileWalkerProvider).dartFiles,
+  ),
 );
 
 /// Provides the [FileEntryService] the tree panels create, rename and delete
@@ -383,12 +406,15 @@ final spellingAnalyzerProvider = Provider<SpellingAnalyzer>(
 /// Provides the [HealthChecker] behind the health issues of the project's
 /// quality.
 final healthCheckerProvider = Provider<HealthChecker>(
-  (_) => const HealthChecker(),
+  (ref) => HealthChecker(ref.read(projectFileWalkerProvider)),
 );
 
 /// Provides the [ProjectAnalyzer] that computes Info panel metrics.
 final projectAnalyzerProvider = Provider<ProjectAnalyzer>(
-  (ref) => ProjectAnalyzer(ref.read(projectConfigReaderProvider)),
+  (ref) => ProjectAnalyzer(
+    ref.read(projectConfigReaderProvider),
+    ref.read(projectFileWalkerProvider),
+  ),
 );
 
 /// Provides the [ProjectCreationService] the new-project wizard runs.
@@ -446,6 +472,7 @@ final arbServiceProvider = Provider<ArbService>(
   (ref) => ArbService(
     ref.read(projectConfigReaderProvider),
     ref.read(fileContentReaderProvider),
+    ref.read(projectFileWalkerProvider),
   ),
 );
 
@@ -455,6 +482,7 @@ final cocoaPodsMigratorProvider = Provider<CocoaPodsMigrator>(
   (ref) => CocoaPodsMigrator(
     ref.read(processRunnerProvider),
     ref.read(projectConfigReaderProvider),
+    ref.read(projectFileWalkerProvider),
   ),
 );
 
@@ -518,7 +546,10 @@ final projectCategorizerProvider = Provider<ProjectCategorizer>(
 
 /// Provides the [PubspecSorter] behind the Sort Dependencies quick fix.
 final pubspecSorterProvider = Provider<PubspecSorter>(
-  (ref) => PubspecSorter(files: ref.read(fileContentReaderProvider)),
+  (ref) => PubspecSorter(
+    files: ref.read(fileContentReaderProvider),
+    walker: ref.read(projectFileWalkerProvider),
+  ),
 );
 
 /// Provides the [FontFileLoader] the font preview registers font files

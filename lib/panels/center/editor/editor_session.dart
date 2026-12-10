@@ -4,8 +4,10 @@ import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/document_state.dart';
+import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_language_server.dart';
@@ -72,6 +74,8 @@ class EditorSession extends ChangeNotifier {
 
   bool _isDisposed = false;
 
+  bool _showsDiff = false;
+
   /// The [CodeForgeController.contentVersion] last loaded or published,
   /// telling an edit from a change that leaves the text as it is.
   int _publishedVersion = 0;
@@ -83,6 +87,25 @@ class EditorSession extends ChangeNotifier {
 
   /// Whether the file's type can be formatted.
   bool get canFormat => CodeFormatter.canFormat(_filePath);
+
+  /// What the caret is on, with [finding], its line's problems; null
+  /// without a file or a valid selection.
+  EditorCaret? caret({({StatusTone tone, String message})? finding}) {
+    final selection = code.selection;
+    if (_filePath.isEmpty || !selection.isValid) return null;
+    final (:line, :column) = cursor;
+    final lineIndex = line - 1;
+    return EditorCaret.at(
+      filePath: _filePath,
+      line: line,
+      lineText: code.getLineText(lineIndex),
+      lineOffset: code.getLineStartOffset(lineIndex),
+      caretColumn: column,
+      selectionStart: selection.start,
+      selected: selection.isCollapsed ? '' : selection.textInside(code.text),
+      finding: finding,
+    );
+  }
 
   /// Line and column of the caret in the text, 1-based; computed once
   /// per change from the controller's line index.
@@ -102,6 +125,27 @@ class EditorSession extends ChangeNotifier {
 
   /// The text as last loaded or saved.
   String get savedText => _savedText;
+
+  /// Whether the editor shows the file's diff view rather than its
+  /// content, as [toggleDiff] last left it; never right after [load].
+  bool get showsDiff => _showsDiff;
+
+  /// Shows the diff view, as [openDiff] loads it, or leaves it, forgetting
+  /// the [diff]; the outcome telling why the view can't show, null once
+  /// it toggled.
+  Future<ActionOutcome?> toggleDiff() async {
+    if (_showsDiff) {
+      _showsDiff = false;
+      clearDiff();
+      return null;
+    }
+    final refusal = await openDiff();
+    if (refusal == null && !_isDisposed) {
+      _showsDiff = true;
+      notifyListeners();
+    }
+    return refusal;
+  }
 
   /// Forgets the loaded [diff].
   void clearDiff() {
@@ -195,6 +239,9 @@ class EditorSession extends ChangeNotifier {
   /// the file shown before is published for it.
   void load(DocumentState document) {
     _publishSelection();
+    // The diff shown was the previous file's; showing it again loads
+    // this file's
+    _showsDiff = false;
     _filePath = document.filePath;
     _quietly(() => code.text = document.content);
     _showToLanguageServer();

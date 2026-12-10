@@ -47,4 +47,11 @@ class ProjectFileWalker {
             entity is File && ProjectFiles.isListed(entity.path, extension),
       )
       .cast<File>();
+
+  /// Absolute paths of the Dart files under the folder [root], as [walk]
+  /// finds them.
+  Future<List<String>> dartFiles(String root) => walk(
+    root,
+    extension: ProjectFiles.dartExtension,
+  ).map((file) => file.path).toList();
 }

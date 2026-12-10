@@ -16,6 +16,7 @@ import 'package:fide/services/project_creation_service.dart';
 import 'package:fide/services/project_template.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
 import 'fake_chat_model.dart';
 
 // Scaffolds a minimal project for `flutter create`, fails the commands in
@@ -74,10 +75,16 @@ void main() {
     LocalizationSetup(
       runner,
       const ProjectConfigReader(),
-      L10nGenerator(runner),
+      L10nGenerator(runner, arb: diskArb),
+      localeFiles: diskLocaleFiles,
+      files: diskReader,
+      entries: diskEntries,
+      walker: diskWalker,
     ),
-    L10nGenerator(runner),
+    L10nGenerator(runner, arb: diskArb),
     ProjectTemplate(model ?? FakeChatModel()),
+    config: diskConfig,
+    arb: diskArb,
   );
 
   void record(CreationReport report) =>

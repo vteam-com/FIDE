@@ -1,8 +1,9 @@
 import 'dart:io';
 
-import 'package:fide/services/project_search_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'disk_services.dart';
 
 void main() {
   late Directory lib;
@@ -17,7 +18,7 @@ void main() {
 
   tearDown(() => lib.deleteSync(recursive: true));
 
-  const service = ProjectSearchService();
+  const service = diskSearch;
 
   test('searches several folders and merges the hits', () async {
     final tests = Directory.systemTemp.createTempSync('fide_search_tests_');

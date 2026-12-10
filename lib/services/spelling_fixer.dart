@@ -15,10 +15,7 @@ import 'package:fide/services/spelling_checker.dart';
 class SpellingFixer {
   /// Creates the fixer reading the files with [reader] and the project's
   /// package name with [config].
-  const SpellingFixer({
-    this.reader = const FileContentReader(),
-    this.config = const ProjectConfigReader(),
-  });
+  const SpellingFixer({required this.reader, required this.config});
 
   /// Reads the project's package name, whose own names are fixed.
   final ProjectConfigReader config;

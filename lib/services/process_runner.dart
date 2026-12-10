@@ -18,14 +18,21 @@ class ProcessRunner {
   /// `PATH`; always launched in a shell, as it is a shell script.
   static const String flutterExecutable = 'flutter';
 
+  /// Creates a runner that executes real system processes in FIDE's own
+  /// environment, adding no variable: for tests and tools started from a
+  /// terminal, whose `PATH` already is the login shell's.
+  const ProcessRunner() : _environment = _noVariables;
+
   /// Creates a runner that executes real system processes, setting the
-  /// variables [environment] reads on them: by default the login shell's
-  /// `PATH` and locale the app shares
-  /// ([LoginShellEnvironment.loadShared]).
-  const ProcessRunner({this._environment = LoginShellEnvironment.loadShared});
+  /// variables [_environment] reads on them, such as the login shell's
+  /// `PATH` and locale ([LoginShellEnvironment.load]) in the app.
+  const ProcessRunner.withEnvironment(this._environment);
 
   /// Reads the variables set on every launched process.
   final EnvironmentLoader _environment;
+
+  /// The [EnvironmentLoader] adding no variable.
+  static Future<Map<String, String>> _noVariables() async => const {};
 
   /// Whether [executable] launches in a shell: when asked, and always for
   /// [flutterExecutable], so no caller has to remember it.

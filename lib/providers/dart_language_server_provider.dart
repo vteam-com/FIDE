@@ -43,6 +43,7 @@ Future<DartLanguageServer?> _startLanguageServer(
     final server = await DartLanguageServer.start(
       dart: dart,
       projectPath: projectPath,
+      environment: ref.read(loginShellEnvironmentProvider).load,
     );
     // The project closed while the server started
     if (isDisposed) {

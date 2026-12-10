@@ -12,6 +12,8 @@ import 'package:fide/services/project_tree_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 void main() {
   late Directory project;
 
@@ -39,6 +41,8 @@ void main() {
       ProjectCategorizer(
         const ProjectTreeReader(),
         const AssetCategorizer(ProjectTreeReader(), ProjectConfigReader()),
+        contents: diskReader,
+        entries: diskEntries,
       ).categorize(
         await loadedRoot(),
         await const CodeReview().analyze(project.path),
@@ -153,6 +157,8 @@ void main() {
     final categories = await ProjectCategorizer(
       const ProjectTreeReader(),
       const AssetCategorizer(ProjectTreeReader(), ProjectConfigReader()),
+      contents: diskReader,
+      entries: diskEntries,
     ).categorize(await loadedRoot());
 
     expect(categories.elementCounts[CodeCategory.models], 1);
@@ -180,6 +186,7 @@ void main() {
       contents: _CountingReader(
         (path) => reads.add(p.relative(path, from: project.path)),
       ),
+      entries: diskEntries,
     );
 
     final first = await categorizer.categorize(await loadedRoot());

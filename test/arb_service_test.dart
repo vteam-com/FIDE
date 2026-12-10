@@ -5,8 +5,10 @@ import 'package:fide/services/arb_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 void main() {
-  const service = ArbService();
+  const service = diskArb;
   late Directory project;
 
   setUp(() {

@@ -14,6 +14,8 @@ import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
+
 /// Checks for a fully set up project.
 const LocalizationChecks _complete = LocalizationChecks(
   hasPubspec: true,
@@ -44,7 +46,11 @@ class FakeLocalizationSetup extends LocalizationSetup {
     : super(
         const ProcessRunner(),
         const ProjectConfigReader(),
-        const L10nGenerator(ProcessRunner()),
+        const L10nGenerator(ProcessRunner(), arb: diskArb),
+        localeFiles: diskLocaleFiles,
+        files: diskReader,
+        entries: diskEntries,
+        walker: diskWalker,
       );
 
   final FakeActions actions;
@@ -90,7 +96,8 @@ class FakeLocalizationSetup extends LocalizationSetup {
 
 /// Generates nothing: runs through [actions].
 class FakeL10nGenerator extends L10nGenerator {
-  const FakeL10nGenerator(this.actions) : super(const ProcessRunner());
+  const FakeL10nGenerator(this.actions)
+    : super(const ProcessRunner(), arb: diskArb);
 
   final FakeActions actions;
 
@@ -121,7 +128,7 @@ void main() {
       project.path,
       setup: service,
       generator: FakeL10nGenerator(actions),
-      arb: const ArbService(),
+      arb: diskArb,
       reloadWritten: (paths) async => reloaded.addAll(paths),
     );
   });
@@ -231,7 +238,7 @@ void main() {
       null,
       setup: service,
       generator: FakeL10nGenerator(actions),
-      arb: const ArbService(),
+      arb: diskArb,
       reloadWritten: (_) async {},
     );
     addTearDown(idle.dispose);

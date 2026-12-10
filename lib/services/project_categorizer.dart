@@ -45,12 +45,12 @@ class ProjectCategorizer {
 
   /// Creates a categorizer that loads unread folders with [_reader],
   /// groups assets with [_assets], reads files with [contents] and their
-  /// stamps with [entries] (from disk by default).
+  /// stamps with [entries].
   ProjectCategorizer(
     this._reader,
     this._assets, {
-    this._contents = const FileContentReader(),
-    this._entries = const FileEntryService(),
+    required this._contents,
+    required this._entries,
   });
 
   /// Groups the tree under [root], counting classes from fCheck's analysis

@@ -333,6 +333,10 @@ class AppStrings {
   /// The `Renamed` text.
   static const String renamed = 'Renamed';
 
+  /// The `Resolve the merge conflicts before committing: stage each file once it is resolved` text.
+  static const String resolveConflictsBeforeCommit =
+      'Resolve the merge conflicts before committing: stage each file once it is resolved';
+
   /// The `Review` text.
   static const String review = 'Review';
 

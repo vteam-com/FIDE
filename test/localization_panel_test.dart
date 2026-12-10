@@ -6,7 +6,6 @@ import 'package:fide/panels/right/localization/localization_entry_widget.dart';
 import 'package:fide/panels/right/localization/localization_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
-import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
@@ -16,6 +15,8 @@ import 'package:fide/widgets/primary_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'disk_services.dart';
 
 /// How many ARB keys the project has.
 const int _keyCount = 500;
@@ -31,10 +32,14 @@ class _FixedController extends LocalizationController {
         setup: const LocalizationSetup(
           ProcessRunner(),
           ProjectConfigReader(),
-          L10nGenerator(ProcessRunner()),
+          L10nGenerator(ProcessRunner(), arb: diskArb),
+          localeFiles: diskLocaleFiles,
+          files: diskReader,
+          entries: diskEntries,
+          walker: diskWalker,
         ),
-        generator: const L10nGenerator(ProcessRunner()),
-        arb: const ArbService(),
+        generator: const L10nGenerator(ProcessRunner(), arb: diskArb),
+        arb: diskArb,
         reloadWritten: (_) async {},
       ) {
     state = shown;

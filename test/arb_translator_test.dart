@@ -9,6 +9,7 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
 import 'fake_chat_model.dart';
 import 'localization_setup_test.dart' show FakeFlutterRunner;
 
@@ -33,7 +34,8 @@ void main() {
         await ArbTranslator(
           ai,
           const ProjectConfigReader(),
-          L10nGenerator(runner),
+          L10nGenerator(runner, arb: diskArb),
+          arb: diskArb,
         ).apply(project.path, [
           ArbTranslation(
             key: 'deleteMessage',
@@ -92,7 +94,8 @@ void main() {
         await ArbTranslator(
           ai,
           const ProjectConfigReader(),
-          L10nGenerator(FakeFlutterRunner()),
+          L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+          arb: diskArb,
         ).apply(project.path, [
           for (final (key, noun) in [
             ('artworks', 'artwork'),
@@ -141,7 +144,8 @@ void main() {
         await ArbTranslator(
           ai,
           const ProjectConfigReader(),
-          L10nGenerator(FakeFlutterRunner()),
+          L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+          arb: diskArb,
         ).apply(project.path, [
           for (final (key, source) in [
             ('speaking', 'The tutor is speaking…'),
@@ -175,7 +179,8 @@ void main() {
         await ArbTranslator(
           ai,
           const ProjectConfigReader(),
-          L10nGenerator(FakeFlutterRunner()),
+          L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+          arb: diskArb,
         ).apply(project.path, [
           ArbTranslation(
             key: 'photos',
@@ -206,7 +211,8 @@ void main() {
       ArbTranslator(
         ai,
         const ProjectConfigReader(),
-        L10nGenerator(FakeFlutterRunner()),
+        L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+        arb: diskArb,
       ).apply(project.path, [
         ArbTranslation(
           key: 'hello',

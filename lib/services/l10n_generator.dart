@@ -11,7 +11,7 @@ class L10nGenerator {
 
   /// Creates a generator launching `flutter` through [_runner] and
   /// writing the template ARB file with [arb].
-  const L10nGenerator(this._runner, {this._arb = const ArbService()});
+  const L10nGenerator(this._runner, {required this._arb});
 
   /// Runs `flutter gen-l10n` in the project at [projectPath], throwing with
   /// the tool's stderr on failure.

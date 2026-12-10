@@ -4,6 +4,8 @@ import 'package:fide/services/spelling_fixer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 void main() {
   late Directory project;
 
@@ -22,11 +24,10 @@ void main() {
   test(
     'replaces whole words and camelCase parts, keeping their casing',
     () async {
-      final changed = await const SpellingFixer().plan(
-        project.path,
-        'avaiable',
-        'available',
-      );
+      final changed = await const SpellingFixer(
+        reader: diskReader,
+        config: diskConfig,
+      ).plan(project.path, 'avaiable', 'available');
 
       expect(changed, hasLength(1));
       expect(
@@ -46,11 +47,10 @@ void main() {
         'final avaiableColor = AvaiablePicker(showAvaiable: true);\n',
       );
 
-      final changed = await const SpellingFixer().plan(
-        project.path,
-        'avaiable',
-        'available',
-      );
+      final changed = await const SpellingFixer(
+        reader: diskReader,
+        config: diskConfig,
+      ).plan(project.path, 'avaiable', 'available');
 
       expect(
         changed[p.join(project.path, 'lib', 'b.dart')],
@@ -61,7 +61,10 @@ void main() {
   );
 
   test('a file without the word is left out', () async {
-    final changed = await const SpellingFixer().plan(project.path, 'zzzz', 'x');
+    final changed = await const SpellingFixer(
+      reader: diskReader,
+      config: diskConfig,
+    ).plan(project.path, 'zzzz', 'x');
 
     expect(changed, isEmpty);
   });

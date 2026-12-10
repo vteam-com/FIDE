@@ -23,6 +23,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'disk_services.dart';
+
 /// A changelog listing releases newest first, as most packages do.
 const String _changelog = '''
 # Changelog
@@ -83,7 +85,7 @@ PubOutdatedPackage _package(
 /// Runs no command: reports [report], records the packages upgraded and
 /// fails with [failure] when set.
 class _Maintenance extends ProjectMaintenanceService {
-  _Maintenance(this.report) : super(const ProcessRunner());
+  _Maintenance(this.report) : super(const ProcessRunner(), config: diskConfig);
 
   final PubOutdated report;
   final List<String> upgraded = [];

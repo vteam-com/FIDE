@@ -12,6 +12,8 @@ import 'package:fide/services/spelling_fixer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 void main() {
   late Directory project;
   late OpenDocumentsNotifier documents;
@@ -45,7 +47,10 @@ void main() {
 
   test('Fix Word keeps the unsaved edits of an open file', () async {
     final outcome = await edits.apply(
-      () => const SpellingFixer().plan(project.path, 'avaiable', 'available'),
+      () => const SpellingFixer(
+        reader: diskReader,
+        config: diskConfig,
+      ).plan(project.path, 'avaiable', 'available'),
       done: (written) => 'Fixed ${written.length}',
     );
 
@@ -58,7 +63,9 @@ void main() {
 
   test('Ignore in Coverage keeps the unsaved edits of an open file', () async {
     final outcome = await edits.apply(
-      () => const CoverageIgnorer().plan([(path: path, line: 2)]),
+      () =>
+          const CoverageIgnorer(reader: diskReader)
+              .plan([(path: path, line: 2)]),
       done: (_) => 'Ignored',
     );
 
@@ -75,7 +82,10 @@ void main() {
 
     final outcome = await edits.apply(
       task: task,
-      () => const SpellingFixer().plan(project.path, 'avaiable', 'available'),
+      () => const SpellingFixer(
+        reader: diskReader,
+        config: diskConfig,
+      ).plan(project.path, 'avaiable', 'available'),
       done: (_) => 'Fixed',
     );
 

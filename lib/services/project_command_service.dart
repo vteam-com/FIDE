@@ -19,13 +19,17 @@ typedef ProjectCommandOutcome = ({String summary, List<String> changedFiles});
 class ProjectCommandService {
   /// Creates a service launching commands through [_runner], `dart` as
   /// [_dart] resolves it, such as `bundledDartProvider`, so `dart pub`
-  /// uses the SDK the project builds with.
+  /// uses the SDK the project builds with, and finding the files they
+  /// changed with [_walker].
   const ProjectCommandService(
-    this._runner, [
+    this._runner,
+    this._walker, [
     this._dart = FlutterSdk.dartOnPath,
   ]);
 
   final ProcessRunner _runner;
+
+  final ProjectFileWalker _walker;
 
   final DartCommand _dart;
 
@@ -103,12 +107,10 @@ class ProjectCommandService {
   /// When each file of the project at [projectPath] was last modified,
   /// by absolute path, leaving out tool output and installed dependencies
   /// ([ProjectFiles.skippedFolders]).
-  static Future<Map<String, DateTime>> _modifiedTimes(
-    String projectPath,
-  ) async {
+  Future<Map<String, DateTime>> _modifiedTimes(String projectPath) async {
     final times = <String, DateTime>{};
     try {
-      await for (final file in const ProjectFileWalker().walk(projectPath)) {
+      await for (final file in _walker.walk(projectPath)) {
         try {
           times[file.path] = file.statSync().modified;
         } on FileSystemException {

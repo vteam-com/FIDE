@@ -7,6 +7,7 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
 import 'localization_setup_test.dart' show FakeFlutterRunner;
 
 void main() {
@@ -39,7 +40,8 @@ void main() {
 
     final result = await ArbKeyRemover(
       const ProjectConfigReader(),
-      L10nGenerator(runner),
+      L10nGenerator(runner, arb: diskArb),
+      arb: diskArb,
     ).apply(project.path, ['noNote', 'helloWorld']);
 
     expect(result.rewritten, 1);

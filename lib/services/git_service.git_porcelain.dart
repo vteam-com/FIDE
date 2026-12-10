@@ -33,6 +33,25 @@ abstract final class GitPorcelain {
   /// Porcelain status letter of a renamed file.
   static const String _renamedLetter = 'R';
 
+  /// Porcelain status letter of a copied file.
+  static const String _copiedLetter = 'C';
+
+  /// Porcelain status letter of a side updated but unmerged.
+  static const String _unmergedLetter = 'U';
+
+  /// The status codes of an unmerged path, a merge conflict, as `git
+  /// status` documents them: both deleted, added by us, deleted by them,
+  /// added by them, deleted by us, both added, both modified.
+  static const Set<String> _unmergedCodes = {
+    'DD',
+    'AU',
+    'UD',
+    'UA',
+    'DU',
+    'AA',
+    'UU',
+  };
+
   /// What `git --version` prints before the version number.
   static const String _versionPrefix = 'git version';
 
@@ -55,9 +74,15 @@ abstract final class GitPorcelain {
     return entries;
   }
 
+  /// Whether the two-letter porcelain [code] is that of a merge conflict,
+  /// read from the pair, as `AA` or `DD` are conflicts though their letters
+  /// alone read as an addition or a deletion.
+  static bool isConflict(String code) => _unmergedCodes.contains(code);
+
   /// Files the porcelain entry for [file] with two-letter [code] into the
-  /// staged, unstaged and untracked lists of [into], a rename with where it
-  /// [movedFrom].
+  /// conflicted, staged, unstaged and untracked lists of [into], a rename
+  /// or copy with where it [movedFrom]; a conflict is listed once, among
+  /// the conflicts only.
   static void classify(
     String code,
     String file,
@@ -68,6 +93,10 @@ abstract final class GitPorcelain {
       into.untracked.add(file);
       return;
     }
+    if (isConflict(code)) {
+      into.conflicted.add(file);
+      return;
+    }
     for (final (letter, files, kinds, origins) in [
       (code[0], into.staged, into.stagedKinds, into.stagedMovedFrom),
       (code[1], into.unstaged, into.unstagedKinds, into.unstagedMovedFrom),
@@ -75,19 +104,22 @@ abstract final class GitPorcelain {
       if (letter == _unchangedLetter) continue;
       files.add(file);
       kinds[file] = kindOf(letter);
-      if (letter == _renamedLetter && movedFrom != null) {
+      if ((letter == _renamedLetter || letter == _copiedLetter) &&
+          movedFrom != null) {
         origins[file] = movedFrom;
       }
     }
   }
 
   /// The change a porcelain status [letter] stands for: added, deleted,
-  /// renamed, or modified for everything else (edits, copies, type
-  /// changes, conflicts).
+  /// renamed, copied, updated but unmerged, or modified for everything
+  /// else (edits, type changes).
   static GitFileStatus kindOf(String letter) => switch (letter) {
     'A' => GitFileStatus.added,
     'D' => GitFileStatus.deleted,
     _renamedLetter => GitFileStatus.renamed,
+    _copiedLetter => GitFileStatus.copied,
+    _unmergedLetter => GitFileStatus.updated,
     _ => GitFileStatus.modified,
   };
 

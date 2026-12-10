@@ -18,11 +18,13 @@ import 'package:path/path.dart' as p;
 /// store instead of a project on disk.
 class ProjectFileStore {
   /// Creates the store of the project at [root], reading and writing its
-  /// files with [reader] and searching them with [searcher].
+  /// files with [reader], searching them with [searcher] and listing them
+  /// with [walker].
   const ProjectFileStore(
     this.root, {
-    this.reader = const FileContentReader(),
-    this.searcher = const ProjectSearchService(),
+    required this.reader,
+    required this.searcher,
+    required this.walker,
   });
 
   /// Absolute path of the project.
@@ -33,6 +35,9 @@ class ProjectFileStore {
 
   /// Searches the files.
   final ProjectSearchService searcher;
+
+  /// Lists the files.
+  final ProjectFileWalker walker;
 
   /// The files under [folder] (relative to [root], `.` for all), relative
   /// to [root], at most [limit] of them, skipping those [ProjectFiles]
@@ -52,7 +57,7 @@ class ProjectFileStore {
     // Each walk stops at the limit, the source folders walked first, so
     // a large platform folder is walked only while room is left
     Future<void> walk(String dir, List<String> into) async {
-      await for (final file in const ProjectFileWalker().walk(dir)) {
+      await for (final file in walker.walk(dir)) {
         if (source.length + rest.length >= limit) return;
         if (into == rest && sourceDirs.any((s) => p.isWithin(s, file.path))) {
           continue;

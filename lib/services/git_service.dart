@@ -208,13 +208,14 @@ class GitService {
       AppStrings.index,
     ], workingDirectory: path);
     if (index == null) return const {};
-    final indexFile = File(p.join(path, index.trim()));
-    if (!indexFile.existsSync()) return const {};
-    Directory? folder;
+    final indexFile = p.join(path, index.trim());
+    if (!_entries.exists(indexFile)) return const {};
+    String? folder;
     try {
-      folder = await Directory.systemTemp.createTemp(_movesIndexFolder);
-      final copy = await indexFile.copy(p.join(folder.path, AppStrings.index));
-      final environment = {_indexFileVariable: copy.path};
+      folder = await _entries.createTempFolder(_movesIndexFolder);
+      final copy = p.join(folder, AppStrings.index);
+      await _entries.copy(indexFile, copy);
+      final environment = {_indexFileVariable: copy};
       final added = await _runner.outputOf(
         AppStrings.git,
         [
@@ -246,7 +247,7 @@ class GitService {
       return const {};
     } finally {
       try {
-        await folder?.delete(recursive: true);
+        if (folder != null) await _entries.delete(folder, isDirectory: true);
       } on FileSystemException {
         // Left for the system to clear with its other temporary files
       }
@@ -267,19 +268,38 @@ class GitService {
 
   /// Creates a commit with [message].
   ///
-  /// Throws a [GitException] when git fails.
+  /// Throws a [GitException] when a merge conflict remains or git fails.
   Future<void> commit(String path, String message) =>
-      _mutate(path, [AppStrings.commit, '-m', message]);
+      _commit(path, ['-m', message]);
 
   /// Rewrites the last commit with the staged changes; keeps its message
   /// when [message] is empty.
   ///
-  /// Throws a [GitException] when git fails.
-  Future<void> amend(String path, String message) => _mutate(path, [
-    AppStrings.commit,
+  /// Throws a [GitException] when a merge conflict remains or git fails.
+  Future<void> amend(String path, String message) => _commit(path, [
     '--amend',
     ...message.isEmpty ? ['--no-edit'] : ['-m', message],
   ]);
+
+  /// Runs `git commit` with [args] in [path], refusing while a merge
+  /// conflict remains, so no path commits one unresolved.
+  ///
+  /// Throws a [GitException] when a conflict remains or git fails.
+  Future<void> _commit(String path, List<String> args) async {
+    final command = [AppStrings.commit, ...args];
+    final unmerged = await _runChecked(path, [
+      AppStrings.diff,
+      '--name-only',
+      '--diff-filter=U',
+    ]);
+    if (unmerged.stdout.toString().trim().isNotEmpty) {
+      throw GitException(
+        '${AppStrings.git} ${command.join(' ')}',
+        AppStrings.resolveConflictsBeforeCommit,
+      );
+    }
+    await _mutate(path, command);
+  }
 
   /// Whether the last commit can be amended safely: HEAD exists and no
   /// remote-tracking branch contains it yet (it has not been pushed).

@@ -14,8 +14,10 @@ class TestSuiteInspector {
   /// Call that marks a test file as a widget test.
   static const String _widgetTestCall = 'testWidgets(';
 
-  /// Creates an inspector.
-  const TestSuiteInspector();
+  /// Creates an inspector listing the test files with [_walker].
+  const TestSuiteInspector(this._walker);
+
+  final ProjectFileWalker _walker;
 
   /// The tests of the project at [projectPath], each list sorted by path;
   /// null when it has no [ProjectPaths.testFolder].
@@ -26,7 +28,7 @@ class TestSuiteInspector {
     final unitTests = <String>[];
     final widgetTests = <String>[];
     final otherFiles = <String>[];
-    await for (final file in const ProjectFileWalker().walk(testDir.path)) {
+    await for (final file in _walker.walk(testDir.path)) {
       final path = p.relative(file.path, from: projectPath);
       if (!path.endsWith(ProjectPaths.testSuffix)) {
         otherFiles.add(path);

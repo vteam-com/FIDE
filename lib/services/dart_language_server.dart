@@ -75,11 +75,14 @@ class DartLanguageServer {
   Future<int> get exited => _config.exitCode;
 
   /// Starts the server of the project at [projectPath] with the Dart tool
-  /// [dart] and waits for it to be ready; throws when it can't start or
-  /// doesn't answer within [AppDuration.languageServerStart].
+  /// [dart], setting the variables [environment] reads on it, such as the
+  /// login shell's `PATH` ([LoginShellEnvironment.load]), and waits for it
+  /// to be ready; throws when it can't start or doesn't answer within
+  /// [AppDuration.languageServerStart].
   static Future<DartLanguageServer> start({
     required String dart,
     required String projectPath,
+    required EnvironmentLoader environment,
   }) async {
     final config = await LspStdioConfig.start(
       executable: dart,
@@ -87,7 +90,7 @@ class DartLanguageServer {
       workspacePath: projectPath,
       languageId: languageId,
       capabilities: capabilities,
-      environment: await LoginShellEnvironment.loadShared(),
+      environment: await environment(),
     );
     // Listening before it starts, to answer its first requests
     final server = DartLanguageServer._(config, projectPath);

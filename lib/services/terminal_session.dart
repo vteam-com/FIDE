@@ -13,11 +13,9 @@ typedef PtySpawner = Future<PtySession> Function(PtySpawnOptions options);
 /// decoded as UTF-8 text and the user's keystrokes [write]n to it.
 class TerminalSession {
   /// Creates a session spawning shells with the spawner given, [Pty.spawn]
-  /// by default, in the login shell's environment.
-  TerminalSession({
-    this._spawn = Pty.spawn,
-    this._environment = LoginShellEnvironment.loadShared,
-  });
+  /// by default, setting the variables [_environment] reads on them, such
+  /// as the login shell's `PATH` ([LoginShellEnvironment.load]).
+  TerminalSession({this._spawn = Pty.spawn, required this._environment});
 
   /// What the shell is told its terminal is, for colors and key codes.
   static const String terminalType = 'xterm-256color';

@@ -44,6 +44,18 @@ class FileEntryService {
     return stat.type == FileSystemEntityType.file ? stat.stamp : null;
   }
 
+  /// Copies the file at [filePath] to [copyPath], replacing any file there.
+  Future<void> copy(String filePath, String copyPath) async {
+    await File(filePath).copy(copyPath);
+  }
+
+  /// Creates a new, empty folder in the system's temporary folder, its name
+  /// starting with [prefix], and returns its path; delete it with [delete]
+  /// once done.
+  Future<String> createTempFolder(String prefix) async {
+    return (await Directory.systemTemp.createTemp(prefix)).path;
+  }
+
   /// Whether a folder exists at [folderPath].
   bool folderExists(String folderPath) {
     return FileSystemEntity.isDirectorySync(folderPath);

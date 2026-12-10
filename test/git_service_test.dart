@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/file_system_item.dart';
+import 'package:fide/models/git_file_status.dart';
 import 'package:fide/services/git_service.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +115,50 @@ void main() {
       GitService(ProcessRunner()).commit(repo.path, 'nothing to commit'),
       throwsA(isA<GitException>()),
     );
+  });
+
+  group('a merge conflict', () {
+    setUp(() {
+      // Two branches edit the same line, so merging them conflicts
+      _git(repo.path, ['checkout', '-q', '-b', 'other']);
+      File(nestedFile).writeAsStringSync('theirs\n');
+      _git(repo.path, ['commit', '-qam', 'theirs']);
+      _git(repo.path, ['checkout', '-q', '-']);
+      File(nestedFile).writeAsStringSync('ours\n');
+      _git(repo.path, ['commit', '-qam', 'ours']);
+      final merge = Process.runSync('git', [
+        'merge',
+        'other',
+      ], workingDirectory: repo.path);
+      expect(merge.exitCode, isNot(0));
+    });
+
+    test('is listed once, as updated', () async {
+      final status = await GitService(ProcessRunner()).getStatus(repo.path);
+
+      expect(status.conflicted, ['lib/main.dart']);
+      expect(status.staged, isEmpty);
+      expect(status.unstaged, isEmpty);
+      expect(status.statusOf('lib/main.dart'), GitFileStatus.updated);
+    });
+
+    test('refuses a commit until staged, which resolves it', () async {
+      final git = GitService(ProcessRunner());
+
+      await expectLater(
+        git.commit(repo.path, 'merge'),
+        throwsA(
+          isA<GitException>().having(
+            (e) => e.details,
+            'details',
+            AppStrings.resolveConflictsBeforeCommit,
+          ),
+        ),
+      );
+      await git.stageFiles(repo.path, ['lib/main.dart']);
+      expect((await git.getStatus(repo.path)).hasConflicts, isFalse);
+      await git.commit(repo.path, 'merge');
+    });
   });
 
   test('canAmend is true for an unpushed commit', () async {

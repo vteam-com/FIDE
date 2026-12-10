@@ -8,13 +8,15 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'disk_services.dart';
+
 /// The project every test opens.
 const String _project = '/demo';
 
 /// Measures nothing: answers [analyze] with [metrics], or throws
 /// [failure].
 class FakeAnalyzer extends ProjectAnalyzer {
-  const FakeAnalyzer() : super(const ProjectConfigReader());
+  const FakeAnalyzer() : super(const ProjectConfigReader(), diskWalker);
 
   static ProjectMetrics metrics = const ProjectMetrics(name: 'demo');
   static Object? failure;

@@ -8,6 +8,8 @@ import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
+
 // Fails the commands whose joined text is in [failing]; succeeds otherwise
 class FakeFlutterRunner extends ProcessRunner {
   final Set<String> failing;
@@ -51,17 +53,23 @@ void main() {
   LocalizationSetup setupWith(FakeFlutterRunner runner) => LocalizationSetup(
     runner,
     const ProjectConfigReader(),
-    L10nGenerator(runner),
+    L10nGenerator(runner, arb: diskArb),
+    localeFiles: diskLocaleFiles,
+    files: diskReader,
+    entries: diskEntries,
+    walker: diskWalker,
   );
 
   test('generateClasses runs gen-l10n and throws with its stderr', () async {
     final runner = FakeFlutterRunner();
-    await L10nGenerator(runner).generateClasses(project.path);
+    await L10nGenerator(runner, arb: diskArb).generateClasses(project.path);
     expect(runner.commands, ['flutter gen-l10n']);
 
     await expectLater(
-      L10nGenerator(FakeFlutterRunner(failing: {'flutter gen-l10n'}))
-          .generateClasses(project.path),
+      L10nGenerator(
+        FakeFlutterRunner(failing: {'flutter gen-l10n'}),
+        arb: diskArb,
+      ).generateClasses(project.path),
       throwsA(
         isA<Exception>().having((e) => '$e', 'message', contains('offline')),
       ),

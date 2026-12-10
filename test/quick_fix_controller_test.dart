@@ -20,6 +20,7 @@ import 'package:fide/services/quick_fix_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
 import 'fake_chat_model.dart';
 
 /// A handler confirming once, then reporting [summary].
@@ -45,7 +46,8 @@ class _FakeTranslator extends ArbTranslator {
     : super(
         FakeChatModel(),
         const ProjectConfigReader(),
-        const L10nGenerator(ProcessRunner()),
+        const L10nGenerator(ProcessRunner(), arb: diskArb),
+        arb: diskArb,
       );
 
   final List<ArbTranslation> applied = [];

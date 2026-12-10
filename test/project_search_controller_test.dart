@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
 import 'fake_project_search.dart';
 
 /// The project searched by the fake searches.
@@ -117,7 +118,7 @@ void main() {
     tearDown(() => project.deleteSync(recursive: true));
 
     test('replaces every match and counts them', () async {
-      final container = _container(const ProjectSearchService());
+      final container = _container(diskSearch);
       final controller = container.read(
         projectSearchControllerProvider.notifier,
       );
@@ -130,7 +131,7 @@ void main() {
     });
 
     test('cancelled, writes nothing', () async {
-      final container = _container(const ProjectSearchService());
+      final container = _container(diskSearch);
       final controller = container.read(
         projectSearchControllerProvider.notifier,
       );

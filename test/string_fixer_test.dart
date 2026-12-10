@@ -19,6 +19,8 @@ import 'package:fide/services/string_lookup_passer.dart';
 import 'package:fide/services/string_rewriter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
+
 /// Records the fixes planned, in order, in [planned], and answers [apply]
 /// with [rewritten] strings rewritten.
 class _RecordingRewriter implements StringRewriter {
@@ -109,8 +111,9 @@ void main() {
   group('the rewriters', () {
     final localizer = const StringLocalizer(
       ProjectConfigReader(),
-      L10nGenerator(ProcessRunner()),
+      L10nGenerator(ProcessRunner(), arb: diskArb),
       CodeFormatter(ProcessRunner()),
+      arb: diskArb,
     );
     late ReferenceFinder finder;
 
@@ -152,8 +155,9 @@ void main() {
         StringLookupPasser(
           finder,
           finder,
-          const L10nGenerator(ProcessRunner()),
+          const L10nGenerator(ProcessRunner(), arb: diskArb),
           const CodeFormatter(ProcessRunner()),
+          diskArb,
         ),
       );
       final blocked = StringReview.empty.copyWith(localizationBlocker: 'no');

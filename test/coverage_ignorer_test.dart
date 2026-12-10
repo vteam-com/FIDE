@@ -4,6 +4,8 @@ import 'package:fide/services/coverage_ignorer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 void main() {
   late Directory project;
 
@@ -26,10 +28,8 @@ class App {
 }
 ''');
 
-    final planned = await const CoverageIgnorer().plan([
-      (path: path, line: 2),
-      (path: path, line: 8),
-    ]);
+    final planned = await const CoverageIgnorer(reader: diskReader)
+        .plan([(path: path, line: 2), (path: path, line: 8)]);
 
     expect(planned[path], '''
 // coverage:ignore-start
@@ -48,7 +48,8 @@ class App {
 ''');
     File(path).writeAsStringSync(planned[path]!);
     expect(
-      await const CoverageIgnorer().plan([(path: path, line: 3)]),
+      await const CoverageIgnorer(reader: diskReader)
+          .plan([(path: path, line: 3)]),
       isEmpty,
     );
   });

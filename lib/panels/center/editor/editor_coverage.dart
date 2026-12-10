@@ -24,6 +24,28 @@ class EditorCoverage {
   /// The ids of the marks shown.
   List<String> _shown = const [];
 
+  /// What [showAfterFrame] was last asked to mark: the file's coverage,
+  /// whether it had unsaved edits, and the colors.
+  Object? _asked;
+
+  /// [show]s the marks after this frame, when [coverage], [isDirty] or
+  /// [colors] changed since the last call: CodeForge repaints as its
+  /// marks change, which it can't while the editor builds; nothing once
+  /// [isActive] says the editor is gone.
+  void showAfterFrame(
+    FileCoverage? coverage, {
+    required bool isDirty,
+    required ColorScheme colors,
+    required bool Function() isActive,
+  }) {
+    final asked = (coverage, isDirty, colors);
+    if (asked == _asked) return;
+    _asked = asked;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isActive()) show(coverage, isDirty: isDirty, colors: colors);
+    });
+  }
+
   /// Marks [coverage]'s lines never run, drawn in [colors], unless the
   /// file [isDirty]; clears the marks when [coverage] is null or not
   /// measured as the file is now.

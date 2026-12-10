@@ -18,10 +18,7 @@ class UntrackedLineCounter {
 
   /// Creates a counter reading files with [reader] and their stamps with
   /// [entries].
-  UntrackedLineCounter({
-    this._reader = const FileContentReader(),
-    this._entries = const FileEntryService(),
-  });
+  UntrackedLineCounter({required this._reader, required this._entries});
 
   /// Lines of the file at [filePath]; zero when it is missing, a folder,
   /// too big to load or binary, as `git diff --numstat` counts binary

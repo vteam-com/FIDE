@@ -10,7 +10,7 @@ import 'package:fide/services/file_content_reader.dart';
 /// counts none of its lines; the coverage card counts the places.
 class CoverageIgnorer {
   /// Creates the ignorer reading the files with [reader].
-  const CoverageIgnorer({this.reader = const FileContentReader()});
+  const CoverageIgnorer({required this.reader});
 
   /// The comment starting code the report leaves out.
   static const String startComment = '// coverage:ignore-start';

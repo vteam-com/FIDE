@@ -14,6 +14,8 @@ import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 /// A split of `lib/card.dart` writing it and a new file, emptying a part
 /// file.
 const ClassSplitResult _split = ClassSplitResult(
@@ -52,7 +54,10 @@ AnalyzerFixController _splitting(List<String> written, List<String> deleted) =>
       reader: const FileContentReader(),
       formatter: const CodeFormatter(ProcessRunner()),
       splitter: _FakeSplitter(_split),
-      mover: FileMover(listDartFiles: (_) async => const []),
+      mover: FileMover(
+        listDartFiles: (_) async => const [],
+        reader: diskReader,
+      ),
     );
 
 void main() {
@@ -118,6 +123,7 @@ void main() {
         listDartFiles: (projectPath) async => [
           p.join(projectPath, 'lib', 'card.dart'),
         ],
+        reader: diskReader,
       ),
     );
     addTearDown(controller.dispose);

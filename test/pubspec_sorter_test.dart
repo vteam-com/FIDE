@@ -4,6 +4,8 @@ import 'package:fide/services/pubspec_sorter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 /// A pubspec whose dependencies and dev dependencies are out of order,
 /// with comments above entries, nested entries, blank lines and a
 /// comment closing a section.
@@ -73,16 +75,22 @@ void main() {
         ..writeAsStringSync(_sorted);
       final started = <String>[];
 
-      final changed = await const PubspecSorter().sortProject(
-        project.path,
-        onFileStart: started.add,
-      );
+      final changed = await const PubspecSorter(
+        files: diskReader,
+        walker: diskWalker,
+      ).sortProject(project.path, onFileStart: started.add);
 
       expect(changed, [root.path]);
       expect(started, [root.path]);
       expect(root.readAsStringSync(), _sorted);
       expect(example.readAsStringSync(), _sorted);
-      expect(await const PubspecSorter().sortProject(project.path), isEmpty);
+      expect(
+        await const PubspecSorter(
+          files: diskReader,
+          walker: diskWalker,
+        ).sortProject(project.path),
+        isEmpty,
+      );
     });
   });
 }

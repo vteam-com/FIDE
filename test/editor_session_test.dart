@@ -206,6 +206,41 @@ void main() {
     expect(session.diff, isNull);
   });
 
+  test('toggleDiff shows the diff, or says why not, and leaves it', () async {
+    expect((await session.toggleDiff())?.message, 'Not a Git repository');
+    expect(session.showsDiff, isFalse);
+
+    git.headText = 'void main() {}\n';
+    session.code.text = 'edited\n';
+    expect(await session.toggleDiff(), isNull);
+    expect(session.showsDiff, isTrue);
+    expect(session.diff, isNotNull);
+
+    expect(await session.toggleDiff(), isNull);
+    expect(session.showsDiff, isFalse);
+    expect(session.diff, isNull);
+  });
+
+  test('load leaves the diff view', () async {
+    git.headText = 'void main() {}\n';
+    session.code.text = 'edited\n';
+    await session.toggleDiff();
+
+    session.load(documents.state.active!);
+
+    expect(session.showsDiff, isFalse);
+  });
+
+  test('caret tells the name at the caret and its line', () {
+    session.code.selection = const TextSelection.collapsed(offset: 6);
+
+    final caret = session.caret()!;
+
+    expect(caret.filePath, path);
+    expect(caret.line, 1);
+    expect(caret.name, 'main');
+  });
+
   test('dispose writes unsaved edits at once', () {
     session.code.text = 'edited on close\n';
 

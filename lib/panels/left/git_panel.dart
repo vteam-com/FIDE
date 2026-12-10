@@ -55,6 +55,9 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   /// none; each title also names its pane.
   static const String _changesTitle = 'Changes';
 
+  /// Title of the files with a merge conflict.
+  static const String _conflictsTitle = 'Conflicts';
+
   /// Title of the staged changes.
   static const String _stagedTitle = 'Staged Changes';
 
@@ -304,22 +307,33 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                         ),
                       ),
                     ),
-                    Row(
-                      spacing: AppSpacing.medium,
-                      children: [
-                        PrimaryButton(
-                          busy: _isCommitting,
-                          onPressed: _isWritingMessage ? null : _commit,
-                          label: 'Commit',
-                        ),
-                        if (repo.canAmend)
-                          SecondaryButton(
-                            onPressed: _isCommitting || _isWritingMessage
+                    // A merge conflict left unresolved blocks every commit
+                    Tooltip(
+                      message: status.hasConflicts
+                          ? AppStrings.resolveConflictsBeforeCommit
+                          : '',
+                      child: Row(
+                        spacing: AppSpacing.medium,
+                        children: [
+                          PrimaryButton(
+                            busy: _isCommitting,
+                            onPressed: _isWritingMessage || status.hasConflicts
                                 ? null
-                                : _amend,
-                            label: 'Amend',
+                                : _commit,
+                            label: 'Commit',
                           ),
-                      ],
+                          if (repo.canAmend)
+                            SecondaryButton(
+                              onPressed:
+                                  _isCommitting ||
+                                      _isWritingMessage ||
+                                      status.hasConflicts
+                                  ? null
+                                  : _amend,
+                              label: 'Amend',
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -334,6 +348,17 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             panes: [
               if (!status.hasChanges)
                 _sectionPane(_changesTitle, const EmptyLabel('No changes')),
+              // Conflicts first, as no commit can be made until they are
+              // resolved; staging a file marks it so
+              if (status.hasConflicts)
+                _buildFilePane(
+                  _conflictsTitle,
+                  status.conflicted,
+                  kindOf: (_) => GitFileStatus.updated,
+                  stats: repo.unstagedStats,
+                  onStage: _stageFiles,
+                  onUnstage: null,
+                ),
               if (status.staged.isNotEmpty)
                 _buildFilePane(
                   _stagedTitle,

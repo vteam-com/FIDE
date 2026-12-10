@@ -12,6 +12,8 @@ import 'package:fide/services/project_maintenance_service.dart';
 import 'package:fide/services/pubspec_upgrader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'disk_services.dart';
+
 const String _pubspec = '''
 name: demo
 version: 1.2.3
@@ -75,8 +77,10 @@ void main() {
 
   group('ProjectAnalyzer.analyze', () {
     test('reads pubspec info and dependencies', () async {
-      final metrics = await const ProjectAnalyzer(ProjectConfigReader())
-          .analyze(project.path);
+      final metrics = await const ProjectAnalyzer(
+        ProjectConfigReader(),
+        diskWalker,
+      ).analyze(project.path);
 
       expect(metrics.name, 'demo');
       expect(metrics.version, '1.2.3');
@@ -90,8 +94,10 @@ void main() {
     });
 
     test('counts files and tracked directories in one walk', () async {
-      final metrics = await const ProjectAnalyzer(ProjectConfigReader())
-          .analyze(project.path);
+      final metrics = await const ProjectAnalyzer(
+        ProjectConfigReader(),
+        diskWalker,
+      ).analyze(project.path);
 
       expect(metrics.fileStats, {'yaml': 1, 'dart': 1});
       expect(metrics.totalFiles, 2);
@@ -99,7 +105,7 @@ void main() {
     });
 
     test('HealthChecker reports a missing pubspec.lock', () async {
-      final health = await const HealthChecker().check(project.path);
+      final health = await const HealthChecker(diskWalker).check(project.path);
 
       expect(health.hasPubspecLock, false);
       expect(health.largeFiles, isEmpty);
@@ -130,8 +136,10 @@ void main() {
       ),
     });
 
-    final report = await ProjectMaintenanceService(runner)
-        .outdated(project.path);
+    final report = await ProjectMaintenanceService(
+      runner,
+      config: diskConfig,
+    ).outdated(project.path);
 
     final http = report.packages.single;
     expect((http.upgradable, http.latest), ('1.1.0', '2.0.0'));
@@ -146,6 +154,7 @@ void main() {
             'offline',
           ),
         }),
+        config: diskConfig,
       ).outdated(project.path),
       throwsA(
         isA<MaintenanceException>().having(
@@ -158,8 +167,10 @@ void main() {
   });
 
   test('ProjectMetrics survives the JSON cache round trip', () async {
-    final metrics = await const ProjectAnalyzer(ProjectConfigReader())
-        .analyze(project.path);
+    final metrics = await const ProjectAnalyzer(
+      ProjectConfigReader(),
+      diskWalker,
+    ).analyze(project.path);
 
     final restored = ProjectMetrics.fromJson(
       jsonDecode(jsonEncode(metrics.toJson())) as Map<String, dynamic>,
@@ -279,8 +290,10 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
         ),
       });
 
-      final updated = await ProjectMaintenanceService(runner)
-          .upgradeToResolvable(project.path);
+      final updated = await ProjectMaintenanceService(
+        runner,
+        config: diskConfig,
+      ).upgradeToResolvable(project.path);
 
       expect(updated.map((p) => (p.name, p.current, p.resolvable)), [
         ('http', '1.0.0', '1.1.0'),
@@ -313,7 +326,10 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
       });
 
       expect(
-        ProjectMaintenanceService(runner).upgradeToResolvable(project.path),
+        ProjectMaintenanceService(
+          runner,
+          config: diskConfig,
+        ).upgradeToResolvable(project.path),
         throwsA(isA<VersionConflictException>()),
       );
     });
@@ -321,7 +337,10 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
     test('runs no pub get when nothing is upgradable', () async {
       final runner = FakeRunRunner({});
       expect(
-        await ProjectMaintenanceService(runner).upgrade(project.path, const []),
+        await ProjectMaintenanceService(
+          runner,
+          config: diskConfig,
+        ).upgrade(project.path, const []),
         isEmpty,
       );
       expect(runner.commands, isEmpty);
@@ -329,15 +348,18 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
 
     test('upgrades only the packages given', () async {
       final runner = FakeRunRunner({});
-      final updated = await ProjectMaintenanceService(runner)
-          .upgrade(project.path, const [
-            PubOutdatedPackage(
-              name: 'lints',
-              kind: PubOutdatedPackage.devKind,
-              current: '2.0.0',
-              resolvable: '3.0.0',
-            ),
-          ]);
+      final updated =
+          await ProjectMaintenanceService(runner, config: diskConfig).upgrade(
+            project.path,
+            const [
+              PubOutdatedPackage(
+                name: 'lints',
+                kind: PubOutdatedPackage.devKind,
+                current: '2.0.0',
+                resolvable: '3.0.0',
+              ),
+            ],
+          );
 
       expect(updated.map((p) => p.name), ['lints']);
       final yaml = File('${project.path}/pubspec.yaml').readAsStringSync();
@@ -352,14 +374,17 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
       });
 
       await expectLater(
-        ProjectMaintenanceService(runner).upgrade(project.path, const [
-          PubOutdatedPackage(
-            name: 'http',
-            kind: PubOutdatedPackage.directKind,
-            current: '1.0.0',
-            resolvable: '2.0.0',
-          ),
-        ]),
+        ProjectMaintenanceService(runner, config: diskConfig).upgrade(
+          project.path,
+          const [
+            PubOutdatedPackage(
+              name: 'http',
+              kind: PubOutdatedPackage.directKind,
+              current: '1.0.0',
+              resolvable: '2.0.0',
+            ),
+          ],
+        ),
         throwsA(isA<VersionConflictException>()),
       );
       expect(File('${project.path}/pubspec.yaml').readAsStringSync(), _pubspec);

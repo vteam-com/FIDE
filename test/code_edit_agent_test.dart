@@ -9,12 +9,19 @@ import 'package:fide/services/project_file_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
 import 'fake_chat_model.dart';
 
 /// A project held in memory, keyed by project-relative path, keeping the
 /// real store's path guard.
 class _MemoryFileStore extends ProjectFileStore {
-  _MemoryFileStore(this.files) : super(rootPath);
+  _MemoryFileStore(this.files)
+    : super(
+        rootPath,
+        reader: diskReader,
+        searcher: diskSearch,
+        walker: diskWalker,
+      );
 
   /// Root every path resolves under.
   static const String rootPath = '/project';

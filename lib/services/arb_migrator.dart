@@ -32,7 +32,8 @@ class ArbMigrator {
   /// Creates a migrator counting errors with [_analyzer], reading project
   /// settings with [_config], regenerating through [_generator] and
   /// formatting through [_formatter]; [translations] and [handWritten]
-  /// read the Dart localizations files, [arb] writes the ARB files.
+  /// read the Dart localizations files, [arb] writes the ARB files and
+  /// [walker] lists the project's files.
   const ArbMigrator(
     this._analyzer,
     this._config,
@@ -40,7 +41,8 @@ class ArbMigrator {
     this._formatter, {
     this._translations = const DartTranslationsParser(),
     this._handWritten = const HandWrittenL10nParser(),
-    this._arb = const ArbService(),
+    required this._arb,
+    required this._walker,
   });
 
   /// Suffix of the file the hand-written code moves to.
@@ -59,6 +61,8 @@ class ArbMigrator {
   final DartAnalyzer _analyzer;
 
   final ArbService _arb;
+
+  final ProjectFileWalker _walker;
 
   /// Migrates the project at [projectPath], whose generated class [sync]
   /// compared with its ARB files.
@@ -108,11 +112,8 @@ class ArbMigrator {
       moved,
     );
     final snapshot = await _snapshot([
-      ...await const ProjectFileWalker().filesIn(
-        arbDir,
-        extension: ArbService.arbExtension,
-      ),
-      ...await const ProjectFileWalker().filesIn(
+      ...await _walker.filesIn(arbDir, extension: ArbService.arbExtension),
+      ...await _walker.filesIn(
         outputDir,
         extension: ProjectFiles.dartExtension,
       ),
@@ -202,7 +203,7 @@ class ArbMigrator {
       multiLine: true,
     );
     final classUse = RegExp('\\b$outputClass\\b');
-    await for (final file in const ProjectFileWalker().walk(
+    await for (final file in _walker.walk(
       ProjectPaths(projectPath).libDir,
       extension: ProjectFiles.dartExtension,
     )) {
@@ -236,7 +237,7 @@ class ArbMigrator {
     String outputClass,
   ) async {
     return {
-      for (final path in await const ProjectFileWalker().filesIn(
+      for (final path in await _walker.filesIn(
         outputDir,
         extension: ProjectFiles.dartExtension,
       ))
@@ -252,7 +253,7 @@ class ArbMigrator {
   /// Puts back every file of [snapshot] and deletes the Dart files
   /// generated in [outputDir] since.
   Future<void> _restore(Map<String, String?> snapshot, String outputDir) async {
-    for (final path in await const ProjectFileWalker().filesIn(
+    for (final path in await _walker.filesIn(
       outputDir,
       extension: ProjectFiles.dartExtension,
     )) {

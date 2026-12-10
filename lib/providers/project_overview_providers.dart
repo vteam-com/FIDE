@@ -96,16 +96,25 @@ final savedCodeMetricsProvider = Provider<LatestCodeMetrics>(
     }
     final started = ref.read(_overviewStartsProvider)[projectPath];
     if (overview == null || started == null) return null;
-    return await _changedSince(projectPath, started) ? null : overview.code;
+    return await _changedSince(
+          ref.read(projectFileWalkerProvider),
+          projectPath,
+          started,
+        )
+        ? null
+        : overview.code;
   },
 );
 
-/// Whether a file of the project at [projectPath] changed after [time].
-Future<bool> _changedSince(String projectPath, DateTime time) async {
+/// Whether a file of the project at [projectPath], as [walker] lists
+/// them, changed after [time].
+Future<bool> _changedSince(
+  ProjectFileWalker walker,
+  String projectPath,
+  DateTime time,
+) async {
   try {
-    await for (final entity in const ProjectFileWalker().entities(
-      projectPath,
-    )) {
+    await for (final entity in walker.entities(projectPath)) {
       if ((await entity.stat()).modified.isAfter(time)) return true;
     }
     return false;

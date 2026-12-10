@@ -32,7 +32,7 @@ class StringLocalizer {
     this._config,
     this._generator,
     this._formatter, {
-    this._arb = const ArbService(),
+    required this._arb,
   });
 
   /// Reason for strings with no `BuildContext` to look them up with.
@@ -190,7 +190,7 @@ class StringLocalizer {
   static Future<Map<String, dynamic>> readTemplate(
     String projectPath,
     L10nConfig config, {
-    ArbService arb = const ArbService(),
+    required ArbService arb,
   }) async {
     final templatePath = config.templatePathIn(projectPath);
     final template = await arb.read(templatePath);

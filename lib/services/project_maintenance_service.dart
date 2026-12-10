@@ -20,10 +20,7 @@ class ProjectMaintenanceService {
 
   /// Creates a maintenance service that launches commands through
   /// [_runner] and reads and rewrites pubspec.yaml with [config].
-  const ProjectMaintenanceService(
-    this._runner, {
-    this._config = const ProjectConfigReader(),
-  });
+  const ProjectMaintenanceService(this._runner, {required this._config});
 
   /// What `flutter pub outdated --json --show-all` reports for the
   /// project at [projectPath]: every package, up to date or not.

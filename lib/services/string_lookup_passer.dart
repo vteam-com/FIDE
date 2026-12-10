@@ -10,6 +10,7 @@ import 'package:fide/models/lookup_plan.dart';
 import 'package:fide/models/lookup_rewrite.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/string_rewrite.dart';
+import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/l10n_generator.dart';
@@ -25,13 +26,17 @@ import 'package:fide/services/string_localizer.dart';
 class StringLookupPasser {
   /// Creates a passer resolving fields through [_fields], checking the
   /// change compiles through [_compiler], regenerating through
-  /// [_generator] and formatting through [_formatter].
+  /// [_generator], formatting through [_formatter] and reading the
+  /// template ARB file with [_arb].
   const StringLookupPasser(
     this._fields,
     this._compiler,
     this._generator,
     this._formatter,
+    this._arb,
   );
+
+  final ArbService _arb;
 
   final CompileChecker _compiler;
 
@@ -110,7 +115,11 @@ class StringLookupPasser {
     );
     final projectPath = localization.projectPath;
     final config = localization.config;
-    final arb = await StringLocalizer.readTemplate(projectPath, config);
+    final arb = await StringLocalizer.readTemplate(
+      projectPath,
+      config,
+      arb: _arb,
+    );
     final keys = ArbKeys(arb);
     final result = rewrite.apply([
       ...localization.candidates,

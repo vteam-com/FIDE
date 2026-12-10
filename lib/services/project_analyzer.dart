@@ -23,8 +23,11 @@ class ProjectAnalyzer {
 
   final ProjectConfigReader _config;
 
-  /// Creates an analyzer reading the project's pubspec with [_config].
-  const ProjectAnalyzer(this._config);
+  final ProjectFileWalker _walker;
+
+  /// Creates an analyzer reading the project's pubspec with [_config] and
+  /// listing its files with [_walker].
+  const ProjectAnalyzer(this._config, this._walker);
 
   /// Analyzes the project at [projectPath].
   Future<ProjectMetrics> analyze(String projectPath) async {
@@ -60,9 +63,7 @@ class ProjectAnalyzer {
     final fileStats = <String, int>{};
     final structure = <String, int>{};
 
-    await for (final entity in const ProjectFileWalker().entities(
-      projectPath,
-    )) {
+    await for (final entity in _walker.entities(projectPath)) {
       final relative = p.relative(entity.path, from: projectPath);
       if (entity is File) {
         final extension = FileTypeUtils.extensionOf(entity.path);

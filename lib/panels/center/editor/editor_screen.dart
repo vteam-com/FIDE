@@ -1,56 +1,24 @@
 // ignore_for_file:  use_build_context_synchronously, avoid_print
 
 import 'package:code_forge/code_forge.dart';
-import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/document_state.dart';
-import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/editor_search.dart';
-import 'package:fide/models/file_coverage.dart';
-import 'package:fide/models/readable_error.dart';
-import 'package:fide/models/text_offsets.dart';
-import 'package:fide/panels/center/editor/caret_light_bulb.dart';
-import 'package:fide/panels/center/editor/code_folding.dart';
-import 'package:fide/panels/center/editor/completion_row.dart';
-import 'package:fide/panels/center/editor/editor_coverage.dart';
-import 'package:fide/panels/center/editor/editor_diagnostics.dart';
-import 'package:fide/panels/center/editor/editor_metrics.dart';
-import 'package:fide/panels/center/editor/editor_popup_style.dart';
-import 'package:fide/panels/center/editor/editor_screen_audio_view.dart';
-import 'package:fide/panels/center/editor/editor_screen_font_view.dart';
+import 'package:fide/panels/center/editor/editor_code_pane.dart';
+import 'package:fide/panels/center/editor/editor_controllers.dart';
+import 'package:fide/panels/center/editor/editor_file_view.dart';
 import 'package:fide/panels/center/editor/editor_screen_header.dart';
-import 'package:fide/panels/center/editor/editor_screen_image_diff_view.dart';
-import 'package:fide/panels/center/editor/editor_screen_image_view.dart';
-import 'package:fide/panels/center/editor/editor_screen_markdown_view.dart';
-import 'package:fide/panels/center/editor/editor_screen_search_bar.dart';
-import 'package:fide/panels/center/editor/editor_screen_status_bar.dart';
-import 'package:fide/panels/center/editor/editor_screen_unsupported_file_view.dart';
-import 'package:fide/panels/center/editor/editor_search_controller.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
-import 'package:fide/panels/center/editor/editor_shortcuts.dart';
-import 'package:fide/panels/center/editor/no_hover_card.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/coverage_providers.dart';
-import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/dart_language_server.dart';
 import 'package:fide/services/editor_commands.dart';
 import 'package:fide/services/file_type_utils.dart';
-import 'package:fide/services/reference_finder.dart';
-import 'package:fide/theme/app_theme.dart';
-import 'package:fide/widgets/empty_state.dart';
-import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/sdk_material_localizations.dart';
-import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -92,18 +60,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     implements EditorCommands {
   late final ActiveEditor _activeEditor;
 
-  bool _appIsActive = true;
-
-  Map<String, TextStyle>? _codeTheme;
-
-  ThemeData? _codeThemeSource;
-
-  bool _editorHasFocus = false;
-
-  /// Whether the press under way is a primary click with the
-  /// [_isDefinitionKeyPressed] key down, which goes to the definition of
-  /// the name it puts the caret on.
-  bool _isDefinitionClick = false;
+  /// The editor's session and its collaborators.
+  late final EditorControllers _controllers = EditorControllers(
+    documents: ref.read(openDocumentsProvider.notifier),
+    formatter: ref.read(codeFormatterProvider),
+    git: ref.read(gitServiceProvider),
+    languageServer: widget.languageServer,
+    isActive: _isActive,
+  );
 
   bool _isDisposed = false;
 
@@ -117,60 +81,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   /// The digits of the last line number, as the gutter was last sized.
   int _lineNumberDigits = 0;
 
-  late final AppLifecycleListener _lifecycleListener;
-
   /// Writes the unsaved edits of the view showing a media file, such as a
   /// trimmed sound; null while it has none.
   AsyncCallback? _mediaSave;
-
-  final Logger _logger = Logger('EditorScreenState');
-
-  bool _regionsExpanded = true;
-
-  /// The document's text, dirty state, saves, formatting and diff.
-  late final EditorSession _session = EditorSession(
-    documents: ref.read(openDocumentsProvider.notifier),
-    formatter: ref.read(codeFormatterProvider),
-    git: ref.read(gitServiceProvider),
-    languageServer: widget.languageServer,
-  )..addListener(_onSessionChanged);
-
-  /// The problems the editor underlines: the language server's and the
-  /// project's quality findings.
-  late final EditorDiagnostics _diagnostics = EditorDiagnostics(
-    _codeController,
-    server: widget.languageServer?.diagnostics,
-  );
-
-  /// The marks of the lines the last full test run never ran.
-  late final EditorCoverage _coverage = EditorCoverage(_codeController);
-
-  /// The editor's keys, macOS' among them.
-  late final CodeForgeKeyboardShortcuts _shortcuts = EditorShortcuts.of(
-    _codeController,
-  );
-
-  /// What [_coverage] last marked: the file's coverage, whether it had
-  /// unsaved edits, and the theme's colors.
-  Object? _coverageMarked;
-
-  /// What the caret is on, for the light bulb beside it; null while no
-  /// code shows.
-  final ValueNotifier<EditorCaret?> _caret = ValueNotifier(null);
-
-  /// Counts the requests to open the light bulb's menu from the keyboard.
-  final ValueNotifier<int> _actionsRequests = ValueNotifier(0);
-
-  /// Find and replace in the editor's text.
-  late final EditorSearchController _search = EditorSearchController(
-    _session.code,
-    onMatchSelected: _revealSelectionAfterFrame,
-  )..addListener(_onSearchChanged);
-
-  /// Receives the find bar's Escape and Enter keys.
-  final FocusNode _searchKeysFocusNode = FocusNode();
-
-  bool _showDiffView = false;
 
   /// Whether going to a line made this Markdown file show its text though
   /// View as Markdown is on; only until another file shows or the toggle
@@ -178,32 +91,34 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   bool _showsLine = false;
 
   /// The editor's text and selection.
-  CodeForgeController get _codeController => _session.code;
+  CodeForgeController get _code => _session.code;
 
   /// The file loaded, empty while none is.
   String get _currentFile => _session.filePath;
+
+  /// The document's text, dirty state, saves, formatting and diff.
+  EditorSession get _session => _controllers.session;
+
+  /// Whether the session shows the file's diff rather than its content.
+  bool get _showDiffView => _session.showsDiff;
 
   @override
   void initState() {
     super.initState();
 
+    _session.addListener(_onSessionChanged);
+    _controllers.search.addListener(_onSearchChanged);
     _loadDocument();
 
-    _diagnostics.show(_currentFile, ref.read(qualityIssuesProvider));
+    _controllers.diagnostics.show(
+      _currentFile,
+      ref.read(qualityIssuesProvider),
+    );
     ref.listenManual(qualityIssuesProvider, (_, issues) {
-      _diagnostics.show(_currentFile, issues);
+      _controllers.diagnostics.show(_currentFile, issues);
       setState(() {}); // The status bar shows the cursor line's findings
       _publishCaret(); // So does the light bulb
     });
-
-    _lifecycleListener = AppLifecycleListener(
-      onStateChange: (state) {
-        final isActive = state == AppLifecycleState.resumed;
-        if (mounted && isActive != _appIsActive) {
-          setState(() => _appIsActive = isActive);
-        }
-      },
-    );
 
     // Receive menu and shortcut commands while mounted
     _activeEditor = ref.read(activeEditorProvider)..attach(this);
@@ -216,19 +131,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
     _activeEditor.detach(this);
 
-    _lifecycleListener.dispose();
-
-    _search
-      ..removeListener(_onSearchChanged)
-      ..dispose();
-    _searchKeysFocusNode.dispose();
-    _diagnostics.dispose();
-    _caret.dispose();
-    _actionsRequests.dispose();
+    _controllers.search.removeListener(_onSearchChanged);
+    _session.removeListener(_onSessionChanged);
     // Auto-saves unsaved changes
-    _session
-      ..removeListener(_onSessionChanged)
-      ..dispose();
+    _controllers.dispose();
     super.dispose();
   }
 
@@ -238,20 +144,21 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
     // Only a different file means the editor must load new content
     if (widget.filePath != oldWidget.filePath) {
-      // The diff shown was the previous file's; showing it again loads
-      // this file's
-      _showDiffView = false;
       _showsLine = false;
       _mediaSave = null;
+      // Leaves the diff view, which showed the previous file's
       _loadDocument();
-      _diagnostics.show(_currentFile, ref.read(qualityIssuesProvider));
+      _controllers.diagnostics.show(
+        _currentFile,
+        ref.read(qualityIssuesProvider),
+      );
       setState(() => _isLoading = false);
 
       // Set selection safely after the build cycle, checking mounted status and not disposed
-      if (mounted && !_isDisposed) {
+      if (_isActive()) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           final document = _document;
-          if (mounted && !_isDisposed && document != null) {
+          if (_isActive() && document != null) {
             _session.restoreSelection(document.selection);
           }
         });
@@ -288,14 +195,24 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
           onToggleDiffView: () {
             _toggleDiffView();
           },
-          onToggleSearch: _search.toggle,
+          onToggleSearch: _controllers.search.toggle,
           onSave: () {
             _saveFile();
           },
           onClose: close,
         ),
 
-        Expanded(child: _buildContent()),
+        Expanded(
+          child: EditorFileView(
+            session: _session,
+            viewKind: _viewKind,
+            isLoading: _isLoading,
+            showsMarkdown: _showsMarkdown,
+            codePane: _buildCodePane,
+            onOpenAsPlainText: _openAsPlainText,
+            onMediaSaveChanged: (save) => setState(() => _mediaSave = save),
+          ),
+        ),
       ],
     );
   }
@@ -305,11 +222,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   DocumentState? get _document =>
       ref.read(openDocumentsProvider).documentOf(widget.filePath);
 
+  /// Whether the editor still shows, for the work done after a frame.
+  bool _isActive() => mounted && !_isDisposed;
+
   /// Loads the open document of [EditorScreen.filePath] into the session.
   void _loadDocument() {
     _session.load(_document ?? DocumentState(filePath: widget.filePath));
     _isDirtyShown = _session.isDirty;
-    _lineNumberDigits = '${_codeController.lineCount}'.length;
+    _lineNumberDigits = '${_code.lineCount}'.length;
     // The Git panel opens a changed file on its diff, asked before it loaded
     if (ref.read(activeEditorProvider).takeDiffRequest(widget.filePath)) {
       WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
@@ -318,38 +238,21 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     }
   }
 
-  /// The editor's body: a loading or empty state while there is no
-  /// content, else the view [_currentFile]'s kind calls for.
-  Widget _buildContent() {
-    if (_isLoading) return const LoadingIndicator();
-    if (_currentFile.isEmpty) {
-      return const EmptyState(message: AppStrings.noFileSelected);
-    }
-    return switch (_viewKind) {
-      FileViewKind.unsupported => EditorScreenUnsupportedFileView(
-        filePath: _currentFile,
-        onOpenAsPlainText: _openAsPlainText,
-      ),
-      FileViewKind.image =>
-        _showDiffView
-            ? EditorScreenImageDiffView(filePath: _currentFile)
-            : EditorScreenImageView(filePath: _currentFile),
-      FileViewKind.audio => EditorScreenAudioView(
-        filePath: _currentFile,
-        onSaveChanged: (save) => setState(() => _mediaSave = save),
-      ),
-      FileViewKind.font => EditorScreenFontView(filePath: _currentFile),
-      FileViewKind.code =>
-        _showDiffView
-            ? _buildDiffView()
-            : _showsMarkdown
-            ? EditorScreenMarkdownView(
-                filePath: _currentFile,
-                text: _codeController.text,
-              )
-            : _buildCodeView(),
-    };
-  }
+  /// The code with its find and status bars.
+  Widget _buildCodePane(BuildContext _) => EditorCodePane(
+    controllers: _controllers,
+    language:
+        _document?.language ?? FileTypeUtils.languageForFile(_currentFile),
+    isActive: _isActive,
+    onGoToDefinition: goToDefinition,
+    onFindNext: findNext,
+    onFindPrevious: findPrevious,
+    onReplaceAll: _replaceAllMatches,
+    onFormat: () {
+      _formatFile();
+    },
+    onToggleAllRegions: () => setState(_controllers.folding.toggleAll),
+  );
 
   /// Whether [_currentFile] is Markdown shown in the code editor, which can
   /// also show it rendered.
@@ -392,136 +295,21 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     }
   }
 
-  /// The code editor with its find bar and status bar.
-  Widget _buildCodeView() {
-    final coverage = ref.watch(
-      coverageProvider.select(
-        (report) => report.value?.fileAt(p.normalize(_currentFile)),
-      ),
-    );
-    _markCoverage(coverage, Theme.of(context).colorScheme);
-    // CodeForge reads its popups' styles once, so a new theme makes a new
-    // one, styled by the theme a theme change animates to, not by a frame
-    // of the animation
-    final brightness = Theme.of(context).brightness;
-    final popupTheme = AppTheme.of(brightness);
-    // ignore: deprecated_member_use
-    return KeyboardListener(
-      focusNode: _searchKeysFocusNode,
-      onKeyEvent: _handleKeyEvent,
-      child: Column(
-        children: [
-          // Search bar (only visible when searching)
-          if (_search.isOpen)
-            EditorScreenSearchBar(
-              controller: _search,
-              onPreviousMatch: findPrevious,
-              onNextMatch: findNext,
-              onReplaceAll: _replaceAllMatches,
-            ),
-          // Editor content
-          Expanded(
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onFocusChange: (hasFocus) {
-                setState(() => _editorHasFocus = hasFocus);
-              },
-              // CodeForge's caret blink never stops and
-              // repaints the whole editor every frame; pause
-              // its tickers while the caret isn't visible.
-              child: TickerMode(
-                enabled: _editorHasFocus && _appIsActive,
-                // Sees each click after CodeForge has put the caret there
-                child: Listener(
-                  onPointerDown: _onCodePointerDown,
-                  onPointerUp: _onCodePointerUp,
-                  // CodeForge is built with the SDK's Material library
-                  child: SdkMaterialLocalizations(
-                    child: CaretLightBulb(
-                      caret: _caret,
-                      menuRequests: _actionsRequests,
-                      left: EditorMetrics.gutterWidth(
-                        _codeController.lineCount,
-                      ),
-                      child: NoHoverCard(
-                        child: CodeForge(
-                          key: ValueKey(brightness),
-                          controller: _codeController,
-                          // With a language server CodeForge needs the
-                          // file, which the session already shows it, if any
-                          filePath: _codeController.openedFile ?? '',
-                          language:
-                              _document?.language ??
-                              FileTypeUtils.languageForFile(_currentFile),
-                          // The light bulb's strip, between gutter and code
-                          innerPadding: EditorMetrics.codePadding,
-                          codeForgeStyling: CodeForgeStyling(
-                            textStyle: AppTextStyle.editor,
-                            gutterStyle: GutterStyle(
-                              gutterWidth: EditorMetrics.gutterWidth(
-                                _codeController.lineCount,
-                              ),
-                              lineNumberStyle: AppTextStyle.lineNumber(context),
-                            ),
-                            suggestionStyle: EditorPopupStyle.suggestions(
-                              popupTheme,
-                            ),
-                            hoverDetailsStyle: EditorPopupStyle.hover(
-                              popupTheme,
-                            ),
-                          ),
-                          editorTheme: _getCodeTheme(),
-                          keyboardShotcuts: _shortcuts,
-                          lspSuggestionBuilder: (_, completion, isSelected) =>
-                              CompletionRow(
-                                completion: completion,
-                                isSelected: isSelected,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Status bar, rebuilt alone as the caret moves
-          ListenableBuilder(
-            listenable: _session,
-            builder: (_, _) => EditorScreenStatusBar(
-              showDiffView: _showDiffView,
-              regionsExpanded: _regionsExpanded,
-              currentLineNumber: _getCurrentLineNumber(),
-              currentColumnNumber: _getCurrentColumnNumber(),
-              findings: _diagnostics.onLine(_getCurrentLineNumber() - 1),
-              coverage: EditorCoverage.statusOf(coverage),
-              currentMatchIndex: _search.currentIndex,
-              matchCount: _search.matchCount,
-              canFormat: !_showDiffView && _session.canFormat,
-              fileLanguage: _getFileLanguage(),
-              onToggleAllRegions: _toggleAllRegions,
-              onFormatFile: () {
-                _formatFile();
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   void close() => widget.onClose?.call();
 
   @override
   void findNext() {
-    if (_search.findNext()) _focusEditorAfterFrame();
+    if (_controllers.search.findNext()) {
+      _controllers.navigator.focusAfterFrame();
+    }
   }
 
   @override
   void findPrevious() {
-    if (_search.findPrevious()) _focusEditorAfterFrame();
+    if (_controllers.search.findPrevious()) {
+      _controllers.navigator.focusAfterFrame();
+    }
   }
 
   @override
@@ -530,38 +318,34 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     if (finder == null || _showDiffView || _viewKind != FileViewKind.code) {
       return;
     }
-    if (!FileTypeUtils.isDartFile(_currentFile)) {
-      MessageBox.showInfo(context, 'Go to Definition reads Dart files only');
-      return;
-    }
-    try {
-      final place = await finder.definition(
-        filePath: _currentFile,
-        offset: _codeController.selection.extentOffset,
-        content: _codeController.text,
-      );
-      if (!mounted) return;
-      await openPlace(ref.read, place);
-    } catch (error) {
-      final message = ReadableError.describe(error);
-      // A newer lookup replaced this one: only its answer shows
-      if (mounted && message != ReferenceFinder.superseded) {
-        MessageBox.showInfo(context, message);
-      }
-    }
+    final refusal = await _controllers.navigator.openDefinition(
+      finder,
+      _currentFile,
+      ref.read,
+    );
+    if (refusal != null && mounted) MessageBox.showInfo(context, refusal);
   }
 
   @override
-  void navigateToLine(int lineNumber, {int column = 1}) =>
-      _navigateToLine(lineNumber, column: column);
+  void navigateToLine(int lineNumber, {int column = 1}) {
+    // Don't navigate while the file is loading or none is loaded
+    if (_isLoading || _currentFile.isEmpty) return;
+    // The line shows in the text, not in the rendered Markdown
+    final showsMarkdown = _showsMarkdown;
+    if (!_controllers.navigator.select(lineNumber, column: column)) return;
+    if (showsMarkdown) _showsLine = true;
+    // Rebuilds so the selection shows
+    if (mounted) setState(() {});
+    _controllers.navigator.revealAndFocusAfterFrame();
+  }
 
   @override
-  void openSearch() => _search.open();
+  void openSearch() => _controllers.search.open();
 
   @override
   void showActions() {
     if (_viewKind == FileViewKind.code && !_showDiffView) {
-      _actionsRequests.value++;
+      _controllers.actionsRequests.value++;
     }
   }
 
@@ -569,45 +353,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   Future<void> save() => _saveFile();
 
   @override
-  String get searchSeed => _search.seed;
+  String get searchSeed => _controllers.search.seed;
 
   @override
   bool showDiffOf(String filePath) {
     if (filePath != widget.filePath) return false;
     if (!_showDiffView) _toggleDiffView();
     return true;
-  }
-
-  Widget _buildDiffView() {
-    final diff = _session.diff;
-    if (diff == null) {
-      return const EmptyState(message: 'No diff data available');
-    }
-
-    return SideBySideDiff(oldText: diff.oldText, newText: diff.newText);
-  }
-
-  /// Scrolls the editor so the current text selection is visible.
-  void _ensureSelectionVisible() {
-    if (!mounted) return;
-
-    try {
-      final selectionStart = _codeController.selection.baseOffset;
-      if (selectionStart < 0) return;
-      _codeController.scrollToLine(
-        _codeController.getLineAtOffset(selectionStart),
-      );
-    } catch (e) {
-      _logger.severe('Scrolling error: $e');
-    }
-  }
-
-  /// Requests keyboard focus for the mounted code editor.
-  ///
-  /// CodeForge never removes its focus listener on dispose, so each mount
-  /// must own its focus node; it is reached through the controller instead.
-  void _focusEditor() {
-    _codeController.focusNode?.requestFocus();
   }
 
   /// Formats the editor's text, unsaved edits included, without saving it.
@@ -630,7 +382,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
         if (mounted) {
           // An edit like any other: the change listener marks the buffer
           // dirty (unless formatting changed nothing) and publishes it
-          _codeController.text = formatted;
+          _code.text = formatted;
           MessageBox.showOutcome(context, outcome);
         }
       });
@@ -641,149 +393,19 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     }
   }
 
-  /// Returns syntax highlight styles for the code editor based on active theme.
-  ///
-  /// The map is cached per app theme: CodeForge restarts its background
-  /// highlighter whenever it receives a new map, so rebuilding it on every
-  /// frame would discard highlighting before it ever completes.
-  Map<String, TextStyle> _getCodeTheme() {
-    final theme = Theme.of(context);
-    if (_codeTheme != null && theme == _codeThemeSource) {
-      return _codeTheme!;
-    }
-    _codeThemeSource = theme;
-    _codeTheme = AppTheme.codeTheme(theme);
-
-    return _codeTheme!;
-  }
-
-  /// 1-based column of the cursor.
-  int _getCurrentColumnNumber() => _cursorPosition.column;
-
-  /// 1-based line of the cursor.
-  int _getCurrentLineNumber() => _cursorPosition.line;
-
-  /// Line and column of the cursor in the editor text.
-  ({int line, int column}) get _cursorPosition => _session.cursor;
-
-  /// Human-readable language label from the current file extension.
-  String _getFileLanguage() => FileTypeUtils.languageLabel(_currentFile);
-
-  /// Handles editor keyboard shortcuts while search UI is active.
-  void _handleKeyEvent(KeyEvent event) {
-    if (event is KeyDownEvent) {
-      if (_search.isOpen) {
-        if (event.logicalKey == LogicalKeyboardKey.escape) {
-          _search.close();
-        } else if (event.logicalKey == LogicalKeyboardKey.enter) {
-          findNext();
-        }
-      }
-    }
-  }
-
-  /// Whether the key that makes a click go to the definition is down: ⌘
-  /// on macOS, Ctrl elsewhere, as in VS Code.
-  static bool get _isDefinitionKeyPressed =>
-      defaultTargetPlatform == TargetPlatform.macOS
-      ? HardwareKeyboard.instance.isMetaPressed
-      : HardwareKeyboard.instance.isControlPressed;
-
-  /// Notes whether [event] starts a click going to a definition.
-  void _onCodePointerDown(PointerDownEvent event) {
-    _isDefinitionClick =
-        event.buttons == kPrimaryButton && _isDefinitionKeyPressed;
-  }
-
-  /// Goes to the definition of the name a click going to one put the
-  /// caret on; a drag selecting text doesn't.
-  void _onCodePointerUp(PointerUpEvent _) {
-    if (!_isDefinitionClick) return;
-    _isDefinitionClick = false;
-    if (_codeController.selection.isCollapsed) goToDefinition();
-  }
-
-  /// Moves the cursor to a specific line and column in the editor.
-  void _navigateToLine(int lineNumber, {int column = 1}) {
-    // Don't navigate if file is still loading or not loaded
-    if (_isLoading ||
-        _currentFile.isEmpty ||
-        _codeController.text.startsWith('// Loading')) {
-      return;
-    }
-
-    final offset = TextOffsets.offsetOf(
-      _codeController.text,
-      lineNumber,
-      column: column,
-    );
-    if (_codeController.text.isEmpty || offset == null) return;
-
-    // The line shows in the text, not in the rendered Markdown
-    if (_showsMarkdown) _showsLine = true;
-
-    _codeController.selection = TextSelection.fromPosition(
-      TextPosition(offset: offset),
-    );
-
-    // Force a rebuild to ensure the selection is visible
-    if (mounted) {
-      setState(() {});
-    }
-
-    // Ensure the editor gets focus
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _ensureSelectionVisible();
-      _focusEditor();
-    });
-  }
-
-  /// Scrolls the selected search match into view once laid out; focus
-  /// stays in the find bar.
-  void _revealSelectionAfterFrame() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _ensureSelectionVisible();
-    });
-  }
-
-  /// Focuses the editor after a match is selected from a shortcut or the
-  /// find bar's arrows.
-  void _focusEditorAfterFrame() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusEditor();
-    });
-  }
-
   /// Rebuilds for the find bar's visibility, query and matches.
   void _onSearchChanged() {
-    if (mounted && !_isDisposed) setState(() {});
-  }
-
-  /// Marks [coverage]'s lines never run in [colors] after this frame,
-  /// when it, the unsaved edits or the colors changed since the last
-  /// marks: CodeForge repaints as its marks change, which it can't while
-  /// the editor builds.
-  void _markCoverage(FileCoverage? coverage, ColorScheme colors) {
-    final isDirty = _session.isDirty;
-    final marked = (coverage, isDirty, colors);
-    if (marked == _coverageMarked) return;
-    _coverageMarked = marked;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_isDisposed) {
-        _coverage.show(coverage, isDirty: isDirty, colors: colors);
-      }
-    });
+    if (_isActive()) setState(() {});
   }
 
   /// Rebuilds when the session's dirty flag changes (the status bar
   /// follows the caret by itself) and publishes the cursor line.
   void _onSessionChanged() {
-    if (!mounted || _isDisposed) return;
+    if (!_isActive()) return;
 
     final isDirty = _session.isDirty;
     // The gutter widens as the line numbers gain a digit
-    final digits = '${_codeController.lineCount}'.length;
+    final digits = '${_code.lineCount}'.length;
     if (isDirty != _isDirtyShown || digits != _lineNumberDigits) {
       setState(() {
         _isDirtyShown = isDirty;
@@ -792,38 +414,23 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     }
 
     // Notify cursor position changes
-    ref.read(editorCursorLineProvider.notifier).state = _getCurrentLineNumber();
+    ref.read(editorCursorLineProvider.notifier).state = _session.cursor.line;
     _publishCaret();
   }
 
   /// Tells the light bulb what the caret is on, and its line's findings.
   void _publishCaret() {
-    final selection = _codeController.selection;
-    if (_currentFile.isEmpty ||
-        _viewKind != FileViewKind.code ||
-        !selection.isValid) {
-      return;
-    }
-    final line = _getCurrentLineNumber();
-    final lineIndex = line - 1;
-    _caret.value = EditorCaret.at(
-      filePath: _currentFile,
-      line: line,
-      lineText: _codeController.getLineText(lineIndex),
-      lineOffset: _codeController.getLineStartOffset(lineIndex),
-      caretColumn: _getCurrentColumnNumber(),
-      selectionStart: selection.start,
-      selected: selection.isCollapsed
-          ? ''
-          : selection.textInside(_codeController.text),
-      finding: _diagnostics.onLine(lineIndex),
+    if (_viewKind != FileViewKind.code) return;
+    final caret = _session.caret(
+      finding: _controllers.diagnostics.onLine(_session.cursor.line - 1),
     );
+    if (caret != null) _controllers.caret.value = caret;
   }
 
   /// Replaces every search match in one undoable edit and confirms how
   /// many.
   void _replaceAllMatches() {
-    final count = _search.replaceAll();
+    final count = _controllers.search.replaceAll();
     if (count == 0) return;
     MessageBox.showSuccess(context, EditorSearch.replacedMessage(count));
   }
@@ -844,36 +451,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     if (mounted) MessageBox.showOutcome(context, outcome);
   }
 
-  /// Toggles global folded-region UI state for the editor.
-  void _toggleAllRegions() {
-    setState(() {
-      _regionsExpanded = !_regionsExpanded;
-    });
-
-    try {
-      _codeController.setAllRegionsExpanded(_regionsExpanded);
-    } on StateError catch (e) {
-      _logger.warning('Folding unavailable: $e');
-    }
-
-    _logger.info(
-      'Toggle all regions requested: ${_regionsExpanded ? "expanded" : "collapsed"}',
-    );
-  }
-
-  /// Toggles side-by-side git diff mode for the current file.
+  /// Shows the file's side-by-side git diff, or leaves it, saying why it
+  /// can't show.
   Future<void> _toggleDiffView() async {
-    if (_showDiffView) {
-      // Back to editor view
-      setState(() => _showDiffView = false);
-      _session.clearDiff();
-      return;
-    }
-
-    final refusal = await _session.openDiff();
+    final refusal = await _session.toggleDiff();
     if (!mounted) return;
     if (refusal == null) {
-      setState(() => _showDiffView = true);
+      setState(() {});
     } else {
       MessageBox.showOutcome(context, refusal);
     }

@@ -39,6 +39,7 @@ final stringLookupPasserProvider = Provider<StringLookupPasser?>((ref) {
     finder,
     ref.read(l10nGeneratorProvider),
     ref.read(codeFormatterProvider),
+    ref.read(arbServiceProvider),
   );
 });
 

@@ -62,8 +62,8 @@ class ProjectCreationService {
     this._localization,
     this._generator,
     this._template, {
-    this._config = const ProjectConfigReader(),
-    this._arb = const ArbService(),
+    required this._config,
+    required this._arb,
   });
 
   /// Runs every step for [request]; true when the project was created.

@@ -17,15 +17,20 @@ class GitStatus {
   late final Set<String> _stagedSet = staged.toSet();
   late final Set<String> _unstagedSet = unstaged.toSet();
   late final Set<String> _untrackedSet = untracked.toSet();
+  late final Set<String> _conflictedSet = conflicted.toSet();
 
-  /// What each staged file's change is (added, modified, renamed or
-  /// deleted).
+  /// Files with a merge conflict to resolve, each listed here only, not
+  /// among the staged or unstaged ones; staging one marks it resolved.
+  final List<String> conflicted = [];
+
+  /// What each staged file's change is (added, modified, renamed, copied
+  /// or deleted).
   final Map<String, GitFileStatus> stagedKinds = {};
 
   /// What each unstaged file's change is (modified, renamed or deleted).
   final Map<String, GitFileStatus> unstagedKinds = {};
 
-  /// Where each staged rename moved from in HEAD, by its new path.
+  /// Where each staged rename or copy came from in HEAD, by its new path.
   final Map<String, String> stagedMovedFrom = {};
 
   /// Where each unstaged rename moved from in the index, by its new path:
@@ -58,8 +63,9 @@ class GitStatus {
   }
 
   /// Status of the file at [relativePath] (relative to the repository root);
-  /// staged changes take precedence over unstaged ones.
+  /// a conflict takes precedence, then staged changes over unstaged ones.
   GitFileStatus statusOf(String relativePath) {
+    if (_conflictedSet.contains(relativePath)) return GitFileStatus.updated;
     if (_stagedSet.contains(relativePath)) {
       return stagedKinds[relativePath] ?? GitFileStatus.added;
     }
@@ -70,13 +76,25 @@ class GitStatus {
     return GitFileStatus.clean;
   }
 
-  /// Number of distinct files with staged, unstaged or untracked changes.
-  int get changedFileCount =>
-      {..._stagedSet, ..._unstagedSet, ..._untrackedSet}.length;
+  /// Number of distinct files with conflicts, staged, unstaged or
+  /// untracked changes.
+  int get changedFileCount => {
+    ..._conflictedSet,
+    ..._stagedSet,
+    ..._unstagedSet,
+    ..._untrackedSet,
+  }.length;
 
-  /// Whether any tracked or untracked changes are present.
+  /// Whether any conflicts, tracked or untracked changes are present.
   bool get hasChanges =>
-      staged.isNotEmpty || unstaged.isNotEmpty || untracked.isNotEmpty;
+      hasConflicts ||
+      staged.isNotEmpty ||
+      unstaged.isNotEmpty ||
+      untracked.isNotEmpty;
+
+  /// Whether a merge conflict remains to resolve, which no commit may
+  /// leave behind.
+  bool get hasConflicts => conflicted.isNotEmpty;
 
   /// Whether the work tree may hold a move git can pair: a tracked file
   /// deleted and an untracked one to pair it with.

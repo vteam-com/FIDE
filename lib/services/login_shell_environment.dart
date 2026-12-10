@@ -15,9 +15,9 @@ typedef EnvironmentLoader = Future<Map<String, String>> Function();
 /// `PATH` (`/usr/bin:/bin:/usr/sbin:/sbin`), not the one the user's shell
 /// profile builds, so commands such as `flutter`, `pod` or `ollama` are not
 /// found. [load] asks the login shell for its `PATH` once and hands it to
-/// every launched process; the app shares one environment, read through
-/// [loadShared], which the process launchers take as their default
-/// [EnvironmentLoader].
+/// every launched process; the app shares one instance, which
+/// `loginShellEnvironmentProvider` serves, its [load] being the
+/// [EnvironmentLoader] of every process launcher.
 ///
 /// launchd sets no locale either, which leaves CocoaPods reading paths as
 /// ASCII: `pod` warns that it requires UTF-8 and fails. [overrides] then
@@ -52,9 +52,6 @@ class LoginShellEnvironment {
   static const String _defaultShell = '/bin/zsh';
   static const int _timedOutExitCode = -1;
 
-  /// The environment the whole app shares, read once.
-  static final LoginShellEnvironment _shared = LoginShellEnvironment();
-
   Future<Map<String, String>>? _overrides;
 
   /// When the last read failed; null while none did.
@@ -65,10 +62,6 @@ class LoginShellEnvironment {
 
   /// Creates an environment not read yet.
   LoginShellEnvironment();
-
-  /// [load] of the environment the whole app shares: the default
-  /// [EnvironmentLoader] of every process launcher.
-  static Future<Map<String, String>> loadShared() => _shared.load();
 
   /// The user's shell, as `$SHELL` names it, else zsh.
   static String get shell => Platform.environment[_shellKey] ?? _defaultShell;

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/panels/left/git_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -89,6 +90,70 @@ void main() {
       find.byTooltip('lib/views/home.dart\n\nMoved from lib/widgets/home.dart'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a conflict shows in its pane, above, and blocks Commit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _panel(
+        _ChangedGit(
+          status: () {
+            final status = GitStatus(staged: [], unstaged: [], untracked: []);
+            GitPorcelain.classify('UU', 'lib/a.dart', status);
+            GitPorcelain.classify('M ', 'lib/b.dart', status);
+            return status;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Conflicts'), findsOneWidget);
+    expect(find.text('a.dart'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Conflicts')).dy,
+      lessThan(tester.getTopLeft(find.text('Staged Changes')).dy),
+    );
+    expect(find.byTooltip('Stage'), findsWidgets);
+    expect(find.byTooltip('Discard Changes'), findsNothing);
+    final commit = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Commit'),
+        matching: find.bySubtype<FilledButton>(),
+      ),
+    );
+    expect(commit.onPressed, isNull);
+    expect(
+      find.byTooltip(AppStrings.resolveConflictsBeforeCommit),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a conflict, no Conflicts pane and Commit enabled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _panel(
+        _ChangedGit(
+          status: () {
+            final status = GitStatus(staged: [], unstaged: [], untracked: []);
+            GitPorcelain.classify('M ', 'lib/b.dart', status);
+            return status;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Conflicts'), findsNothing);
+    final commit = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Commit'),
+        matching: find.bySubtype<FilledButton>(),
+      ),
+    );
+    expect(commit.onPressed, isNotNull);
   });
 
   testWidgets('selecting a file rebuilds its row, not every changed file', (

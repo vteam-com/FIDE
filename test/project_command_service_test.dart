@@ -8,6 +8,8 @@ import 'package:fide/services/project_command_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
+
 /// Answers `runUntil` with [result] after running [effect], recording each
 /// command and the folder it ran in; throws [error] instead when given.
 class _ScriptedRunner extends ProcessRunner {
@@ -59,7 +61,7 @@ void main() {
     ProcessRunner runner,
     String line, {
     Future<void>? stop,
-  }) => ProjectCommandService(runner).run(
+  }) => ProjectCommandService(runner, diskWalker).run(
     ProjectCommand.parse(line),
     projectPath: project.path,
     directory: project.path,
@@ -126,7 +128,11 @@ void main() {
     () async {
       final runner = _ScriptedRunner();
 
-      await ProjectCommandService(runner, () async => '/sdk/bin/dart').run(
+      await ProjectCommandService(
+        runner,
+        diskWalker,
+        () async => '/sdk/bin/dart',
+      ).run(
         ProjectCommand.parse('dart pub get'),
         projectPath: project.path,
         directory: project.path,

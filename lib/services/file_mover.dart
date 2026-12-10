@@ -1,11 +1,9 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/file_content_reader.dart';
-import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// Lists the absolute paths of the Dart files of the project at a path.
@@ -24,10 +22,7 @@ typedef DartFileLister = Future<List<String>> Function(String projectPath);
 class FileMover {
   /// Creates a mover reading files with [reader] and listing a project's
   /// Dart files with [listDartFiles].
-  const FileMover({
-    this.reader = const FileContentReader(),
-    this.listDartFiles = _walk,
-  });
+  const FileMover({required this.reader, required this.listDartFiles});
 
   /// Lists the project's Dart files.
   final DartFileLister listDartFiles;
@@ -93,16 +88,6 @@ class FileMover {
           when moves.containsKey(path) || rewritten != content)
         moves[path] ?? path: rewritten,
   };
-
-  /// The Dart files of the project at [projectPath], leaving out tool
-  /// output and hidden folders.
-  static Future<List<String>> _walk(String projectPath) async => [
-    await for (final file in const ProjectFileWalker().walk(
-      projectPath,
-      extension: ProjectFiles.dartExtension,
-    ))
-      file.path,
-  ];
 }
 
 /// Points the directives of the file at [_from], moving to [_to], at

@@ -15,10 +15,7 @@ class PubspecSorter {
 
   /// Creates a sorter finding the pubspecs with [walker] and reading and
   /// writing them with [files].
-  const PubspecSorter({
-    this._files = const FileContentReader(),
-    this._walker = const ProjectFileWalker(),
-  });
+  const PubspecSorter({required this._files, required this._walker});
 
   /// Sorts every `pubspec.yaml` of the project at [projectPath], its
   /// packages' and examples' too, telling [onFileStart] about each one it

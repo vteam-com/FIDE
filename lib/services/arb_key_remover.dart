@@ -15,11 +15,7 @@ class ArbKeyRemover {
   /// Creates a remover reading project settings with [_config],
   /// regenerating through [_generator] and reading and writing ARB files
   /// with [arb].
-  const ArbKeyRemover(
-    this._config,
-    this._generator, {
-    this._arb = const ArbService(),
-  });
+  const ArbKeyRemover(this._config, this._generator, {required this._arb});
 
   final ProjectConfigReader _config;
 

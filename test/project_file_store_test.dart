@@ -5,6 +5,7 @@ import 'package:fide/services/project_file_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'disk_services.dart';
 import 'fake_project_search.dart';
 
 void main() {
@@ -19,7 +20,12 @@ void main() {
     File(p.join(project.path, 'build', 'out.txt'))
       ..createSync(recursive: true)
       ..writeAsStringSync('');
-    store = ProjectFileStore(project.path);
+    store = ProjectFileStore(
+      project.path,
+      reader: diskReader,
+      searcher: diskSearch,
+      walker: diskWalker,
+    );
   });
   tearDown(() => project.deleteSync(recursive: true));
 
@@ -107,6 +113,8 @@ void main() {
           total: 1,
         ),
       ),
+      reader: diskReader,
+      walker: diskWalker,
     );
 
     expect(await searching.search('language', limit: 10), [

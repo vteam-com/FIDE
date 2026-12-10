@@ -13,12 +13,12 @@ import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/local_model_notifier.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/screens/create_project_screen.dart';
 import 'package:fide/screens/main_layout.dart';
 import 'package:fide/screens/settings_screen.dart';
 import 'package:fide/screens/welcome_screen.dart';
-import 'package:fide/services/login_shell_environment.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/app_title_bar.dart';
@@ -33,14 +33,14 @@ import 'package:material_ui/material_ui.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LocaleNumber.useHostLocale(NumberLocale(Platform.localeName));
+  final container = ProviderContainer();
   // Read the shell PATH in the background: apps opened from the Dock lack it
-  unawaited(LoginShellEnvironment.loadShared());
+  unawaited(container.read(loginShellEnvironmentProvider).load());
 
   // Setup logging
   Logger.root.level = Level.ALL;
 
   await initializeWindowManager();
-  final container = ProviderContainer();
 
   runApp(UncontrolledProviderScope(container: container, child: const FIDE()));
 }

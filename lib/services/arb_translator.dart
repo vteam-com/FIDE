@@ -37,7 +37,7 @@ class ArbTranslator {
     this._model,
     this._config,
     this._generator, {
-    this._arb = const ArbService(),
+    required this._arb,
   });
 
   /// Reason for translations that lost a placeholder of the template.

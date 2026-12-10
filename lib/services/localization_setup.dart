@@ -66,10 +66,10 @@ class LocalizationSetup {
     this._runner,
     this._config,
     this._generator, {
-    this._localeFiles = const LocaleFiles(),
-    this._files = const FileContentReader(),
-    this._entries = const FileEntryService(),
-    this._walker = const ProjectFileWalker(),
+    required this._localeFiles,
+    required this._files,
+    required this._entries,
+    required this._walker,
   });
 
   /// Adds [locale] to the project at [projectPath]: writes its ARB file

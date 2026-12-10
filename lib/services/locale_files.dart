@@ -18,10 +18,7 @@ class LocaleFiles {
 
   /// Creates the locale files reading and writing ARB files with [arb]
   /// and checking and deleting files with [entries].
-  const LocaleFiles({
-    this._arb = const ArbService(),
-    this._entries = const FileEntryService(),
-  });
+  const LocaleFiles({required this._arb, required this._entries});
 
   /// Writes the ARB file of [locale] in the project at [projectPath],
   /// whose gen-l10n settings are [config], named like the template's and
