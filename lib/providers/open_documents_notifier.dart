@@ -12,6 +12,7 @@ import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/misc.dart';
 
 /// Reloads the files at the given absolute paths in the editor, as
 /// [OpenDocumentsNotifier.reloadWritten] does.
@@ -40,6 +41,16 @@ final savedFilesRevisionProvider = StateProvider<int>((_) => 0);
 /// a file other than Dart source, so views derived from assets and
 /// platform files (such as the app icons) don't refresh for code edits.
 final savedAssetsRevisionProvider = StateProvider<int>((_) => 0);
+
+/// The absolute path of the document showing in the editor, or null,
+/// selected straight from [openDocumentsProvider]: its listeners hear of a
+/// change as the documents change, never while Riverpod rebuilds derived
+/// providers such as [activeDocumentProvider], so they may write other
+/// providers; written during that rebuild, a provider already rebuilt in it
+/// would have to rebuild again, which Riverpod refuses ("Tried to rebuild
+/// … multiple times in the same frame").
+final ProviderListenable<String?> activeFilePathProvider = openDocumentsProvider
+    .select((documents) => documents.active?.filePath);
 
 /// The document showing in the editor, or null.
 final activeDocumentProvider = Provider<DocumentState?>(

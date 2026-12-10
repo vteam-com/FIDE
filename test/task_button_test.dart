@@ -54,6 +54,44 @@ void main() {
     expect(fillOf(Icons.play_arrow), isNot(accent));
   });
 
+  testWidgets('labeled, it names the task and rings its icon while running', (
+    tester,
+  ) async {
+    var runs = 0;
+    await pump(
+      tester,
+      TaskButton(
+        icon: Icons.cloud_download_outlined,
+        label: 'Pull',
+        tooltip: 'Pull',
+        onRun: () => runs++,
+      ),
+    );
+
+    await tester.tap(find.text('Pull'));
+    expect(runs, 1);
+    expect(ring, findsNothing);
+
+    await pump(
+      tester,
+      TaskButton(
+        icon: Icons.cloud_download_outlined,
+        label: 'Pull',
+        tooltip: 'Pull',
+        onRun: () => runs++,
+        running: true,
+      ),
+    );
+
+    expect(find.text('Pull'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(FilledButton), matching: ring),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Pull'));
+    expect(runs, 1);
+  });
+
   testWidgets('running, a ring spins around Stop', (tester) async {
     var stops = 0;
     await pump(

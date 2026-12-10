@@ -15,6 +15,11 @@ import 'package:material_ui/material_ui.dart';
 /// Stop takes its place, or, for a task that can't be stopped (no
 /// [onStop]), the disabled [icon]; the ring stops once the task is
 /// [live], such as an app that has launched and runs until stopped.
+///
+/// Given a [label], where the row has room for it, it reads as a tonal (or
+/// filled, when [prominent]) button of [icon] and [label], the ring
+/// spinning around its icon, for tasks whose glyphs alone look alike,
+/// such as Pull and Push.
 class TaskButton extends StatelessWidget {
   /// Creates the button starting the task with [onRun] and stopping it
   /// with [onStop].
@@ -23,6 +28,7 @@ class TaskButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onRun,
+    this.label,
     this.onStop,
     this.running = false,
     this.live = false,
@@ -38,6 +44,9 @@ class TaskButton extends StatelessWidget {
 
   /// Glyph of the idle button, naming the task.
   final IconData icon;
+
+  /// Text after [icon] naming the task; an icon-only button when null.
+  final String? label;
 
   /// Whether the running task is past its startup, which stops the ring.
   final bool live;
@@ -69,6 +78,10 @@ class TaskButton extends StatelessWidget {
       height: AppSize.compactControl,
     );
     final onStop = this.onStop;
+    final label = this.label;
+    if (label != null && !(running && onStop != null)) {
+      return _buildLabeled(label);
+    }
     final button = running && onStop != null
         ? IconButton.filled(
             onPressed: onStop,
@@ -94,6 +107,23 @@ class TaskButton extends StatelessWidget {
       size: AppSize.actionButtonRing,
       spinning: running && !live,
       child: button,
+    );
+  }
+
+  /// The button showing [label] after [icon], the ring around the icon.
+  Widget _buildLabeled(String label) {
+    return Tooltip(
+      message: tooltip,
+      // Both constructors take the same arguments
+      child: (prominent ? FilledButton.icon : FilledButton.tonalIcon)(
+        onPressed: running ? null : onRun,
+        icon: TaskRing(
+          size: AppIconSize.large,
+          spinning: running && !live,
+          child: Icon(icon, size: AppIconSize.medium),
+        ),
+        label: Text(label),
+      ),
     );
   }
 }

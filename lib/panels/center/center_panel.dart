@@ -86,14 +86,9 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
   @override
   Widget build(BuildContext context) {
     // Only the active file's path: its text and caret change on each edit
-    final activeFile = ref.watch(
-      activeDocumentProvider.select((doc) => doc?.filePath),
-    );
+    final activeFile = ref.watch(activeFilePathProvider);
     final terminalExpanded = ref.watch(bottomPanelExpandedProvider);
-    ref.listen(activeDocumentProvider.select((doc) => doc?.filePath), (
-      previous,
-      next,
-    ) {
+    ref.listen(activeFilePathProvider, (previous, next) {
       final view = ref.read(centerViewProvider.notifier);
       final opened = ref.read(centerViewOpenedFileProvider.notifier);
       final after = centerViewAfterFileChange(

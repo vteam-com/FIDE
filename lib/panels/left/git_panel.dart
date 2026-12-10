@@ -127,10 +127,11 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   Future<void> _unstageFiles(List<String> files) =>
       _runGitAction((repo) => repo.unstage(files), GitMessages.unstage);
 
-  /// Push or Pull, [activity] of [repo]: an outline [idleIcon] while there
-  /// is nothing to move, a solid [pendingIcon] on the accent color while
-  /// [pending] commits wait, with the count in the tooltip; its ring spins
-  /// while it runs, and it is disabled while another network action does.
+  /// Pull or Push, [activity] of [repo], named by [label] beside its icon:
+  /// an outline [idleIcon] while there is nothing to move, a solid
+  /// [pendingIcon] on the accent color while [pending] commits wait, with
+  /// the count in the tooltip; the ring around its icon spins while it
+  /// runs, and it is disabled while another network action does.
   Widget _buildSyncButton(
     GitRepoState repo, {
     required GitActivity activity,
@@ -143,6 +144,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     final hasPending = pending > 0;
     return TaskButton(
       icon: hasPending ? pendingIcon : idleIcon,
+      label: label,
       prominent: hasPending,
       running: repo.activity == activity,
       onRun: repo.activity == null ? onPressed : null,
@@ -253,16 +255,8 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             spacing: AppSpacing.medium,
             children: [
               Row(
+                spacing: AppSpacing.medium,
                 children: [
-                  _buildSyncButton(
-                    repo,
-                    activity: GitActivity.push,
-                    label: 'Push',
-                    pending: repo.ahead,
-                    idleIcon: Icons.cloud_upload_outlined,
-                    pendingIcon: Icons.cloud_upload,
-                    onPressed: _push,
-                  ),
                   _buildSyncButton(
                     repo,
                     activity: GitActivity.pull,
@@ -271,6 +265,15 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                     idleIcon: Icons.cloud_download_outlined,
                     pendingIcon: Icons.cloud_download,
                     onPressed: _pull,
+                  ),
+                  _buildSyncButton(
+                    repo,
+                    activity: GitActivity.push,
+                    label: 'Push',
+                    pending: repo.ahead,
+                    idleIcon: Icons.cloud_upload_outlined,
+                    pendingIcon: Icons.cloud_upload,
+                    onPressed: _push,
                   ),
                   const Spacer(),
                   RefreshButton(
