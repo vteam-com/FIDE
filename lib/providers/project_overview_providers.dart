@@ -185,11 +185,12 @@ final spellingProvider = FutureProvider<SpellingReport?>((ref) async {
 });
 
 /// The open project's quality: fCheck's score less what `dart analyze`'s
-/// diagnostics, the colors below WCAG 2 level AA and the packages at risk
-/// (discontinued, retracted or under a security advisory) cost, over the
-/// issues of fCheck, `dart analyze` (errors first), the color contrast
-/// analyzer, the packages at risk and the health checks; null until fCheck has analyzed the project. The
-/// others add their issues once they are done.
+/// diagnostics, the colors below WCAG 2 level AA, the packages at risk
+/// (discontinued, retracted or under a security advisory) and the weak
+/// ones (stale or short of pub points) cost, over the issues of fCheck,
+/// `dart analyze` (errors first), the color contrast analyzer, the
+/// packages and the health checks; null until fCheck has analyzed the
+/// project. The others add their issues once they are done.
 final projectQualityProvider = Provider<ProjectQuality?>((ref) {
   final projectPath = ref.watch(currentProjectPathProvider);
   final code = ref.watch(projectOverviewProvider).value?.code;
@@ -216,7 +217,7 @@ final projectQualityProvider = Provider<ProjectQuality?>((ref) {
         _didNotRun(ColorContrastIssues.title, error)
       else
         ?colors.value?.issue(projectPath),
-      if (!risks.hasError) ?risks.value?.issue(projectPath),
+      if (!risks.hasError) ...?risks.value?.issues(projectPath),
       ...?ref.watch(healthIndicatorsProvider).value?.issues(projectPath),
     ],
   );

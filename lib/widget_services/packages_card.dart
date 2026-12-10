@@ -12,8 +12,10 @@ import 'package:material_ui/material_ui.dart';
 /// The open project's packages in brief, on the overview and atop the
 /// Packages tab alike: how many it declares and, checked on pub.dev as the
 /// project opens, how many to review (in the error tone when one is
-/// discontinued, retracted or under a security advisory), and how many
-/// newer versions may not be mutually compatible yet, which is no alarm.
+/// discontinued, retracted or under a security advisory), how many are
+/// weak (stale or short of pub points), the lowest Dart and Flutter SDKs
+/// their versions in use allow the project, and how many newer versions
+/// may not be mutually compatible yet, which is no alarm.
 class PackagesCard extends ConsumerWidget {
   /// Creates the card, ending with [action].
   const PackagesCard({super.key, this.action});
@@ -31,6 +33,8 @@ class PackagesCard extends ConsumerWidget {
     final review = updates.value?.toReview;
     final incompatible = updates.value?.incompatible.length ?? 0;
     final urgent = review?.where((package) => package.needsAttention).length;
+    final health = ref.watch(packageHealthProvider).value;
+    final weak = health?.weak.length ?? 0;
     return StatCard(
       icon: LeftPanelTab.packages.icon,
       title: LeftPanelTab.packages.label,
@@ -55,10 +59,23 @@ class PackagesCard extends ConsumerWidget {
             label: 'Checking for updates…',
           ),
         },
+        if (weak > 0)
+          StatusIndicator.tone(
+            StatusTone.warning,
+            label:
+                '${weak.count('weak package')}: stale or short of pub '
+                'points',
+          ),
       ],
       details: [
         '${direct.localized} dependencies',
         '${dev.localized} dev dependencies',
+        for (final (sdk, required) in [
+          ('Dart', health?.dartRequired),
+          ('Flutter', health?.flutterRequired),
+        ])
+          if (required != null)
+            'Needs $sdk ${required.version} or later (${required.package})',
         // Told, not counted: nothing to do until the others move
         if (incompatible > 0)
           '${incompatible.count('newer version')} '

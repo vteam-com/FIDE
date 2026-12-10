@@ -1,0 +1,74 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fide/models/package_health.dart';
+import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/services/pub_dev.dart';
+import 'package:http/http.dart' as http;
+
+/// Reads how sound the pub.dev packages of a project are: their release
+/// dates and SDK constraints from the version listing pub keeps in its
+/// cache, which `flutter pub outdated` refreshes, else from pub.dev, and
+/// their pub points, likes and publisher from pub.dev. Only the package's
+/// name leaves the computer, as it does for pub.
+class PackageHealthService {
+  /// Creates the service downloading with [client], reading the pub cache
+  /// at [pubCache] (the user's when null).
+  PackageHealthService(http.Client client, {String? pubCache})
+    : _pubDev = PubDev(client, pubCache: pubCache);
+
+  final PubDev _pubDev;
+
+  /// The health of each of [packages], in their order; what can't be read,
+  /// such as offline, left unknown rather than failing.
+  Future<List<PackageHealth>> read(Iterable<PubOutdatedPackage> packages) {
+    final checkedAt = DateTime.now();
+    return Future.wait([
+      for (final package in packages)
+        (_listing(package.name), _score(package.name)).wait.then(
+          (results) => PackageHealth.fromJson(
+            package,
+            checkedAt: checkedAt,
+            listing: results.$1,
+            score: results.$2,
+          ),
+        ),
+    ]);
+  }
+
+  /// The listing of [package]'s versions, from the pub cache, else from
+  /// pub.dev; null when neither has it.
+  Future<Map<String, dynamic>?> _listing(String package) async {
+    final cached = _pubDev.cachedListing(package);
+    if (cached != null && await cached.exists()) {
+      try {
+        final dynamic json = jsonDecode(await cached.readAsString());
+        if (json is Map<String, dynamic>) return json;
+      } on FormatException {
+        // A listing pub was writing: ask pub.dev
+      }
+    }
+    return _api('/api/packages/$package');
+  }
+
+  /// pub.dev's score of [package]; null when it can't be read.
+  Future<Map<String, dynamic>?> _score(String package) =>
+      _api('/api/packages/$package/score');
+
+  /// What pub.dev's API answers at [path]; null when it can't be reached
+  /// or answers no package, the health then left unknown.
+  Future<Map<String, dynamic>?> _api(String path) async {
+    try {
+      return await _pubDev.api(path);
+    } on IOException {
+      return null;
+    } on FormatException {
+      return null;
+    } on TimeoutException {
+      return null;
+    } on http.ClientException {
+      return null;
+    }
+  }
+}

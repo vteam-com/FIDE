@@ -4,6 +4,10 @@ import 'dart:typed_data';
 
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/package_risks.dart';
+import 'package:fide/services/package_health_service.dart';
+import 'package:fide/models/packages_health.dart';
+import 'package:fide/models/package_health.dart';
+import 'package:fide/models/package_freshness.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/status_tone.dart';
@@ -22,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pub_semver/pub_semver.dart';
 
 import 'disk_services.dart';
 
@@ -80,6 +85,56 @@ PubOutdatedPackage _package(
   resolvable: resolvable,
   latest: latest,
   isCurrentAffectedByAdvisory: advisory,
+);
+
+/// When the health checks below are made.
+final DateTime _checkedAt = DateTime.utc(2026, 12);
+
+/// A version listing, as pub keeps it and pub.dev serves it, of versions
+/// published on the dates given, each requiring Dart [dart] and Flutter
+/// [flutter].
+Map<String, dynamic> _listing(
+  Map<String, DateTime> published, {
+  String dart = '^3.4.0',
+  String? flutter,
+}) => {
+  'versions': [
+    for (final MapEntry(key: version, value: date) in published.entries)
+      {
+        'version': version,
+        'published': date.toIso8601String(),
+        'pubspec': {
+          'environment': {'sdk': dart, 'flutter': ?flutter},
+        },
+      },
+  ],
+};
+
+/// A pub.dev score of [granted] of 160 pub points.
+Map<String, dynamic> _score(int granted) => {
+  'grantedPoints': granted,
+  'maxPoints': 160,
+  'likeCount': 1200,
+  'tags': ['publisher:dart.dev', 'sdk:flutter'],
+};
+
+/// The health of [package], last released [lastRelease] with [granted]
+/// pub points.
+PackageHealth _health(
+  PubOutdatedPackage package, {
+  required DateTime lastRelease,
+  int granted = 160,
+  String dart = '^3.4.0',
+  String? flutter,
+}) => PackageHealth.fromJson(
+  package,
+  checkedAt: _checkedAt,
+  listing: _listing(
+    {package.current!: lastRelease},
+    dart: dart,
+    flutter: flutter,
+  ),
+  score: _score(granted),
 );
 
 /// Runs no command: reports [report], records the packages upgraded and
@@ -173,6 +228,96 @@ void main() {
     });
   });
 
+  group('PackageHealth', () {
+    final package = _package('1.0.0', '1.0.0', '1.0.0');
+
+    test('a fresh package with full pub points scores 100', () {
+      final health = _health(
+        package,
+        lastRelease: DateTime.utc(2026, 9),
+        flutter: '>=3.22.0',
+      );
+
+      expect(health.freshness, PackageFreshness.fresh);
+      expect((health.score, health.isWeak), (100, false));
+      expect(health.weaknesses, isEmpty);
+      expect(health.strengths, [
+        'Last release 3 months ago',
+        '160 of 160 pub points',
+        '1,200 likes',
+        'Verified publisher dart.dev',
+      ]);
+      expect(health.currentReleaseLabel, '1.0.0 released 3 months ago');
+      expect(health.requiresLabel, 'Requires Dart 3.4.0, Flutter 3.22.0');
+    });
+
+    test('age and missing pub points lower the score', () {
+      final aging = _health(
+        package,
+        lastRelease: DateTime.utc(2025, 6),
+        granted: 120,
+      );
+      expect(aging.freshness, PackageFreshness.aging);
+      // 25 for its age, a quarter of the 50 pub points can cost, rounded up
+      expect((aging.score, aging.isWeak), (62, false));
+      expect(aging.weaknesses, [
+        'Last release 1 year ago: its authors may be moving on',
+        '120 of 160 pub points',
+      ]);
+
+      // Finished rather than abandoned: every pub point still granted
+      final stale = _health(package, lastRelease: DateTime.utc(2023));
+      expect(stale.freshness, PackageFreshness.stale);
+      expect((stale.score, stale.isWeak), (50, false));
+      expect(
+        _health(package, lastRelease: DateTime.utc(2023), granted: 150).isWeak,
+        isTrue,
+      );
+    });
+
+    test('a package at risk scores nothing, but is no weak one', () {
+      final risky = _health(
+        _package('1.0.0', '1.0.0', '1.0.0', advisory: true),
+        lastRelease: DateTime.utc(2026, 9),
+      );
+
+      expect((risky.score, risky.isWeak), (0, false));
+    });
+
+    test('unknown, as offline, it costs nothing and is not scored', () {
+      final health = PackageHealth.fromJson(package, checkedAt: _checkedAt);
+
+      expect(health.freshness, PackageFreshness.unknown);
+      expect(
+        (health.isScored, health.score, health.isWeak),
+        (false, 100, false),
+      );
+      expect(health.requiresLabel, isNull);
+    });
+
+    test('the project needs the highest SDK its packages require', () {
+      final health = PackagesHealth([
+        _health(
+          package,
+          lastRelease: DateTime.utc(2023),
+          granted: 120,
+          dart: '>=3.0.0 <4.0.0',
+          flutter: '>=3.10.0',
+        ),
+        _health(
+          _package('2.0.0', '2.0.0', '2.0.0', name: 'path'),
+          lastRelease: DateTime.utc(2026, 9),
+          dart: '^3.6.0',
+        ),
+      ]);
+
+      expect(health.dartRequired, (version: Version(3, 6, 0), package: 'path'));
+      expect(health.flutterRequired?.version, Version(3, 10, 0));
+      expect(health.weak.map((weak) => weak.name), ['http']);
+      expect(PackageHealth.lowerBound('any'), isNull);
+    });
+  });
+
   group('PackageRisks', () {
     test('a discontinued package lowers the score at its pubspec line', () {
       final report = PubOutdated([
@@ -204,6 +349,39 @@ void main() {
         'old is discontinued, replaced by new',
       );
       // Replacing it is the user's choice: no fix, no AI
+      expect(issue.quickFixes, isEmpty);
+      expect(issue.aiVerb, isNull);
+    });
+
+    test('weak packages cost less, each in a capped issue of its own', () {
+      final weak = [
+        for (final name in ['a', 'b', 'c', 'd', 'e', 'f'])
+          _health(
+            _package('1.0.0', '1.0.0', '1.0.0', name: name),
+            lastRelease: DateTime.utc(2023),
+            granted: 120,
+          ),
+      ];
+      final risks = PackageRisks.of(
+        PubOutdated([for (final health in weak) health.package]),
+        pubspecPath: '/demo/pubspec.yaml',
+        weak: weak,
+        lines: {'a': 9},
+      );
+      final issue = risks.weakIssue('/demo')!;
+
+      expect(risks.deduction, 10);
+      expect(risks.issues('/demo').map((issue) => issue.title), [
+        PackageRisks.weakTitle,
+      ]);
+      expect(issue.tone, StatusTone.warning);
+      expect(issue.label, startsWith('Weak packages: -10%'));
+      expect(issue.findings.first.line, 9);
+      expect(
+        issue.findings.first.text,
+        'a: Last release 3 years ago: it may be unmaintained; 120 of 160 pub '
+        'points',
+      );
       expect(issue.quickFixes, isEmpty);
       expect(issue.aiVerb, isNull);
     });
@@ -298,6 +476,54 @@ void main() {
     });
   });
 
+  group('PackageHealthService', () {
+    late Directory cache;
+
+    setUp(() => cache = Directory.systemTemp.createTempSync('fide_pub_'));
+    tearDown(() => cache.deleteSync(recursive: true));
+
+    test('reads the listing pub keeps, then the score on pub.dev', () async {
+      File('${cache.path}/hosted/pub.dev/.cache/http-versions.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(
+          jsonEncode(
+            _listing({
+              '1.0.0': DateTime.utc(2025, 6),
+              '1.1.0': DateTime.utc(2026, 9),
+            }),
+          ),
+        );
+      final requests = <String>[];
+      final client = MockClient((request) async {
+        requests.add(request.url.path);
+        return http.Response(jsonEncode(_score(160)), 200);
+      });
+
+      final [health] = await PackageHealthService(
+        client,
+        pubCache: cache.path,
+      ).read([_package('1.0.0', '1.1.0', '1.1.0')]);
+
+      expect(requests, ['/api/packages/http/score']);
+      expect(health.lastRelease, DateTime.utc(2026, 9));
+      expect(health.currentRelease, DateTime.utc(2025, 6));
+      expect(health.grantedPoints, 160);
+    });
+
+    test('offline, leaves the health unknown', () async {
+      final client = MockClient(
+        (_) async => throw http.ClientException('offline'),
+      );
+
+      final [health] = await PackageHealthService(
+        client,
+        pubCache: cache.path,
+      ).read([_package('1.0.0', '1.0.0', '1.0.0')]);
+
+      expect((health.lastRelease, health.grantedPoints), (null, null));
+    });
+  });
+
   group('PackageUpdatesNotifier', () {
     late _Maintenance maintenance;
     late ProviderContainer container;
@@ -381,6 +607,16 @@ void main() {
           packageChangelogProvider.overrideWith(
             (ref, _) async => Changelog.parse(_changelog),
           ),
+          packageHealthProvider.overrideWith(
+            (ref) async => PackagesHealth([
+              _health(
+                report.packages.first,
+                lastRelease: DateTime.utc(2023),
+                granted: 120,
+                flutter: '>=3.22.0',
+              ),
+            ]),
+          ),
         ],
         child: const MaterialApp(home: Scaffold(body: PackagesPanel())),
       ),
@@ -400,6 +636,10 @@ void main() {
     expect(find.text('xml'), findsNothing);
     // Accepted once reviewed: no upgrade before the review opens
     expect(find.text('Upgrade'), findsNothing);
+    // Each package scored, the weak ones told on the card
+    expect(find.text('37%'), findsOneWidget);
+    expect(find.textContaining('1 weak package'), findsOneWidget);
+    expect(find.text('Needs Flutter 3.22.0 or later (http)'), findsOneWidget);
 
     await tester.tap(find.text('http'));
     await tester.pumpAndSettle();
@@ -408,6 +648,12 @@ void main() {
     expect(find.textContaining('drops'), findsOneWidget);
     expect(find.textContaining('First release'), findsNothing);
     expect(find.textContaining('keep http at 1.2.0'), findsOneWidget);
+    // Its health, before its changes
+    expect(
+      find.text('Last release 3 years ago: it may be unmaintained'),
+      findsOneWidget,
+    );
+    expect(find.text('Requires Dart 3.4.0, Flutter 3.22.0'), findsOneWidget);
     // A row's actions are built full and compact, for a narrow panel
     expect(find.text('Upgrade'), findsWidgets);
   });

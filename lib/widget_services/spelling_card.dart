@@ -1,8 +1,8 @@
-import 'package:fide/models/set_toggle.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/spelling_sort.dart';

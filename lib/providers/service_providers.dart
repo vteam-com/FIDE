@@ -38,6 +38,7 @@ import 'package:fide/services/ollama_client.dart';
 import 'package:fide/services/ollama_installer.dart';
 import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:fide/services/package_changelog_service.dart';
+import 'package:fide/services/package_health_service.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_analyzer.dart';
 import 'package:fide/services/project_categorizer.dart';
@@ -138,6 +139,12 @@ final httpClientProvider = Provider<http.Client>((ref) {
 /// releases changed, from the pub cache or pub.dev.
 final packageChangelogServiceProvider = Provider<PackageChangelogService>(
   (ref) => PackageChangelogService(ref.read(httpClientProvider)),
+);
+
+/// Provides the [PackageHealthService] reading how sound a project's
+/// packages are, from the pub cache and pub.dev.
+final packageHealthServiceProvider = Provider<PackageHealthService>(
+  (ref) => PackageHealthService(ref.read(httpClientProvider)),
 );
 
 /// Provides the [AppUpdater] keeping FIDE up to date; null in a debug or

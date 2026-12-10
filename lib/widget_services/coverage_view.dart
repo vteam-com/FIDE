@@ -1,4 +1,3 @@
-import 'package:fide/models/set_toggle.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_report.dart';
@@ -6,6 +5,7 @@ import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/coverage_step.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/widget_services/coverage_actions.dart';

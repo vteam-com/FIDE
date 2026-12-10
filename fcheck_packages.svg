@@ -347,7 +347,7 @@
     font-weight: 900;
   }
 </style>
-<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.8.0+25</text>
+<text x="717.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.8.1+26</text>
 <g class="packageMetadataPill"><title>Dart ^3.14.2</title><rect x="644.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="675.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.2</text></g>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.2</title><rect x="711.8" y="36.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="750.5999999999999" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.2</text></g>
 <text x="397.0" y="70.0" class="packageLabelSection">dependencies (30 items)</text>
@@ -622,7 +622,7 @@
 </g>
 <g>
   <path d="M 397.0 670.0 H 190.0 Q 184.0 670.0 184.0 676.0 V 4882.0 Q 184.0 4888.0 190.0 4888.0 H 577.0" class="edgeVertical"/>
-  <title>flutter_markdown_plus -> markdown v7.3.1</title>
+  <title>flutter_markdown_plus -> markdown v7.4.0</title>
 </g>
 <g>
   <path d="M 397.0 846.0 H 187.0 Q 181.0 846.0 181.0 852.0 V 5074.0 Q 181.0 5080.0 187.0 5080.0 H 577.0" class="edgeVertical"/>
@@ -1757,7 +1757,7 @@
 <g class="packageMetadataPill"><title>Dart ^3.9.0</title><rect x="688.45" y="4901.0" width="57.099999999999994" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="717.0" y="4906" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.9.0</text></g>
 <g class="platformBadge platformBadge--dart"><title>Dart SDK ^3.9.0</title><rect x="703.0" y="4885.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="717.0" y="4891.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
 <text x="585.0" y="4880.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">markdown</text>
-<text x="849.0" y="4880.0" class="packageLabelDerivedVersion" text-anchor="end">^7.3.1</text>
+<text x="849.0" y="4880.0" class="packageLabelDerivedVersion" text-anchor="end">^7.4.0</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 583.0,4888.0 L 571.0,4881.0 Q 568.0,4881.0 568.0,4884.0 L 568.0,4892.0 Q 568.0,4895.0 571.0,4895.0 Z" fill="#3b82f6"/>

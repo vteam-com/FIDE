@@ -209,6 +209,37 @@ class AppMetric {
   /// Most quality-score points packages at risk cost together.
   static const int riskyPackagePointsMax = 30;
 
+  /// Days without a release after which a package is aging: its authors
+  /// may be moving on.
+  static const int packageAgingDays = 365;
+
+  /// Days without a release after which a package is stale: likely
+  /// unmaintained, so a bug or a new SDK may find it without a fix.
+  static const int packageStaleDays = 730;
+
+  /// Package-score points an aging package loses.
+  static const int packageAgingPenalty = 25;
+
+  /// Package-score points a stale package loses.
+  static const int packageStalePenalty = 50;
+
+  /// Package-score points a package with no pub points loses, the share
+  /// of pub points it misses costing as much of these.
+  static const int packagePointsPenaltyMax = 50;
+
+  /// Package score under which a package is weak: stale and short of pub
+  /// points, or aging with more than half of them missing. A stale package
+  /// with every pub point, which pub.dev grants against the current SDK,
+  /// is finished rather than abandoned, as Dart's own `path` is.
+  static const int weakPackageScore = 50;
+
+  /// Quality-score points each weak package costs: less than a package at
+  /// risk, as nothing is known to be wrong with it yet.
+  static const int weakPackagePoints = 2;
+
+  /// Most quality-score points weak packages cost together.
+  static const int weakPackagePointsMax = 10;
+
   /// Quality-score points each color below WCAG 2 level AA costs.
   static const int colorContrastPoints = 1;
 

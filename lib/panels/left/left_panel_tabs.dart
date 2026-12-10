@@ -28,7 +28,7 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
       (updates) => updates.value?.toReview.length ?? 0,
       none: 0,
     ),
-    busy: followBusy(packageUpdatesProvider, (updates) => updates.isLoading),
+    busy: packagesBusyProvider,
   ),
   PanelTabSpec(
     LeftPanelTab.git,

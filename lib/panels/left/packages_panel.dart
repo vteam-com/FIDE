@@ -1,14 +1,12 @@
-import 'package:fide/models/set_toggle.dart';
-import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
@@ -22,6 +20,7 @@ import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
+import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
@@ -29,22 +28,23 @@ import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
-import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The left panel's Packages tab: the [PackagesCard] in brief, as the
 /// overview shows it, then the packages to review (a newer version
 /// published, or a security advisory, retraction or discontinuation),
-/// each opening what its new releases change, read from its changelog,
-/// then upgraded on its own by its Upgrade once reviewed; then, closed,
-/// those whose newer version may not be compatible with the other
-/// dependencies, which open on their changes too; then the packages up to
-/// date; each list split into the dependencies and the dev dependencies.
+/// each opening its review: its health and what its new releases change,
+/// read from its changelog, then upgraded on its own by its Upgrade once
+/// reviewed; then, closed, those whose newer version may not be
+/// compatible with the other dependencies; then the packages up to date;
+/// each list split into the dependencies and the dev dependencies, each
+/// package showing its score and opening its review.
 ///
-/// The check belongs to `packageUpdatesProvider`, kept, so the tab's ring
-/// shows it running whichever tab is selected; the panel's refresh is
-/// only disabled meanwhile.
+/// The check belongs to `packageUpdatesProvider` and the health to
+/// `packageHealthProvider`, both kept, so the tab's ring shows them
+/// running whichever tab is selected; the panel's refresh is only
+/// disabled meanwhile.
 class PackagesPanel extends ConsumerStatefulWidget {
   /// Creates the Packages tab.
   const PackagesPanel({super.key});
@@ -62,7 +62,9 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     final projectPath = ref.watch(currentProjectPathProvider);
     if (projectPath == null) return const NoProjectPlaceholder();
     final updates = ref.watch(packageUpdatesProvider);
-    final checking = updates.isLoading;
+    // Watched, so the rows show the scores once read
+    ref.watch(packageHealthProvider);
+    final checking = ref.watch(packagesBusyProvider);
     final canUpgrade = updates.value?.upgradable.isNotEmpty ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,7 +163,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             title: 'Up to Date',
             icon: Icons.check_circle_outline,
             count: upToDate.length,
-            child: _byKind(upToDate, _upToDate),
+            child: _byKind(upToDate, _review),
           ),
       ],
     );
@@ -209,21 +211,13 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     );
   }
 
-  /// The row of [package], up to date, opening its pub.dev page.
-  Widget _upToDate(PubOutdatedPackage package) => TreeRow(
-    icon: Icon(LeftPanelTab.packages.icon, size: AppIconSize.small),
-    name: package.name,
-    nameStyle: AppTextStyle.code,
-    trailing: [_version(package.current ?? '')],
-    actions: [_pubDevButton(package)],
-  );
-
-  /// The row of [package], opening what its new releases change and, once
-  /// open, offering its upgrade.
+  /// The row of [package], with its score, opening its review and, once
+  /// open, offering its upgrade when a newer version resolves.
   Widget _review(PubOutdatedPackage package) {
     final name = package.name;
     final isOpen = _open.contains(name);
     final current = package.current ?? '';
+    final health = ref.read(packageHealthProvider).value?.of(name);
     return TreeBranch.toggled(
       name: name,
       isExpanded: isOpen,
@@ -233,7 +227,9 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         _version(switch (package) {
           PubOutdatedPackage(canUpgrade: true, :final resolvable) =>
             '$current → $resolvable',
-          PubOutdatedPackage(:final latest) => '$current → $latest',
+          PubOutdatedPackage(hasUpdate: true, :final latest) =>
+            '$current → $latest',
+          _ => current,
         }),
         if (!package.canUpgrade && package.isLatestIncompatible)
           PackageChangelogView.incompatibleNote(
@@ -242,6 +238,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
           ),
         if (package.canUpgrade && package.isBreaking)
           BadgeStatus.tone(StatusTone.warning, text: 'Breaking'),
+        if (health != null && health.isScored) BadgeStatus.score(health.score),
       ],
       actions: [
         // Accepted once reviewed: offered while the review is open

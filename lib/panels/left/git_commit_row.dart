@@ -1,8 +1,8 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/relative_time.dart';
-import 'package:fide/panels/left/git_file_row.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/panels/left/git_file_row.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/git_commit_providers.dart';
 import 'package:fide/services/git_service.dart';

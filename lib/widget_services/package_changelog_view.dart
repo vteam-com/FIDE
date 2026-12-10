@@ -13,10 +13,12 @@ import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The review of an outdated [package]: why it needs attention, whether
-/// its upgrade breaks the API or other packages hold it back, then what
-/// each release after its current version changed, up to the latest, as
-/// its changelog tells.
+/// The review of a [package]: why it needs attention, what weakens it
+/// and what makes it sound (its last release, pub points, likes and
+/// publisher), when the version in use was released and the SDKs it
+/// requires, whether its upgrade breaks the API or other packages hold it
+/// back, then, when a newer version is out, what each release after its
+/// current version changed, up to the latest, as its changelog tells.
 class PackageChangelogView extends ConsumerWidget {
   /// Creates the review of [package].
   const PackageChangelogView(this.package, {super.key});
@@ -29,6 +31,7 @@ class PackageChangelogView extends ConsumerWidget {
     final name = package.name;
     final current = package.current;
     final target = package.latest ?? package.resolvable;
+    final health = ref.watch(packageHealthProvider).value?.of(name);
     return Padding(
       padding: AppPadding.panelSections,
       child: Column(
@@ -37,6 +40,17 @@ class PackageChangelogView extends ConsumerWidget {
         children: [
           for (final warning in package.warnings)
             StatusIndicator.tone(StatusTone.error, label: warning),
+          if (health != null) ...[
+            for (final weakness in health.weaknesses)
+              StatusIndicator.tone(StatusTone.warning, label: weakness),
+            for (final strength in health.strengths)
+              StatusIndicator.tone(StatusTone.success, label: strength),
+            for (final fact in [
+              health.currentReleaseLabel,
+              health.requiresLabel,
+            ].nonNulls)
+              StatusIndicator.tone(StatusTone.info, label: fact),
+          ],
           if (package.canUpgrade && package.isBreaking)
             StatusIndicator.tone(
               StatusTone.warning,
@@ -53,6 +67,7 @@ class PackageChangelogView extends ConsumerWidget {
             ),
           if (current != null &&
               target != null &&
+              package.hasUpdate &&
               ref.watch(projectMetricsProvider).isHostedPackage(name))
             ref
                 .watch(packageChangelogProvider((name: name, version: target)))

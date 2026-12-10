@@ -1,10 +1,10 @@
-import 'package:fide/models/set_toggle.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/panels/left/git_commit_row.dart';
-import 'package:fide/panels/left/git_file_row.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/set_toggle.dart';
+import 'package:fide/panels/left/git_commit_row.dart';
+import 'package:fide/panels/left/git_file_row.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/services/chat_model.dart';

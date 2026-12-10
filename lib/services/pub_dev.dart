@@ -1,0 +1,100 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fide/constants/core_constants.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+
+/// What pub knows of the packages hosted on pub.dev: its local cache,
+/// where pub downloads them and keeps their version listings, and
+/// pub.dev's API. Only package names and versions leave the computer, as
+/// they do for pub.
+class PubDev {
+  /// Creates access to pub.dev through [_client], reading the pub cache
+  /// at [pubCache] (the user's, as [defaultPubCache] finds it, when null).
+  PubDev(this._client, {String? pubCache})
+    : _pubCache = pubCache ?? defaultPubCache(Platform.environment);
+
+  final http.Client _client;
+
+  /// The pub cache folder; null when it can't be found.
+  final String? _pubCache;
+
+  /// The host of the packages, their archives and the API.
+  static const String host = 'pub.dev';
+
+  /// The pub cache folder of packages hosted on pub.dev.
+  static const List<String> _hostedFolder = ['hosted', host];
+
+  /// The folder, within [_hostedFolder], where pub keeps each package's
+  /// version listing as pub.dev's API served it.
+  static const String _listingFolder = '.cache';
+
+  /// The suffix of a version listing's file name, after the package's.
+  static const String _listingSuffix = '-versions.json';
+
+  /// The environment variable naming the pub cache, when moved.
+  static const String _pubCacheVariable = 'PUB_CACHE';
+
+  /// The pub cache folder of the user whose [environment] is given:
+  /// `PUB_CACHE` when set, else pub's default for the operating system;
+  /// null when the home folder is unknown.
+  static String? defaultPubCache(Map<String, String> environment) {
+    if (environment[_pubCacheVariable] case final cache?) return cache;
+    if (Platform.isWindows) {
+      final local = environment['LOCALAPPDATA'];
+      return local == null ? null : p.join(local, 'Pub', 'Cache');
+    }
+    final home = environment['HOME'];
+    return home == null ? null : p.join(home, '.pub-cache');
+  }
+
+  /// The folder pub unpacks [package] at [version] in; null when the pub
+  /// cache can't be found. It may not exist.
+  Directory? cachedPackage(String package, String version) =>
+      _cached('$package-$version');
+
+  /// The listing of [package]'s versions pub keeps, as pub.dev's API
+  /// serves it at `/api/packages/<package>`; null when the pub cache can't
+  /// be found. It may not exist.
+  File? cachedListing(String package) {
+    final path = _cached(p.join(_listingFolder, '$package$_listingSuffix'));
+    return path == null ? null : File(path.path);
+  }
+
+  /// [relative], within the pub cache's folder of pub.dev packages; null
+  /// when the pub cache can't be found.
+  Directory? _cached(String relative) {
+    final cache = _pubCache;
+    return cache == null
+        ? null
+        : Directory(p.joinAll([cache, ..._hostedFolder, relative]));
+  }
+
+  /// The JSON object pub.dev's API answers at [path], such as
+  /// `/api/packages/http/score`.
+  ///
+  /// Throws an [HttpException] when pub.dev can't be reached or answers
+  /// with an error, a [FormatException] when it answers no JSON object.
+  Future<Map<String, dynamic>> api(String path) async {
+    final response = await get(Uri.https(host, path));
+    final dynamic json = jsonDecode(response.body);
+    if (json is! Map<String, dynamic>) {
+      throw FormatException('$host answered no JSON object at $path');
+    }
+    return json;
+  }
+
+  /// What pub.dev answers at [url].
+  ///
+  /// Throws an [HttpException] when it answers with an error.
+  Future<http.Response> get(Uri url) async {
+    final response = await _client
+        .get(url)
+        .timeout(AppDuration.packageDownloadTimeout);
+    if (response.statusCode != HttpStatus.ok) {
+      throw HttpException('$host answered ${response.statusCode}', uri: url);
+    }
+    return response;
+  }
+}
