@@ -5,8 +5,10 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
+import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/dialog_question.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -66,9 +68,10 @@ class MessageBox {
   }) {
     return showDialog<T>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: title,
-        content: scrollable ? SingleChildScrollView(child: content) : content,
+        scrollable: scrollable,
+        content: content,
         actions: [
           SecondaryButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -97,7 +100,7 @@ class MessageBox {
     final controller = TextEditingController(text: initialText);
     return showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(title),
         content: AppTextField(
           controller: controller,
@@ -135,9 +138,9 @@ class MessageBox {
   }) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(title),
-        content: Text(message),
+        content: DialogQuestion(message),
         actions: [
           SecondaryButton(
             onPressed: () => Navigator.of(context).pop(false),

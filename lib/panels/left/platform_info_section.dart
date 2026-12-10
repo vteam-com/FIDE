@@ -10,16 +10,12 @@ import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_actions.dart';
 import 'package:fide/widgets/app_icon_image.dart';
-import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/detail_section.dart';
-import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/platform_icon.dart';
 import 'package:fide/widgets/section_panel.dart';
-import 'package:fide/widgets/section_title.dart';
-import 'package:fide/widgets/status_tone_style.dart';
-import 'package:fide/widgets/surface_padding.dart';
+import 'package:fide/widgets/status_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -75,109 +71,41 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
 
   @override
   Widget build(BuildContext context) {
+    // How to enable the platform, or why it can't build here, shows once,
+    // under this section, where the actions would be
+    final (tone, status) = !widget.isSupported
+        ? (StatusTone.error, 'Not Enabled')
+        : !widget.canBuild
+        ? (StatusTone.warning, 'Can\'t Build Here')
+        : (StatusTone.success, 'Ready');
     return SectionPanel(
       title: widget.selectedPlatform.displayName,
-      rightWidget: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.medium,
-        children: [
-          Icon(
-            widget.isSupported
-                ? widget.canBuild
-                      ? Icons.info_outline
-                      : Icons.warning_amber_rounded
-                : Icons.error_outline,
-            size: AppIconSize.medium,
-            color: widget.isSupported
-                ? widget.canBuild
-                      ? Theme.of(context).colorScheme.primary
-                      : StatusTone.warning.readableIn(
-                          Theme.of(context).colorScheme,
-                        )
-                : StatusTone.error.readableIn(Theme.of(context).colorScheme),
-          ),
-        ],
-      ),
+      rightWidget: StatusIndicator.tone(tone, label: status),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.medium,
         children: [
-          // Status Row
-          Row(
-            children: [
-              const SectionTitle('Status'),
-              const SizedBox(width: AppSpacing.medium),
-              Row(
-                spacing: AppSpacing.medium,
-                children: [
-                  widget.isSupported
-                      ? BadgeStatus.success(text: 'SUPPORTED')
-                      : BadgeStatus.error(text: 'UNSUPPORTED'),
-
-                  widget.canBuild
-                      ? BadgeStatus.success(text: 'BUILDABLE')
-                      : BadgeStatus.warning(text: 'UNBUILDABLE'),
-                ],
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.medium),
-
           DetailSection('Build Info', [
             DetailRow('Last Build', _artifacts.lastBuildTime),
             DetailRow(DataKeys.size, _artifacts.size),
             DetailRow('Location', p.basename(_artifacts.location)),
           ]),
-
-          // Enable instructions (if not supported)
-          if (!widget.isSupported) ...[
-            const SizedBox(height: AppSpacing.medium),
-            OutlinedSurface(
-              padding: SurfacePadding.dense,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      BadgeStatus.info(text: 'ENABLE'),
-                      const SizedBox(width: AppSpacing.medium),
-                      Expanded(
-                        child: SectionTitle(
-                          'Instructions for ${widget.selectedPlatform.displayName}',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.medium),
-                  Text(
-                    _getEnableInstructions(),
-                    style: AppTextStyle.secondary(context),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
           // The app icon and its file's actions
-          const SizedBox(height: AppSpacing.medium),
-          OutlinedSurface(
-            padding: SurfacePadding.dense,
-            child: Row(
-              children: [
-                _buildIcon(),
-                const SizedBox(width: AppSpacing.medium),
-                Expanded(
-                  child: switch (_artifacts.appIconPath) {
-                    final path? => FileActions(path: path),
-                    null => Text(
-                      p.basename(_genericIconPath),
-                      style: AppTextStyle.captionStrong,
-                    ),
-                  },
-                ),
-                _buildIconIssues(),
-              ],
-            ),
+          Row(
+            spacing: AppSpacing.medium,
+            children: [
+              _buildIcon(),
+              Expanded(
+                child: switch (_artifacts.appIconPath) {
+                  final path? => FileActions(path: path),
+                  null => Text(
+                    p.basename(_genericIconPath),
+                    style: AppTextStyle.captionStrong,
+                  ),
+                },
+              ),
+              _buildIconIssues(),
+            ],
           ),
         ],
       ),
@@ -220,12 +148,6 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
 
   /// Bundled icon for the selected platform.
   String get _genericIconPath => widget.selectedPlatform.iconAsset;
-
-  /// How to add the selected platform to the project.
-  String _getEnableInstructions() {
-    if (widget.isSupported) return 'Platform is already configured';
-    return widget.selectedPlatform.enableInstructions;
-  }
 
   /// Reads the build output off the UI thread; results for a platform or
   /// project the user has since switched away from are dropped.

@@ -37,7 +37,7 @@ class QualityScoreButton extends ConsumerWidget {
           children: [
             if (quality.needsAttention)
               Icon(
-                Icons.lightbulb,
+                AppIcon.lightBulb,
                 key: const Key('keyQualityBulb'),
                 color: StatusTone.warning.readableIn(
                   Theme.of(context).colorScheme,

@@ -16,6 +16,7 @@ import 'package:fide/widgets/app_icon_image.dart';
 import 'package:fide/widgets/clickable.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
@@ -40,7 +41,7 @@ class AppIconsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final projectPath = ref.watch(currentProjectPathProvider);
-    if (projectPath == null) return const SizedBox();
+    if (projectPath == null) return const NoProjectPlaceholder();
     final reviewing = ref.watch(appIconReviewProvider);
     final review = reviewing.value;
     final issues = review?.issues ?? const <AppIconProblem>[];

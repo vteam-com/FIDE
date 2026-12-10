@@ -90,10 +90,8 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
                 ),
               ),
               if (_results.isEmpty)
-                const Padding(
-                  padding: AppPadding.panelContent,
-                  child: EmptyState(message: 'No matching files'),
-                )
+                // Padded by itself
+                const EmptyState(message: 'No matching files')
               else
                 ConstrainedBox(
                   constraints: const BoxConstraints(

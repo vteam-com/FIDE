@@ -177,7 +177,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
             onChanged: (wrap) => setState(() => _wrapText = wrap),
           ),
           CompactIconButton(
-            icon: Icons.backspace,
+            icon: AppIcon.clear,
             onPressed: widget.onClear,
             tooltip: 'Clear output',
           ),

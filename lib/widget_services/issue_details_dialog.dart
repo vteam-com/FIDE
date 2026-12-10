@@ -12,6 +12,7 @@ import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/widget_services/quick_fix_prompts.dart';
+import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
 import 'package:fide/widgets/location_row.dart';
@@ -72,28 +73,23 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     final task = _task;
     return PopScope(
       canPop: !_running,
-      child: AlertDialog(
+      child: AppDialog(
         title: widget.title,
-        content: SingleChildScrollView(
-          child: SizedBox(
-            width: AppSize.dialogWidth(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.large,
-              children: [
-                if (task != null)
-                  _status(task)
-                else if (guidance != null) ...[
-                  const SectionTitle('Best practice'),
-                  MarkdownText(
-                    data: guidance,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ],
-                if (issue.findings.isNotEmpty) ..._findings(task),
-              ],
-            ),
-          ),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.large,
+          children: [
+            if (task != null)
+              _status(task)
+            else if (guidance != null) ...[
+              const SectionTitle('Best practice'),
+              MarkdownText(
+                data: guidance,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ],
+            if (issue.findings.isNotEmpty) ..._findings(task),
+          ],
         ),
         actions: _actions(task),
       ),

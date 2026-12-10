@@ -31,7 +31,7 @@ enum CaretAction {
   goToDefinition(AppStrings.goToDefinition, Icons.arrow_outward),
 
   /// Renames the name's declaration and every use of it.
-  rename(AppStrings.rename2, RenamePrompt.icon),
+  rename(AppStrings.rename, RenamePrompt.icon),
 
   /// Searches the project for the name, in the left panel's Search tab.
   searchInFiles(AppStrings.searchInFiles, Icons.search_outlined),

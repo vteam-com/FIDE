@@ -6,6 +6,7 @@ import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
@@ -86,10 +87,7 @@ class LocalizationEntryWidget extends StatelessWidget {
                 _localeRow(
                   template,
                   templateValue == null
-                      ? Text(
-                          'Not in the template file',
-                          style: AppTextStyle.secondary(context),
-                        )
+                      ? const EmptyLabel('Not in the template file')
                       : _valueBox(templateValue, AppTextStyle.code),
                 ),
                 for (final locale in others)
@@ -149,7 +147,7 @@ class LocalizationEntryWidget extends StatelessWidget {
               PrimaryButton(
                 icon: QuickFix.translateKeys.icon,
                 // Its row's badge names the language
-                label: 'Translate',
+                label: QuickFix.translateKeys.label,
                 onPressed: templateValue == null
                     ? null
                     : () => translate(locale),
@@ -161,7 +159,7 @@ class LocalizationEntryWidget extends StatelessWidget {
     if (value != null) return _valueBox(value, AppTextStyle.code);
     // Missing: fCheck still analyzing, nothing to judge yet
     if (untranslated == null) {
-      return Text('Not in this locale\'s file', style: secondary);
+      return const EmptyLabel('Not in this locale\'s file');
     }
     // Missing as intended: the app shows the template's text
     final description = comparison.description;

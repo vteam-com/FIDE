@@ -15,10 +15,10 @@ import 'package:path/path.dart' as p;
 /// details, so each action reads and works the same everywhere.
 enum FileAction {
   /// Opens the file in FIDE's editor, from the center view showing.
-  open('Open in FIDE', Icons.open_in_new),
+  open('Open in FIDE', Icons.edit_note),
 
   /// Opens the file in the app the system opens its type with.
-  openWithDefaultApp('Open in Default App', Icons.launch),
+  openWithDefaultApp('Open in Default App', Icons.open_in_new),
 
   /// Shows the file in FIDE's Explorer.
   revealInExplorer('Reveal in FIDE Explorer', Icons.account_tree_outlined),

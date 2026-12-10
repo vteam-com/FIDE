@@ -6,8 +6,8 @@ import 'package:fide/screens/create_project_step1.dart';
 import 'package:fide/screens/create_project_step2.dart';
 import 'package:fide/screens/create_project_step3.dart';
 import 'package:fide/widgets/centered_scroll_view.dart';
-import 'package:fide/widgets/hero_title_widget.dart';
 import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/screen_scaffold.dart';
@@ -81,7 +81,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            HeroTitleWidget(
+            PageHeader(
               title: 'New Flutter Project',
               subWidget: projectPath != null
                   ? PathText(

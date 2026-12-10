@@ -20,6 +20,7 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -191,18 +192,10 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
             style: AppTextStyle.secondary(context),
           ),
           FilterField(controller: _filter, hintText: 'Filter words…'),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxHeight: AppSize.sectionListMaxHeight,
-            ),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final MapEntry(key: word, value: found) in places)
-                  _branchOf(word, found),
-              ],
-            ),
-          ),
+          SectionList([
+            for (final MapEntry(key: word, value: found) in places)
+              _branchOf(word, found),
+          ]),
         ],
       ),
     );

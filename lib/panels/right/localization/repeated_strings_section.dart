@@ -11,8 +11,10 @@ import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
+import 'package:fide/widgets/compact_text_button.dart';
+import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/primary_button.dart';
+import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,7 +76,7 @@ class _RepeatedStringsSectionState
       count: repeated.length + arbRepeats.length,
       rightWidget: repeated.isEmpty
           ? null
-          : PrimaryButton(
+          : CompactTextButton(
               icon: AppIcon.fix,
               label: AppStrings.shareStrings,
               onPressed: () => _share(repeated),
@@ -84,10 +86,7 @@ class _RepeatedStringsSectionState
         spacing: AppSpacing.medium,
         children: [
           if (repeated.isEmpty && arbRepeats.isEmpty)
-            Text(
-              'No string is written in several places',
-              style: AppTextStyle.secondary(context),
-            ),
+            const EmptyLabel('No string is written in several places'),
           if (repeated.isNotEmpty) ...[
             Text(
               metrics.usesLocalization
@@ -95,7 +94,7 @@ class _RepeatedStringsSectionState
                   : AppStrings.stringsWrittenInSeveralPlaces,
               style: AppTextStyle.secondary(context),
             ),
-            _list([for (final group in repeated) _branchOf(group)]),
+            SectionList([for (final group in repeated) _branchOf(group)]),
           ],
           if (template != null && arbRepeats.isNotEmpty) ...[
             Text(
@@ -103,7 +102,7 @@ class _RepeatedStringsSectionState
               '${p.basename(template.path)}: each key is translated apart.',
               style: AppTextStyle.secondary(context),
             ),
-            _list([
+            SectionList([
               for (final MapEntry(key: value, value: keys)
                   in arbRepeats.entries)
                 _arbBranchOf(template, value, keys),
@@ -113,13 +112,6 @@ class _RepeatedStringsSectionState
       ),
     );
   }
-
-  /// [branches], in a height that leaves the panel's other content in
-  /// view.
-  Widget _list(List<Widget> branches) => ConstrainedBox(
-    constraints: const BoxConstraints(maxHeight: AppSize.sectionListMaxHeight),
-    child: ListView(shrinkWrap: true, children: branches),
-  );
 
   /// [group]'s value, how often it is written and in how many files,
   /// toggling the rows of its places.

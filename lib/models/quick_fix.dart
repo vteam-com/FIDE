@@ -141,7 +141,7 @@ enum QuickFix {
   /// Translate missing, empty or untranslated ARB keys one short prompt at
   /// a time, FIDE writing the ARB files.
   translateKeys(
-    'Translate with AI',
+    'Translate',
     AppStrings.translatesTheMissingEmptyOr,
     usesAi: true,
     topics: {'translat'},

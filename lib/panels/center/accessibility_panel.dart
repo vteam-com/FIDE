@@ -14,8 +14,8 @@ import 'package:fide/widgets/card_grid.dart';
 import 'package:fide/widgets/color_sample.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/detail_section.dart';
-import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/location_row.dart';
+import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
@@ -68,12 +68,13 @@ class AccessibilityPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final projectPath = ref.watch(currentProjectPathProvider);
+    if (projectPath == null) return const NoProjectPlaceholder();
     final analysis = ref.watch(colorContrastProvider);
     return ProjectAnalysisView(
       analysis: analysis,
       loadingMessage: 'Reading the colors of lib…',
-      builder: (report) => report == null || projectPath == null
-          ? const EmptyState(message: 'Open a project to review its colors')
+      builder: (report) => report == null
+          ? const NoProjectPlaceholder()
           : PageScrollView(
               children: [
                 PageHeader(

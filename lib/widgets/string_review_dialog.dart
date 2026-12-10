@@ -104,13 +104,11 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
         (_ /*context*/) => _spaced(_actions(role, strings)),
       ],
     ];
-    return SizedBox(
-      width: AppSize.dialogWidth(context),
-      child: ListView.builder(
-        shrinkWrap: true,
-        itemCount: items.length,
-        itemBuilder: (context, index) => items[index](context),
-      ),
+    // The dialog sets the width
+    return ListView.builder(
+      shrinkWrap: true,
+      itemCount: items.length,
+      itemBuilder: (context, index) => items[index](context),
     );
   }
 

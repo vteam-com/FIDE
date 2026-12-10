@@ -2,8 +2,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/widget_services/project_icon.dart';
 import 'package:fide/widget_services/project_refresh_button.dart';
-import 'package:fide/widgets/badge_status.dart';
-import 'package:fide/widgets/header_title.dart';
+import 'package:fide/widgets/page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -38,40 +37,15 @@ class ProjectHeader extends ConsumerWidget {
     if (projectPath == null) return const SizedBox.shrink();
     final metrics = ref.watch(projectMetricsProvider);
     final version = metrics.version;
-    return LayoutBuilder(
-      builder: (_ /*context*/, constraints) {
-        final isHero = constraints.maxWidth >= AppSize.heroHeaderMinWidth;
-        return Row(
-          spacing: AppSpacing.tiny,
-          children: [
-            Expanded(
-              child: Row(
-                spacing: isHero ? AppSpacing.huge : AppSpacing.medium,
-                children: [
-                  ProjectIcon(
-                    projectPath: projectPath,
-                    size: isHero
-                        ? AppSize.heroLogoHeight
-                        : AppIconSize.headerLogo,
-                  ),
-                  Expanded(
-                    child: HeaderTitle(
-                      title: metrics.name ?? p.basename(projectPath),
-                      badge: version == null
-                          ? null
-                          : BadgeStatus.info(text: 'v$version', large: isHero),
-                      subtitle: metrics.description,
-                      isHero: isHero,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (openPath != null) ProjectRefreshButton(isRinged: isRinged),
-            ...actions,
-          ],
-        );
-      },
+    return PageHeader(
+      logo: ProjectIcon(projectPath: projectPath, size: AppSize.heroLogoHeight),
+      title: metrics.name ?? p.basename(projectPath),
+      badge: version == null ? null : 'v$version',
+      subTitle: metrics.description,
+      actions: [
+        if (openPath != null) ProjectRefreshButton(isRinged: isRinged),
+        ...actions,
+      ],
     );
   }
 }

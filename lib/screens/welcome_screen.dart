@@ -6,9 +6,9 @@ import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/recent_project_icon.dart';
 import 'package:fide/widgets/centered_scroll_view.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
-import 'package:fide/widgets/hero_title_widget.dart';
 import 'package:fide/widgets/outlined_list_tile.dart';
 import 'package:fide/widgets/outlined_surface.dart';
+import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/screen_scaffold.dart';
 import 'package:fide/widgets/secondary_button.dart';
@@ -37,24 +37,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             spacing: AppSpacing.xLarge,
             children: [
               // Fixed content at top (centered)
-              Row(
-                spacing: AppSpacing.huge,
-                children: [
-                  // Flexible so a narrow window shortens the title instead
-                  // of overflowing the version beside it
-                  Flexible(
-                    child: HeroTitleWidget(
-                      title: 'Welcome to ${AppName.short}',
-                      subTitle: AppName.full,
-                    ),
-                  ),
-                  // Version Info
-                  Text(
-                    'Version\n$appVersion',
-                    style: AppTextStyle.secondary(context),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+              PageHeader(
+                title: 'Welcome to ${AppName.short}',
+                badge: appVersion.isEmpty ? null : 'v$appVersion',
+                subTitle: AppName.full,
               ),
               // Scrollable content taking remaining space
               Expanded(

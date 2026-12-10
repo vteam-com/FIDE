@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/services/blocking_task.dart';
+import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
+import 'package:fide/widgets/dialog_question.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,18 +63,6 @@ class BlockingTaskDialog extends StatefulWidget {
       task.dispose();
     }
   }
-
-  /// [message] cut after its question: the question, and what follows it,
-  /// empty when it asks nothing or nothing follows.
-  static (String, String) splitQuestion(String message) {
-    const mark = '? ';
-    final end = message.indexOf(mark);
-    if (end < 0) return (message, '');
-    return (
-      message.substring(0, end + 1),
-      message.substring(end + mark.length).trim(),
-    );
-  }
 }
 
 class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
@@ -84,14 +73,12 @@ class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
       canPop: false,
       child: ValueListenableBuilder(
         valueListenable: task.question,
-        builder: (context, question, _) => AlertDialog(
+        builder: (_ /*context*/, question, _) => AppDialog(
           title: Text(widget.title),
-          content: SizedBox(
-            width: AppSize.dialogWidth(context),
-            child: question == null
-                ? BlockingTaskProgress(task)
-                : _question(context, question.message),
-          ),
+          scrollable: false,
+          content: question == null
+              ? BlockingTaskProgress(task)
+              : DialogQuestion(question.message),
           actions: [
             SecondaryButton(
               label: AppStrings.cancel,
@@ -116,21 +103,5 @@ class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
       ..answer(confirmed: false)
       ..report(BlockingTaskDialog.cancellingStep);
     setState(() {});
-  }
-
-  /// The task's confirmation: its question first, the explanation
-  /// following it dimmed under it.
-  Widget _question(BuildContext context, String message) {
-    final (question, detail) = BlockingTaskDialog.splitQuestion(message);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.medium,
-      children: [
-        Text(question),
-        if (detail.isNotEmpty)
-          Text(detail, style: AppTextStyle.secondary(context)),
-      ],
-    );
   }
 }

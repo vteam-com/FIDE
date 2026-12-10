@@ -10,8 +10,8 @@ import 'package:fide/widget_services/update_button.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/card_grid.dart';
 import 'package:fide/widgets/centered_content.dart';
-import 'package:fide/widgets/hero_title_widget.dart';
 import 'package:fide/widgets/outlined_surface.dart';
+import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_title.dart';
@@ -90,7 +90,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 spacing: AppSpacing.xxLarge,
                 children: [
                   // The title bar's close button leaves the screen
-                  const HeroTitleWidget(
+                  const PageHeader(
                     title: AppName.short,
                     subTitle: AppName.full,
                   ),

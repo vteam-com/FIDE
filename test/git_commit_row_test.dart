@@ -70,7 +70,7 @@ void main() {
     expect(find.text('JP Duplessis'), findsOneWidget);
     expect(find.text('a3c6b33deadbeef'), findsOneWidget);
     expect(find.textContaining('main.dart'), findsWidgets);
-    expect(find.byIcon(Icons.open_in_new), findsWidgets);
+    expect(find.byIcon(Icons.public), findsWidgets);
     expect(find.byTooltip('Open on GitHub'), findsWidgets);
   });
 }

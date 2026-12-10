@@ -16,7 +16,7 @@ class OpenOnSiteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CompactIconButton(
-    icon: Icons.open_in_new,
+    icon: Icons.public,
     tooltip: 'Open on $site',
     onPressed: () => openUrl(context, url),
   );

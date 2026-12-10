@@ -100,7 +100,7 @@ class LocalModelMenu extends ConsumerWidget {
         IconMenuItem(
           value: download,
           enabled: !isSettingUp,
-          icon: Icons.add,
+          icon: Icons.download,
           label: 'Download Model…',
         ),
       ],

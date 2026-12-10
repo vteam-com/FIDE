@@ -1,11 +1,11 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/bullet_list.dart';
-import 'package:fide/widgets/outlined_surface.dart';
-import 'package:fide/widgets/section_title.dart';
+import 'package:fide/widgets/section_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// An outlined card offering one task: a [title], what it does, the steps
-/// it takes and the button that starts it.
+/// A card offering one task: a [title], what it does, the steps it takes
+/// and the button that starts it; a [SectionPanel], so it reads as every
+/// other titled box of the app.
 class ActionCard extends StatelessWidget {
   /// Creates a card titled [title].
   const ActionCard({
@@ -38,22 +38,17 @@ class ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final description = this.description;
     final child = this.child;
     final action = this.action;
-    return OutlinedSurface(
+    return SectionPanel(
+      title: title,
+      icon: icon,
+      isExpanded: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.medium,
         children: [
-          Row(
-            spacing: AppSpacing.medium,
-            children: [
-              if (icon != null) Icon(icon, color: theme.colorScheme.primary),
-              Expanded(child: SectionTitle(title)),
-            ],
-          ),
           if (description != null) Text(description, style: AppTextStyle.body),
           if (steps.isNotEmpty) BulletList(steps),
           ?child,

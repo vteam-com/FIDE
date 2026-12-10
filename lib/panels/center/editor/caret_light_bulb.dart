@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/panels/center/editor/code_forge_renderer.dart';
 import 'package:fide/panels/center/editor/editor_metrics.dart';
@@ -107,7 +108,7 @@ class _CaretLightBulbState extends ConsumerState<CaretLightBulb> {
               top: EditorMetrics.bulbTop(top.dy),
               child: CompactIconButton(
                 key: _bulbKey,
-                icon: Icons.lightbulb_outline,
+                icon: AppIcon.lightBulb,
                 tooltip: 'Show Actions',
                 color: Theme.of(context).colorScheme.primary,
                 onPressed: _showMenu,

@@ -155,7 +155,8 @@ void main() {
     for (final model in LocalModel.values) {
       expect(find.text('${model.minMemoryGb} GB+ RAM'), findsWidgets);
     }
-    expect(find.byIcon(Icons.download), findsNWidgets(2));
+    // The two recommended, then Download Model…
+    expect(find.byIcon(Icons.download), findsNWidgets(3));
     expect(find.text('Search Models…'), findsOneWidget);
     final top = tester.getTopLeft(find.byIcon(Icons.check_box)).dy;
     final other = tester.getTopLeft(find.text(_llama)).dy;

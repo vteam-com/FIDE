@@ -9,7 +9,7 @@ enum CoverageGapKind {
   unused(
     'Unused code',
     AppStrings.removeDeadCode,
-    AppIcon.fix,
+    AppIcon.delete,
     removesLines: true,
   ),
 

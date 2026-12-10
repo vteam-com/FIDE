@@ -208,7 +208,7 @@ void main() {
           _scrollStep,
           scrollable: keyList,
         );
-        expect(find.text('Generate localization classes'), findsOneWidget);
+        expect(find.text('Generate Localization Classes'), findsOneWidget);
       }
 
       await tester.scrollUntilVisible(

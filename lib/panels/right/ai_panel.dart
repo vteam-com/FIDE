@@ -145,7 +145,7 @@ class _AIPanelState extends ConsumerState<AIPanel> {
       children: [
         // Apart from the model menu, so it can't be taken for deleting it
         CompactIconButton(
-          icon: Icons.delete_outline,
+          icon: AppIcon.clear,
           tooltip: 'Clear Chat',
           onPressed: notifier.clear,
         ),

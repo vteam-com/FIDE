@@ -33,7 +33,6 @@ import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
-import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/split_pane.dart';
@@ -160,7 +159,8 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     }
 
     if (state.loadError case final loadError?) {
-      return EmptyState.error(message: loadError, child: _buildRetryButton());
+      // The tab header's RefreshButton checks again
+      return EmptyState.error(message: loadError);
     }
 
     final statusView = _buildStatusContent(state);
@@ -247,16 +247,11 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       case LocalizationStatus.complete:
         return _buildCompleteView(state);
       case LocalizationStatus.error:
-        return EmptyState.error(
+        // The tab header's RefreshButton checks again
+        return const EmptyState.error(
           message: 'An error occurred while checking localization status.',
-          child: _buildRetryButton(),
         );
     }
-  }
-
-  /// Checks the localization status again after a failure.
-  Widget _buildRetryButton() {
-    return RefreshButton(onPressed: _controller.reload);
   }
 
   /// The checklist and next step for a partly set up project.
@@ -314,29 +309,24 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         if (!hasArbFiles) ...[
           LocalizationSetupWidget.initializeCard(_initializeLocalization),
         ] else if (!hasValidArbFiles) ...[
-          _buildActionItem(
-            'Fix malformed ARB files',
-            'ARB files exist but contain invalid JSON. Check and repair the files in lib/l10n/',
-            Icons.warning,
-            () {
-              MessageBox.showError(
-                context,
-                'ARB files are malformed. Please check the files in lib/l10n/ and ensure they contain valid JSON. You may need to recreate them using the Initialize Localization action.',
-              );
-            },
+          // Only the user can tell what the files should hold
+          const ActionCard(
+            title: 'Malformed ARB Files',
+            icon: Icons.warning,
+            description: 'ARB files exist but contain invalid JSON. Check and repair the files in lib/l10n/, or recreate them with Initialize Localization.',
           ),
         ] else if (!hasGeneratedClasses) ...[
           _buildActionItem(
-            'Generate localization classes',
+            'Generate Localization Classes',
             'Run flutter gen-l10n to create AppLocalizations class',
-            Icons.build,
+            'Generate',
             _generateLocalizationClasses,
           ),
         ] else if (!hasAppIntegration) ...[
           _buildActionItem(
-            'Wire the app',
+            'Wire the App',
             'Add localization delegates and supported locales to the app widget, such as MaterialApp',
-            Icons.code,
+            'Wire App',
             _wireApp,
           ),
         ],
@@ -496,20 +486,22 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     );
   }
 
-  /// Handles `_buildActionItem`.
+  /// The card of a next step FIDE's code takes, titled [title], saying
+  /// what it does in [description], its button [label] calling
+  /// [onPressed]: drawn as Initialize Localization's card.
   Widget _buildActionItem(
     String title,
     String description,
-    IconData icon,
+    String label,
     VoidCallback onPressed,
   ) {
     return ActionCard(
       title: title,
-      icon: icon,
+      icon: AppIcon.fix,
       description: description,
       action: PrimaryButton(
-        icon: Icons.arrow_forward,
-        label: 'Execute',
+        icon: AppIcon.fix,
+        label: label,
         onPressed: onPressed,
       ),
     );

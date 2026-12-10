@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +11,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.migrateToArb: Icons.drive_file_move_outline,
     QuickFix.makeConstants: Icons.data_object,
     QuickFix.removeUnusedKeys: Icons.delete_sweep_outlined,
-    QuickFix.removeDeadCode: Icons.delete_outline,
+    QuickFix.removeDeadCode: AppIcon.delete,
     QuickFix.sortMembers: Icons.sort,
     QuickFix.sortDependencies: Icons.sort_by_alpha,
     QuickFix.specifyTypes: Icons.text_fields,
@@ -18,8 +19,8 @@ extension QuickFixIcon on QuickFix {
     QuickFix.fixStates: Icons.merge,
     QuickFix.upgradePackages: Icons.arrow_upward,
     QuickFix.raiseSdkConstraint: Icons.vertical_align_top,
-    QuickFix.removeCocoaPods: Icons.delete_outline,
-    QuickFix.translateKeys: Icons.g_translate,
+    QuickFix.removeCocoaPods: AppIcon.delete,
+    QuickFix.translateKeys: AppIcon.ai,
   };
 
   /// Glyph of the fix's button.

@@ -17,6 +17,7 @@ import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/expansion_chevron.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
+import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_row.dart';
@@ -85,7 +86,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
             'the coverage beside it. Tap a step to list its gaps.',
             style: AppTextStyle.secondary(context),
           ),
-          _list([
+          SectionList([
             for (final step in steps)
               _branch(
                 'step:${step.kind.name}',
@@ -136,7 +137,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
       icon: Icons.description_outlined,
       isExpanded: true,
       count: incomplete.length + stale.length + notMeasured.length,
-      child: _list([
+      child: SectionList([
         for (final file in incomplete)
           _branch(
             file.path,
@@ -216,11 +217,5 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
               CoverageActions.close(context, ref, report, gap.kind, [gap]),
         ),
     ],
-  );
-
-  /// [children] in a list scrolling within a section's height.
-  static Widget _list(List<Widget> children) => ConstrainedBox(
-    constraints: const BoxConstraints(maxHeight: AppSize.sectionListMaxHeight),
-    child: ListView(shrinkWrap: true, children: children),
   );
 }

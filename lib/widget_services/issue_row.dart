@@ -1,13 +1,15 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/issue_details_dialog.dart';
-import 'package:fide/widgets/clickable.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A [QualityIssue] as one line, the same in every panel: its label in
-/// its tone's color and a How to fix button opening the best practice, the
+/// A [QualityIssue] as one [TreeRow], the same in every panel: its tone's
+/// icon, its label in its tone's color and a How to Fix button opening the best practice, the
 /// findings, the issue's quick fixes and its AI action, such as Localize
 /// with AI.
 class IssueRow extends StatelessWidget {
@@ -19,16 +21,22 @@ class IssueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final showDetails = issue.hasDetails ? () => _showDetails(context) : null;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Clickable(onTap: showDetails, child: _label(context)),
-        ),
+    final colorScheme = Theme.of(context).colorScheme;
+    return TreeRow(
+      icon: Icon(
+        issue.tone.icon,
+        color: AppTheme.readable(issue.tone.color, colorScheme),
+      ),
+      name: issue.label,
+      nameStyle: StatusIndicator.labelStyle(issue.tone.color, colorScheme),
+      // The whole label, should the row be too narrow for it
+      note: issue.label,
+      onTap: showDetails,
+      actions: [
         if (showDetails != null)
           CompactIconButton(
-            icon: Icons.lightbulb_outline,
-            tooltip: 'How to fix',
+            icon: AppIcon.lightBulb,
+            tooltip: 'How to Fix',
             onPressed: showDetails,
           ),
       ],
