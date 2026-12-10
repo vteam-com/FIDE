@@ -7,14 +7,22 @@ part of 'side_by_side_diff.dart';
 /// The marks are painted once per diff on their own layer; scrolling only
 /// moves the band shading the part in view.
 class _DiffMinimap extends StatelessWidget {
-  /// Creates the minimap of [lines], kept in step with [controller].
-  const _DiffMinimap({required this.lines, required this.controller});
+  /// Creates the minimap of [lines], laid out as [geometry], kept in step
+  /// with [controller].
+  const _DiffMinimap({
+    required this.lines,
+    required this.geometry,
+    required this.controller,
+  });
 
   /// Splits the view's height in half to center a line in it.
   static const int _halves = 2;
 
   /// The diff scroller this map follows and drives.
   final ScrollController controller;
+
+  /// Where each row sits down the diff.
+  final _DiffGeometry geometry;
 
   /// Every row of the diff.
   final List<DiffLine> lines;
@@ -32,7 +40,7 @@ class _DiffMinimap extends StatelessWidget {
           child: RepaintBoundary(
             child: CustomPaint(
               painter: _DiffMinimapBandPainter(
-                lineCount: lines.length,
+                geometry: geometry,
                 controller: controller,
                 color: Theme.of(context).colorScheme.onSurface
                     .withValues(alpha: AppOpacity.subtle),
@@ -42,7 +50,10 @@ class _DiffMinimap extends StatelessWidget {
               child: RepaintBoundary(
                 child: CustomPaint(
                   size: Size(AppSize.diffMinimapWidth, constraints.maxHeight),
-                  painter: _DiffMinimapMarksPainter(lines: lines),
+                  painter: _DiffMinimapMarksPainter(
+                    lines: lines,
+                    geometry: geometry,
+                  ),
                 ),
               ),
             ),
@@ -56,7 +67,7 @@ class _DiffMinimap extends StatelessWidget {
   void _scrollTo(double dy, double height) {
     if (!controller.hasClients || height <= 0) return;
     final position = controller.position;
-    final contentOffset = dy / height * lines.length * AppSize.diffRowHeight;
+    final contentOffset = dy / height * geometry.totalHeight;
     controller.jumpTo(
       (contentOffset - position.viewportDimension / _halves).clamp(
         position.minScrollExtent,
@@ -70,7 +81,7 @@ class _DiffMinimap extends StatelessWidget {
 /// diff scrolls.
 class _DiffMinimapBandPainter extends CustomPainter {
   _DiffMinimapBandPainter({
-    required this.lineCount,
+    required this.geometry,
     required this.controller,
     required Color color,
   }) : _band = Paint()..color = color,
@@ -79,17 +90,18 @@ class _DiffMinimapBandPainter extends CustomPainter {
   /// The diff scroller whose in-view part is shaded.
   final ScrollController controller;
 
-  /// How many rows the diff has.
-  final int lineCount;
+  /// Where each row sits down the diff.
+  final _DiffGeometry geometry;
 
   /// Fill of the band, made once for every scroll frame.
   final Paint _band;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (lineCount == 0 || !controller.hasClients) return;
+    final total = geometry.totalHeight;
+    if (total <= 0 || !controller.hasClients) return;
     final position = controller.position;
-    final scale = size.height / lineCount / AppSize.diffRowHeight;
+    final scale = size.height / total;
     canvas.drawRect(
       Rect.fromLTWH(
         0,
@@ -103,7 +115,7 @@ class _DiffMinimapBandPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DiffMinimapBandPainter oldDelegate) =>
-      oldDelegate.lineCount != lineCount ||
+      oldDelegate.geometry != geometry ||
       oldDelegate.controller != controller ||
       oldDelegate._band.color != _band.color;
 }
@@ -111,15 +123,19 @@ class _DiffMinimapBandPainter extends CustomPainter {
 /// Paints the minimap's change marks, one per run of same-type changed
 /// lines; repaints only when the diff changes.
 class _DiffMinimapMarksPainter extends CustomPainter {
-  _DiffMinimapMarksPainter({required this.lines});
+  _DiffMinimapMarksPainter({required this.lines, required this.geometry});
+
+  /// Where each row sits down the diff, which places the marks.
+  final _DiffGeometry geometry;
 
   /// Every row of the diff.
   final List<DiffLine> lines;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (lines.isEmpty) return;
-    final lineHeight = size.height / lines.length;
+    final total = geometry.totalHeight;
+    if (lines.isEmpty || total <= 0) return;
+    final scale = size.height / total;
     final mark = Paint();
     var runStart = 0;
     for (var i = 1; i <= lines.length; i++) {
@@ -130,9 +146,9 @@ class _DiffMinimapMarksPainter extends CustomPainter {
         canvas.drawRect(
           Rect.fromLTWH(
             0,
-            runStart * lineHeight,
+            geometry.topOf(runStart) * scale,
             size.width,
-            ((i - runStart) * lineHeight).clamp(
+            ((geometry.topOf(i) - geometry.topOf(runStart)) * scale).clamp(
               AppSize.diffMinimapMinMark,
               size.height,
             ),
@@ -146,5 +162,5 @@ class _DiffMinimapMarksPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DiffMinimapMarksPainter oldDelegate) =>
-      oldDelegate.lines != lines;
+      oldDelegate.lines != lines || oldDelegate.geometry != geometry;
 }

@@ -68,8 +68,8 @@ class AppSize {
   static const Size minWindowSize = Size(800, 600);
   static const double diffHeaderDividerHeight = 16;
 
-  /// Height of one diff line; lines never wrap, so a change's line index
-  /// gives its scroll offset.
+  /// Height of one diff row while lines don't wrap, the least a wrapped
+  /// row takes.
   static const double diffRowHeight = 20;
 
   /// Width of the strip beside a diff that maps its changed lines.

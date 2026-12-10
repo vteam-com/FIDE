@@ -425,6 +425,10 @@ class AppStrings {
   /// The `width` text.
   static const String width = 'width';
 
+  /// The `Wrap Lines` text: the toggle wrapping long lines instead of
+  /// scrolling them sideways.
+  static const String wrapLines = 'Wrap Lines';
+
   /// The `Write the one-line git commit message of the changes summarized below.` text.
   static const String writeTheOneLineGit =
       'Write the one-line git commit message of the changes summarized below.';

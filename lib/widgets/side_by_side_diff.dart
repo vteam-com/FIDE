@@ -8,6 +8,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/busy_bar.dart';
+import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/pane_divider.dart';
@@ -19,12 +20,14 @@ import 'package:material_ui/material_ui.dart';
 
 part 'side_by_side_diff.diff_line.dart';
 part 'side_by_side_diff.filler.dart';
+part 'side_by_side_diff.geometry.dart';
 part 'side_by_side_diff.minimap.dart';
 
 /// Shows two versions of a text side by side, deleted lines in red,
 /// added lines in green, and lines edited in place as one row with their
 /// changed characters marked, with buttons to jump between changes and a
-/// minimap of where the changes are.
+/// minimap of where the changes are; lines wider than their side scroll
+/// sideways, or wrap while Wrap Lines is on.
 class SideBySideDiff extends StatefulWidget {
   /// Creates a diff of [oldText] against [newText].
   const SideBySideDiff({
@@ -165,34 +168,50 @@ class SideBySideDiff extends StatefulWidget {
 }
 
 class _SideBySideDiffState extends State<SideBySideDiff> {
-  /// Where each change starts in [_lines].
+/// Where each change starts in [_lines].
   List<int> _changeStarts = const [];
-
-  /// Whether the texts are being diffed in the background.
+/// Whether the texts are being diffed in the background.
   bool _computing = false;
-
-  /// Unchanged lines kept in view above a change jumped to.
+/// Unchanged lines kept in view above a change jumped to.
   static const int _contextLines = 3;
-
-  /// Counts the diffs started, so a superseded one's result is dropped.
+/// Counts the diffs started, so a superseded one's result is dropped.
   int _generation = 0;
-
-  /// The diff rows; null until the first diff is done.
+/// Where each row sits down the diff, for the width and wrapping it was
+  /// laid out with.
+  _DiffGeometry _geometry = _DiffGeometry.uniform(0);
+/// The rows, text style, side width and wrapping [_geometry] was laid
+  /// out for, so it is measured again only when one changes.
+  (List<DiffLine>, TextStyle, double, bool)? _geometryKey;
+/// The horizontal scroller shared by both sides, so their columns stay
+  /// in line.
+  final ScrollController _horizontalController = ScrollController();
+/// The diff rows; null until the first diff is done.
   List<DiffLine>? _lines;
-  final ScrollController _scrollController = ScrollController();
-  @override
+final ScrollController _scrollController = ScrollController();
+/// The original and modified sides sharing a row's width.
+  static const int _sides = 2;
+/// How many times wider than a monospace character a glyph can be
+  /// (wide East Asian characters, emoji): a line of fewer characters than
+  /// half what fits can neither wrap nor be the widest.
+  static const int _widestGlyphRatio = 2;
+/// Width of the widest line on either side, unwrapped.
+  double _widestLine = 0;
+/// The rows and text style [_widestLine] was measured for.
+  (List<DiffLine>, TextStyle)? _widestLineKey;
+/// Whether long lines wrap instead of scrolling sideways.
+  bool _wrapLines = false;
+@override
   void initState() {
     super.initState();
     _computeLines();
   }
-
-  @override
+@override
   void dispose() {
+    _horizontalController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
-
-  @override
+@override
   void didUpdateWidget(SideBySideDiff oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.oldText != widget.oldText ||
@@ -200,8 +219,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       _computeLines();
     }
   }
-
-  @override
+@override
   Widget build(BuildContext context) {
     final lines = _lines;
     return OutlinedSurface(
@@ -215,6 +233,12 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
                 _buildColumnDivider(AppSize.diffHeaderDividerHeight),
                 _buildHeaderLabel(AppStrings.modified),
                 _buildChangeNavigation(),
+                CompactToggleButton(
+                  icon: Icons.wrap_text,
+                  tooltip: AppStrings.wrapLines,
+                  isOn: _wrapLines,
+                  onChanged: _setWrapLines,
+                ),
               ],
             ),
           ),
@@ -223,23 +247,9 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
                 ? const LoadingIndicator()
                 : BusyBar.over(
                     busy: _computing,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: ListView.builder(
-                            controller: _scrollController,
-                            itemExtent: AppSize.diffRowHeight,
-                            itemCount: lines.length,
-                            itemBuilder: (_ /* context */, index) =>
-                                _buildRow(lines[index], index),
-                          ),
-                        ),
-                        _DiffMinimap(
-                          lines: lines,
-                          controller: _scrollController,
-                        ),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, constraints) =>
+                          _buildBody(context, lines, constraints.maxWidth),
                     ),
                   ),
           ),
@@ -247,8 +257,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       ),
     );
   }
-
-  /// The line shown just under the context lines at the top of the view:
+/// The line shown just under the context lines at the top of the view:
   /// where a jumped-to change sits; past the last line once scrolled to the
   /// bottom, as every change left is then in view and Next can't scroll.
   int get _anchorLine {
@@ -257,10 +266,67 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     if (position.pixels >= position.maxScrollExtent) {
       return _lines?.length ?? _contextLines;
     }
-    return (position.pixels / AppSize.diffRowHeight).round() + _contextLines;
+    // Half a row down, so a row mostly scrolled past no longer counts
+    final halfRow = AppSize.diffRowHeight / _sides;
+    return _geometry.rowAt(position.pixels + halfRow) + _contextLines;
   }
-
-  /// The previous / next change buttons and which change is in view, or
+/// The rows of [lines] across [width], then the minimap: lines too wide
+  /// for their side scroll sideways together, pinning the line numbers,
+  /// tints and the vertical scroller, unless [_wrapLines] wraps them.
+  Widget _buildBody(BuildContext context, List<DiffLine> lines, double width) {
+    final rowsWidth = width - AppSize.diffMinimapWidth;
+    final textWidth = _sideTextWidth(rowsWidth);
+    final style = DefaultTextStyle.of(context).style.merge(AppTextStyle.code);
+    final scaler = MediaQuery.textScalerOf(context);
+    _layOut(lines, style, scaler, textWidth);
+    final overflow = _wrapLines
+        ? 0.0
+        : (_widestLine - textWidth).clamp(0.0, double.infinity);
+    final geometry = _geometry;
+    final list = ListView.builder(
+      controller: _scrollController,
+      itemExtent: _wrapLines ? null : AppSize.diffRowHeight,
+      itemExtentBuilder: _wrapLines
+          ? (index, _ /* dimensions */) => geometry.heightOf(index)
+          : null,
+      itemCount: lines.length,
+      itemBuilder: (_ /* context */, index) => _buildRow(lines[index], index),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          // The list scrolls sideways as wide as the widest line, moved
+          // back as far so it stays in place: only the text in each row
+          // follows the scroller
+          child: SingleChildScrollView(
+            controller: _horizontalController,
+            scrollDirection: Axis.horizontal,
+            child: ListenableBuilder(
+              listenable: _horizontalController,
+              builder: (_ /* context */, child) => Transform.translate(
+                offset: Offset(_horizontalOffset, 0),
+                child: child,
+              ),
+              child: SizedBox(
+                width: rowsWidth + overflow,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(end: overflow),
+                  child: list,
+                ),
+              ),
+            ),
+          ),
+        ),
+        _DiffMinimap(
+          lines: lines,
+          geometry: geometry,
+          controller: _scrollController,
+        ),
+      ],
+    );
+  }
+/// The previous / next change buttons and which change is in view, or
   /// the count of changes above the first; they update as the view
   /// scrolls.
   Widget _buildChangeNavigation() {
@@ -281,24 +347,21 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       },
     );
   }
-
-  /// The thin line, [height] tall, between the original and modified sides.
+/// The thin line, [height] tall, between the original and modified sides.
   Widget _buildColumnDivider(double height) {
     return SizedBox(height: height, child: const PaneDivider());
   }
-
-  /// The bold title above one side of the diff.
+/// The bold title above one side of the diff.
   Widget _buildHeaderLabel(String label) {
     return Expanded(child: Text(label, style: AppTextStyle.captionStrong));
   }
-
-  /// Diff row [index]: the original side, a divider and the modified
+/// Diff row [index]: the original side, a divider and the modified
   /// side, the deleted side tinted red and the added one green, the side
   /// missing the line hatched; a modified line marks its changed
   /// characters more.
   Widget _buildRow(DiffLine line, int index) {
     final modified = line.type == DiffType.modification;
-    final top = index * AppSize.diffRowHeight;
+    final top = _geometry.topOf(index);
     return Row(
       children: [
         _buildSide(
@@ -308,7 +371,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
           modified ? line.oldChanges : null,
           top,
         ),
-        _buildColumnDivider(AppSize.diffRowHeight),
+        const PaneDivider(),
         _buildSide(
           line.newLine,
           line.newContent,
@@ -321,14 +384,13 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       ],
     );
   }
-
-  /// One side of a diff row, [top] down the diff: hatched when this
+/// One side of a diff row, [top] down the diff: hatched when this
   /// version lacks the line, else the dimmed [lineNumber], the change's
   /// `−` or `+` mark, then [content] in the theme's text color on a tint of
   /// [tone], as the text would not read at AA in a status color on it.
   /// When [changes] is given (a modified line), those characters are
-  /// marked more strongly. Long lines are clipped so every row keeps the
-  /// same height.
+  /// marked more strongly. A long line wraps while [_wrapLines] is on,
+  /// else it is clipped, following the horizontal scroller.
   Widget _buildSide(
     String lineNumber,
     String content,
@@ -354,16 +416,18 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       changes == null
           ? TextSpan(text: content)
           : _markChanges(content, changes, tone),
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.clip,
+      softWrap: _wrapLines,
+      overflow: TextOverflow.visible,
       style: style.copyWith(color: colorScheme.onSurface),
     );
     return Expanded(
       child: Container(
         color: _tint(tone),
         padding: AppPadding.listItem,
+        alignment: AlignmentDirectional.centerStart,
         child: Row(
+          // A wrapped line's number and mark beside its first line
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
               width: AppSize.diffLineNumberWidth,
@@ -385,14 +449,27 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
                 textAlign: TextAlign.center,
               ),
             ),
-            Expanded(child: text),
+            Expanded(
+              child: _wrapLines
+                  ? text
+                  : ClipRect(
+                      child: ListenableBuilder(
+                        listenable: _horizontalController,
+                        builder: (_ /* context */, child) =>
+                            Transform.translate(
+                              offset: Offset(-_horizontalOffset, 0),
+                              child: child,
+                            ),
+                        child: text,
+                      ),
+                    ),
+            ),
           ],
         ),
       ),
     );
   }
-
-  /// Diffs the texts and finds where each change starts: right away when
+/// Diffs the texts and finds where each change starts: right away when
   /// they are short, else in the background, keeping the rows shown until
   /// then and dropping the result if newer texts came meanwhile.
   void _computeLines() {
@@ -413,16 +490,17 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       });
     });
   }
-
-  /// Scrolls so the change starting at line [index] shows below a few
+/// How far the shared horizontal scroller has moved the lines left.
+  double get _horizontalOffset =>
+      _horizontalController.hasClients ? _horizontalController.offset : 0;
+/// Scrolls so the change starting at line [index] shows below a few
   /// unchanged lines of context, gliding there unless [animate] is false.
   void _jumpTo(int index, {bool animate = true}) {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
-    final offset = ((index - _contextLines) * AppSize.diffRowHeight).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
+    final offset = _geometry
+        .topOf(index - _contextLines)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
     if (!animate) {
       _scrollController.jumpTo(offset);
       return;
@@ -433,8 +511,63 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       curve: Curves.easeOut,
     );
   }
-
-  /// [content] split so each range of [changes] shows on a stronger tint
+/// Measures what laying out [lines] needs, unless already measured for
+  /// the same rows, [style] and [textWidth]: the widest line, to scroll
+  /// as far, and while [_wrapLines] is on, each row's height, as tall as
+  /// its side wrapping to the most lines.
+  void _layOut(
+    List<DiffLine> lines,
+    TextStyle style,
+    TextScaler scaler,
+    double textWidth,
+  ) {
+    final narrowest = _textSize('M', style, scaler, null).width;
+    // Lines short enough that they can't wrap nor be the widest, at any
+    // glyph width, are never measured
+    final fits = narrowest <= 0
+        ? 0
+        : textWidth ~/ (narrowest * _widestGlyphRatio);
+    if (_widestLineKey != (lines, style)) {
+      _widestLineKey = (lines, style);
+      final longest = lines.fold(
+        0,
+        (most, line) => [
+          most,
+          line.oldContent.length,
+          line.newContent.length,
+        ].reduce((a, b) => a > b ? a : b),
+      );
+      var widest = 0.0;
+      for (final line in lines) {
+        for (final content in [line.oldContent, line.newContent]) {
+          if (content.length * _widestGlyphRatio < longest) continue;
+          final width = _textSize(content, style, scaler, null).width;
+          if (width > widest) widest = width;
+        }
+      }
+      _widestLine = widest;
+    }
+    final key = (lines, style, textWidth, _wrapLines);
+    if (_geometryKey == key) return;
+    _geometryKey = key;
+    if (!_wrapLines) {
+      _geometry = _DiffGeometry.uniform(lines.length);
+      return;
+    }
+    final padding = AppPadding.listItem.vertical;
+    double heightOf(String content) => content.length <= fits
+        ? AppSize.diffRowHeight
+        : _textSize(content, style, scaler, textWidth).height + padding;
+    _geometry = _DiffGeometry.of([
+      for (final line in lines)
+        [
+          AppSize.diffRowHeight,
+          heightOf(line.oldContent),
+          heightOf(line.newContent),
+        ].reduce((a, b) => a > b ? a : b),
+    ]);
+  }
+/// [content] split so each range of [changes] shows on a stronger tint
   /// of [tone].
   TextSpan _markChanges(
     String content,
@@ -459,8 +592,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     if (at < content.length) spans.add(TextSpan(text: content.substring(at)));
     return TextSpan(children: spans);
   }
-
-  /// The first change below the anchor line, or null at the last one.
+/// The first change below the anchor line, or null at the last one.
   int? get _nextChange {
     final anchor = _anchorLine;
     for (final start in _changeStarts) {
@@ -468,8 +600,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     }
     return null;
   }
-
-  /// The last change above the anchor line, or null at the first one.
+/// The last change above the anchor line, or null at the first one.
   int? get _previousChange {
     final anchor = _anchorLine;
     for (final start in _changeStarts.reversed) {
@@ -477,8 +608,23 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     }
     return null;
   }
-
-  /// Shows [lines] as the diff; the first diff shown opens on its first
+/// Turns Wrap Lines on or off, keeping the row atop the view there.
+  void _setWrapLines(bool wrap) {
+    final row = _scrollController.hasClients
+        ? _geometry.rowAt(_scrollController.offset)
+        : 0;
+    setState(() => _wrapLines = wrap);
+    WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      _scrollController.jumpTo(
+        _geometry
+            .topOf(row)
+            .clamp(position.minScrollExtent, position.maxScrollExtent),
+      );
+    });
+  }
+/// Shows [lines] as the diff; the first diff shown opens on its first
   /// change, so the user needn't press Next to reach it, while a later one
   /// keeps the place the user scrolled to.
   void _show(List<DiffLine> lines) {
@@ -491,8 +637,31 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       if (mounted) _jumpTo(first, animate: false);
     });
   }
-
-  /// The background of a line changed with [tone], none when null: a
+/// Width left for the code on one side of rows [rowsWidth] wide, after
+  /// the divider, the side's padding, its line number and its mark.
+  double _sideTextWidth(double rowsWidth) =>
+      (rowsWidth - AppBorderWidth.thin) / _sides -
+      AppPadding.listItem.horizontal -
+      AppSize.diffLineNumberWidth -
+      AppSize.diffMarkWidth;
+/// The size of [content] in [style], wrapped at [maxWidth] when given,
+  /// as a [Text] showing it lays it out.
+  Size _textSize(
+    String content,
+    TextStyle style,
+    TextScaler scaler,
+    double? maxWidth,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: content, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    )..layout(maxWidth: maxWidth ?? double.infinity);
+    final size = painter.size;
+    painter.dispose();
+    return size;
+  }
+/// The background of a line changed with [tone], none when null: a
   /// tint of the tone's readable shade, bright enough to show in the dark
   /// theme, where the status colors themselves are dark.
   Color _tint(StatusTone? tone) =>

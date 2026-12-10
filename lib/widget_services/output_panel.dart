@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/file_location.dart';
@@ -9,6 +10,7 @@ import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/line_blocks_selection_delegate.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -168,12 +170,11 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
               tooltip: AiAction.fixBuild.label,
             ),
           CopyButton(text: _shownText(filter)),
-          CompactIconButton(
-            onPressed: () => setState(() => _wrapText = !_wrapText),
-            icon: _wrapText ? Icons.wrap_text : Icons.text_fields,
-            tooltip: _wrapText
-                ? 'Disable text wrapping'
-                : 'Enable text wrapping',
+          CompactToggleButton(
+            icon: Icons.wrap_text,
+            tooltip: AppStrings.wrapLines,
+            isOn: _wrapText,
+            onChanged: (wrap) => setState(() => _wrapText = wrap),
           ),
           CompactIconButton(
             icon: Icons.backspace,
