@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
+import 'package:fide/widgets/canvas_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Zoom and pan of an [ArchitectureCanvas], gliding from one to the next:
@@ -25,11 +26,14 @@ class ArchitectureViewport {
   /// The zoom and pan [_glide] moves through; null before the first glide.
   Animation<Matrix4>? _glideAnimation;
 
-  /// Size of the graph's view in the last layout.
-  Size size = Size.zero;
-
   /// Zoom and pan of the graph, for the canvas to follow.
-  final TransformationController transformation = TransformationController();
+  final CanvasController transformation = CanvasController();
+
+  /// Size of the graph's view in the last layout.
+  Size get size => transformation.viewSize;
+
+  /// Sets the size of the graph's view, from the canvas's layout.
+  set size(Size size) => transformation.viewSize = size;
 
   /// Releases the glide and the zoom and pan.
   void dispose() {
@@ -76,27 +80,27 @@ class ArchitectureViewport {
   void stop() => _glide.stop();
 
   /// Zooms by [factor] around the middle of the view.
-  void zoomBy(double factor) {
-    final current = transformation.value.getMaxScaleOnAxis();
-    final scale = (current * factor).clamp(
-      ArchitectureCanvas.minScale,
-      ArchitectureCanvas.maxScale,
-    );
-    final translation = transformation.value.getTranslation();
-    final offset = Offset(translation.x, translation.y);
-    // The point of the graph in the middle of the view stays there
-    final center = size.center(Offset.zero);
-    _glideTo(center - (center - offset) * (scale / current), scale);
-  }
+  void zoomBy(double factor) => _glideToMatrix(
+    transformation.zoomedBy(
+      factor,
+      minScale: ArchitectureCanvas.minScale,
+      maxScale: ArchitectureCanvas.maxScale,
+    ),
+  );
 
   /// Glides to [scale], the graph's top left corner at [offset] in the
   /// view.
-  void _glideTo(Offset offset, double scale) {
+  void _glideTo(Offset offset, double scale) => _glideToMatrix(
+    Matrix4.identity()
+      ..translateByDouble(offset.dx, offset.dy, 0, 1)
+      ..scaleByDouble(scale, scale, scale, 1),
+  );
+
+  /// Glides to the zoom and pan [end].
+  void _glideToMatrix(Matrix4 end) {
     _glideAnimation = Matrix4Tween(
       begin: transformation.value,
-      end: Matrix4.identity()
-        ..translateByDouble(offset.dx, offset.dy, 0, 1)
-        ..scaleByDouble(scale, scale, scale, 1),
+      end: end,
     ).animate(CurvedAnimation(parent: _glide, curve: Curves.easeOut));
     _glide.forward(from: 0);
   }

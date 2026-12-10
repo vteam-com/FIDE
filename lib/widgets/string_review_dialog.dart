@@ -6,11 +6,10 @@ import 'package:fide/models/hardcoded_string_role.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
-import 'package:fide/widgets/check_list_tile.dart';
-import 'package:fide/widgets/clickable.dart';
+import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
+import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/section_title.dart';
@@ -201,61 +200,70 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
   /// others.
   bool _isFixable(HardcodedString string) => _verdicts[string]!.isFixable;
 
-  /// [string]: its checkbox when a fix of its group can take it, else the
-  /// AI's mark, its text, the use that decided its role, why no fix of the
-  /// group can take it, and a link to its code.
+  /// [string] as a [LocationRow]: its checkbox when a fix of its group
+  /// can take it, else the AI's mark, its text, a link to its code; then
+  /// the use that decided its role and why no fix of the group can take
+  /// it, under its text.
   Widget _row(BuildContext context, HardcodedString string) {
     final secondary = AppTextStyle.secondary(context);
     final verdict = _verdicts[string]!;
     final isFixable = verdict.isFixable;
     // Reasons only where no fix of the group can take the string
     final reasons = isFixable ? const <String>[] : verdict.reasons;
-    final subtitle = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (string.evidence.isNotEmpty) Text(string.evidence, style: secondary),
-        for (final reason in reasons)
-          Text(
-            reason,
-            style: secondary.copyWith(
-              color: StatusTone.warning.readableIn(
-                Theme.of(context).colorScheme,
+    final isSelected = _selected.contains(string);
+    final row = LocationRow(
+      icon: isFixable
+          ? CompactIconButton(
+              icon: isSelected
+                  ? Icons.check_box
+                  : Icons.check_box_outline_blank,
+              tooltip: isSelected ? 'Unselect' : 'Select',
+              onPressed: () => setState(
+                () => isSelected
+                    ? _selected.remove(string)
+                    : _selected.add(string),
               ),
-            ),
-          ),
-      ],
-    );
-    // The place in the code, as a `LocationRow` shows it
-    final open = Clickable(
+            )
+          : const Icon(AppIcon.ai),
+      name: '"${string.message.text}"',
+      path: string.path,
+      line: string.line,
       onTap: () {
         Navigator.of(context).pop();
         widget.onOpen(string);
       },
-      child: PathText(
-        string.path,
-        line: string.line,
-        showFolder: false,
-        style: AppTextStyle.secondary(context),
-      ),
     );
-    final title = Text('"${string.message.text}"');
-    if (!isFixable) {
-      return ListTile(
-        dense: true,
-        leading: const Icon(AppIcon.ai),
-        title: title,
-        subtitle: subtitle,
-        trailing: open,
-      );
-    }
-    return CheckListTile(
-      value: _selected.contains(string),
-      onChanged: (checked) => setState(
-        () => checked ? _selected.add(string) : _selected.remove(string),
-      ),
-      title: title,
-      subtitle: subtitle,
-      trailing: open,
+    if (string.evidence.isEmpty && reasons.isEmpty) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          // Under the string's text, past its checkbox or mark
+          padding: EdgeInsetsDirectional.only(
+            start:
+                AppPadding.listItem.left +
+                AppSize.compactControl +
+                AppSpacing.tiny,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (string.evidence.isNotEmpty)
+                Text(string.evidence, style: secondary),
+              for (final reason in reasons)
+                Text(
+                  reason,
+                  style: secondary.copyWith(
+                    color: StatusTone.warning.readableIn(
+                      Theme.of(context).colorScheme,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

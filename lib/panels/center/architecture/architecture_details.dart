@@ -46,21 +46,15 @@ class ArchitectureDetails extends ConsumerWidget {
     final layer = graph.layers[file];
     return PanelScrollView(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: SectionTitle(
-                graph.isLayered && layer != null
-                    ? 'Layer $layer'
-                    : AppStrings.unlayered,
-              ),
-            ),
-            CompactIconButton(
-              icon: Icons.close,
-              tooltip: 'Clear selection',
-              onPressed: () => onSelect(null),
-            ),
-          ],
+        SectionTitle(
+          graph.isLayered && layer != null
+              ? 'Layer $layer'
+              : AppStrings.unlayered,
+          action: CompactIconButton(
+            icon: Icons.close,
+            tooltip: 'Clear Selection',
+            onPressed: () => onSelect(null),
+          ),
         ),
         FileActions(path: file),
         for (final issue in graph.issues[file] ?? const <String>[])

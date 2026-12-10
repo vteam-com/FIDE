@@ -164,7 +164,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
           leading: [
             CompactIconButton(
               key: const Key('keyAudioPlay'),
-              icon: _playing ? Icons.stop : Icons.play_arrow,
+              icon: _playing ? Icons.stop_rounded : Icons.play_arrow,
               tooltip: _playing ? 'Stop' : 'Play',
               onPressed: _playing || canEdit ? _togglePlay : null,
             ),

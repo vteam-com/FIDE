@@ -33,7 +33,7 @@ class RefreshButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return TaskButton(
       icon: Icons.refresh,
-      tooltip: ShortcutHelpEntry.tooltip('Check again', shortcut),
+      tooltip: ShortcutHelpEntry.tooltip('Refresh', shortcut),
       running: busy,
       onRun: onPressed,
     );

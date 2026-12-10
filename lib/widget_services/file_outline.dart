@@ -212,12 +212,12 @@ class FileOutline extends ConsumerWidget {
       for (final wrapper in WidgetWrapper.common)
         IconMenuItem(
           value: () => edit((editor) => editor.wrap(wrapper)),
-          icon: Icons.add_box_outlined,
+          icon: Icons.crop_free,
           label: 'Wrap with ${wrapper.name}',
         ),
       IconMenuItem(
         value: () => _wrapWithNamed(context, ref, node),
-        icon: Icons.add_box_outlined,
+        icon: Icons.crop_free,
         label: 'Wrap with Widget…',
       ),
       if (reshapes.isNotEmpty) ...[const PopupMenuDivider(), ...reshapes],

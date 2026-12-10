@@ -17,13 +17,11 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
-import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
 import 'package:fide/widget_services/quick_fix_prompts.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/bullet_list.dart';
-import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/loading_indicator.dart';
@@ -31,7 +29,6 @@ import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
-import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
@@ -39,6 +36,7 @@ import 'package:fide/widgets/split_pane.dart';
 import 'package:fide/widgets/split_panes.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -427,7 +425,8 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     );
   }
 
-  /// Handles `_buildStatusCheckWithMalformedFiles`.
+  /// The check [label] failed, then a row per file of [malformedFiles],
+  /// each opening it.
   Widget _buildStatusCheckWithMalformedFiles(
     String label,
     List<String> malformedFiles,
@@ -451,34 +450,11 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
                 ),
               ),
               const SizedBox(height: AppSpacing.tiny),
-              ...malformedFiles.map((filePath) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.micro),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: PathText(
-                          filePath,
-                          showFolder: false,
-                          style: AppTextStyle.caption.copyWith(
-                            color: StatusTone.error.readableIn(
-                              Theme.of(context).colorScheme,
-                            ),
-                          ),
-                        ),
-                      ),
-                      CompactTextButton(
-                        icon: FileAction.open.icon,
-                        label: FileAction.open.labelIn(
-                          ref.read(desktopShellProvider),
-                        ),
-                        onPressed: () =>
-                            FileAction.open.run(context, ref, filePath),
-                      ),
-                    ],
-                  ),
-                );
-              }),
+              for (final filePath in malformedFiles)
+                TreeRow.filePath(
+                  filePath,
+                  onTap: () => FileAction.open.run(context, ref, filePath),
+                ),
             ],
           ),
         ),

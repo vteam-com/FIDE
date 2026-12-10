@@ -106,7 +106,7 @@ void main() {
       await pump(tester, settings);
       expect(find.text('FIDE 1.0.2 is up to date'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Check again'));
+      await tester.tap(find.byTooltip('Refresh'));
       await tester.pump();
 
       expect(log, ['check', 'check']);
@@ -133,7 +133,7 @@ void main() {
         find.text('FIDE 1.0.2 runs from its source code, which Git updates'),
         findsOneWidget,
       );
-      expect(find.byTooltip('Check again'), findsNothing);
+      expect(find.byTooltip('Refresh'), findsNothing);
       expect(log, isEmpty);
     });
   });

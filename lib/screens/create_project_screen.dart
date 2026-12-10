@@ -58,7 +58,8 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   Widget build(BuildContext context) {
     final draft = ref.watch(createProjectDraftProvider);
     if (draft.parentDirectory == null) {
-      return const Scaffold(body: LoadingIndicator());
+      // The same backdrop as the steps, while the default folder is read
+      return const Scaffold(body: ScreenScaffold(child: LoadingIndicator()));
     }
     final projectPath = draft.projectPath;
     final notifier = ref.read(createProjectDraftProvider.notifier);

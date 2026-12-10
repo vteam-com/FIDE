@@ -11,6 +11,7 @@ import 'package:fide/providers/image_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/image_backdrop_buttons.dart';
 import 'package:fide/widgets/any_image.dart';
+import 'package:fide/widgets/canvas_controller.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_slider.dart';
 import 'package:fide/widgets/empty_state.dart';
@@ -19,7 +20,6 @@ import 'package:fide/widgets/image_diff_mode_icon.dart';
 import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/pixel_image.dart';
 import 'package:fide/widgets/viewer_toolbar.dart';
-import 'package:fide/widgets/zoom_label.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,7 +52,7 @@ class ImageDiff extends ConsumerStatefulWidget {
 
 class _ImageDiffState extends ConsumerState<ImageDiff> {
   /// Zoom and pan shared by every canvas of the diff.
-  final TransformationController _transformation = TransformationController();
+  final CanvasController _transformation = CanvasController();
 
   /// How the two versions are shown.
   ImageDiffMode _mode = ImageDiffMode.twoUp;
@@ -172,7 +172,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
                 onChanged: (value) => setState(() => _onion = value),
               ),
           ],
-          trailing: [ZoomLabel.canvas(controller: _transformation)],
+          trailing: [ImageCanvas.zoomButtons(_transformation)],
         ),
         Expanded(child: _buildMode(mode)),
       ],

@@ -17,9 +17,10 @@ class TreeBranch extends StatelessWidget {
     this.isEmpty = false,
   });
 
-  /// A branch named [name] in code style, such as a finding's value, its
-  /// row filled while open, that [onToggle] opens and closes, with the
-  /// [trailing] indicators and the [actions] acting on it.
+  /// A branch named [name], in code style when [isCode], such as a
+  /// finding's value or a file's path, else as text, such as a group's
+  /// title, its row filled while open, that [onToggle] opens and closes,
+  /// with the [trailing] indicators and the [actions] acting on it.
   TreeBranch.toggled({
     Key? key,
     required String name,
@@ -28,12 +29,13 @@ class TreeBranch extends StatelessWidget {
     required List<Widget> children,
     List<Widget> trailing = const [],
     List<Widget> actions = const [],
+    bool isCode = true,
   }) : this(
          key: key,
          header: TreeRow(
            icon: ExpansionChevron(isExpanded: isExpanded),
            name: name,
-           nameStyle: AppTextStyle.code,
+           nameStyle: isCode ? AppTextStyle.code : null,
            highlighted: isExpanded,
            trailing: trailing,
            actions: actions,

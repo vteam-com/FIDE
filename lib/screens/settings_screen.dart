@@ -10,10 +10,10 @@ import 'package:fide/widget_services/update_button.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/card_grid.dart';
 import 'package:fide/widgets/centered_content.dart';
-import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/refresh_button.dart';
+import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/theme_mode_buttons.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
@@ -94,29 +94,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: AppName.short,
                     subTitle: AppName.full,
                   ),
-                  _buildSection('Appearance', [
+                  _buildSection('Appearance', Icons.palette_outlined, [
                     _buildSettingRow(
-                      'Display mode',
+                      'Display Mode',
                       _buildDisplayModeButtons(),
                     ),
                     _buildSettingRow('Zoom', _buildZoomButtons()),
                   ]),
-                  _buildSection('Updates', [_buildUpdateRow()]),
+                  _buildSection('Updates', Icons.system_update_alt, [
+                    _buildUpdateRow(),
+                  ]),
                 ],
               ),
             ),
             // The shortcut cards wrap across the window's width, the
             // section as wide as their widest row and centered
             CenteredContent(
-              child: _buildSection('Keyboard Shortcuts', [
-                CardGrid(
-                  children: [
-                    for (final MapEntry(key: menu, value: entries)
-                        in byMenu.entries)
-                      _buildShortcutGroup(menu, entries),
-                  ],
-                ),
-              ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.xLarge,
+                children: [
+                  const SectionTitle('Keyboard Shortcuts'),
+                  CardGrid(
+                    children: [
+                      for (final MapEntry(key: menu, value: entries)
+                          in byMenu.entries)
+                        _buildShortcutGroup(menu, entries),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -124,25 +131,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  /// The section [title] over its [children], as wide as the widest child
-  /// that does not fill the width.
-  Widget _buildSection(String title, List<Widget> children) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.xLarge,
-      children: [SectionTitle(title), ...children],
+  /// The box titled [title], after [icon], holding its settings
+  /// [children], one per row, as every titled box of the app.
+  Widget _buildSection(String title, IconData icon, List<Widget> children) {
+    return SectionPanel(
+      title: title,
+      icon: icon,
+      isExpanded: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.medium,
+        children: children,
+      ),
     );
   }
 
-  /// The box naming a setting by [label], its [control] at the end.
+  /// The row naming a setting by [label], its [control] at the end.
   Widget _buildSettingRow(String label, Widget control) {
-    return OutlinedSurface(
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: AppTextStyle.body)),
-          control,
-        ],
-      ),
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: AppTextStyle.body)),
+        control,
+      ],
     );
   }
 

@@ -7,13 +7,23 @@ class HeaderBar extends StatelessWidget {
   /// Creates the strip around [child], inset by the panels' content
   /// padding.
   const HeaderBar({super.key, required this.child, this.isFooter = false})
-    : height = null;
+    : height = null,
+      startInset = 0;
 
   /// Creates the strip atop a panel around [child], as tall as every
   /// panel's, so the side panels' tabs and the editor header line up.
   const HeaderBar.top({super.key, required this.child})
     : isFooter = false,
-      height = AppSize.panelHeaderHeight;
+      height = AppSize.panelHeaderHeight,
+      startInset = 0;
+
+  /// Creates the toolbar atop a center view (the editor, Architecture)
+  /// around [child]: as tall as [HeaderBar.top], inset at its start only,
+  /// so its last button ends at the view's edge.
+  const HeaderBar.toolbar({super.key, required this.child})
+    : isFooter = false,
+      height = AppSize.panelHeaderHeight,
+      startInset = AppSpacing.medium;
 
   /// The header content.
   final Widget child;
@@ -23,6 +33,9 @@ class HeaderBar extends StatelessWidget {
 
   /// Whether the strip sits below the content, its divider on top.
   final bool isFooter;
+
+  /// Room before [child] in a strip of fixed [height].
+  final double startInset;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +60,13 @@ class HeaderBar extends StatelessWidget {
                 ),
               ),
             )
-          : SizedBox(height: height, child: child),
+          : SizedBox(
+              height: height,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(start: startInset),
+                child: child,
+              ),
+            ),
     );
   }
 }

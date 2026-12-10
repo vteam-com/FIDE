@@ -90,7 +90,7 @@ class LocaleBadges extends StatelessWidget {
       children: [
         badge,
         CompactIconButton(
-          icon: Icons.close,
+          icon: AppIcon.delete,
           tooltip: 'Remove ${LanguageCatalog.nameOf(locale)}',
           onPressed: () => onRemove(locale),
         ),

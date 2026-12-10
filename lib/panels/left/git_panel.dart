@@ -303,7 +303,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                         readOnly: _isWritingMessage,
                         trailing: TaskButton(
                           icon: AppIcon.ai,
-                          tooltip: 'Write commit message with AI',
+                          tooltip: 'Write Commit Message',
                           running: _isWritingMessage,
                           onRun: _writeCommitMessage,
                           onStop: _stopWritingMessage,

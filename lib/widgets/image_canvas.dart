@@ -1,6 +1,8 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/image_backdrop.dart';
+import 'package:fide/widgets/canvas_controller.dart';
 import 'package:fide/widgets/image_backdrop_box.dart';
+import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The surface an image preview is drawn on: [child] on [backdrop], at
@@ -22,13 +24,13 @@ class ImageCanvas extends StatelessWidget {
   /// The image, or a stack of images.
   final Widget child;
 
-  /// Zoom and pan of the canvas.
-  final TransformationController controller;
+  /// Zoom and pan of the canvas, told the size of its view.
+  final CanvasController controller;
 
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    return InteractiveViewer(
+    final viewer = InteractiveViewer(
       transformationController: controller,
       minScale: EditorConfig.imagePreviewMinScale,
       maxScale: EditorConfig.imagePreviewMaxScale,
@@ -46,5 +48,25 @@ class ImageCanvas extends StatelessWidget {
         ),
       ),
     );
+    return LayoutBuilder(
+      builder: (_ /*context*/, constraints) {
+        controller.viewSize = constraints.biggest;
+        return viewer;
+      },
+    );
   }
+
+  /// The Zoom Out, zoom level and Zoom In buttons of the canvas zoomed by
+  /// [controller], within the image preview's scales.
+  static Widget zoomButtons(CanvasController controller) => ZoomButtons.canvas(
+    controller: controller,
+    onZoomOut: () => controller.zoomOut(
+      minScale: EditorConfig.imagePreviewMinScale,
+      maxScale: EditorConfig.imagePreviewMaxScale,
+    ),
+    onZoomIn: () => controller.zoomIn(
+      minScale: EditorConfig.imagePreviewMinScale,
+      maxScale: EditorConfig.imagePreviewMaxScale,
+    ),
+  );
 }

@@ -72,10 +72,9 @@ class EditorScreenHeader extends ConsumerWidget {
       openDocumentsProvider.select((documents) => documents.history),
     );
     final documents = ref.read(openDocumentsProvider.notifier);
-    return HeaderBar.top(
+    return HeaderBar.toolbar(
       child: Row(
         children: [
-          const SizedBox(width: AppSpacing.medium),
           CompactIconButton.header(
             key: const Key('keyEditorGoBack'),
             icon: Icons.chevron_left,

@@ -14,7 +14,6 @@ import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
-import 'package:fide/widgets/expansion_chevron.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/section_list.dart';
@@ -142,6 +141,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
           _branch(
             file.path,
             name: p.relative(file.path, from: root),
+            isCode: true,
             trailing: BadgeStatus.score(file.percent),
             children: [for (final gap in file.gaps) _gapRow(report, gap)],
           ),
@@ -175,29 +175,25 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
     ],
   );
 
-  /// A branch keyed [key] in [_expanded], named [name], with [trailing]
-  /// and [actions] on its row, opening and closing [children].
+  /// A branch keyed [key] in [_expanded], named [name], in code style
+  /// when [isCode], with [trailing] and [actions] on its row, opening and
+  /// closing [children].
   Widget _branch(
     String key, {
     required String name,
     required List<Widget> children,
     Widget? trailing,
     List<Widget> actions = const [],
-  }) {
-    final isExpanded = _expanded.contains(key);
-    return TreeBranch(
-      header: TreeRow(
-        icon: ExpansionChevron(isExpanded: isExpanded),
-        name: name,
-        highlighted: isExpanded,
-        trailing: [?trailing],
-        actions: actions,
-        onTap: () => setState(() => _expanded.toggle(key)),
-      ),
-      isExpanded: isExpanded,
-      children: children,
-    );
-  }
+    bool isCode = false,
+  }) => TreeBranch.toggled(
+    name: name,
+    isCode: isCode,
+    isExpanded: _expanded.contains(key),
+    onToggle: () => setState(() => _expanded.toggle(key)),
+    trailing: [?trailing],
+    actions: actions,
+    children: children,
+  );
 
   /// The row of [gap], opening its declaration, with Write Test when the
   /// AI is what closes it.

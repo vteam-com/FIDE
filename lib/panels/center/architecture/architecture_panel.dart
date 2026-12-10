@@ -194,92 +194,87 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// buttons.
   Widget _toolbar(ArchitectureLayout layout) {
     final graph = layout.graph;
-    // As the editor's header: inset on the left only, so the last button
-    // ends at the right edge
-    return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.medium),
-      child: Row(
-        spacing: AppSpacing.medium,
-        children: [
-          // The title with the counts, and the Find File box share the room
-          // left, giving way on a narrow view; the box sits against the
-          // buttons
-          Expanded(
-            child: Row(
-              spacing: AppSpacing.medium,
-              children: [
+    return Row(
+      spacing: AppSpacing.medium,
+      children: [
+        // The title with the counts, and the Find File box share the room
+        // left, giving way on a narrow view; the box sits against the
+        // buttons
+        Expanded(
+          child: Row(
+            spacing: AppSpacing.medium,
+            children: [
+              Flexible(
+                child: TruncatedText(
+                  AppStrings.architecture,
+                  style: AppTextStyle.title,
+                ),
+              ),
+              Flexible(
+                child: TruncatedText(
+                  [
+                    graph.files.length.count(AppStrings.file2),
+                    graph.edgeCount.count('import'),
+                    if (graph.isLayered)
+                      graph.layerNumbers.length.count(AppStrings.layer),
+                  ].join(' • '),
+                  style: AppTextStyle.secondary(context),
+                ),
+              ),
+              if (!graph.isLayered)
                 Flexible(
-                  child: TruncatedText(
-                    AppStrings.architecture,
-                    style: AppTextStyle.title,
+                  child: StatusIndicator.tone(
+                    StatusTone.warning,
+                    label: 'Import cycles: fCheck could not layer the files',
                   ),
                 ),
-                Flexible(
-                  child: TruncatedText(
-                    [
-                      graph.files.length.count(AppStrings.file2),
-                      graph.edgeCount.count('import'),
-                      if (graph.isLayered)
-                        graph.layerNumbers.length.count(AppStrings.layer),
-                    ].join(' • '),
-                    style: AppTextStyle.secondary(context),
-                  ),
-                ),
-                if (!graph.isLayered)
-                  Flexible(
-                    child: StatusIndicator.tone(
-                      StatusTone.warning,
-                      label: 'Import cycles: fCheck could not layer the files',
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSize.architectureFindWidth,
-                ),
-                child: AppTextField(
-                  controller: _query,
-                  hintText: 'Find file…',
-                  icon: Icons.search,
-                  clearable: true,
-                  // Typing shows the matches in place of the selection's
-                  // files
-                  onChanged: (_) => setState(() => _selected = null),
-                  onCleared: () => setState(() {}),
-                  onSubmitted: (_) => _findFirst(layout),
-                ),
+        ),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppSize.architectureFindWidth,
+              ),
+              child: AppTextField(
+                controller: _query,
+                hintText: 'Find file…',
+                icon: Icons.search,
+                clearable: true,
+                // Typing shows the matches in place of the selection's
+                // files
+                onChanged: (_) => setState(() => _selected = null),
+                onCleared: () => setState(() {}),
+                onSubmitted: (_) => _findFirst(layout),
               ),
             ),
           ),
-          _arrangementButtons(),
-          if (layout.orientation == ArchitectureOrientation.folders)
-            const ArchitectureEdgeStyleButtons(),
-          CompactToggleButton.header(
-            icon: Icons.polyline_outlined,
-            tooltip: 'Every import',
-            isOn: _showAllImports,
-            onChanged: (on) => setState(() => _showAllImports = on),
-          ),
-          ZoomButtons.canvas(
-            controller: _viewport.transformation,
-            onZoomOut: () => _viewport.zoomBy(1 / AppZoom.canvasStep),
-            onZoomIn: () => _viewport.zoomBy(AppZoom.canvasStep),
-          ),
-          CompactIconButton.header(
-            icon: Icons.fit_screen_outlined,
-            tooltip: 'Fit to View',
-            onPressed: () => _viewport.fit(layout),
-          ),
-          // The graph is drawn from the project overview's analysis
-          const ProjectRefreshButton(),
-          const CenterViewCloseButton.header(),
-        ],
-      ),
+        ),
+        _arrangementButtons(),
+        if (layout.orientation == ArchitectureOrientation.folders)
+          const ArchitectureEdgeStyleButtons(),
+        CompactToggleButton.header(
+          icon: Icons.polyline_outlined,
+          tooltip: 'Show Every Import',
+          isOn: _showAllImports,
+          onChanged: (on) => setState(() => _showAllImports = on),
+        ),
+        ZoomButtons.canvas(
+          controller: _viewport.transformation,
+          onZoomOut: () => _viewport.zoomBy(1 / AppZoom.canvasStep),
+          onZoomIn: () => _viewport.zoomBy(AppZoom.canvasStep),
+        ),
+        CompactIconButton.header(
+          icon: Icons.fit_screen_outlined,
+          tooltip: 'Fit to View',
+          onPressed: () => _viewport.fit(layout),
+        ),
+        // The graph is drawn from the project overview's analysis
+        const ProjectRefreshButton(),
+        const CenterViewCloseButton.header(),
+      ],
     );
   }
 
@@ -294,7 +289,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
         : null;
     return Column(
       children: [
-        HeaderBar.top(child: _toolbar(layout)),
+        HeaderBar.toolbar(child: _toolbar(layout)),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

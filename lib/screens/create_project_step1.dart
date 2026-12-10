@@ -92,8 +92,6 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
       children: [
         StepHeader(number: _stepNumber, title: 'Project Details'),
 
-        const SizedBox(height: AppSpacing.xLarge),
-
         AppTextField(
           controller: _nameController,
           labelText: 'Project Name',
@@ -112,7 +110,11 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
               ),
             ),
             const SizedBox(width: AppSpacing.xLarge),
-            SecondaryButton(onPressed: _handleBrowseDirectory, label: 'Browse'),
+            SecondaryButton(
+              onPressed: _handleBrowseDirectory,
+              icon: Icons.folder_open,
+              label: 'Choose…',
+            ),
           ],
         ),
 

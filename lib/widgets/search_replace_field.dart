@@ -63,7 +63,7 @@ class _SearchReplaceFieldState extends State<SearchReplaceField> {
       children: [
         CompactIconButton(
           icon: ExpansionChevron.iconFor(_showReplace),
-          tooltip: _showReplace ? 'Hide replace' : 'Show replace',
+          tooltip: _showReplace ? 'Hide Replace' : 'Show Replace',
           onPressed: _toggleReplace,
         ),
         Expanded(
@@ -88,13 +88,13 @@ class _SearchReplaceFieldState extends State<SearchReplaceField> {
                   [
                     if (onReplace != null)
                       CompactIconButton(
-                        icon: Icons.check,
+                        icon: Icons.find_replace,
                         tooltip: 'Replace (Enter)',
                         onPressed: onReplace,
                       ),
                     CompactIconButton(
-                      icon: Icons.done_all,
-                      tooltip: 'Replace all',
+                      icon: Icons.published_with_changes,
+                      tooltip: 'Replace All',
                       onPressed: widget.onReplaceAll,
                     ),
                   ],

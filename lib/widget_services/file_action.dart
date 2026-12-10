@@ -30,7 +30,7 @@ enum FileAction {
   revealInAnalyzer('Reveal in FIDE Analyzer', Icons.repeat),
 
   /// Shows the file or folder in the system's file manager.
-  revealInFileManager('Reveal in', Icons.folder_open),
+  revealInFileManager('Reveal in', Icons.folder_outlined),
 
   /// Copies the full path.
   copyFullPath('Copy Full Path', Icons.copy, isCopy: true),

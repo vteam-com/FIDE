@@ -8,6 +8,7 @@ import 'package:fide/providers/outline_providers.dart';
 import 'package:fide/widget_services/search_result_row.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/section_panel.dart';
+import 'package:fide/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,7 +42,7 @@ class SymbolInfoSection extends ConsumerWidget {
       isExpanded: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.medium,
+        spacing: AppSpacing.large,
         children: [
           _buildCallers(outline, rootPath),
           if (callsOthers) _buildCallees(ref, rootPath),
@@ -82,8 +83,9 @@ class SymbolInfoSection extends ConsumerWidget {
     );
   }
 
-  /// A collapsible group titled [title] of [places], saying [pending]
-  /// while they are null and [none] when there are none.
+  /// The group titled [title] of [places], under a plain heading inside
+  /// the symbol's box, never a box of its own, saying [pending] while they
+  /// are null and [none] when there are none.
   Widget _buildPlaces(
     String title,
     List<SearchResult>? places,
@@ -91,21 +93,23 @@ class SymbolInfoSection extends ConsumerWidget {
     required String pending,
     required String none,
   }) {
-    return SectionPanel(
-      title: title,
-      count: places?.length,
-      isExpanded: true,
-      child: switch (places) {
-        null => EmptyLabel(pending),
-        [] => EmptyLabel(none),
-        _ => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final place in places)
-              SearchResultRow(result: place, rootPath: rootPath),
-          ],
-        ),
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.tiny,
+      children: [
+        SectionTitle(title),
+        switch (places) {
+          null => EmptyLabel(pending),
+          [] => EmptyLabel(none),
+          _ => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final place in places)
+                SearchResultRow(result: place, rootPath: rootPath),
+            ],
+          ),
+        },
+      ],
     );
   }
 }

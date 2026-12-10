@@ -43,7 +43,7 @@ void main() {
     var clears = 0;
     await show(tester, 'done', onClear: () => clears++);
 
-    await tester.tap(find.byTooltip('Clear output').hitTestable());
+    await tester.tap(find.byTooltip('Clear Output').hitTestable());
 
     expect(clears, 1);
   });

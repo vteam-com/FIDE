@@ -34,14 +34,14 @@ class SearchToggleIcons extends StatelessWidget {
         CompactToggleButton(
           isOn: caseSensitive,
           icon: caseSensitive ? Icons.text_fields : Icons.text_fields_outlined,
-          tooltip: 'Toggle case sensitivity',
+          tooltip: 'Match Case',
           onChanged: onCaseSensitiveChanged,
         ),
         if (showWholeWord)
           CompactToggleButton(
             isOn: wholeWord,
             icon: wholeWord ? Icons.format_quote : Icons.format_quote_outlined,
-            tooltip: 'Toggle whole word matching',
+            tooltip: 'Match Whole Word',
             onChanged: onWholeWordChanged,
           ),
       ],

@@ -179,7 +179,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
           CompactIconButton(
             icon: AppIcon.clear,
             onPressed: widget.onClear,
-            tooltip: 'Clear output',
+            tooltip: 'Clear Output',
           ),
         ],
       ),

@@ -130,14 +130,14 @@ class _MessageWidgetState extends State<MessageWidget>
                           const SizedBox(width: AppSpacing.medium),
                           CopyButton(
                             text: widget.message,
-                            tooltip: 'Copy message',
+                            tooltip: 'Copy Message',
                           ),
                         ],
                         const SizedBox(width: AppSpacing.tiny),
                         CompactIconButton(
                           icon: Icons.close,
                           onPressed: _dismiss,
-                          tooltip: 'Close message',
+                          tooltip: 'Close',
                         ),
                       ],
                     ),

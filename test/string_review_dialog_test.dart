@@ -4,7 +4,6 @@ import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_plan.dart';
 import 'package:fide/models/string_review.dart';
-import 'package:fide/widgets/check_list_tile.dart';
 import 'package:fide/widgets/string_review_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,19 +90,17 @@ void main() {
     );
     final localize = StringFix.localizeStrings.label;
     expect(find.text('$localize ($_shownCount)'), findsNothing);
-    expect(find.byType(CheckListTile).evaluate().length, lessThan(_shownCount));
+    expect(find.byTooltip('Unselect').evaluate().length, lessThan(_shownCount));
     final calls = strings.candidateCalls;
 
-    await tester.tap(find.text('"Text 0"'));
+    // The first two strings' checkboxes, each unselected in turn
+    await tester.tap(find.byTooltip('Unselect').first);
     await tester.pump();
-    await tester.tap(find.text('"Text 1"'));
+    await tester.tap(find.byTooltip('Unselect').first);
     await tester.pump();
 
     expect(strings.candidateCalls, calls);
-    expect(
-      tester.widget<CheckListTile>(find.byType(CheckListTile).first).value,
-      isFalse,
-    );
+    expect(find.byTooltip('Select'), findsNWidgets(2));
 
     // The group's actions, built once scrolled to, count the checked ones
     await tester.scrollUntilVisible(

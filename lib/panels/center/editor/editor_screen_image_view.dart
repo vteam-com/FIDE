@@ -1,10 +1,10 @@
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/image_backdrop_buttons.dart';
 import 'package:fide/widgets/any_image.dart';
+import 'package:fide/widgets/canvas_controller.dart';
 import 'package:fide/widgets/file_facts_label.dart';
 import 'package:fide/widgets/image_canvas.dart';
 import 'package:fide/widgets/viewer_toolbar.dart';
-import 'package:fide/widgets/zoom_label.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +26,7 @@ class EditorScreenImageView extends ConsumerStatefulWidget {
 
 class _EditorScreenImageViewState extends ConsumerState<EditorScreenImageView> {
   /// Zoom and pan of the image, pinched and dragged by the user.
-  final TransformationController _transformation = TransformationController();
+  final CanvasController _transformation = CanvasController();
 
   @override
   void didUpdateWidget(EditorScreenImageView oldWidget) {
@@ -50,7 +50,7 @@ class _EditorScreenImageViewState extends ConsumerState<EditorScreenImageView> {
         ViewerToolbar(
           leading: const [ImageBackdropButtons()],
           trailing: [
-            ZoomLabel.canvas(controller: _transformation),
+            ImageCanvas.zoomButtons(_transformation),
             FileFactsLabel(filePath: filePath),
           ],
         ),

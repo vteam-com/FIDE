@@ -83,8 +83,8 @@ void main() {
     shell.processes.add(FakeProcess());
     await tester.tap(find.byIcon(Icons.play_arrow));
     await settle(tester, until: () => shell.played.isNotEmpty);
-    expect(find.byIcon(Icons.stop), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.stop));
+    expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.stop_rounded));
     await settle(tester);
     expect(shell.processes.last.killed, true);
     expect(find.byIcon(Icons.play_arrow), findsOneWidget);

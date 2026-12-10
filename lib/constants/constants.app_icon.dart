@@ -13,6 +13,10 @@ class AppIcon {
   /// Clear: nothing on disk goes.
   static const IconData clear = Icons.clear_all;
 
+  /// Taking an entry out of a list, nothing on disk going, such as a
+  /// recent project.
+  static const IconData remove = Icons.remove_circle_outline;
+
   /// Help on what needs fixing and how, such as the caret's actions, an
   /// issue's How to Fix or the quality score's alert: the light bulb.
   static const IconData lightBulb = Icons.lightbulb;

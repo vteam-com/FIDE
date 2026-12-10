@@ -6,12 +6,13 @@ import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/recent_project_icon.dart';
 import 'package:fide/widgets/centered_scroll_view.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
-import 'package:fide/widgets/outlined_list_tile.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/screen_scaffold.dart';
 import 'package:fide/widgets/secondary_button.dart';
+import 'package:fide/widgets/section_panel.dart';
+import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -64,12 +65,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                           icon: AppCommand.createProject.icon,
                           label: AppCommand.createProject.label,
                         ),
-                        // Recent Projects Section
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: AppSpacing.medium,
-                          children: _buildRecentProjectsList(),
-                        ),
+                        ?_buildRecentProjects(),
                       ],
                     ),
                   ),
@@ -82,31 +78,43 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     );
   }
 
-  /// The tiles of the recent projects, which [mruFoldersProvider] keeps
-  /// few.
-  List<Widget> _buildRecentProjectsList() {
+  /// The recent projects, which [mruFoldersProvider] keeps few, a row
+  /// each opening it; null when there are none.
+  Widget? _buildRecentProjects() {
+    final folders = ref.watch(mruFoldersProvider);
+    if (folders.isEmpty) return null;
     final accessibleFolders = ref.watch(accessibleMruFoldersProvider);
-    return ref.watch(mruFoldersProvider).map((path) {
-      final projectName = p.basename(path);
-      final hasAccess = accessibleFolders.contains(path);
-
-      return OutlinedListTile(
-        leading: RecentProjectIcon(
-          projectPath: path,
-          hasAccess: hasAccess,
-          size: AppIconSize.large,
-        ),
-        title: projectName,
-        subtitle: path,
-        trailing: CompactIconButton(
-          icon: Icons.close,
-          tooltip: 'Remove from recent projects',
-          onPressed: () => ref.read(mruFoldersProvider.notifier).remove(path),
-        ),
-        onTap: hasAccess
-            ? () => ref.read(appViewProvider.notifier).loadProject(path)
-            : null,
-      );
-    }).toList();
+    return SectionPanel(
+      title: 'Recent Projects',
+      icon: Icons.history,
+      isExpanded: true,
+      count: folders.length,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final path in folders)
+            TreeRow(
+              icon: RecentProjectIcon(
+                projectPath: path,
+                hasAccess: accessibleFolders.contains(path),
+              ),
+              name: p.basename(path),
+              path: path,
+              showPath: true,
+              onTap: accessibleFolders.contains(path)
+                  ? () => ref.read(appViewProvider.notifier).loadProject(path)
+                  : null,
+              actions: [
+                CompactIconButton(
+                  icon: AppIcon.remove,
+                  tooltip: 'Remove from Recent Projects',
+                  onPressed: () =>
+                      ref.read(mruFoldersProvider.notifier).remove(path),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
   }
 }

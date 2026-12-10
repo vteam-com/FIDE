@@ -81,7 +81,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final aiButton = find.byTooltip('Write commit message with AI');
+    final aiButton = find.byTooltip('Write Commit Message');
 
     await tester.tap(aiButton);
     await tester.pump();

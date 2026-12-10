@@ -1,8 +1,10 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/providers/create_project_draft_notifier.dart';
+import 'package:fide/widgets/check_list_tile.dart';
+import 'package:fide/widgets/dropdown_menu_button.dart';
+import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/locale_badges.dart';
-import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/step_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,58 +23,22 @@ class CreateProjectStep2 extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final draft = ref.watch(createProjectDraftProvider);
     final notifier = ref.read(createProjectDraftProvider.notifier);
-
+    // The title shows the project's folder
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.xxLarge,
       children: [
         StepHeader(number: _stepNumber, title: 'Localization Settings'),
-
-        const SizedBox(height: AppSpacing.xLarge),
-
-        // Project summary
-        OutlinedSurface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpacing.medium,
-            children: [
-              SectionTitle('Project: ${draft.packageName}'),
-              Text(
-                'Location: ${draft.parentDirectory}',
-                style: AppTextStyle.caption,
-              ),
-            ],
+        CheckListTile(
+          title: const Text('Localize the App'),
+          subtitle: Text(
+            draft.wantsLocalization ? 'Support multiple languages' : 'Use the default language only; localization can be added later',
           ),
+          value: draft.wantsLocalization,
+          onChanged: notifier.setWantsLocalization,
         ),
-
-        const SizedBox(height: AppSpacing.xLarge),
-
-        const SectionTitle('Do you want to localize your app?'),
-
-        RadioGroup<bool>(
-          groupValue: draft.wantsLocalization,
-          onChanged: (value) => notifier.setWantsLocalization(value!),
-          child: Column(
-            children: [
-              RadioListTile<bool>(
-                title: const Text('Yes'),
-                subtitle: const Text('Support multiple languages'),
-                value: true,
-              ),
-              RadioListTile<bool>(
-                title: const Text('No'),
-                subtitle: const Text('Use default language only'),
-                value: false,
-              ),
-            ],
-          ),
-        ),
-
         if (draft.wantsLocalization) ...[
-          const SizedBox(height: AppSpacing.xLarge),
-
-          const SectionTitle('Select languages to support'),
-
+          const SectionTitle('Languages'),
           LocaleBadges(
             locales: draft.languages,
             defaultLocale: draft.defaultLanguage,
@@ -80,30 +46,27 @@ class CreateProjectStep2 extends ConsumerWidget {
             onRemove: (language) =>
                 notifier.setLanguage(language, selected: false),
           ),
-
-          const SizedBox(height: AppSpacing.xLarge),
-
-          const SectionTitle('Select default language'),
-
-          RadioGroup<String>(
-            groupValue: draft.defaultLanguage,
-            onChanged: (value) => notifier.setDefaultLanguage(value!),
-            child: Column(
-              children: draft.languages
-                  .map(
-                    (lang) => RadioListTile<String>(
-                      title: Text(LanguageCatalog.labelOf(lang)),
-                      value: lang,
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ] else ...[
-          OutlinedSurface(
-            child: Text(
-              'Localization can be added later in your project settings.',
-              style: AppTextStyle.secondary(context),
+          const SectionTitle('Default Language'),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: DropdownMenuButton<String>(
+              tooltip: 'Default Language',
+              initialValue: draft.defaultLanguage,
+              itemBuilder: (_) => [
+                for (final language in draft.languages)
+                  IconMenuItem(
+                    value: language,
+                    icon: language == draft.defaultLanguage
+                        ? Icons.check
+                        : null,
+                    label: LanguageCatalog.labelOf(language),
+                  ),
+              ],
+              onSelected: notifier.setDefaultLanguage,
+              label: Text(
+                LanguageCatalog.labelOf(draft.defaultLanguage),
+                style: AppTextStyle.body,
+              ),
             ),
           ),
         ],

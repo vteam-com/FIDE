@@ -102,7 +102,7 @@ class AppIconsPanel extends ConsumerWidget {
         spacing: AppSpacing.medium,
         children: [
           SecondaryButton(
-            icon: Icons.folder_open,
+            icon: Icons.file_open_outlined,
             label: 'Choose…',
             onPressed: () => _chooseMaster(ref, projectPath),
           ),
