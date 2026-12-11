@@ -20,7 +20,7 @@ import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
 import 'package:fide/widgets/action_card.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/bullet_list.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/filter_field.dart';

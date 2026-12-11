@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/dialogs/string_review_dialog.dart';
 import 'package:fide/models/constants_plan.dart';
 import 'package:fide/models/hardcoded_string.dart';
@@ -89,7 +90,11 @@ void main() {
       ),
     );
     final localize = StringFix.localizeStrings.label;
-    expect(find.text('$localize ($_shownCount)'), findsNothing);
+    // Built lazily, the group's actions aren't there before scrolling
+    expect(
+      find.byTooltip(AppStrings.appliesToStrings('$_shownCount')),
+      findsNothing,
+    );
     expect(find.byTooltip('Unselect').evaluate().length, lessThan(_shownCount));
     final calls = strings.candidateCalls;
 
@@ -103,12 +108,17 @@ void main() {
     expect(find.byTooltip('Select'), findsNWidgets(2));
 
     // The group's actions, built once scrolled to, count the checked ones
+    // in their tooltip, the label naming the action alone
     await tester.scrollUntilVisible(
       find.textContaining(localize),
       3000,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('$localize (${_shownCount - 2})'), findsOneWidget);
+    expect(find.text(localize), findsOneWidget);
+    expect(
+      find.byTooltip(AppStrings.appliesToStrings('${_shownCount - 2}')),
+      findsOneWidget,
+    );
     expect(strings.candidateCalls, calls);
   });
 }

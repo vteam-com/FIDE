@@ -10,7 +10,7 @@ import 'package:fide/models/repeated_string.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/message_box.dart';

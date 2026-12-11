@@ -2,7 +2,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/quick_fix_runner.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';

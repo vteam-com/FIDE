@@ -39,9 +39,6 @@ class GitCommitBox extends ConsumerStatefulWidget {
 }
 
 class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
-  /// Start of the message shown when the AI commit message fails.
-  static const String _aiMessagePrefix = 'AI commit message: ';
-
   /// The field's text, kept in step with the draft both ways.
   late final TextEditingController _controller;
 
@@ -65,7 +62,7 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
     try {
       await _draft.writeMessage();
     } on Exception catch (e) {
-      if (mounted) MessageBox.showError(context, '$_aiMessagePrefix$e');
+      if (mounted) MessageBox.showError(context, '${AppStrings.aiCommitMessageFailed}$e');
     }
   }
 
@@ -95,13 +92,13 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
           child: AppTextField(
             controller: _controller,
             hintText: writing
-                ? 'Writing commit message… Esc to stop'
-                : 'Enter commit message…',
+                ? AppStrings.commitMessageWritingHint
+                : AppStrings.commitMessageHint,
             maxLines: AppMetric.aiInputMaxLines,
-            readOnly: writing,
+            readOnly: writing || draft.isCommitting,
             trailing: TaskButton(
               icon: AppIcon.ai,
-              tooltip: 'Write Commit Message',
+              tooltip: AppStrings.writeCommitMessage,
               running: writing,
               onRun: _writeMessage,
               onStop: _draft.stopWritingMessage,
@@ -125,7 +122,7 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
                         _draft.commit,
                         GitMessages.commit,
                       ),
-                label: 'Commit',
+                label: AppStrings.commit,
               ),
               if (widget.canAmend)
                 SecondaryButton(
@@ -136,7 +133,7 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
                           _draft.amend,
                           GitMessages.amend,
                         ),
-                  label: 'Amend',
+                  label: AppStrings.amend,
                 ),
             ],
           ),

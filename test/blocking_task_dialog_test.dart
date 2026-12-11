@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

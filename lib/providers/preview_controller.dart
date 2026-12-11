@@ -1,14 +1,14 @@
 import 'dart:async';
-import 'dart:io' show FileSystemException;
 import 'dart:math';
 
-import 'package:fide/models/dart_imports.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/preview_frame.dart';
 import 'package:fide/models/preview_item.dart';
 import 'package:fide/models/preview_pointer_phase.dart';
 import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/preview_scope.dart';
 import 'package:fide/models/preview_settings.dart';
+import 'package:fide/models/preview_viewport.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/preview_scope_notifier.dart';
@@ -18,10 +18,10 @@ import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/preview_host.dart';
 import 'package:fide/services/preview_project_scanner.dart';
 import 'package:fide/services/preview_registry.dart';
+import 'package:fide/services/superseding_jobs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 part 'preview_controller.preview_frames.dart';
 part 'preview_controller.preview_state.dart';
@@ -50,21 +50,6 @@ class PreviewController extends Notifier<PreviewState> {
   /// Most preview errors kept.
   static const int _maxLogs = 20;
 
-  /// Narrowest a preview without a width of its own lays out, however
-  /// narrow the panel.
-  static const double _minLayoutWidth = 120;
-
-  /// Tallest a preview without a height of its own lays out.
-  static const double _maxLayoutHeight = 640;
-
-  /// The height of a preview that sets none and has no natural height,
-  /// such as a scroll view.
-  static const double _fallbackLayoutHeight = 240;
-
-  /// Width of the panel the previews don't get: the card's frame and the
-  /// list's padding.
-  static const double _layoutInset = 48;
-
   /// Kind of the jobs showing the file selected.
   static const Symbol _showJob = #show;
 
@@ -79,26 +64,19 @@ class PreviewController extends Notifier<PreviewState> {
   static const Symbol _renderJob = #render;
 
   PreviewHost? _host;
-  Future<void> _work = Future.value();
 
-  /// Bumped by each [build], as the project changed: the jobs queued for
-  /// the project before return at once.
-  int _projectGeneration = 0;
-
-  /// The id of the latest job of each kind: a job a later one of its kind
-  /// superseded returns at once, so clicking through files renders once,
-  /// for the last.
-  final Map<Symbol, int> _latestJobs = {};
+  /// Runs the panel's jobs one at a time, each dropped once a later one
+  /// of its kind, or a project change ([build]), supersedes it.
+  final SupersedingJobs _jobs = SupersedingJobs();
 
   PreviewSettings? _settings;
-  ({double width, double devicePixelRatio, double zoom, Brightness app})?
-  _viewport;
+  PreviewViewport? _viewport;
   String? _projectPath;
 
   @override
   PreviewState build() {
     _projectPath = ref.watch(currentProjectPathProvider);
-    _projectGeneration++;
+    _jobs.reset();
     ref.listen(selectedFileProvider, (_, file) {
       _enqueue(() => _show(file?.path), kind: _showJob);
     });
@@ -127,11 +105,11 @@ class PreviewController extends Notifier<PreviewState> {
     required double zoom,
     required Brightness appBrightness,
   }) {
-    _viewport = (
+    _viewport = PreviewViewport(
       width: width,
       devicePixelRatio: devicePixelRatio,
       zoom: zoom,
-      app: appBrightness,
+      appBrightness: appBrightness,
     );
     _sendSettings();
   }
@@ -196,26 +174,15 @@ class PreviewController extends Notifier<PreviewState> {
   /// Runs [job] after the jobs before it, so starts and reloads never
   /// overlap; skipped when, by its turn, the project changed or a later
   /// job of the same [kind] was queued, which supersedes it.
-  void _enqueue(Future<void> Function() job, {Symbol? kind}) {
-    final project = _projectGeneration;
-    final id = kind == null
-        ? null
-        : _latestJobs[kind] = (_latestJobs[kind] ?? 0) + 1;
-    bool isCurrent() =>
-        ref.mounted &&
-        project == _projectGeneration &&
-        (kind == null || _latestJobs[kind] == id);
-    _work = _work.then((_) => isCurrent() ? job() : null).catchError((
-      Object error,
-    ) {
-      if (ref.mounted && project == _projectGeneration) {
-        state = state.copyWith(
-          status: PreviewStatus.failed,
-          message: ReadableError.describe(error),
-        );
-      }
-    });
-  }
+  void _enqueue(Future<void> Function() job, {Symbol? kind}) => _jobs.add(
+    job,
+    kind: kind,
+    isAlive: () => ref.mounted,
+    onError: (error) => state = state.copyWith(
+      status: PreviewStatus.failed,
+      message: ReadableError.describe(error),
+    ),
+  );
 
   /// Lists the previews of [scope].
   Future<void> _setScope(PreviewScope scope) async {
@@ -269,7 +236,12 @@ class PreviewController extends Notifier<PreviewState> {
     }
     final content = await ref.read(fileContentReaderProvider).read(selected);
     var scan = ref.read(previewScannerProvider).scan(content);
-    final library = await _libraryOf(selected, scan);
+    final project = _projectPath;
+    final library = project == null
+        ? null
+        : await ref
+              .read(previewSourcesProvider)
+              .libraryOf(selected, scan, project);
     if (!ref.mounted || state.filePath != selected) return;
     state = state.copyWith(libraryPath: (path: library?.path));
     final path = library?.path ?? selected;
@@ -284,36 +256,6 @@ class PreviewController extends Notifier<PreviewState> {
       return;
     }
     await _render(path, scan);
-  }
-
-  /// The library the part file at [path], scanned as [scan], belongs to,
-  /// scanned; null when [path] is no part, or its library can't be found
-  /// or read.
-  Future<({String path, PreviewScan scan})?> _libraryOf(
-    String path,
-    PreviewScan scan,
-  ) async {
-    final uri = scan.partOf;
-    final project = _projectPath;
-    if (uri == null || project == null) return null;
-    final library = projectFileOfUri(
-      uri,
-      from: path,
-      projectPath: project,
-      packageName: await ref
-          .read(projectConfigReaderProvider)
-          .packageName(project),
-    );
-    final reader = ref.read(fileContentReaderProvider);
-    if (library == null || !await reader.exists(library)) return null;
-    try {
-      final libraryScan = ref
-          .read(previewScannerProvider)
-          .scan(await reader.read(library));
-      return libraryScan.isPart ? null : (path: library, scan: libraryScan);
-    } on FileSystemException {
-      return null;
-    }
   }
 
   /// Scans the project again for its previews and renders the one
@@ -359,7 +301,7 @@ class PreviewController extends Notifier<PreviewState> {
       );
       final host = _host;
       if (host != null) {
-        await (await _registry(project)).writeEmptyRegistry();
+        await (await ref.read(previewSourcesProvider).registry(project)).writeEmptyRegistry();
         if (_isCurrent(project)) await host.reload();
       }
       return;
@@ -372,7 +314,7 @@ class PreviewController extends Notifier<PreviewState> {
   Future<void> _render(String path, PreviewScan scan) async {
     final project = _projectPath;
     if (project == null) return;
-    final registry = await _registry(project);
+    final registry = await ref.read(previewSourcesProvider).registry(project);
     await registry.writeRegistry(path, scan);
     if (!_isCurrent(project)) return;
     final host = _host;
@@ -431,24 +373,6 @@ class PreviewController extends Notifier<PreviewState> {
   /// Whether [project] is still the open project, its previews shown.
   bool _isCurrent(String project) => ref.mounted && project == _projectPath;
 
-  /// The registry of the project at [projectPath], with its generated
-  /// localizations when they exist.
-  Future<PreviewRegistry> _registry(String projectPath) async {
-    final config = ref.read(projectConfigReaderProvider);
-    final name = await config.packageName(projectPath);
-    final l10n = await config.l10nConfig(projectPath);
-    final hasL10n =
-        !l10n.syntheticPackage &&
-        await ref
-            .read(fileContentReaderProvider)
-            .exists(l10n.generatedPathIn(projectPath));
-    return PreviewRegistry(
-      projectPath: projectPath,
-      packageName: name ?? p.basename(projectPath),
-      l10n: hasL10n ? l10n : null,
-    );
-  }
-
   /// Shows the outcome of a reload: [error] when it failed.
   void _finishReload(String? error) {
     if (!ref.mounted) return;
@@ -461,23 +385,8 @@ class PreviewController extends Notifier<PreviewState> {
   /// Sends the host the settings for the panel's viewport and the
   /// brightness picked, when they changed.
   void _sendSettings() {
-    final viewport = _viewport;
-    if (viewport == null) return;
-    final settings = PreviewSettings(
-      pixelRatio: viewport.devicePixelRatio * viewport.zoom,
-      maxWidth: max(
-        _minLayoutWidth,
-        (viewport.width - _layoutInset) / viewport.zoom,
-      ),
-      maxHeight: _maxLayoutHeight,
-      fallbackHeight: _fallbackLayoutHeight,
-      brightness: switch (state.brightness) {
-        ThemeMode.system => null,
-        ThemeMode.light => Brightness.light,
-        ThemeMode.dark => Brightness.dark,
-      },
-      fallbackBrightness: viewport.app,
-    );
+    final settings = _viewport?.settings(state.brightness);
+    if (settings == null) return;
     if (settings == _settings) return;
     _settings = settings;
     _host?.configure(settings);
@@ -523,7 +432,7 @@ class PreviewController extends Notifier<PreviewState> {
     if (!ref.mounted) return;
     state = state.copyWith(
       status: PreviewStatus.failed,
-      message: 'The preview host stopped.\n$output',
+      message: '${AppStrings.previewHostStopped}\n$output',
     );
   }
 }

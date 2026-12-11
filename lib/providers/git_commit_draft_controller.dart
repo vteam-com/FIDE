@@ -82,17 +82,24 @@ class GitCommitDraftController extends Notifier<GitCommitDraft> {
   /// message was entered.
   Future<void> amend() => _runCommit((repo, message) => repo.amend(message));
 
-  /// Runs a commit-like [action] with the message, clearing it and
-  /// marking the draft committing while it runs; rethrows its failure.
+  /// Runs a commit-like [action] with the message, marking the draft
+  /// committing while it runs and clearing the message once it succeeds;
+  /// a failure keeps the message as typed and is rethrown.
   Future<void> _runCommit(
     Future<void> Function(GitRepoController repo, String message) action,
   ) async {
     final message = state.message;
-    state = const GitCommitDraft(isCommitting: true);
+    state = state.copyWith(isCommitting: true);
+    var committed = false;
     try {
       await action(_repo, message);
+      committed = true;
     } finally {
-      if (ref.mounted) state = state.copyWith(isCommitting: false);
+      if (ref.mounted) {
+        state = committed
+            ? const GitCommitDraft()
+            : state.copyWith(isCommitting: false);
+      }
     }
   }
 }

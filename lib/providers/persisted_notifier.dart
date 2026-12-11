@@ -1,13 +1,20 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'persisted_notifier.persisted_enum_notifier.dart';
 
+/// Logs the preferences that could not be read or saved.
+final Logger _logger = Logger('PersistedNotifier');
+
 /// The app's preferences, loaded once; every [PersistedNotifier] is wired
-/// from it, and tests override it to control when they load.
+/// from it, and tests override it to control when they load. Never
+/// retried: preferences are optional, and a retry would build every
+/// [PersistedNotifier] again, dropping the values they show.
 final sharedPreferencesProvider = FutureProvider<SharedPreferences>(
   (_) => SharedPreferences.getInstance(),
+  retry: (_, _) => null,
 );
 
 /// A [Notifier] whose value is kept in one preference across launches:
@@ -53,7 +60,13 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
     final T? saved;
     try {
       saved = read(await _prefs);
-    } catch (_) {
+    } on Exception catch (e) {
+      // The platform's store failing, or a saved text that isn't JSON
+      _logger.warning('Preference not restored: $e');
+      return;
+    } on TypeError catch (e) {
+      // A value saved in another shape, by an older version of the app
+      _logger.warning('Saved preference of another shape ignored: $e');
       return;
     }
     if (saved != null && built.mounted && persisted == _persisted) {
@@ -68,8 +81,9 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
     state = value;
     try {
       await write(await _prefs, value);
-    } catch (_) {
+    } on Exception catch (e) {
       // The value is shown either way
+      _logger.warning('Preference not saved: $e');
     }
   }
 }

@@ -214,10 +214,10 @@ class AiChatNotifier extends Notifier<AiChat> {
         },
       );
       if (response == null || !_holds(requestId)) return;
-      addReply(response.trim().isEmpty ? 'No suggestion available' : response);
+      addReply(response.trim().isEmpty ? AppStrings.aiNoSuggestion : response);
       if (selected.isReview) _switchToAsk();
     } on Exception catch (e) {
-      if (_holds(requestId)) addReply('Error: ${ReadableError.describe(e)}');
+      if (_holds(requestId)) addReply('${AppStrings.aiErrorPrefix}${ReadableError.describe(e)}');
     } finally {
       if (_holds(requestId)) {
         _cancelToken = null;

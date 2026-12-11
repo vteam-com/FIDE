@@ -284,6 +284,51 @@ class AppStrings {
   /// The `Enter a commit message first` text.
   static const String commitMessageMissing = 'Enter a commit message first';
 
+  /// The text shown in place of a file that could not be read.
+  static const String fileNotLoaded = '// Error loading file\n';
+
+  /// The tooltip of a fix button telling it takes [count] checked
+  /// strings, [count] written in the user's locale.
+  static String appliesToStrings(String count) =>
+      'Checked strings it takes: $count';
+
+  /// Why the previews failed when their host stopped by itself.
+  static const String previewHostStopped = 'The preview host stopped.';
+
+  /// The `Commit` button's label.
+  static const String commit = 'Commit';
+
+  /// The `Amend` button's label.
+  static const String amend = 'Amend';
+
+  /// The commit message field's hint.
+  static const String commitMessageHint = 'Enter commit message…';
+
+  /// The commit message field's hint while the AI writes the message.
+  static const String commitMessageWritingHint =
+      'Writing commit message… Esc to stop';
+
+  /// The tooltip of the button the AI writes the commit message with.
+  static const String writeCommitMessage = 'Write Commit Message';
+
+  /// Start of the message shown when the AI commit message fails.
+  static const String aiCommitMessageFailed = 'AI commit message: ';
+
+  /// The AI's reply when the model answered nothing.
+  static const String aiNoSuggestion = 'No suggestion available';
+
+  /// Start of the AI's reply telling why a request failed.
+  static const String aiErrorPrefix = 'Error: ';
+
+  /// The AI's note that a model can't edit files, after its name.
+  static const String aiCannotCallTools =
+      " can't call tools, so it can only suggest changes. "
+      'Pick one of the models under the prompt to let it edit files.';
+
+  /// The AI's progress note while fCheck analyzes the project.
+  static const String aiAnalyzingProject =
+      '🔍 Analyzing the project with fcheck…';
+
   /// The `Resolve the merge conflicts before committing: stage each file once it is resolved` text.
   static const String resolveConflictsBeforeCommit =
       'Resolve the merge conflicts before committing: stage each file once it is resolved';

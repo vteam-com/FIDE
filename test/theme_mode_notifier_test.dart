@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/theme_mode_notifier.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,7 +42,7 @@ void main() {
     test('keeps the value shown when the preferences fail', () async {
       final (notifier, notifierState) = notifierOf(
         themeModeProvider,
-        prefs: Future.error(StateError('no preferences')),
+        prefs: Future.error(PlatformException(code: 'no preferences')),
       );
 
       await notifier.load();

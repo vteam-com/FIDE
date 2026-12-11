@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What [read] takes from the open project's repository state, through
 /// [watchFollowed], so a tab's badge never starts reading the repository;
-/// [none] without a project, a repository or a state read yet.
+/// [none] without a project, a repository or a state read yet. Following
+/// the open project's member only, the badges let a closed project's
+/// repository state go, as `keepWhileOpen` does.
 R _followRepo<R>(
   Ref ref,
   R Function(GitRepoState repo) read, {

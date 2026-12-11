@@ -45,8 +45,13 @@ class ProjectService {
       final paths = ProjectPaths(directoryPath);
       if (!await Directory(paths.libDir).exists()) return false;
       return (await _config.pubspec(directoryPath))?.isFlutter ?? false;
-    } catch (_) {
-      // If we can't read the directory, it's not accessible anyway
+    } on IOException catch (e) {
+      // A folder that can't be read is no project FIDE can open
+      _logger.warning('Not readable as a Flutter project: $e');
+      return false;
+    } on FormatException catch (e) {
+      // A pubspec.yaml that isn't YAML: no Flutter project to open
+      _logger.warning('Not readable as a Flutter project: $e');
       return false;
     }
   }

@@ -1,6 +1,6 @@
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';

@@ -112,18 +112,23 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     );
   }
 
-  /// The button applying [fix], or the AI when null, to [strings].
+  /// The button applying [fix], or the AI when null, to [strings], its
+  /// tooltip telling how many.
   Widget _action({
     required IconData icon,
     required String label,
     required StringFix? fix,
     required List<HardcodedString> strings,
-  }) => PrimaryButton(
-    icon: icon,
-    label: '$label (${strings.length.localized})',
-    onPressed: strings.isEmpty
-        ? null
-        : () => Navigator.of(context).pop((fix: fix, strings: strings)),
+  }) => Tooltip(
+    // How many it takes goes in the tooltip, the label naming the action
+    message: AppStrings.appliesToStrings(strings.length.localized),
+    child: PrimaryButton(
+      icon: icon,
+      label: label,
+      onPressed: strings.isEmpty
+          ? null
+          : () => Navigator.of(context).pop((fix: fix, strings: strings)),
+    ),
   );
 
   /// The actions that can take some of [strings] of [role]: each fix of

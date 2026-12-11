@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/file_history.dart';
 import 'package:fide/models/open_documents.dart';
@@ -13,10 +14,14 @@ import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:logging/logging.dart';
 
 /// Reloads the files at the given absolute paths in the editor, as
 /// [OpenDocumentsNotifier.reloadWritten] does.
 typedef ReloadWritten = Future<void> Function(Iterable<String> paths);
+
+/// Logs the files the editor could not read.
+final Logger _logger = Logger('OpenDocuments');
 
 /// The editor's open documents and active tab.
 final openDocumentsProvider =
@@ -284,8 +289,10 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
     try {
       if (!await _reader.exists(filePath)) return '';
       return await _reader.read(filePath);
-    } catch (_) {
-      return '// Error loading file\n';
+    } on IOException catch (e) {
+      // Unreadable, or not UTF-8 text (a FileSystemException too)
+      _logger.warning('File not read: $e');
+      return AppStrings.fileNotLoaded;
     }
   }
 }

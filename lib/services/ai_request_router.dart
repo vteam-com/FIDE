@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/chat_message.dart';
@@ -149,8 +150,7 @@ class AiRequestRouter {
     // Models without tool calling can only suggest changes
     if (asksForChange && projectPath != null) {
       say(
-        "${_model.name} can't call tools, so it can only suggest changes. "
-        'Pick one of the models under the prompt to let it edit files.',
+        '${_model.name}${AppStrings.aiCannotCallTools}',
         isProgress: true,
       );
     }
@@ -220,7 +220,7 @@ class AiRequestRouter {
     ChatNote say, {
     bool nearDuplicates = false,
   }) async {
-    say('🔍 Analyzing the project with fcheck…', isProgress: true);
+    say(AppStrings.aiAnalyzingProject, isProgress: true);
     // Near duplicates need their own settings; the others reuse the
     // overview's analysis while no file changed since
     final latest = nearDuplicates ? null : await _latest?.call(projectPath);

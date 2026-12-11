@@ -12,7 +12,7 @@ import 'package:fide/providers/project_search_controller.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/search_result_row.dart';
 import 'package:fide/widgets/app_text_field.dart';
-import 'package:fide/widgets/blocking_task_dialog.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/foldername_widget.dart' show FolderNameWidget;

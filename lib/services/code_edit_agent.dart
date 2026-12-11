@@ -217,7 +217,9 @@ class CodeEditAgent {
   /// message after its rounds or a call repeated
   /// [AppMetric.aiMaxRepeatedCalls] times. Stopped so, the model is asked
   /// the task's last ask, when it has one, offered no tool: its reply,
-  /// unless it says nothing, comes back instead of the stop.
+  /// unless it says nothing, comes back instead of the stop. Every round
+  /// counts against the task's rounds, one of repeated calls too, as it
+  /// always has: the benchmark timings were measured so.
   Future<String> _run(AgentTask task) async {
     final skills = task.skills;
     final tools = [for (final skill in skills) skill.toTool()];

@@ -5,6 +5,7 @@ import 'package:fide/services/preview_generator.dart';
 import 'package:fide/services/preview_host.dart';
 import 'package:fide/services/preview_project_scanner.dart';
 import 'package:fide/services/preview_scanner.dart';
+import 'package:fide/services/preview_sources.dart';
 import 'package:fide/services/preview_size_fixer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,6 +18,16 @@ typedef PreviewHostFactory = PreviewHost Function({
   required void Function(String message) onLog,
   required void Function(String output) onExit,
 });
+
+/// Provides the [PreviewSources] finding a part's library and writing
+/// the registry the preview host reads.
+final previewSourcesProvider = Provider<PreviewSources>(
+  (ref) => PreviewSources(
+    ref.watch(fileContentReaderProvider),
+    ref.watch(projectConfigReaderProvider),
+    ref.watch(previewScannerProvider),
+  ),
+);
 
 /// Provides the [PreviewScanner] finding a file's previews and widgets.
 final previewScannerProvider = Provider<PreviewScanner>(
