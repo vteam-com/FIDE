@@ -2,26 +2,21 @@ part of 'split_panes.dart';
 
 /// Stacks panes and the gaps between them, alternating, pane first: a
 /// folded pane takes its header; each open pane is laid out up to its
-/// share of the rest, by its weight; one coming back shorter keeps its
-/// height, and the others share what it left, until every open pane fills
-/// its share; what no pane fills is shared by the open ones, stretched.
+/// share of the rest, by its weight; one never dragged coming back shorter
+/// keeps its height, and the others share what it left, until every open
+/// pane fills its share; what no pane fills is shared by the open ones,
+/// stretched. A dragged pane, one with a weight, fills its share as
+/// dragged, however little it shows.
 class _RenderSplitPanes extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, MultiChildLayoutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, MultiChildLayoutParentData> {
   _RenderSplitPanes(this._opens, this._weights);
 
-  /// The panes on the two sides of a gap.
-  static const int _pairPanes = 2;
-
   /// Each pane's height in the last layout.
   List<double> _heights = const [];
 
-  /// Whether each pane filled its share in the last layout, rather than
-  /// taking less.
-  List<bool> _fills = const [];
-
-  List<double> _weights;
+  List<double?> _weights;
 
   List<bool> _opens;
 
@@ -32,8 +27,9 @@ class _RenderSplitPanes extends RenderBox
     markNeedsLayout();
   }
 
-  /// Each pane's share of the height the open panes share.
-  set weights(List<double> value) {
+  /// Each pane's share of the height the open panes share; null for a
+  /// pane never dragged, which takes an even share.
+  set weights(List<double?> value) {
     if (listEquals(value, _weights)) return;
     _weights = value;
     markNeedsLayout();
@@ -47,29 +43,42 @@ class _RenderSplitPanes extends RenderBox
   }
 
   /// Moves the gap above pane [below] by [delta] when the panes on both
-  /// sides fill their shares, each kept at least its least height; returns
-  /// the open panes' new shares, null for the others, or null when the gap
-  /// can't move.
+  /// sides are open: the open pane on the side the gap leaves grows, and
+  /// the open panes on the side it goes to give the room, the nearest
+  /// first, each down to its least height; returns every open pane's
+  /// share at the height it shows, so each keeps it as dragged, null for
+  /// the folded ones, or null when the gap can't move.
   List<double?>? drag(int below, double delta) {
     final above = below - 1;
     if (above < 0 || below >= _heights.length) return null;
-    if (!_fills[above] || !_fills[below]) return null;
-    final pair = _heights[above] + _heights[below];
-    // Each keeps its least height, or half of the pair when it is shorter
-    final least = math.min(AppSize.splitPaneMinHeight, pair / _pairPanes);
-    final top = (_heights[above] + delta).clamp(least, pair - least);
+    if (!_opens[above] || !_opens[below]) return null;
+    final heights = [..._heights];
+    final growing = delta > 0 ? above : below;
+    // The panes giving the room, the nearest to the gap first
+    final giving = delta > 0
+        ? [for (var i = below; i < heights.length; i++) i]
+        : [for (var i = above; i >= 0; i--) i];
+    var wanted = delta.abs();
+    for (final i in giving) {
+      if (wanted <= 0) break;
+      if (!_opens[i]) continue;
+      // A pane already under the least height keeps what it has
+      final least = math.min(AppSize.splitPaneMinHeight, heights[i]);
+      final given = math.min(wanted, heights[i] - least);
+      heights[i] -= given;
+      heights[growing] += given;
+      wanted -= given;
+    }
     // Moved now, so drags arriving before the next layout add up
-    _heights = [..._heights]
-      ..[above] = top
-      ..[below] = pair - top;
-    final open = [
-      for (final (index, height) in _heights.indexed)
-        if (_fills[index]) height,
-    ].fold(0.0, (sum, height) => sum + height);
+    _heights = heights;
+    final open = _sum([
+      for (final (index, height) in heights.indexed)
+        if (_opens[index]) height,
+    ]);
     if (open == 0) return null;
     return [
-      for (final (index, height) in _heights.indexed)
-        _fills[index] ? height / open : null,
+      for (final (index, height) in heights.indexed)
+        _opens[index] ? height / open : null,
     ];
   }
 
@@ -115,7 +124,12 @@ class _RenderSplitPanes extends RenderBox
       var shrank = false;
       for (final i in open) {
         final share = shares[i]!;
-        heights[i] = _layoutUpTo(panes[i], share);
+        heights[i] = _layoutUpTo(
+          panes[i],
+          share,
+          // A dragged pane keeps its share as dragged
+          fills: _weights[i] != null,
+        );
         if (heights[i] < share - precisionErrorTolerance) {
           fills[i] = false;
           shrank = true;
@@ -144,7 +158,6 @@ class _RenderSplitPanes extends RenderBox
       y += heights[i];
     }
     _heights = heights;
-    _fills = fills;
     size = constraints.biggest;
   }
 
@@ -157,7 +170,7 @@ class _RenderSplitPanes extends RenderBox
     required double room,
     required List<bool> fills,
   }) {
-    final left = room - heights.fold(0.0, (sum, height) => sum + height);
+    final left = room - _sum(heights);
     final short = [
       for (var i = 0; i < panes.length; i++)
         if (_opens[i] && !fills[i]) i,
@@ -165,20 +178,21 @@ class _RenderSplitPanes extends RenderBox
     if (left <= precisionErrorTolerance || short.isEmpty) return;
     final shares = _sharesOf(short, left);
     for (final i in short) {
-      heights[i] += shares[i]!;
-      panes[i].layout(
-        BoxConstraints.tightFor(width: panes[i].size.width, height: heights[i]),
-        parentUsesSize: true,
-      );
+      heights[i] = _layoutUpTo(panes[i], heights[i] + shares[i]!, fills: true);
     }
   }
 
-  /// Lays out [pane] across the width, up to [maxHeight]; returns its
-  /// height.
-  double _layoutUpTo(RenderBox pane, double maxHeight) {
+  /// Lays out [pane] across the width, up to [maxHeight], all of it when
+  /// it [fills]; returns its height.
+  double _layoutUpTo(RenderBox pane, double maxHeight, {bool fills = false}) {
     final width = constraints.maxWidth;
     pane.layout(
-      BoxConstraints(minWidth: width, maxWidth: width, maxHeight: maxHeight),
+      BoxConstraints(
+        minWidth: width,
+        maxWidth: width,
+        minHeight: fills ? maxHeight : 0,
+        maxHeight: maxHeight,
+      ),
       parentUsesSize: true,
     );
     return pane.size.height;
@@ -187,12 +201,19 @@ class _RenderSplitPanes extends RenderBox
   /// Each pane of [indices]' share of [room], by its weight; even shares
   /// when their weights add up to nothing.
   Map<int, double> _sharesOf(List<int> indices, double room) {
-    final total = indices.fold(0.0, (sum, i) => sum + _weights[i]);
+    final total = _sum(indices.map(_weightOf));
     return {
       for (final i in indices)
-        i: total == 0 ? room / indices.length : room * _weights[i] / total,
+        i: total == 0 ? room / indices.length : room * _weightOf(i) / total,
     };
   }
+
+  /// The sum of [values].
+  static double _sum(Iterable<double> values) =>
+      values.fold(0.0, (sum, value) => sum + value);
+
+  /// Pane [index]'s weight: an even share when it was never dragged.
+  double _weightOf(int index) => _weights[index] ?? 1 / _weights.length;
 
   @override
   void paint(PaintingContext context, Offset offset) =>

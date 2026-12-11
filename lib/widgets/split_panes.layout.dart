@@ -12,8 +12,9 @@ class _SplitPanesLayout extends MultiChildRenderObjectWidget {
   /// Whether each pane is open, rather than folded to its header.
   final List<bool> opens;
 
-  /// Each pane's share of the height the open panes share.
-  final List<double> weights;
+  /// Each pane's share of the height the open panes share; null for a
+  /// pane never dragged.
+  final List<double?> weights;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>

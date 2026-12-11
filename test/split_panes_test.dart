@@ -96,6 +96,30 @@ void main() {
     expect(heightOf(tester, _firstKey), dragged);
   });
 
+  testWidgets('a splitter beside a short pane drags, the pane keeping its '
+      'height as dragged', (tester) async {
+    await pumpPanes(tester, container, [
+      _shortPane('A'),
+      _shortPane('B'),
+      _longPane('C', _secondKey),
+    ]);
+    final splitters = find.byType(ResizableSplitter);
+    final before = tester.getTopLeft(splitters.first).dy;
+
+    // Between two short panes
+    await tester.drag(splitters.first, const Offset(0, _drag), touchSlopY: 0);
+    await tester.pump();
+    final moved = tester.getTopLeft(splitters.first).dy;
+    expect(moved, moreOrLessEquals(before + _drag));
+
+    // Beside the long pane, the short one above it growing
+    final list = heightOf(tester, _secondKey);
+    await tester.drag(splitters.last, const Offset(0, _drag), touchSlopY: 0);
+    await tester.pump();
+    expect(heightOf(tester, _secondKey), moreOrLessEquals(list - _drag));
+    expect(tester.getTopLeft(splitters.first).dy, moreOrLessEquals(moved));
+  });
+
   testWidgets('a collapsed pane folds to its header, the other taking the '
       'room', (tester) async {
     await pumpPanes(tester, container, [
