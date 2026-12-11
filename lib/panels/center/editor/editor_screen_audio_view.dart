@@ -279,10 +279,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
       await _controller.togglePlay();
     } on Exception catch (error) {
       if (mounted) {
-        MessageBox.showError(
-          context,
-          "Couldn't play: ${ReadableError.describe(error)}",
-        );
+        MessageBox.showError(context, ReadableError.failed('play', error));
       }
     }
   }

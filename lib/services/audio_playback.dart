@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fide/models/audio_clip.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/audio_file_service.dart';
+import 'package:fide/services/generations.dart';
 import 'package:fide/services/sound_player.dart';
 import 'package:path/path.dart' as p;
 
@@ -14,7 +16,7 @@ class AudioPlayback {
   AudioPlayback(this._player, this._files);
 
   /// Name of the WAV file played.
-  static const String _fileName = 'preview.${AudioFileService.wavExtension}';
+  static const String _fileName = 'preview.${FileExtension.wav}';
 
   /// Prefix of the temporary folder holding the file played.
   static const String _folderPrefix = 'fide_playback_';
@@ -28,8 +30,9 @@ class AudioPlayback {
   /// Temporary folder of the file played, made on the first play.
   Directory? _folder;
 
-  /// Counts plays and stops, so a play outdated while it starts stops.
-  int _generation = 0;
+  /// Ids of plays, superseded by each stop, so a play outdated while it
+  /// starts stops.
+  final Generations _plays = Generations();
 
   /// The player playing, or null when none is.
   Process? _process;
@@ -52,7 +55,7 @@ class AudioPlayback {
   /// sound starts, and completes when it ends or is stopped.
   Future<void> play(AudioClip clip, {void Function()? onStarted}) async {
     stop();
-    final generation = _generation;
+    final generation = _plays.start();
     final folder = _folder ??= await Directory.systemTemp.createTemp(
       _folderPrefix,
     );
@@ -62,9 +65,9 @@ class AudioPlayback {
       await _files.writeWav(clip, file);
       _written = clip;
     }
-    if (generation != _generation) return;
+    if (!_plays.holds(generation)) return;
     final process = await _player.playSound(file);
-    if (generation != _generation) {
+    if (!_plays.holds(generation)) {
       process.kill();
       return;
     }
@@ -78,7 +81,7 @@ class AudioPlayback {
 
   /// Stops the clip playing, if any.
   void stop() {
-    _generation++;
+    _plays.supersede();
     _process?.kill();
     _process = null;
   }

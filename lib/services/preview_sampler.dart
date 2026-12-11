@@ -1,5 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/data_keys.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_type_text.dart';
 import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/text_case.dart';
@@ -53,9 +53,11 @@ class PreviewSampler {
     'ValueGetter': 'T Function()',
     'AsyncValueSetter': 'Future<void> Function(T value)',
     'AsyncValueGetter': 'Future<T> Function()',
-    'WidgetBuilder': 'Widget Function(BuildContext context)',
-    'IndexedWidgetBuilder': 'Widget Function(BuildContext context, int index)',
-    'TransitionBuilder': 'Widget Function(BuildContext context, Widget? child)',
+    CodeTaxonomy.widgetBuilder: 'Widget Function(BuildContext context)',
+    CodeTaxonomy.indexedWidgetBuilder:
+        'Widget Function(BuildContext context, int index)',
+    CodeTaxonomy.transitionBuilder:
+        'Widget Function(BuildContext context, Widget? child)',
   };
 
   /// The SDK types sampled by a constant, written without `const`.
@@ -76,10 +78,10 @@ class PreviewSampler {
   /// The SDK types sampled by a constant needing `const` outside a
   /// constant context.
   static const Map<String, String> _constructeds = {
-    DataKeys.object: 'Object()',
+    CodeTaxonomy.objectClass: 'Object()',
     'Map': '{}',
     'Duration': 'Duration(seconds: 1)',
-    DataKeys.size: 'Size(100, 100)',
+    CodeTaxonomy.sizeClass: 'Size(100, 100)',
     'TextStyle': 'TextStyle()',
     'Stream': 'Stream.empty()',
   };
@@ -89,8 +91,8 @@ class PreviewSampler {
     DartTypeText.function: '() {}',
     'DateTime': 'DateTime.now()',
     'Uri': "Uri.parse('https://example.com')",
-    'Listenable': 'ChangeNotifier()',
-    'ChangeNotifier': 'ChangeNotifier()',
+    CodeTaxonomy.listenable: 'ChangeNotifier()',
+    CodeTaxonomy.changeNotifier: 'ChangeNotifier()',
     'TextEditingController': 'TextEditingController()',
     'ScrollController': 'ScrollController()',
     'PageController': 'PageController()',
@@ -328,10 +330,10 @@ class PreviewSampler {
     return switch (type.name) {
       'String' => _constant("'${_words(name)}'"),
       _dynamic || _void => _null,
-      DataKeys.widget => _constructed("Text('${_words(name)}')"),
+      CodeTaxonomy.widgetClass => _constructed("Text('${_words(name)}')"),
       'List' || 'Iterable' => collection('[', ']'),
       'Set' => collection('{', '}'),
-      DataKeys.color =>
+      CodeTaxonomy.colorClass =>
         _sees('Colors')
             ? _constant('Colors.blue')
             : _constructed('Color(0xFF2196F3)'),
@@ -343,8 +345,8 @@ class PreviewSampler {
         library: library,
         depth: depth + 1,
       ),
-      DataKeys.valuenotifier ||
-      'ValueListenable' => wrap(DataKeys.valuenotifier),
+      CodeTaxonomy.valueNotifier ||
+      CodeTaxonomy.valueListenable => wrap(CodeTaxonomy.valueNotifier),
       'Animation' => wrap('AlwaysStoppedAnimation', isConstConstructor: true),
       _ => null,
     };

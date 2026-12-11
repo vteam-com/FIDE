@@ -112,7 +112,7 @@ class EditorScreenHeader extends ConsumerWidget {
       ),
     CompactIconButton.header(
       key: const Key('keyEditorFind'),
-      icon: Icons.search,
+      icon: AppIcon.find,
       // Find searches the text, which neither view shows
       onPressed: showDiffView || showMarkdown ? null : onToggleSearch,
       tooltip: ShortcutHelpEntry.tooltip(AppStrings.find, AppShortcut.find),

@@ -64,7 +64,7 @@ class AppTheme {
       ),
       dialogTheme: const DialogThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.large)),
+          borderRadius: AppRadius.islandBox,
         ),
         titleTextStyle: AppTextStyle.title,
       ),

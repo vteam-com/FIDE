@@ -78,7 +78,6 @@ class AppSize {
   /// Least height of a change's mark in the diff minimap, so a one-line
   /// change in a long file stays visible.
   static const double diffMinimapMinMark = 2;
-  static const double diffLineNumberColumnWidth = 60;
 
   /// Gap between workspace panel islands and around the workspace edge.
   static const double islandGap = AppSpacing.medium;
@@ -90,6 +89,13 @@ class AppSize {
   /// open panes beside it, as the terminal keeps below the editor.
   static const double splitPaneMinHeight = terminalMinHeight;
   static const double heroLogoHeight = 100;
+
+  /// The project's app icon leading a compact `PageHeader`, about as
+  /// tall as its title and a subtitle line: an image, not a glyph.
+  static const double headerLogo = 32;
+
+  /// The illustration of an empty or error state, larger than any glyph.
+  static const double emptyStateIllustration = 48;
   static const double cardWidth = 260;
 
   /// Narrowest the project header draws hero-sized: the width of two

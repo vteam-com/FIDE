@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 enum StringsView implements SubTabView {
   /// The project's localization: its setup, locales, unlocalized and
   /// repeated strings, and ARB keys.
-  localization('Localization', Icons.translate),
+  localization(AppStrings.localization, Icons.translate),
 
   /// The words of the project's code and template ARB file that no known
   /// word matches.

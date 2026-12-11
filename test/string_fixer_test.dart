@@ -12,6 +12,7 @@ import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/reference_finder.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_constants_extractor.dart';
 import 'package:fide/services/string_fixer.dart';
 import 'package:fide/services/string_localizer.dart';
@@ -154,9 +155,13 @@ void main() {
       final rewriter = PassLookupRewriter(
         StringLookupPasser(
           finder,
-          finder,
+          SourceWriter(
+            finder,
+            const CodeFormatter(ProcessRunner()),
+            const ProcessRunner(),
+            () async => 'dart',
+          ),
           const L10nGenerator(ProcessRunner(), arb: diskArb),
-          const CodeFormatter(ProcessRunner()),
           diskArb,
         ),
       );

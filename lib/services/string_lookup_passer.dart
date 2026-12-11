@@ -11,10 +11,10 @@ import 'package:fide/models/lookup_rewrite.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/services/arb_service.dart';
-import 'package:fide/services/code_formatter.dart';
-import 'package:fide/services/compile_checker.dart';
+import 'package:fide/services/file_snapshot.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/lookup_field_resolver.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_localizer.dart';
 
 /// Localizes hardcoded strings passed, where no `BuildContext` is, to a
@@ -24,27 +24,23 @@ import 'package:fide/services/string_localizer.dart';
 /// passes lookups of new ARB keys in place of the strings, regenerates the
 /// localizations class, and keeps the change only if it compiles.
 class StringLookupPasser {
-  /// Creates a passer resolving fields through [_fields], checking the
-  /// change compiles through [_compiler], regenerating through
-  /// [_generator], formatting through [_formatter] and reading the
-  /// template ARB file with [_arb].
+  /// Creates a passer resolving fields through [_fields], formatting,
+  /// checking and writing the change through [_writer], regenerating
+  /// through [_generator] and reading the template ARB file with [_arb].
   const StringLookupPasser(
     this._fields,
-    this._compiler,
+    this._writer,
     this._generator,
-    this._formatter,
     this._arb,
   );
 
   final ArbService _arb;
 
-  final CompileChecker _compiler;
-
   final LookupFieldResolver _fields;
 
-  final CodeFormatter _formatter;
-
   final L10nGenerator _generator;
+
+  final SourceWriter _writer;
 
   /// The strings [localization] cannot look up for lack of a
   /// `BuildContext` that fill a widget's `String` field which can become a
@@ -125,25 +121,23 @@ class StringLookupPasser {
       ...localization.candidates,
       ...localization.rejected.keys,
     ], keys);
-    final contents = await _formatter.formatAllOrKeep(result.contents);
-
     // The lookups compile only once the keys are generated
-    final template = File(config.templatePathIn(projectPath));
-    final original = await template.readAsString();
+    final template = await FileSnapshot.take([
+      config.templatePathIn(projectPath),
+    ]);
     await _generator.writeTemplate(projectPath, config, {
       ...arb,
       ...keys.added,
     });
+    final Map<String, String> contents;
     try {
-      await _compiler.checkCompiles(contents, 'Passing lookups');
-    } catch (_) {
-      await template.writeAsString(original);
+      contents = await _writer.checked(result.contents, 'Passing lookups');
+    } on Exception {
+      await template.restore();
       await _generator.generateClasses(projectPath);
       rethrow;
     }
-    for (final MapEntry(key: path, value: content) in contents.entries) {
-      await File(path).writeAsString(content);
-    }
+    await _writer.write(contents);
     return StringRewrite(
       action: AppStrings.localized,
       rewritten: result.localized,

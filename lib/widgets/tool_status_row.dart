@@ -6,55 +6,58 @@ import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Whether a required tool (Flutter, Git...) was found, with its version,
-/// or an Install button opening [installInstructions] when it wasn't.
+/// Where a tool the app needs stands (Flutter, Git, Ollama…): its status
+/// in its [tone], then the [action] getting it ready, when there is one.
 class ToolStatusRow extends StatelessWidget {
-  /// Creates the status of tool [name].
+  /// Creates the row telling [label] in [tone], [action] after it.
   const ToolStatusRow({
     super.key,
-    required this.name,
-    required this.available,
-    required this.version,
-    required this.installInstructions,
+    required this.tone,
+    required this.label,
+    this.action,
   });
 
-  /// Whether the tool was found.
-  final bool available;
+  /// Creates the status of the required tool [name]: its [version] when
+  /// [available], else an Install button opening [installInstructions].
+  ToolStatusRow.required({
+    super.key,
+    required String name,
+    required bool available,
+    required String? version,
+    required String installInstructions,
+  }) : tone = available ? StatusTone.success : StatusTone.error,
+       label = '$name: ${available ? version ?? unknownVersion : 'Not Found'}',
+       action = available
+           ? null
+           : Builder(
+               builder: (context) => CompactTextButton(
+                 label: 'Install',
+                 onPressed: () => MessageBox.showDetails(
+                   context,
+                   title: Text('Install $name'),
+                   content: Text(installInstructions),
+                 ),
+               ),
+             );
 
-  /// How to install the tool, shown from the Install button.
-  final String installInstructions;
+  /// What gets the tool ready, such as Install; none when null.
+  final Widget? action;
 
-  /// Tool name, e.g. `Git`.
-  final String name;
+  /// The tool's status, such as its version.
+  final String label;
 
-  /// Detected version, shown when [available]; null when unknown.
-  final String? version;
+  /// How the status reads: success when the tool is ready.
+  final StatusTone tone;
 
   @override
   Widget build(BuildContext context) {
+    final action = this.action;
     return Row(
       spacing: AppSpacing.medium,
       children: [
-        StatusIndicator.tone(
-          available ? StatusTone.success : StatusTone.error,
-          label:
-              '$name: ${available ? version ?? unknownVersion : 'Not Found'}',
-        ),
-        if (!available)
-          CompactTextButton(
-            label: 'Install',
-            onPressed: () => _showInstructions(context),
-          ),
+        Flexible(child: StatusIndicator.tone(tone, label: label)),
+        ?action,
       ],
-    );
-  }
-
-  /// Shows [installInstructions] in a dialog.
-  void _showInstructions(BuildContext context) {
-    MessageBox.showDetails(
-      context,
-      title: Text('Install $name'),
-      content: Text(installInstructions),
     );
   }
 }

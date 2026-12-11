@@ -83,7 +83,7 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
                 child: AppTextField(
                   controller: _controller,
                   hintText: 'Search files by name',
-                  icon: Icons.search,
+                  icon: AppIcon.goToFile,
                   autofocus: true,
                   onChanged: _onQueryChanged,
                   onSubmitted: (_) => _open(),

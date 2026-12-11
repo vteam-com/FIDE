@@ -1,8 +1,8 @@
 import 'package:fide/models/git_file_status.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 /// The Git status of the file at `path` in the repository at
 /// `projectPath`, read from that repository's [GitRepoState] when shown,
@@ -14,9 +14,7 @@ final gitFileStatusProvider = Provider.autoDispose
     .family<GitFileStatus, ({String projectPath, String path})>((ref, file) {
       // Git lists paths from the repository's top folder, which may sit
       // above the project's, as in a monorepo; with forward slashes
-      final inProject = p.posix.joinAll(
-        p.split(p.relative(file.path, from: file.projectPath)),
-      );
+      final inProject = ProjectPaths(file.projectPath).relativeOf(file.path);
       final location = ref.watch(gitRepoLocationProvider(file.projectPath));
       final relativePath = location.value?.pathOf(inProject) ?? inProject;
       return ref.watch(

@@ -40,6 +40,18 @@ class ViewDialog {
   /// The function opening the dialog, such as `showDialog`.
   final String shows;
 
+  /// This dialog offering [fix], or saying in [noFix] why code can't
+  /// extract it.
+  ViewDialog withFix({SourceFix? fix, String? noFix}) => ViewDialog(
+    path: path,
+    line: line,
+    shows: shows,
+    builds: builds,
+    owner: owner,
+    fix: fix,
+    noFix: noFix,
+  );
+
   /// The dialog as a Markdown list item.
   String get markdown =>
       '- $summary: `$path:$line`${noFix == null ? '' : ' ($noFix)'}';

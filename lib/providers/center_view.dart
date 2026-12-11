@@ -1,25 +1,30 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/settable.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A full view the center panel shows instead of the editor.
 enum CenterView {
   /// The project's overview and quality, shown even while files are open.
-  overview('Project Overview'),
+  overview('Project Overview', Icons.dashboard_outlined),
 
   /// The review of the project's app icons.
-  appIcons(AppStrings.appIcons),
+  appIcons(AppStrings.appIcons, Icons.apps),
 
   /// The interactive graph of the project's architecture layers.
-  architecture(AppStrings.architecture),
+  architecture(AppStrings.architecture, Icons.account_tree_outlined),
 
   /// The review of how accessible the project's colors are.
-  accessibility('Accessibility');
+  accessibility('Accessibility', Icons.accessibility_new);
 
-  const CenterView(this.label);
+  const CenterView(this.label, this.icon);
 
   /// The view's name, as the View menu lists it.
   final String label;
+
+  /// The view's glyph: its page's logo, its overview card and every
+  /// button opening it.
+  final IconData icon;
 }
 
 /// The view the center panel shows instead of the editor; null for the

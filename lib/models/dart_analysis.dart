@@ -6,7 +6,6 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
-import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:path/path.dart' as p;
 
@@ -121,7 +120,7 @@ class DartAnalysis {
           findings: [
             for (final diagnostic in found)
               QualityFinding(
-                location: SourceLocation(diagnostic.path, diagnostic.line),
+                location: diagnostic.location,
                 text: '${diagnostic.message} (${diagnostic.code})',
               ),
           ],

@@ -20,7 +20,6 @@ class DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       spacing: AppSpacing.medium,
       children: [
@@ -32,9 +31,7 @@ class DetailRow extends StatelessWidget {
         Expanded(
           child: TruncatedText(
             value,
-            style: AppTextStyle.code.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
+            style: AppTextStyle.secondaryCode(context),
           ),
         ),
       ],

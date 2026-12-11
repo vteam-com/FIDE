@@ -80,6 +80,12 @@ extension LocaleNumber on num {
   String get compact => locale.formatCompact(this);
 
   /// This number [localized], then [noun], plural unless the number is
-  /// one: `1 issue`, `1,204 issues`.
-  String count(String noun) => '$localized $noun${this == 1 ? '' : 's'}';
+  /// one: `1 issue`, `1,204 issues`; the plural is [noun] with an `s`
+  /// unless [plural] spells it (`classes`).
+  String count(String noun, {String? plural}) =>
+      '$localized ${choose(noun, plural ?? '${noun}s')}';
+
+  /// [one] when this number is one, else [other]: the word agreeing with
+  /// it, such as `is` or `are`.
+  String choose(String one, String other) => this == 1 ? one : other;
 }

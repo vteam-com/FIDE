@@ -97,7 +97,7 @@ class AppTextField extends StatelessWidget {
           suffixIcon: _inset(
             clearable && value.text.isNotEmpty
                 ? CompactIconButton(
-                    icon: Icons.clear,
+                    icon: AppIcon.clear,
                     tooltip: 'Clear',
                     onPressed: () {
                       controller.clear();

@@ -13,6 +13,17 @@ class AppIcon {
   /// Clear: nothing on disk goes.
   static const IconData clear = Icons.clear_all;
 
+  /// Copying to the clipboard, such as a path, a name or an output.
+  static const IconData copy = Icons.copy;
+
+  /// Finding text in what a view shows, such as the editor's Find or the
+  /// Architecture view's Find File: the magnifier.
+  static const IconData find = Icons.search;
+
+  /// Going to a file by its name, Go to File: a page under a magnifier,
+  /// apart from [find] and the Search tab's text search.
+  static const IconData goToFile = Icons.find_in_page_outlined;
+
   /// Closing a dialog, a bar or a view, such as the search bar or an
   /// open file: the cross.
   static const IconData close = Icons.close;
@@ -27,6 +38,14 @@ class AppIcon {
 
   /// Removing what is on disk, such as a file, dead code or CocoaPods.
   static const IconData delete = Icons.delete_outline;
+
+  /// Listing what a check flags as right, such as Accept Word: the check
+  /// mark.
+  static const IconData accept = Icons.check;
+
+  /// Searching the text of the project's files, the Search tab and
+  /// Search in Files: the outlined magnifier, apart from [find].
+  static const IconData searchInFiles = Icons.search_outlined;
 
   /// A fix FIDE's own code makes at once, such as Fix, Fix All or
   /// Generate Previews: the magic wand.

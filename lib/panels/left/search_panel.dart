@@ -1,7 +1,8 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/models/project_search_state.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/search_options.dart';
@@ -18,7 +19,6 @@ import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/foldername_widget.dart' show FolderNameWidget;
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/loading_indicator.dart';
-import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/search_replace_field.dart';
 import 'package:fide/widgets/search_toggle_icons.dart';
@@ -129,7 +129,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
               controller: _searchController,
               focusNode: _searchFocusNode,
               hintText: 'Search in lib/',
-              icon: Icons.search,
+              icon: LeftPanelTab.search.icon,
               clearable: true,
               onCleared: _search.clear,
               onSubmitted: (_) => _performSearch(),
@@ -172,14 +172,14 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
       );
     }
     if (search.query.isEmpty) {
-      return const EmptyState(
-        icon: Icons.search,
+      return EmptyState(
+        icon: LeftPanelTab.search.icon,
         message: 'Type text and press Return to search lib/',
       );
     }
     final narrowing = [
-      if (search.options.matchCase) 'Match Case',
-      if (search.options.wholeWord) 'Whole Word',
+      if (search.options.matchCase) AppStrings.matchCase,
+      if (search.options.wholeWord) AppStrings.matchWholeWord,
     ];
     return EmptyState(
       icon: Icons.search_off,
@@ -192,26 +192,27 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
   }
 
   /// Replaces every match of [search], once confirmed in the blocking
-  /// dialog, the app blocked meanwhile, then searches again.
+  /// dialog, the app blocked meanwhile, then searches again, the dialog
+  /// showing how it went.
   Future<void> _replaceAll(ProjectSearchState search) async {
     final replacement = _replaceController.text;
-    final outcome = await BlockingTaskDialog.run<ActionOutcome?>(
+    await BlockingTaskDialog.runToOutcome(
       context,
-      title: 'Replace All',
+      title: AppStrings.replaceAll,
       step: 'Replacing every "${search.query}"…',
       run: (task) async {
         final confirmed = await task.confirm(
           'Replace every "${search.query}" with "$replacement" in '
-          '${search.matchingFiles.length.count('file')}?',
-          confirmLabel: 'Replace',
+          '${search.matchingFiles.length.count(AppStrings.fileNoun)}?',
+          confirmLabel: AppStrings.replace,
         );
         if (!confirmed) return null;
         return _search.replaceAll(widget.projectPath, replacement, task: task);
       },
+      onOutcome: (_) {
+        if (mounted) _searchController.text = search.query;
+      },
     );
-    if (outcome == null || !mounted) return;
-    MessageBox.showOutcome(context, outcome);
-    _searchController.text = search.query;
   }
 
   /// The results [tree], built a screenful at a time: its folders, its

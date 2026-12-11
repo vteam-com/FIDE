@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 
 /// What moving a project's Dart-written translations into ARB files did.
@@ -27,8 +28,8 @@ class ArbMigration {
     final moved = movedCode.isEmpty
         ? ''
         : '; moved ${movedCode.join(', ')} to their own file and updated '
-              '${changedFiles.length.localized} files';
-    return 'Migrated ${keys.localized} keys in ${locales.join(', ')} to ARB'
+              '${changedFiles.length.count(AppStrings.fileNoun)}';
+    return 'Migrated ${keys.count(AppStrings.keyNoun)} in ${locales.join(', ')} to ARB'
         '$moved';
   }
 }

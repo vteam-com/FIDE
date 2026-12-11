@@ -3,9 +3,6 @@ part of 'create_project_draft_notifier.dart';
 /// The wording of the new-project wizard's progress list: what each
 /// [CreationStep] says while pending and once it has a [CreationReport].
 abstract final class CreationLabels {
-  /// Start of the line of a step that threw.
-  static const String _errorPrefix = 'Error: ';
-
   /// Start of the line of a failed AI service.
   static const String _aiFailedPrefix = 'AI code generation failed: ';
 
@@ -13,7 +10,7 @@ abstract final class CreationLabels {
   static const Map<CreationStep, String> _pending = {
     CreationStep.validate: 'Validating settings and checking dependencies…',
     CreationStep.flutterCreate: 'Creating Flutter project…',
-    CreationStep.localization: 'Setting up localization…',
+    CreationStep.localization: AppStrings.settingUpLocalization,
     CreationStep.codegen: 'Generating initial code structure…',
     CreationStep.gitInit: 'Initializing Git repository…',
     CreationStep.verification: 'Final verification and cleanup…',
@@ -47,7 +44,7 @@ abstract final class CreationLabels {
 
   /// What [report] says.
   static String of(CreationReport report) => switch (report.outcome) {
-    CreationOutcome.error => '$_errorPrefix${report.detail}',
+    CreationOutcome.error => '${AppStrings.errorPrefix}${report.detail}',
     CreationOutcome.aiFailed => '$_aiFailedPrefix${report.detail}',
     final outcome => _outcomes[outcome]!,
   };

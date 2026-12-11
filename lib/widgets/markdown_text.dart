@@ -80,7 +80,7 @@ class MarkdownText extends StatelessWidget {
         codeblockPadding: const EdgeInsets.all(AppSpacing.medium),
         codeblockDecoration: BoxDecoration(
           color: codeBackground,
-          borderRadius: BorderRadius.circular(AppRadius.small),
+          borderRadius: AppRadius.mark,
         ),
         blockquoteDecoration: BoxDecoration(
           border: Border(

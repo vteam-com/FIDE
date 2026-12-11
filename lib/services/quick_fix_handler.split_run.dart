@@ -1,20 +1,19 @@
 part of 'quick_fix_handler.dart';
 
-/// [ClassSplitService] runs on files one after the other, each planned on
-/// the files written by the runs before it: writes each run's files and
-/// deletes the part files it empties, reporting each file as a step; a
+/// [ClassSplitWriter] runs on files one after the other, each planned on
+/// the files written by the runs before it, written as every split is, the
+/// tabs of the part files it empties following, each file reported as a
+/// step; a
 /// file that can't be changed safely is left as it is, [skipped] saying
 /// why; Cancel stops them before the next file is written.
 class _SplitRun {
-  /// Creates the runs planning with [_splitter] and writing with [_files],
-  /// for [_request], whose steps they report and whose cancel stops them.
-  _SplitRun(this._splitter, this._files, this._request);
-
-  final FileContentReader _files;
+  /// Creates the runs splitting with [_splitter], for [_request], whose
+  /// steps they report and whose cancel stops them.
+  _SplitRun(this._splitter, this._request);
 
   final QuickFixRequest _request;
 
-  final ClassSplitService _splitter;
+  final ClassSplitWriter _splitter;
 
   /// Whether the user stopped the runs, before the end.
   bool cancelled = false;
@@ -45,19 +44,12 @@ class _SplitRun {
       );
       _request.onFileStart?.call(path);
       try {
-        final result = await _splitter.plan(
+        final result = await _splitter.split(
           projectPath: _request.projectPath,
           filePath: path,
           statesOnly: statesOnly,
+          cancel: _request.cancel,
         );
-        if (_isCancelled) break;
-        for (final MapEntry(key: file, value: content)
-            in result.files.entries) {
-          await _files.write(file, content);
-        }
-        for (final merged in result.mergedFiles.keys) {
-          await _files.delete(merged);
-        }
         changed
           ..addAll(result.files.keys)
           ..addAll(result.mergedFiles.keys);
@@ -67,6 +59,9 @@ class _SplitRun {
           ...result.files.keys,
           ...result.mergedFiles.keys,
         }, succeeded: true);
+      } on AiCancelledException {
+        cancelled = true;
+        break;
       } on ClassSplitException catch (e) {
         skipped.add('${p.basename(path)}: ${e.message}');
         _request.onFilesDone?.call([path], succeeded: false);

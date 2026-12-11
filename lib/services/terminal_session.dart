@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fide/services/generations.dart';
 import 'package:fide/services/login_shell_environment.dart';
 import 'package:flutter_pty2/flutter_pty2.dart';
 
@@ -29,8 +30,9 @@ class TerminalSession {
 
   final StreamController<String> _output = StreamController.broadcast();
 
-  /// Bumped per [start] and [stop] so a slow spawn can tell it is stale.
-  int _generation = 0;
+  /// Ids of [start]s, superseded by each [stop], so a slow spawn can
+  /// tell it is stale.
+  final Generations _starts = Generations();
 
   bool _isDisposed = false;
 
@@ -62,7 +64,7 @@ class TerminalSession {
   /// newer [start] came first. Throws when the shell can't be spawned.
   Future<bool> start({String? workingDirectory}) async {
     stop();
-    final generation = _generation;
+    final generation = _starts.start();
     final folder = workingDirectory ?? Directory.current.path;
     final session = await _spawn(
       PtySpawnOptions(
@@ -73,7 +75,7 @@ class TerminalSession {
         ),
       ),
     );
-    if (_isDisposed || generation != _generation) {
+    if (_isDisposed || !_starts.holds(generation)) {
       _release(session);
       return false;
     }
@@ -87,7 +89,7 @@ class TerminalSession {
 
   /// Kills the running shell, if any, and releases its pseudo-terminal.
   void stop() {
-    _generation++;
+    _starts.supersede();
     final session = _session;
     _session = null;
     _workingDirectory = null;

@@ -60,7 +60,7 @@ class EmptyState extends StatelessWidget {
           spacing: AppSpacing.xLarge,
           children: [
             if (icon != null)
-              Icon(icon, size: AppIconSize.emptyState, color: accent),
+              Icon(icon, size: AppSize.emptyStateIllustration, color: accent),
             if (title != null)
               Text(
                 title,

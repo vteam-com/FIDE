@@ -1,8 +1,11 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart' as panel_actions;
 import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/desktop_shell.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -15,42 +18,48 @@ import 'package:path/path.dart' as p;
 /// details, so each action reads and works the same everywhere.
 enum FileAction {
   /// Opens the file in FIDE's editor, from the center view showing.
-  open('Open in FIDE', Icons.edit_note),
+  open('Open in FIDE'),
 
   /// Opens the file in the app the system opens its type with.
-  openWithDefaultApp('Open in Default App', Icons.open_in_new),
+  openWithDefaultApp('Open in Default App'),
 
   /// Shows the file in FIDE's Explorer.
-  revealInExplorer('Reveal in FIDE Explorer', Icons.account_tree_outlined),
+  revealInExplorer('Reveal in FIDE Explorer'),
 
   /// Shows the file in FIDE's Organized tab.
-  revealInOrganized('Reveal in FIDE Organized', Icons.category_outlined),
+  revealInOrganized('Reveal in FIDE Organized'),
 
   /// Shows the file's first finding in FIDE's Analyzer tab.
-  revealInAnalyzer('Reveal in FIDE Analyzer', Icons.repeat),
+  revealInAnalyzer('Reveal in FIDE Analyzer'),
 
   /// Shows the file or folder in the system's file manager.
-  revealInFileManager('Reveal in', Icons.folder_outlined),
+  revealInFileManager('Reveal in'),
 
   /// Copies the full path.
-  copyFullPath('Copy Full Path', Icons.copy, isCopy: true),
+  copyFullPath('Copy Full Path', isCopy: true),
 
   /// Copies the path from the project's folder.
-  copyRelativePath(
-    'Copy Relative Path',
-    Icons.subdirectory_arrow_right,
-    isCopy: true,
-  ),
+  copyRelativePath('Copy Relative Path', isCopy: true),
 
   /// Copies the name.
-  copyName('Copy Name', Icons.insert_drive_file_outlined, isCopy: true);
+  copyName('Copy Name', isCopy: true);
 
-  const FileAction(this._label, this.icon, {this.isCopy = false});
+  const FileAction(this._label, {this.isCopy = false});
 
   final String _label;
 
-  /// Icon shown before the label.
-  final IconData icon;
+  /// Icon shown before the label: a reveal in FIDE shows its tab's glyph,
+  /// every copy [AppIcon.copy].
+  IconData get icon => switch (this) {
+    open => Icons.edit_note,
+    openWithDefaultApp => Icons.open_in_new,
+    revealInExplorer => LeftPanelTab.folder.icon,
+    revealInOrganized => LeftPanelTab.organized.icon,
+    // The Analyzer tab draws a glyph, never an image
+    revealInAnalyzer => RightPanelTab.analyzer.icon!,
+    revealInFileManager => Icons.desktop_mac_outlined,
+    copyFullPath || copyRelativePath || copyName => AppIcon.copy,
+  };
 
   /// Whether the action copies something about the file to the clipboard.
   final bool isCopy;
@@ -155,7 +164,7 @@ enum FileAction {
       if (context.mounted) {
         MessageBox.showError(
           context,
-          'Failed to $verb ${p.basename(path)}: ${ReadableError.describe(e)}',
+          ReadableError.failed('$verb ${p.basename(path)}', e),
         );
       }
     }

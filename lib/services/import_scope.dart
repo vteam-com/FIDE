@@ -37,6 +37,22 @@ class ImportScope {
         namespaceHas(directive, reference.top);
   }
 
+  /// Whether any of [references] needing an import resolves through
+  /// [directive].
+  static bool usedBy(
+    ImportDirective directive,
+    Iterable<DartReference> references,
+  ) => references.any(
+    (reference) => reference.needsImport && provides(directive, reference),
+  );
+
+  /// Those of [directives] none of [remaining], the references left once
+  /// some code goes, resolves through: the imports that code alone used.
+  static Iterable<ImportDirective> unusedAfter(
+    Iterable<ImportDirective> directives,
+    Iterable<DartReference> remaining,
+  ) => directives.where((directive) => !usedBy(directive, remaining));
+
   /// Whether [directive]'s namespace includes [element].
   static bool namespaceHas(NamespaceDirective directive, Element element) {
     final namespace = switch (directive) {

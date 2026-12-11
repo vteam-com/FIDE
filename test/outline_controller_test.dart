@@ -126,7 +126,7 @@ void main() {
     await _settle();
     expect(
       container.read(outlineControllerProvider(yaml)).error,
-      startsWith('Error parsing file'),
+      startsWith('Failed to parse the file'),
     );
 
     File(yaml).writeAsStringSync('a: 1\n');
@@ -288,6 +288,25 @@ void main() {
       level: 1,
     );
     const b = OutlineNode(name: 'B', kind: OutlineKind.dartClass, line: 5);
+
+    test('is busy while it counts, renames or edits, not once counted', () {
+      expect(const OutlineState(nodes: [a]).isBusy, isFalse);
+      expect(const OutlineState(nodes: [a], countedNode: a).isBusy, isTrue);
+      expect(
+        const OutlineState(nodes: [a], countedNode: a, consumers: []).isBusy,
+        isFalse,
+      );
+      expect(
+        const OutlineState(
+          nodes: [a],
+          countedNode: a,
+          consumers: [],
+          isRenaming: true,
+        ).isBusy,
+        isTrue,
+      );
+      expect(const OutlineState(nodes: [a], editedWidget: a).isBusy, isTrue);
+    });
 
     test('selects the innermost entry under the cursor', () {
       const state = OutlineState(nodes: [a, run, b], cursorLine: 3);

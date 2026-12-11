@@ -48,7 +48,7 @@ class OllamaModelCatalog {
     client,
     service: 'Ollama',
     unreachableHint: 'Make sure Ollama is installed and running on $ollamaHost',
-    slowHint: AppStrings.theModelMayBeToo,
+    slowHint: AppStrings.aiSlowHint,
   );
 
   /// The model [resolveModel] picks first when it is downloaded: the

@@ -1,7 +1,6 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/localization_data.dart';
@@ -13,7 +12,6 @@ import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
@@ -90,8 +88,8 @@ class _RepeatedStringsSectionState
           if (repeated.isNotEmpty) ...[
             Text(
               metrics.usesLocalization
-                  ? AppStrings.dataIdsWrittenInSeveral
-                  : AppStrings.stringsWrittenInSeveralPlaces,
+                  ? AppStrings.repeatedDataIds
+                  : AppStrings.repeatedTexts,
               style: AppTextStyle.secondary(context),
             ),
             SectionList([for (final group in repeated) _branchOf(group)]),
@@ -119,8 +117,8 @@ class _RepeatedStringsSectionState
     id: group.value,
     name:
         "'${group.value}'${AppStrings.factSeparator}"
-        "${group.places.length.count('place')} in "
-        '${group.fileCount.count('file')}',
+        "${group.places.length.count(AppStrings.placeNoun)} in "
+        '${group.fileCount.count(AppStrings.fileNoun)}',
     children: [for (final place in group.places) _placeOf(group, place)],
   );
 
@@ -131,7 +129,7 @@ class _RepeatedStringsSectionState
         id: '${template.path}:$value',
         name:
             "'$value'${AppStrings.factSeparator}"
-            "${keys.length.count('key')}",
+            "${keys.length.count(AppStrings.keyNoun)}",
         children: [
           for (final key in keys)
             FileLocationRow(
@@ -175,13 +173,13 @@ class _RepeatedStringsSectionState
 
   /// Names each of [repeated] once as a constant and refers to it in each
   /// place, the app blocked meanwhile, after the user confirms in the
-  /// task's dialog.
+  /// task's dialog, which then shows how it went.
   Future<void> _share(List<RepeatedString> repeated) async {
     final controller = ref.read(repeatedStringsControllerProvider);
-    final outcome = await BlockingTaskDialog.run<ActionOutcome?>(
+    await BlockingTaskDialog.runToOutcome(
       context,
-      title: 'Share Strings',
-      step: 'Planning…',
+      title: AppStrings.shareStrings,
+      step: AppStrings.planning,
       run: (task) async {
         final confirmed = await task.confirm(
           'Names ${repeated.length.count('repeated string')} once as '
@@ -194,8 +192,5 @@ class _RepeatedStringsSectionState
         return controller.share(projectPath, metrics, repeated, task: task);
       },
     );
-    if (outcome != null && mounted) {
-      MessageBox.showOutcome(context, outcome);
-    }
   }
 }

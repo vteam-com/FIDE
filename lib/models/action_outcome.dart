@@ -15,6 +15,9 @@ class ActionOutcome {
   /// The action ended with nothing done, explained by [message].
   const ActionOutcome.info(this.message) : tone = StatusTone.info;
 
+  /// The action ended with [message], in [tone]'s meaning.
+  const ActionOutcome.toned(this.message, this.tone);
+
   /// The action succeeded with [message].
   const ActionOutcome.success(this.message) : tone = StatusTone.success;
 

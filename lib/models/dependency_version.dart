@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/pubspec.dart';
 
 part 'dependency_version.dependency_source.dart';

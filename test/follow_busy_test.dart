@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,4 +68,29 @@ void main() {
     await settle();
     expect(container.read(pending), 3);
   });
+
+  test(
+    'followAnyLoading is busy while any source loads, creating none',
+    () async {
+      var created = 0;
+      final first = FutureProvider<int>((_) {
+        created++;
+        return Completer<int>().future;
+      });
+      final second = FutureProvider<int>((_) {
+        created++;
+        return 0;
+      });
+      final anyLoading = followAnyLoading([first, second]);
+      container.listen(anyLoading, (_, _) {});
+      await settle();
+      expect(container.read(anyLoading), isFalse);
+      expect(created, 0);
+
+      container.listen(first, (_, _) {});
+      await settle();
+      expect(container.read(anyLoading), isTrue);
+      expect(created, 1);
+    },
+  );
 }

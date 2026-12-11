@@ -1,11 +1,13 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_icon_review.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_icon_fix_controller.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/right_panel_tab.dart';
@@ -39,7 +41,12 @@ class AppIconsPanel extends ConsumerWidget {
   static const String _regenerateTitle = 'Regenerate App Icons';
 
   /// Image formats the fixer reads.
-  static const List<String> _masterExtensions = ['png', 'jpg', 'jpeg', 'webp'];
+  static const List<String> _masterExtensions = [
+    FileExtension.png,
+    FileExtension.jpg,
+    FileExtension.jpeg,
+    FileExtension.webp,
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,9 +64,9 @@ class AppIconsPanel extends ConsumerWidget {
           title: AppStrings.appIcons,
           subTitle: issues.isEmpty
               ? 'Every platform icon checks out'
-              : '${issues.length.count('problem')} on '
+              : '${issues.length.count(AppStrings.problemNoun)} on '
                     '${review!.brokenPlatformCount.count('platform')}',
-          logo: const Icon(Icons.apps),
+          logo: Icon(CenterView.appIcons.icon),
           actions: [
             AnalysisRefreshButton(appIconReviewProvider),
             const CenterViewCloseButton(),
@@ -103,7 +110,7 @@ class AppIconsPanel extends ConsumerWidget {
         children: [
           SecondaryButton(
             icon: Icons.file_open_outlined,
-            label: 'Choose…',
+            label: AppStrings.choose,
             onPressed: () => _chooseMaster(ref, projectPath),
           ),
           PrimaryButton(
@@ -183,7 +190,7 @@ class AppIconsPanel extends ConsumerWidget {
   ) {
     final selection = ref.watch(appIconSelectionProvider);
     return ActionCard(
-      icon: Icons.apps,
+      icon: CenterView.appIcons.icon,
       title: platform.label,
       action: !platform.hasIssues
           ? null

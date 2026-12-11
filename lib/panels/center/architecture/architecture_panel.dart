@@ -213,10 +213,10 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
               Flexible(
                 child: TruncatedText(
                   [
-                    graph.files.length.count(AppStrings.file2),
-                    graph.edgeCount.count('import'),
+                    graph.files.length.count(AppStrings.fileNoun),
+                    graph.edgeCount.count(AppStrings.importNoun),
                     if (graph.isLayered)
-                      graph.layerNumbers.length.count(AppStrings.layer),
+                      graph.layerNumbers.length.count(AppStrings.layerNoun),
                   ].join(AppStrings.factSeparator),
                   style: AppTextStyle.secondary(context),
                 ),
@@ -241,7 +241,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
               child: AppTextField(
                 controller: _query,
                 hintText: 'Find file…',
-                icon: Icons.search,
+                icon: AppIcon.find,
                 clearable: true,
                 // Typing shows the matches in place of the selection's
                 // files

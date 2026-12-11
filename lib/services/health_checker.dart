@@ -4,6 +4,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/sdk_floor.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
@@ -11,9 +12,17 @@ import 'package:path/path.dart' as p;
 /// pubspec.yaml allows older SDKs than the locked packages need, and which
 /// files are over the large-file threshold.
 class HealthChecker {
-  /// Creates the checker listing the project's files with [_walker].
-  const HealthChecker(this._walker);
+  /// Creates the checker listing the project's files with [_walker],
+  /// reading its pubspec and lock with [_config].
+  const HealthChecker(
+    this._walker, {
+    this._config = const ProjectConfigReader(),
+  });
 
+  /// Reads the project's pubspec.yaml and pubspec.lock.
+  final ProjectConfigReader _config;
+
+  /// Lists the project's files.
   final ProjectFileWalker _walker;
 
   /// Files over this many bytes are large.
@@ -23,23 +32,13 @@ class HealthChecker {
   /// Checks the project at [projectPath].
   Future<HealthIndicators> check(String projectPath) async {
     final paths = ProjectPaths(projectPath);
-    final lock = await _read(paths.pubspecLock);
-    final pubspec = await _read(paths.pubspec);
+    final lock = await _config.readIfExists(paths.pubspecLock);
+    final pubspec = await _config.pubspec(projectPath);
     return HealthIndicators(
       hasPubspecLock: lock != null,
       largeFiles: await _largeFiles(projectPath),
-      sdkGaps: pubspec == null ? const [] : SdkFloor.of(pubspec, lock).gaps,
+      sdkGaps: pubspec == null ? const [] : SdkFloor.from(pubspec, lock).gaps,
     );
-  }
-
-  /// The text of the file at [path]; null when it can't be read, as when
-  /// missing.
-  static Future<String?> _read(String path) async {
-    try {
-      return await File(path).readAsString();
-    } on FileSystemException {
-      return null;
-    }
   }
 
   /// Project-relative paths of the files over the large-file threshold.

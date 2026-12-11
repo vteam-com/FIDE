@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/chat_model.dart';

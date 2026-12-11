@@ -275,7 +275,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
           ),
         if (onUnstage != null)
           CompactTextButton(
-            icon: Icons.remove,
+            icon: AppIcon.remove,
             onPressed: () => onUnstage(files),
             label: 'Unstage All',
           ),
@@ -309,7 +309,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                 ),
               if (onUnstage != null)
                 CompactIconButton(
-                  icon: Icons.remove,
+                  icon: AppIcon.remove,
                   onPressed: () => onUnstage([file]),
                   tooltip: 'Unstage',
                 ),

@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/preview_scan.dart';
 import 'package:fide/services/widget_kinds.dart';
@@ -22,14 +23,6 @@ class PreviewScanner {
 
   /// The `Preview` argument setting a preview's size.
   static const String sizeArgument = 'size';
-
-  /// Flutter's classes of widgets providing a value to those below them.
-  static const Set<String> _scopeClasses = {
-    'InheritedWidget',
-    'InheritedNotifier',
-    'InheritedModel',
-    'InheritedTheme',
-  };
 
   /// The return type of a function type alias that writes none.
   static const String _void = 'void';
@@ -221,7 +214,7 @@ class PreviewScanner {
       name: name,
       line: lines.getLocation(node.offset).lineNumber,
       isWidget: kinds.isWidget(name),
-      isScope: _scopeClasses.contains(superclass),
+      isScope: CodeTaxonomy.inheritedWidgets.contains(superclass),
       typeParameters: [
         for (final parameter
             in node.namePart.typeParameters?.typeParameters ?? [])

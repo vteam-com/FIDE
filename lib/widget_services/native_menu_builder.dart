@@ -131,6 +131,11 @@ class NativeMenuBuilder {
           onSelected: editor.openSearch,
         ),
         PlatformMenuItem(
+          label: AppStrings.formatFile,
+          shortcut: AppShortcut.formatFile,
+          onSelected: editor.formatFile,
+        ),
+        PlatformMenuItem(
           label: AppStrings.findNext,
           shortcut: AppShortcut.findNext,
           onSelected: editor.findNext,
@@ -151,7 +156,7 @@ class NativeMenuBuilder {
           onSelected: editor.goToDefinition,
         ),
         PlatformMenuItem(
-          label: 'Show Actions',
+          label: AppStrings.showActions,
           shortcut: AppShortcut.showActions,
           onSelected: editor.showActions,
         ),
@@ -252,7 +257,7 @@ class NativeMenuBuilder {
               onSelected: controller.zoomOut,
             ),
             PlatformMenuItem(
-              label: 'Actual Size',
+              label: AppStrings.actualSize,
               shortcut: AppShortcut.actualSize,
               onSelected: controller.resetZoom,
             ),

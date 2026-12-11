@@ -8,9 +8,6 @@ import 'package:path/path.dart' as p;
 /// Finds a Flutter project's tests and sorts them into unit and widget
 /// tests, for the Test panel.
 class TestSuiteInspector {
-  /// Folder holding a project's integration tests.
-  static const String integrationTestFolder = 'integration_test';
-
   /// Call that marks a test file as a widget test.
   static const String _widgetTestCall = 'testWidgets(';
 
@@ -43,7 +40,7 @@ class TestSuiteInspector {
       widgetTests: widgetTests..sort(),
       otherFiles: otherFiles..sort(),
       hasIntegrationTests: await Directory(
-        p.join(projectPath, integrationTestFolder),
+        p.join(projectPath, ProjectPaths.integrationTestFolder),
       ).exists(),
     );
   }

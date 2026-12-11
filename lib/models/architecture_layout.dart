@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_lanes.dart';
 import 'package:fide/models/locale_number.dart';
@@ -38,51 +39,51 @@ typedef ArchitectureFocusedLink = ({Offset end, bool isImport, double lane});
 class ArchitectureLayout {
   /// Radius of the rounded corners where an edge turns into its lane and
   /// out of it.
-  static const double laneCornerRadius = 6;
+  static const double laneCornerRadius = AppRadius.medium;
 
   /// Room between two lanes side by side, for edges at rest, drawn thin.
-  static const double laneGap = 2;
+  static const double laneGap = AppSpacing.micro;
 
   /// Room between two lanes side by side, for the focused file's edges,
   /// drawn thicker: room enough for a visible gap between them.
-  static const double focusedLaneGap = 6;
+  static const double focusedLaneGap = AppSpacing.medium;
 
   /// Room between the boxes and the lane closest to them.
-  static const double laneInset = 12;
+  static const double laneInset = AppSpacing.large;
 
   /// How far a sub folder's box is inset from its parent's on the left.
-  static const double folderIndent = 24;
+  static const double folderIndent = AppSpacing.xxLarge;
 
   /// Room between a folder box's outline and what it holds.
-  static const double folderPadding = 8;
+  static const double folderPadding = AppSpacing.medium;
 
   /// Room between two folders' blocks side by side in a band.
-  static const double folderBlockGap = 24;
+  static const double folderBlockGap = AppSpacing.xxLarge;
 
   /// Most files a folder's block stacks before starting another column.
   static const int folderBlockRows = 6;
 
   /// Height of a folder's caption above its files.
-  static const double folderCaptionHeight = 24;
+  static const double folderCaptionHeight = AppSize.compactControl;
 
   /// Room between the last file of a folder and the next folder's caption
   /// in a column.
-  static const double folderGap = 12;
+  static const double folderGap = AppSpacing.large;
 
   /// Height of a layer's caption atop it.
-  static const double layerCaptionHeight = 36;
+  static const double layerCaptionHeight = AppSize.panelHeaderHeight;
 
   /// Room between two layers, where the imports run.
   static const double layerGap = 160;
 
   /// Room around the whole graph.
-  static const double margin = 32;
+  static const double margin = AppSpacing.huge;
 
   /// Room between two files of a folder.
-  static const double nodeGap = 4;
+  static const double nodeGap = AppSpacing.tiny;
 
   /// Height of a file's box.
-  static const double nodeHeight = 26;
+  static const double nodeHeight = AppSize.rowHeight;
 
   /// Width of a file's box; longer names are cut short.
   static const double nodeWidth = 240;
@@ -152,7 +153,7 @@ class ArchitectureLayout {
       captions.add(
         ArchitectureCaption(
           text: graph.isLayered ? 'Layer $layer' : AppStrings.unlayered,
-          detail: fileCount.count(AppStrings.file2),
+          detail: fileCount.count(AppStrings.fileNoun),
           rect: origin & const Size(nodeWidth, layerCaptionHeight),
           isLayer: true,
         ),

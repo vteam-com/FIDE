@@ -14,9 +14,6 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
   /// The name of `build`'s context, which the builder's becomes.
   static const String contextName = 'context';
 
-  /// Flutter's base class of a widget's state.
-  static const String _stateClass = 'State';
-
   /// The `State` getter of the widget it belongs to.
   static const String _widgetGetter = 'widget';
 
@@ -271,9 +268,10 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
         : parent is MethodInvocation && parent.target is ThisExpression
         ? null
         : node;
-    if (owner.name == _stateClass && element.name == _widgetGetter) {
+    if (owner.name == CodeTaxonomy.stateClass &&
+        element.name == _widgetGetter) {
       _widgetField(node);
-    } else if (owner.name == _stateClass) {
+    } else if (owner.name == CodeTaxonomy.stateClass) {
       refuse('No automatic fix: it reads the view\'s ${node.name}.');
     } else if (_isWritten(node) || element is SetterElement) {
       refuse(_changesState);

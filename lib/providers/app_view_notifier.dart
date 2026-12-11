@@ -1,4 +1,5 @@
 import 'package:fide/models/app_view_state.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
@@ -64,7 +65,7 @@ class AppViewNotifier extends Notifier<AppViewState> {
       if (folder == null || await loadProject(folder)) return;
       _reportOpenError(invalidProjectMessage);
     } catch (e) {
-      _reportOpenError('Error loading project: $e');
+      _reportOpenError(ReadableError.failed('load the project', e));
     }
   }
 

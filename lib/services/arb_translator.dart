@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
@@ -184,7 +185,7 @@ class ArbTranslator {
       );
       onProgress?.call(
         'Translating ${start + 1}–${start + batch.length} of '
-        '${pending.length.count('key')} into $language…',
+        '${pending.length.count(AppStrings.keyNoun)} into $language…',
       );
       final messages = [
         for (final translation in batch) IcuMessage.parse(translation.source),

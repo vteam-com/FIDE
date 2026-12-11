@@ -14,7 +14,7 @@ class SurfaceHeaderBand extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Padding(padding: AppPadding.sectionHeader, child: child),
+      child: Padding(padding: AppPadding.header, child: child),
     );
   }
 }

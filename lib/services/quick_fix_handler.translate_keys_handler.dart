@@ -17,7 +17,7 @@ class TranslateKeysHandler implements QuickFixHandler {
     if (translations.isEmpty) return _nothingToDo('Nothing to translate');
     final languages = {for (final t in translations) t.language};
     if (!await request.confirm(
-      'The local model translates ${translations.length.count('key')} '
+      'The local model translates ${translations.length.count(AppStrings.keyNoun)} '
       'into ${languages.join(', ')} in short batches, keeping every '
       '{placeholder}; FIDE writes the ARB files and regenerates the '
       'classes.',

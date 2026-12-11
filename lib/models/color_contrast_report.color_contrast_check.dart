@@ -4,17 +4,17 @@ part of 'color_contrast_report.dart';
 /// how far apart they are and, when it falls short, why.
 class ColorContrastCheck {
   /// Creates the check at 1-based [line] of the file at absolute [path].
-  const ColorContrastCheck({
+  ColorContrastCheck({
     required this.element,
-    required this.path,
-    required this.line,
+    required String path,
+    required int line,
     required this.foreground,
     required this.foregroundColor,
     required this.background,
     required this.backgroundColor,
     this.failure,
     this.theme,
-  });
+  }) : location = SourceLocation(path, line);
 
   /// Tenths in one, to show a ratio with one decimal.
   static const int _tenths = 10;
@@ -41,10 +41,13 @@ class ColorContrastCheck {
   final WcagColor foregroundColor;
 
   /// 1-based line of the foreground in the file.
-  final int line;
+  int get line => location.line;
+
+  /// Where the foreground is: the file, by absolute path, and the line.
+  final SourceLocation location;
 
   /// Absolute path of the file.
-  final String path;
+  String get path => location.path;
 
   /// The theme judged, `light` or `dark`, the one the colors fare worst
   /// in; null when they are the same in every theme the app renders.

@@ -29,6 +29,9 @@ class ActiveEditor implements EditorCommands {
   void findNext() => _editor?.findNext();
 
   @override
+  Future<void> formatFile() async => _editor?.formatFile();
+
+  @override
   void findPrevious() => _editor?.findPrevious();
 
   @override

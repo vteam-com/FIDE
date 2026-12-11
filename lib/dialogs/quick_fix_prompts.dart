@@ -1,6 +1,9 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
+import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -22,20 +25,52 @@ QuickFixConfirmation confirmQuickFixOver(BuildContext context) =>
           icon: fix.usesAi ? AppIcon.ai : null,
         );
 
-/// Shows a quick fix's messages over [context] while it is there.
-QuickFixNotice quickFixNoticesOver(BuildContext context) => (message, tone) {
-  if (context.mounted) MessageBox.show(context, message, tone);
-};
+/// Tells the user how a quick fix run over a context goes: [block] blocks
+/// the app with a [BlockingTaskDialog] while the fix changes the project's
+/// files, and [notify] ends that dialog with the fix's outcome, in place
+/// of its progress, with Close, never as a message bar; a message coming
+/// while no dialog is up, such as the AI being busy, shows as a bar.
+class QuickFixReporter {
+  /// Creates the reporter showing over [_context].
+  QuickFixReporter(this._context);
 
-/// Blocks the app over [context] while a quick fix changes the project's
-/// files, showing the step it is at and letting the user cancel it.
-QuickFixBlocker quickFixBlockerOver(BuildContext context) =>
-    (title, run) => BlockingTaskDialog.run(
-      context,
+  final BuildContext _context;
+
+  /// The task of the dialog blocking the app; null while none is up.
+  BlockingTask? _open;
+
+  /// Shows [message] in [tone]: as the open dialog's outcome, completing
+  /// once the user closed it, else as a message bar while the context is
+  /// there.
+  Future<void> notify(String message, StatusTone tone) async {
+    final open = _open;
+    if (open != null) return open.end(ActionOutcome.toned(message, tone));
+    if (_context.mounted) MessageBox.show(_context, message, tone);
+  }
+
+  /// Runs [run], a fix titled [title], with the app blocked by a dialog
+  /// showing the step it is at and letting the user cancel it.
+  Future<QuickFixOutcome?> block(
+    String title,
+    Future<QuickFixOutcome?> Function(BlockingTask task) run,
+  ) {
+    // Unmounted, the fix runs unblocked: no dialog to end
+    final blocking = _context.mounted;
+    return BlockingTaskDialog.run(
+      _context,
       title: title,
       step: QuickFixRunner.analyzingStep,
-      run: run,
+      run: (task) async {
+        if (blocking) _open = task;
+        try {
+          return await run(task);
+        } finally {
+          _open = null;
+        }
+      },
     );
+  }
+}
 
 /// Applies [fix] to the open project, confirmed unless the user's pick
 /// already [confirmed] it, blocking the app and told about over
@@ -47,6 +82,7 @@ void applyQuickFix(
   QuickFix fix, {
   bool confirmed = false,
 }) {
+  final reporter = QuickFixReporter(context);
   ref
       .read(quickFixControllerProvider)
       .apply(
@@ -54,7 +90,7 @@ void applyQuickFix(
         confirm: confirmed
             ? (_, _) async => true
             : confirmQuickFixOver(context),
-        notify: quickFixNoticesOver(context),
-        block: quickFixBlockerOver(context),
+        notify: reporter.notify,
+        block: reporter.block,
       );
 }

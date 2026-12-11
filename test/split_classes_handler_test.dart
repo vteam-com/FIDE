@@ -5,10 +5,11 @@ import 'package:fide/models/class_split_result.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/class_splitter.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'class_split_test_support.dart';
 
 /// A splitter moving `Circle` out of `shapes.dart` and refusing any other
 /// file, recording each file it plans.
@@ -83,17 +84,16 @@ void main() {
     final splitter = _FakeSplitter();
     String? asked;
 
-    final outcome =
-        await SplitClassesHandler(splitter, const FileContentReader()).run(
-          QuickFixRequest(
-            projectPath: project.path,
-            analyze: () async => AnalyzeFolder(project).analyze(),
-            confirm: (message) async {
-              asked = message;
-              return true;
-            },
-          ),
-        );
+    final outcome = await SplitClassesHandler(diskSplitWriter(splitter)).run(
+      QuickFixRequest(
+        projectPath: project.path,
+        analyze: () async => AnalyzeFolder(project).analyze(),
+        confirm: (message) async {
+          asked = message;
+          return true;
+        },
+      ),
+    );
 
     expect(splitter.planned, unorderedEquals(['shapes.dart', 'menu.dart']));
     expect(asked, startsWith('Split 2 files declaring more than one public'));
@@ -114,16 +114,15 @@ void main() {
     final splitter = _CancelledWhilePlanning(cancel);
     final steps = <String>[];
 
-    final outcome =
-        await SplitClassesHandler(splitter, const FileContentReader()).run(
-          QuickFixRequest(
-            projectPath: project.path,
-            analyze: () async => AnalyzeFolder(project).analyze(),
-            confirm: (_) async => true,
-            onProgress: steps.add,
-            cancel: cancel,
-          ),
-        );
+    final outcome = await SplitClassesHandler(diskSplitWriter(splitter)).run(
+      QuickFixRequest(
+        projectPath: project.path,
+        analyze: () async => AnalyzeFolder(project).analyze(),
+        confirm: (_) async => true,
+        onProgress: steps.add,
+        cancel: cancel,
+      ),
+    );
 
     expect(splitter.planned, hasLength(1));
     expect(steps.single, startsWith('Splitting '));

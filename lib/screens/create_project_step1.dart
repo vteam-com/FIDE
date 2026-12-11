@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/create_project_draft.dart';
 import 'package:fide/models/ollama_step.dart';
@@ -104,13 +105,13 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
             label: 'Project name will be: "$packageName"',
           ),
         if (tools != null) ...[
-          ToolStatusRow(
-            name: 'Flutter SDK',
+          ToolStatusRow.required(
+            name: AppStrings.flutterSdk,
             available: tools.flutterAvailable,
             version: tools.flutterVersion,
             installInstructions: _flutterInstallInstructions,
           ),
-          ToolStatusRow(
+          ToolStatusRow.required(
             name: 'Git',
             available: tools.gitAvailable,
             version: tools.gitVersion,
@@ -137,7 +138,7 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
       SecondaryButton(
         onPressed: _handleBrowseDirectory,
         icon: Icons.folder_open,
-        label: 'Choose…',
+        label: AppStrings.choose,
       ),
     ],
   );

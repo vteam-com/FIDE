@@ -73,9 +73,7 @@ class _ResizableSplitterState extends State<ResizableSplitter> {
                   : AppSize.splitterGripLength,
               decoration: BoxDecoration(
                 color: _gripColor(Theme.of(context).colorScheme),
-                borderRadius: BorderRadius.circular(
-                  AppSize.splitterGripThickness,
-                ),
+                borderRadius: AppRadius.mark,
               ),
             ),
           ),

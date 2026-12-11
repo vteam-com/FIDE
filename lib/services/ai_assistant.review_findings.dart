@@ -23,13 +23,13 @@ class ReviewFindings {
     for (final artifact in largest) {
       text.writeln(
         '- `${artifact.name}` in ${sources.display(artifact.filePath)}:'
-        '${artifact.startLine} (${artifact.linesOfCode} lines)',
+        '${artifact.startLine} (${artifact.linesOfCode.count(AppStrings.lineNoun)})',
       );
     }
     text.writeln('\n## Files importing the most project files');
     for (final entry in coupled.take(AppMetric.aiReviewMaxItems)) {
       text.writeln(
-        '- ${sources.display(entry.key)}: ${entry.value.length} imports',
+        '- ${sources.display(entry.key)}: ${entry.value.length.count(AppStrings.importNoun)}',
       );
     }
     if (metrics.layersIssues.isNotEmpty) {
@@ -79,7 +79,7 @@ class ReviewFindings {
       if (text.length >= AppMetric.aiReviewContextChars) break;
       text.writeln(
         '\n## ${index + 1}. ${pair.similarityPercentRoundedDown}% similar, '
-        '${pair.lineCount} lines',
+        '${pair.lineCount.count(AppStrings.lineNoun)}',
       );
       for (final (path, line, symbol) in [
         (pair.firstFilePath, pair.firstLineNumber, pair.firstSymbol),

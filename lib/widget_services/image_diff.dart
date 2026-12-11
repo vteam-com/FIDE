@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/image_diff_mode.dart';
@@ -14,6 +13,7 @@ import 'package:fide/widgets/any_image.dart';
 import 'package:fide/widgets/canvas_controller.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_slider.dart';
+import 'package:fide/widgets/diff_sides_box.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/image_canvas.dart';
 import 'package:fide/widgets/image_diff_mode_icon.dart';
@@ -174,7 +174,13 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
           ],
           trailing: [ImageCanvas.zoomButtons(_transformation)],
         ),
-        Expanded(child: _buildMode(mode)),
+        Expanded(
+          child: DiffSidesBox(
+            originalFacts: _facts(widget.oldBytes, _comparison?.oldSize),
+            modifiedFacts: _facts(widget.newBytes, _comparison?.newSize),
+            child: _buildMode(mode),
+          ),
+        ),
       ],
     );
   }
@@ -187,24 +193,12 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
       return Row(
         children: [
           Expanded(
-            child: _buildSide(
-              AppStrings.original,
-              oldBytes,
-              _comparison?.oldSize,
-              oldBytes == null
-                  ? const EmptyState(message: 'Not in HEAD')
-                  : AnyImage.memory(oldBytes, path: widget.path),
-            ),
+            child: oldBytes == null
+                ? const EmptyState(message: 'Not in HEAD')
+                : _buildCanvas(AnyImage.memory(oldBytes, path: widget.path)),
           ),
           const PaneDivider(),
-          Expanded(
-            child: _buildSide(
-              AppStrings.modified,
-              widget.newBytes,
-              _comparison?.newSize,
-              newImage,
-            ),
-          ),
+          Expanded(child: _buildCanvas(newImage)),
         ],
       );
     }
@@ -266,27 +260,16 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
     };
   }
 
-  /// One side of 2-up: [image] on its canvas, captioned with its [label],
-  /// pixel [size] and byte count.
-  Widget _buildSide(
-    String label,
+  /// What the header tells of one version: its pixel [size], once
+  /// compared, and the byte count of its [bytes]; nothing for a version
+  /// not in HEAD.
+  static List<String> _facts(
     Uint8List? bytes,
     ({int width, int height})? size,
-    Widget image,
-  ) {
-    return Column(
-      children: [
-        Expanded(child: _buildCanvas(image)),
-        _buildCaption(
-          [
-            label,
-            if (size != null) '${size.width} × ${size.height} px',
-            if (bytes != null) bytes.length.readableSize,
-          ].join(AppStrings.factSeparator),
-        ),
-      ],
-    );
-  }
+  ) => [
+    if (size != null) '${size.width} × ${size.height} px',
+    if (bytes != null) bytes.length.readableSize,
+  ];
 
   /// [child] on the chosen backdrop, zoomed and panned with every other
   /// canvas.

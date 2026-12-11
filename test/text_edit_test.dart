@@ -87,4 +87,24 @@ void main() {
       throwsRangeError,
     );
   });
+
+  test('wholeLines spans the lines of a range through the line break', () {
+    const content = 'a\n  bc\nd';
+
+    expect(TextEdit.wholeLines(content, 4, 5), const TextEdit.remove(2, 7));
+    expect(
+      TextEdit.wholeLines(content, 7, 8, 'x\n'),
+      const TextEdit.range(7, 8, 'x\n'),
+    );
+  });
+
+  test('tidiedIn cuts one of the blank lines around the lines cut', () {
+    const content = 'a\n\nb\n\nc\n';
+    final cut = TextEdit.wholeLines(content, 3, 3);
+
+    expect(TextEdit.applyAll(content, [cut.tidiedIn(content)]), 'a\n\nc\n');
+    const tight = 'a\nb\nc\n';
+    final kept = TextEdit.wholeLines(tight, 2, 2);
+    expect(kept.tidiedIn(tight), kept);
+  });
 }

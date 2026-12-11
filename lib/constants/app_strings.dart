@@ -22,7 +22,7 @@ class AppStrings {
   static const String appIcons = 'App Icons';
 
   /// The `ARB files are valid JSON` text.
-  static const String arbFilesAreValidJson = 'ARB files are valid JSON';
+  static const String arbValid = 'ARB files are valid JSON';
 
   /// The `Architecture` text.
   static const String architecture = 'Architecture';
@@ -31,11 +31,11 @@ class AppStrings {
   static const String noImports = 'No Dart files import one another yet';
 
   /// The `Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.` text.
-  static const String belowAreTheDuplicateCode =
+  static const String aiReviewDuplicates =
       'Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.';
 
   /// The `Below are the largest classes, the most coupled files and the layer violations fcheck found, with the source of the largest classes. Check them against the SOLID principles: single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion. For each violation, name the principle, the file and class, and the change that fixes it.` text.
-  static const String belowAreTheLargestClasses =
+  static const String aiReviewSolid =
       'Below are the largest classes, the most coupled files and the layer violations fcheck found, with the source of the largest classes. Check them against the SOLID principles: single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion. For each violation, name the principle, the file and class, and the change that fixes it.';
 
   /// The `Cancel` text.
@@ -43,6 +43,9 @@ class AppStrings {
 
   /// The `Close` text.
   static const String close = 'Close';
+
+  /// The `Color` text: a label naming a color.
+  static const String color = 'Color';
 
   /// The `Close Document` text.
   static const String closeDocument = 'Close Document';
@@ -57,30 +60,24 @@ class AppStrings {
   static const String dart = 'Dart';
 
   /// The `DartLanguageServer` text.
-  static const String dartlanguageserver = 'DartLanguageServer';
+  static const String dartLanguageServer = 'DartLanguageServer';
 
   /// The `Data` text.
   static const String data = 'Data';
 
   /// The `Data ids written in several places: name each once, so a typo in one copy can't break the code.` text.
-  static const String dataIdsWrittenInSeveral =
+  static const String repeatedDataIds =
       'Data ids written in several places: name each once, so a typo in one copy can\'t break the code.';
 
-  /// The `+` text marking an added diff line.
-  static const String diffAddedMark = '+';
-
   /// The `−` text marking a deleted diff line, a minus sign rather than a
-  /// hyphen, as wide as the `+`.
+  /// hyphen, as wide as the `+` of `DiffLine.addedSign`.
   static const String diffDeletedMark = '\u2212';
 
   /// The `Discard` text.
   static const String discard = 'Discard';
 
-  /// The `element` text.
-  static const String element = 'element';
-
   /// The `Every fCheck analyzer at 100%, nothing from dart analyze nor the color contrast check` text.
-  static const String everyFcheckAnalyzerAt100 =
+  static const String qualityAllClear =
       'Every fCheck analyzer at 100%, nothing from dart analyze nor the color contrast check';
 
   /// The `Explorer` text.
@@ -91,9 +88,6 @@ class AppStrings {
 
   /// The `File` text.
   static const String file = 'File';
-
-  /// The `file` text.
-  static const String file2 = 'file';
 
   /// The `Find` text.
   static const String find = 'Find';
@@ -111,11 +105,29 @@ class AppStrings {
   static const String fixAll = 'Fix All';
 
   /// The `Fix Size in Code: the code sets this size; resize the preview or switch its width or height to change it` text.
-  static const String fixSizeInCodeThe =
+  static const String previewSizeInCode =
       'Fix Size in Code: the code sets this size; resize the preview or switch its width or height to change it';
 
   /// The `Fix with AI` text.
   static const String fixWithAi = 'Fix with AI';
+
+  /// The `Fix Word` text.
+  static const String fixWord = 'Fix Word';
+
+  /// The `Match Case` text.
+  static const String matchCase = 'Match Case';
+
+  /// The `Match Whole Word` text.
+  static const String matchWholeWord = 'Match Whole Word';
+
+  /// The `Planning…` text: the first step of a task planning its edits.
+  static const String planning = 'Planning…';
+
+  /// The `Replace` text.
+  static const String replace = 'Replace';
+
+  /// The `Replace All` text.
+  static const String replaceAll = 'Replace All';
 
   /// The `Go Back` text.
   static const String goBack = 'Go Back';
@@ -130,7 +142,7 @@ class AppStrings {
   static const String goToLine = 'Go to Line';
 
   /// The `Grouped by how the code uses each string, shown under it. FIDE fixes the checked strings at once; the AI fixes the others. Open a string to check it in the code.` text.
-  static const String groupedByHowTheCode =
+  static const String stringReviewIntro =
       'Grouped by how the code uses each string, shown under it. FIDE fixes the checked strings at once; the AI fixes the others. Open a string to check it in the code.';
 
   /// The `Icons` text.
@@ -146,9 +158,6 @@ class AppStrings {
   /// The `Information message` text.
   static const String informationMessage = 'Information message';
 
-  /// The `layer` text.
-  static const String layer = 'layer';
-
   /// The `Localization` text.
   static const String localization = 'Localization';
 
@@ -158,6 +167,9 @@ class AppStrings {
   /// The right panel's tab of the project's strings: localization,
   /// unlocalized and repeated strings, spelling.
   static const String strings = 'Strings';
+
+  /// The `Widget` text: a label naming a widget class.
+  static const String widget = 'Widget';
 
   /// The action listing the unknown words shown as right in the project's
   /// cSpell word list.
@@ -171,26 +183,26 @@ class AppStrings {
   static const String searchInFiles = 'Search in Files';
 
   /// The `localize it, getting a BuildContext where it is shown if needed` text.
-  static const String localizeItGettingABuildcontext =
+  static const String aiLocalizeString =
       'localize it, getting a BuildContext where it is shown if needed';
 
   /// The `Localized` text.
   static const String localized = 'Localized';
 
   /// The `localizes the hardcoded strings users read that are passed, where no BuildContext is, to a widget's String field, by making the field a lookup function the widget calls with its context` text.
-  static const String localizesTheHardcodedStringsUsers =
+  static const String passLookupPurpose =
       'localizes the hardcoded strings users read that are passed, where no BuildContext is, to a widget\'s String field, by making the field a lookup function the widget calls with its context';
 
   /// The `make it a constant of DataKeys, the class holding the project's string constants` text.
-  static const String makeItAConstantOf =
+  static const String aiMakeConstant =
       'make it a constant of DataKeys, the class holding the project\'s string constants';
 
   /// The `makes each widget's public State private and moves every other public class but one of each file into its own file, updating imports across the project` text.
-  static const String makesEachWidgetSPublic =
+  static const String splitClassesPurpose =
       'makes each widget\'s public State private and moves every other public class but one of each file into its own file, updating imports across the project';
 
   /// The `makes the hardcoded strings the code compares or looks up, such as Firestore collection and field names, named constants` text.
-  static const String makesTheHardcodedStringsThe =
+  static const String makeConstantsPurpose =
       'makes the hardcoded strings the code compares or looks up, such as Firestore collection and field names, named constants';
 
   /// The `Markdown` text.
@@ -206,15 +218,15 @@ class AppStrings {
   static const String moveAll = 'Move All';
 
   /// The `moves each widget's State beside its widget, in its file, removes from the tests every statement reaching into it, with the tests left empty and the imports no longer used, and makes it private when no other file of the app names it` text.
-  static const String movesEachWidgetSState =
+  static const String fixStatesPurpose =
       'moves each widget\'s State beside its widget, in its file, removes from the tests every statement reaching into it, with the tests left empty and the imports no longer used, and makes it private when no other file of the app names it';
 
   /// The `moves the hardcoded strings users read into the ARB files and looks them up through the generated class` text.
-  static const String movesTheHardcodedStringsUsers =
+  static const String localizeStringsPurpose =
       'moves the hardcoded strings users read into the ARB files and looks them up through the generated class';
 
   /// The `moves translations written by hand in the generated localizations classes into the ARB files, once` text.
-  static const String movesTranslationsWrittenByHand =
+  static const String migrateToArbPurpose =
       'moves translations written by hand in the generated localizations classes into the ARB files, once';
 
   /// The `New name` text.
@@ -224,11 +236,11 @@ class AppStrings {
   static const String nextSteps = 'Next Steps';
 
   /// The `No answer: the AI repeated itself. Ask again, or narrow the question.` text.
-  static const String noAnswerTheAiRepeated =
+  static const String aiRepeatedNoAnswer =
       'No answer: the AI repeated itself. Ask again, or narrow the question.';
 
   /// The `No answer: the AI stopped before finding one. Ask again, or narrow the question.` text.
-  static const String noAnswerTheAiStopped =
+  static const String aiStoppedNoAnswer =
       'No answer: the AI stopped before finding one. Ask again, or narrow the question.';
 
   /// The `No file selected` text.
@@ -255,7 +267,7 @@ class AppStrings {
       'may not be mutually compatible';
 
   /// The `raises every dependency constraint in pubspec.yaml to its latest resolvable version and runs flutter pub get` text.
-  static const String raisesEveryDependencyConstraintIn =
+  static const String upgradePackagesPurpose =
       'raises every dependency constraint in pubspec.yaml to its latest resolvable version and runs flutter pub get';
 
   /// The `Remove` text.
@@ -265,18 +277,18 @@ class AppStrings {
   static const String removed = 'Removed';
 
   /// The `deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods and local variables nothing uses, with the imports only they used` text.
-  static const String removesTheDeadFilesClasses =
+  static const String removeDeadCodePurpose =
       'deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods and local variables nothing uses, with the imports only they used';
 
   /// The `removes the ARB keys the code never uses from every ARB file, with their metadata, and regenerates the classes` text.
-  static const String removesTheArbKeysThe =
+  static const String removeUnusedKeysPurpose =
       'removes the ARB keys the code never uses from every ARB file, with their metadata, and regenerates the classes';
 
-  /// The `Rename…` text.
-  static const String rename = 'Rename…';
+  /// The `Rename…` menu item, opening the prompt for the new name.
+  static const String renameMenu = 'Rename…';
 
-  /// The `Rename` text.
-  static const String rename2 = 'Rename';
+  /// The `Rename` button, confirming the new name.
+  static const String renameAction = 'Rename';
 
   /// The `Renamed` text.
   static const String renamed = 'Renamed';
@@ -287,10 +299,48 @@ class AppStrings {
   /// The text shown in place of a file that could not be read.
   static const String fileNotLoaded = '// Error loading file\n';
 
+  /// The step of setting localization up, shown while it runs.
+  static const String settingUpLocalization = 'Setting up localization…';
+
+  /// The step of wiring localization into the app widget, shown while it
+  /// runs.
+  static const String wiringApp = 'Wiring the app…';
+
+  /// The button picking a file or folder in a dialog.
+  static const String choose = 'Choose…';
+
+  /// The command opening the caret's menu of actions.
+  static const String showActions = 'Show Actions';
+
+  /// The command showing a canvas or the UI at its actual size.
+  static const String actualSize = 'Actual Size';
+
+  /// The action downloading an Ollama model.
+  static const String downloadModel = 'Download Model';
+
+  /// The Flutter SDK, as a dependency source and a required tool.
+  static const String flutterSdk = 'Flutter SDK';
+
+  /// Why the analyzer could not read [path].
+  static String cantAnalyze(String path) => "Can't analyze $path";
+
+  /// What the app says when [action] failed, such as `load the project`,
+  /// with the [reason] it failed: every failure reads alike.
+  static String failed(String action, String reason) =>
+      'Failed to $action: $reason';
+
   /// The tooltip of a fix button telling it takes [count] checked
   /// strings, [count] written in the user's locale.
   static String appliesToStrings(String count) =>
       'Checked strings it takes: $count';
+
+  /// The `Format File` text.
+  static const String formatFile = 'Format File';
+
+  /// The platform named [name], marked as not configured unless the
+  /// project [configured] it.
+  static String platformLabel(String name, {required bool configured}) =>
+      configured ? name : '$name (not configured)';
 
   /// Why the previews failed when their host stopped by itself.
   static const String previewHostStopped = 'The preview host stopped.';
@@ -317,8 +367,9 @@ class AppStrings {
   /// The AI's reply when the model answered nothing.
   static const String aiNoSuggestion = 'No suggestion available';
 
-  /// Start of the AI's reply telling why a request failed.
-  static const String aiErrorPrefix = 'Error: ';
+  /// Start of a line telling why something failed: the AI's reply, a
+  /// failed agent tool's result, a new-project step that threw.
+  static const String errorPrefix = 'Error: ';
 
   /// The AI's note that a model can't edit files, after its name.
   static const String aiCannotCallTools =
@@ -340,11 +391,11 @@ class AppStrings {
   static const String run = 'Run';
 
   /// The `Run 'flutter pub get' to resolve the dependencies and write 'pubspec.lock'; commit it so every build uses the same package versions.` text.
-  static const String runFlutterPubGetTo =
+  static const String lockFileGuidance =
       'Run `flutter pub get` to resolve the dependencies and write `pubspec.lock`; commit it so every build uses the same package versions.';
 
   /// The `runs pod deintegrate and deletes the Podfiles, Pods folders and CocoaPods xcconfig includes of the iOS and macOS projects, once every plugin supports Swift Package Manager` text.
-  static const String runsPodDeintegrateAndDeletes =
+  static const String removeCocoaPodsPurpose =
       'runs pod deintegrate and deletes the Podfiles, Pods folders and CocoaPods xcconfig includes of the iOS and macOS projects, once every plugin supports Swift Package Manager';
 
   /// The `Save` text.
@@ -353,15 +404,18 @@ class AppStrings {
   /// The `Settings` text.
   static const String settings = 'Settings';
 
+  /// The `Size` text: a label naming a size.
+  static const String size = 'Size';
+
   /// The `Share Strings` text.
   static const String shareStrings = 'Share Strings';
 
   /// The `sorts the members of widget and State classes, and the imports, of every file in the order fCheck checks` text.
-  static const String sortsTheMembersOfWidget =
+  static const String sortMembersPurpose =
       'sorts the members of widget and State classes, and the imports, of every file in the order fCheck checks';
 
   /// The `Starting the previews: the first start compiles the project` text.
-  static const String startingThePreviewsTheFirst =
+  static const String previewsStarting =
       'Starting the previews: the first start compiles the project';
 
   /// The `Still on CocoaPods` text.
@@ -371,7 +425,7 @@ class AppStrings {
   static const String stopped = '⏹ Stopped';
 
   /// The `Strings written in several places: name each once, so the copies can't drift apart.` text.
-  static const String stringsWrittenInSeveralPlaces =
+  static const String repeatedTexts =
       'Strings written in several places: name each once, so the copies can\'t drift apart.';
 
   /// The `Tests completed successfully` text.
@@ -382,34 +436,34 @@ class AppStrings {
   static const String text = 'Text';
 
   /// The `Text needs 4.5:1 against what it is drawn on, large text and icons 3:1, in every theme the app renders. A color or background the code doesn't spell out is not judged.` text.
-  static const String textNeeds451 =
+  static const String contrastRule =
       'Text needs 4.5:1 against what it is drawn on, large text and icons 3:1, in every theme the app renders. A color or background the code doesn\'t spell out is not judged.';
 
   /// The `: the model may be too large for the memory free, or the prompt too long` text.
-  static const String theModelMayBeToo =
+  static const String aiSlowHint =
       ': the model may be too large for the memory free, or the prompt too long';
 
   /// The `This Flutter/Dart build failed. Find the root cause of each error and show the code changes that fix it, naming the file each change belongs to.` text.
-  static const String thisFlutterDartBuildFailed =
+  static const String aiFixBuildInstruction =
       'This Flutter/Dart build failed. Find the root cause of each error and show the code changes that fix it, naming the file each change belongs to.';
 
   /// The `translates the missing, empty or untranslated ARB keys of every language` text.
-  static const String translatesTheMissingEmptyOr =
+  static const String translateKeysPurpose =
       'translates the missing, empty or untranslated ARB keys of every language';
 
   /// The `Unlayered` text.
   static const String unlayered = 'Unlayered';
 
   /// The `We could not tell how these are used: check each one and pick its fix.` text.
-  static const String weCouldNotTellHow =
+  static const String unknownStringsExplanation =
       'We could not tell how these are used: check each one and pick its fix.';
 
   /// The `We think the code compares or looks these up; translating them would break it, so they should be constants.` text.
-  static const String weThinkTheCodeCompares =
+  static const String dataStringsExplanation =
       'We think the code compares or looks these up; translating them would break it, so they should be constants.';
 
   /// The `We think these are shown only inside another message; translate the whole message instead, one per caller.` text.
-  static const String weThinkTheseAreShown =
+  static const String fragmentStringsExplanation =
       'We think these are shown only inside another message; translate the whole message instead, one per caller.';
 
   /// The `Wrap Lines` text: the toggle wrapping long lines instead of
@@ -417,19 +471,19 @@ class AppStrings {
   static const String wrapLines = 'Wrap Lines';
 
   /// The `Write the one-line git commit message of the changes summarized below.` text.
-  static const String writeTheOneLineGit =
+  static const String aiCommitInstruction =
       'Write the one-line git commit message of the changes summarized below.';
 
   /// The `You are a Flutter/Dart expert answering questions. Answer directly and concisely. Only when the question is about this project's code, look it up first with the tools you are given, which read it; never change files. For a question about the whole project, list its folders first, then search for words taken from the question or from the names you listed, never words you guess. Finish with the answer itself, never a plan or what you will do next. State only what you checked in the files, and never think aloud or correct yourself in the answer. Earlier messages may be out of date: before saying what the project contains, look it up with the tools, and never report changes made in earlier turns as if they were made now. Paths are relative to the project root.` text.
-  static const String youAreAFlutterDart =
+  static const String aiAnswerSystem =
       'You are a Flutter/Dart expert answering questions. Answer directly and concisely. Only when the question is about this project\'s code, look it up first with the tools you are given, which read it; never change files. For a question about the whole project, list its folders first, then search for words taken from the question or from the names you listed, never words you guess. Finish with the answer itself, never a plan or what you will do next. State only what you checked in the files, and never think aloud or correct yourself in the answer. Earlier messages may be out of date: before saying what the project contains, look it up with the tools, and never report changes made in earlier turns as if they were made now. Paths are relative to the project root.';
 
   /// The `You are out of steps: answer the question now from the files you have read. Call no more tools, and claim nothing about files you did not read.` text.
-  static const String youAreOutOfSteps =
+  static const String aiOutOfSteps =
       'You are out of steps: answer the question now from the files you have read. Call no more tools, and claim nothing about files you did not read.';
 
   /// The `You fix broken Flutter/Dart builds by editing the project with the tools you are given. Read each file before you change it, make the smallest change that fixes the root cause, then call check_build. Repeat until the build succeeds, then reply with a short summary of what you changed. Paths are relative to the project root.` text.
-  static const String youFixBrokenFlutterDart =
+  static const String aiFixBuildSystem =
       'You fix broken Flutter/Dart builds by editing the project with the tools you are given. Read each file before you change it, make the smallest change that fixes the root cause, then call check_build. Repeat until the build succeeds, then reply with a short summary of what you changed. Paths are relative to the project root.';
 
   /// The `Zoom In` text.
@@ -439,68 +493,126 @@ class AppStrings {
   static const String zoomOut = 'Zoom Out';
 
   /// The `Built alike except for one setting: pick the right value and remove the difference.` text.
-  static const String builtAlikeExceptForOne =
+  static const String driftedSettings =
       'Built alike except for one setting: pick the right value and remove the difference.';
 
   /// The `Built with the same settings in several files: one shared widget should build it.` text.
-  static const String builtWithTheSameSettings =
+  static const String sameSettings =
       'Built with the same settings in several files: one shared widget should build it.';
 
   /// The `Checks the project for compile errors and returns them, or says the build succeeded.` text.
-  static const String checksTheProjectForCompile =
+  static const String checkBuildTool =
       'Checks the project for compile errors and returns them, or says the build succeeded.';
 
   /// The `Decide which value is right, then make every place use it and share it (a shared widget or a design token) so they no longer differ; keep what each place must show.` text.
-  static const String decideWhichValueIsRight =
+  static const String aiFixDrift =
       'Decide which value is right, then make every place use it and share it (a shared widget or a design token) so they no longer differ; keep what each place must show.';
 
   /// The `Delete` text.
   static const String delete = 'Delete';
 
   /// The `Every dependency constraint in pubspec.yaml rises to its latest resolvable version, then flutter pub get runs. Packages still on CocoaPods afterwards need a replacement.` text.
-  static const String everyDependencyConstraintInPubspec =
+  static const String upgradePackagesConfirm =
       'Every dependency constraint in pubspec.yaml rises to its latest resolvable version, then flutter pub get runs. Packages still on CocoaPods afterwards need a replacement.';
 
   /// The `Every use passes the same value: make it the default, in the widget, a helper or the theme.` text.
-  static const String everyUsePassesTheSame =
+  static const String sameValueEverywhere =
       'Every use passes the same value: make it the default, in the widget, a helper or the theme.';
 
   /// The `Extract one shared widget under lib/widgets/ building it with these settings, and use it in every place.` text.
-  static const String extractOneSharedWidgetUnder =
+  static const String aiExtractSharedWidget =
       'Extract one shared widget under lib/widgets/ building it with these settings, and use it in every place.';
 
   /// The `File relative to the project root` text.
-  static const String fileRelativeToTheProject =
-      'File relative to the project root';
+  static const String toolPathParameter = 'File relative to the project root';
 
   /// The `Finds the lines of the project files holding a text, whatever its case, as path:line: text. Plain text, not a pattern. Faster than reading files to find where something is.` text.
-  static const String findsTheLinesOfThe =
+  static const String searchTool =
       'Finds the lines of the project files holding a text, whatever its case, as path:line: text. Plain text, not a pattern. Faster than reading files to find where something is.';
 
   /// The `Make this value the default, in the widget for a project widget or in the app theme for a Flutter one, and remove it from every place.` text.
-  static const String makeThisValueTheDefault =
+  static const String aiMakeDefault =
       'Make this value the default, in the widget for a project widget or in the app theme for a Flutter one, and remove it from every place.';
 
   /// The `No automatic fix: its code can't move to a shared widget as written (a private name, a generic type, a default the widget would change, or a slot taking only this widget, such as an appBar).` text.
-  static const String noAutomaticFixItsCode =
+  static const String sameSettingsNoFix =
       'No automatic fix: its code can\'t move to a shared widget as written (a private name, a generic type, a default the widget would change, or a slot taking only this widget, such as an appBar).';
 
   /// The `Project folder to run it in, such as ios; the root by default` text.
-  static const String projectFolderToRunIt =
+  static const String toolFolderParameter =
       'Project folder to run it in, such as ios; the root by default';
 
   /// The `Renames or moves a project file or folder, and points every import, export and part naming a Dart file it moves at its new path, in lib and test alike. Use it to rename a file: never write a copy, and never edit those imports yourself.` text.
-  static const String renamesOrMovesAProject =
+  static const String renameFileTool =
       'Renames or moves a project file or folder, and points every import, export and part naming a Dart file it moves at its new path, in lib and test alike. Use it to rename a file: never write a copy, and never edit those imports yourself.';
 
   /// The `Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.` text.
-  static const String replacesTextThatOccursExactly =
+  static const String replaceInFileTool =
       'Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.';
 
   /// The `Returns the content of a project file; a long one in parts, saying how to read on.` text.
-  static const String returnsTheContentOfA =
+  static const String readFileTool =
       'Returns the content of a project file; a long one in parts, saying how to read on.';
 
   /// The `Splitting` text.
   static const String splitting = 'Splitting';
+
+  // Nouns counted with `LocaleNumber.count`, which adds the plural `s`.
+
+  /// The `class` noun, as counted: `1 class`.
+  static const String classNoun = 'class';
+
+  /// The `color` noun, as counted: `1 color`.
+  static const String colorNoun = 'color';
+
+  /// The `element` noun, as counted: `1 element`.
+  static const String elementNoun = 'element';
+
+  /// The `file` noun, as counted: `1 file`.
+  static const String fileNoun = 'file';
+
+  /// The `finding` noun, as counted: `1 finding`.
+  static const String findingNoun = 'finding';
+
+  /// The `folder` noun, as counted: `1 folder`.
+  static const String folderNoun = 'folder';
+
+  /// The `import` noun, as counted: `1 import`.
+  static const String importNoun = 'import';
+
+  /// The `issue` noun, as counted: `1 issue`.
+  static const String issueNoun = 'issue';
+
+  /// The `key` noun, as counted: `1 key`.
+  static const String keyNoun = 'key';
+
+  /// The `layer` noun, as counted: `1 layer`.
+  static const String layerNoun = 'layer';
+
+  /// The `line` noun, as counted: `1 line`.
+  static const String lineNoun = 'line';
+
+  /// The `occurrence` noun, as counted: `1 occurrence`.
+  static const String occurrenceNoun = 'occurrence';
+
+  /// The `package` noun, as counted: `1 package`.
+  static const String packageNoun = 'package';
+
+  /// The `place` noun, as counted: `1 place`.
+  static const String placeNoun = 'place';
+
+  /// The `problem` noun, as counted: `1 problem`.
+  static const String problemNoun = 'problem';
+
+  /// The `string` noun, as counted: `1 string`.
+  static const String stringNoun = 'string';
+
+  /// The `widget` noun, as counted: `1 widget`.
+  static const String widgetNoun = 'widget';
+
+  /// The `word` noun, as counted: `1 word`.
+  static const String wordNoun = 'word';
+
+  /// The plural of [classNoun], which takes `es`.
+  static const String classesNoun = 'classes';
 }

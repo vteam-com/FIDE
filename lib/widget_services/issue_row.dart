@@ -3,7 +3,6 @@ import 'package:fide/dialogs/issue_details_dialog.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
-import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +27,7 @@ class IssueRow extends StatelessWidget {
         color: AppTheme.readable(issue.tone.color, colorScheme),
       ),
       name: issue.label,
-      nameStyle: StatusIndicator.labelStyle(issue.tone.color, colorScheme),
+      nameStyle: issue.tone.toned(context, AppTextStyle.body),
       // The whole label, should the row be too narrow for it
       note: issue.label,
       onTap: showDetails,
@@ -49,13 +48,8 @@ class IssueRow extends StatelessWidget {
   ];
 
   /// The issue's label in its tone's color.
-  Widget _label(BuildContext context) => Text(
-    issue.label,
-    style: StatusIndicator.labelStyle(
-      issue.tone.color,
-      Theme.of(context).colorScheme,
-    ),
-  );
+  Widget _label(BuildContext context) =>
+      Text(issue.label, style: issue.tone.toned(context));
 
   /// The best practice fixing [issue], its findings and its fixes, which
   /// run in the same dialog.

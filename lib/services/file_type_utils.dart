@@ -44,18 +44,15 @@ part 'file_type_utils.file_view_kind.dart';
 /// Everything comes from the [_types] table, or [_namedTypes] for files
 /// known by their whole name, so supporting a new type is a single entry.
 class FileTypeUtils {
-  /// The extension of Dart source files, as [extensionOf] gives it.
-  static const String _dartExtension = 'dart';
-
-  /// The extension of vector images, as [extensionOf] gives it.
-  static const String _svgExtension = 'svg';
-
   /// Image extensions the image viewer can't decode: HEIC needs a codec
   /// neither Flutter on the desktop nor the `image` package has.
-  static const Set<String> _undecodedImages = {'heic'};
+  static const Set<String> _undecodedImages = {FileExtension.heic};
 
   /// Font extensions the font viewer can't load: compressed web fonts.
-  static const Set<String> _unloadedFonts = {'woff', 'woff2'};
+  static const Set<String> _unloadedFonts = {
+    FileExtension.woff,
+    FileExtension.woff2,
+  };
 
   /// Files typed by their whole name rather than their extension, such as
   /// extensionless scripts.
@@ -65,8 +62,12 @@ class FileTypeUtils {
 
   static final Map<String, FileTypeInfo> _types = {
     // Dart and Flutter
-    'dart': FileTypeInfo.text(FileCategory.dart, langDart, AppStrings.dart),
-    'arb': FileTypeInfo.text(FileCategory.data, langJson),
+    FileExtension.dart: FileTypeInfo.text(
+      FileCategory.dart,
+      langDart,
+      AppStrings.dart,
+    ),
+    FileExtension.arb: FileTypeInfo.text(FileCategory.data, langJson),
     // Compiled languages
     'c': FileTypeInfo.text(FileCategory.source, langC),
     'cc': FileTypeInfo.text(FileCategory.source, langCpp),
@@ -96,20 +97,20 @@ class FileTypeUtils {
     'vue': const FileTypeInfo.text(FileCategory.markup),
     'svelte': const FileTypeInfo.text(FileCategory.markup),
     'html': FileTypeInfo.text(FileCategory.markup, langXml),
-    'xml': FileTypeInfo.text(FileCategory.markup, langXml),
+    FileExtension.xml: FileTypeInfo.text(FileCategory.markup, langXml),
     'css': FileTypeInfo.text(FileCategory.stylesheet, langCss),
     'scss': FileTypeInfo.text(FileCategory.stylesheet, langScss),
     'sass': FileTypeInfo.text(FileCategory.stylesheet, langScss),
     'less': FileTypeInfo.text(FileCategory.stylesheet, langLess),
     // Data formats
-    'json': FileTypeInfo.text(FileCategory.data, langJson),
-    'yaml': FileTypeInfo.text(FileCategory.data, langYaml),
-    'yml': FileTypeInfo.text(FileCategory.data, langYaml, 'YAML'),
+    FileExtension.json: FileTypeInfo.text(FileCategory.data, langJson),
+    FileExtension.yaml: FileTypeInfo.text(FileCategory.data, langYaml),
+    FileExtension.yml: FileTypeInfo.text(FileCategory.data, langYaml, 'YAML'),
     'toml': FileTypeInfo.text(FileCategory.data, langIni),
-    'csv': const FileTypeInfo.text(FileCategory.data),
+    FileExtension.csv: const FileTypeInfo.text(FileCategory.data),
     'dot': const FileTypeInfo.text(FileCategory.data),
     // Documentation
-    'md': FileTypeInfo.text(
+    FileExtension.md: FileTypeInfo.text(
       FileCategory.document,
       langMarkdown,
       AppStrings.markdown,
@@ -121,7 +122,7 @@ class FileTypeUtils {
     ),
     'rst': const FileTypeInfo.text(FileCategory.document),
     'adoc': const FileTypeInfo.text(FileCategory.document),
-    'txt': const FileTypeInfo.text(FileCategory.text),
+    FileExtension.txt: const FileTypeInfo.text(FileCategory.text),
     // Configuration
     'ini': FileTypeInfo.text(FileCategory.config, langIni),
     'cfg': FileTypeInfo.text(FileCategory.config, langIni),
@@ -181,7 +182,7 @@ class FileTypeUtils {
 
   /// Whether [filePath] is Dart source, by its extension.
   static bool isDartFile(String filePath) =>
-      extensionOf(filePath) == _dartExtension;
+      extensionOf(filePath) == FileExtension.dart;
 
   /// Whether [filePath] is Markdown, which the editor can also show
   /// rendered, by its extension.
@@ -189,7 +190,8 @@ class FileTypeUtils {
       _typeOf(filePath)?.language == langMarkdown;
 
   /// Whether [filePath] is an SVG vector image, by its extension.
-  static bool isSvg(String filePath) => extensionOf(filePath) == _svgExtension;
+  static bool isSvg(String filePath) =>
+      extensionOf(filePath) == FileExtension.svg;
 
   /// Check if a file is a supported image file
   static bool isImageFile(String filePath) {

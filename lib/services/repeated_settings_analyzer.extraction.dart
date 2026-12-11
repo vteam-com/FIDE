@@ -154,15 +154,6 @@ class _Extraction {
     final positional = _positional(fields);
     final named = _named(fields);
     String field(String name) => _fieldName(name, fields);
-    final namedParameters = [
-      'super.key',
-      for (final name in named)
-        '${required.contains(name) ? 'required ' : ''}this.${field(name)}',
-    ];
-    final constructorParameters = [
-      for (final name in positional) 'this.${field(name)}',
-      '{${namedParameters.join(', ')}}',
-    ].join(', ');
     final positionalArguments = {
       ...fixed,
       ...positional,
@@ -175,26 +166,23 @@ class _Extraction {
       for (final name in named) '$name: $name',
     ];
     final sortedImports = imports.toList()..sort();
-    return [
-      for (final uri in sortedImports) "import '$uri';",
-      '',
-      '/// The [$widget] the project builds alike in several places.',
-      'class ${SourceFix.widgetName} extends StatelessWidget {',
-      '  /// Creates the [$widget].',
-      '  const ${SourceFix.widgetName}($constructorParameters);',
-      for (final name in [...positional, ...named]) ...[
-        '',
-        "  /// Passed to [$widget]'s `${fields[name]!.name}`.",
-        '  final ${fields[name]!.type.getDisplayString()} ${field(name)};',
+    return StatelessWidgetCode(
+      name: SourceFix.widgetName,
+      doc: 'The [$widget] the project builds alike in several places.',
+      constructorDoc: 'Creates the [$widget].',
+      directives: [for (final uri in sortedImports) "import '$uri';"],
+      fields: [
+        for (final name in [...positional, ...named])
+          WidgetFieldCode(
+            name: field(name),
+            type: fields[name]!.type.getDisplayString(),
+            doc: "Passed to [$widget]'s `${fields[name]!.name}`.",
+            isPositional: _isPositional(name),
+            isRequired: required.contains(name),
+          ),
       ],
-      '',
-      '  @override',
-      '  Widget build(BuildContext context) {',
-      '    return $widget(${buildArguments.join(', ')});',
-      '  }',
-      '}',
-      '',
-    ].join('\n');
+      buildBody: '{\n    return $widget(${buildArguments.join(', ')});\n  }',
+    ).source;
   }
 
   /// The positional parameters among [fields], in their order.

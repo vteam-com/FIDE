@@ -65,13 +65,11 @@ class DartPackageConfig {
   /// The file the `package:` [uri] names; null for a library of the SDK,
   /// of a package the config doesn't list, or any other URI.
   String? pathOf(String uri) {
-    if (!uri.startsWith(packageScheme)) return null;
-    final path = uri.substring(packageScheme.length);
-    final slash = path.indexOf('/');
-    if (slash < 0) return null;
-    final folder = libFolders[path.substring(0, slash)];
-    if (folder == null || _isInSdk(folder)) return null;
-    return p.joinAll([folder, ...path.substring(slash + 1).split('/')]);
+    final name = packageOfUri(uri);
+    final inLib = libPathOfUri(uri, name);
+    final folder = libFolders[name];
+    if (inLib == null || folder == null || _isInSdk(folder)) return null;
+    return p.joinAll([folder, ...p.posix.split(inLib)]);
   }
 
   /// Whether [uri] names a library of the SDK: a `dart:` one or one of a

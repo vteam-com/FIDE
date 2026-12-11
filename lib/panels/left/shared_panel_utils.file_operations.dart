@@ -7,8 +7,9 @@ class FileOperations {
   final FileEntryService _files;
 
   /// Renames an entry of the project, pointing every directive naming a
-  /// Dart file it renames at its new path: [renameInProject].
-  final Future<void> Function(
+  /// Dart file it renames at its new path, returning the files it
+  /// rewrote: [renameInProject].
+  final Future<Map<String, String>> Function(
     String from,
     String to, {
     required bool isDirectory,
@@ -53,50 +54,34 @@ class FileOperations {
       onRefresh,
       () => _files.delete(node.path, isDirectory: node.isDirectory),
       successMessage: 'Deleted "${node.name}"',
-      failurePrefix: 'Failed to delete',
+      failedAction: 'delete',
     );
   }
 
   /// Asks for a new name and renames [node] in place, every directive
-  /// naming a Dart file it renames following it.
+  /// naming a Dart file it renames following it, as every Rename asks
+  /// and reports ([RenamePrompt]).
   Future<void> renameFile(
     BuildContext context,
     ProjectNode node,
     VoidCallback onRefresh,
-  ) async {
-    final result = await MessageBox.promptForText(
-      context,
-      title: AppStrings.rename2,
-      labelText: 'New name',
-      hintText: 'Enter new ${node.isDirectory ? 'folder' : 'file'} name',
-      confirmLabel: AppStrings.rename2,
-      initialText: node.name,
-    );
-
-    if (!context.mounted ||
-        result == null ||
-        result.isEmpty ||
-        result == node.name) {
-      return;
-    }
-
-    final newPath = p.join(p.dirname(node.path), result);
-    if (_files.exists(newPath)) {
-      MessageBox.showError(
-        context,
-        'A file or folder with this name already exists',
+  ) => RenamePrompt.show(
+    context,
+    name: node.name,
+    rename: (newName) async {
+      final newPath = p.join(p.dirname(node.path), newName);
+      if (_files.exists(newPath)) {
+        throw StateError('A file or folder with this name already exists');
+      }
+      final files = await _rename(
+        node.path,
+        newPath,
+        isDirectory: node.isDirectory,
       );
-      return;
-    }
-
-    await _run(
-      context,
-      onRefresh,
-      () => _rename(node.path, newPath, isDirectory: node.isDirectory),
-      successMessage: 'Renamed to "$result"',
-      failurePrefix: 'Failed to rename',
-    );
-  }
+      onRefresh();
+      return files;
+    },
+  );
 
   /// Asks for a name and creates a file or folder in [parent].
   Future<void> _createEntry(
@@ -107,7 +92,7 @@ class FileOperations {
   }) async {
     if (!parent.isDirectory) return;
 
-    final kind = isDirectory ? 'folder' : AppStrings.file2;
+    final kind = isDirectory ? AppStrings.folderNoun : AppStrings.fileNoun;
     final result = await MessageBox.promptForText(
       context,
       title: isDirectory ? 'New Folder' : 'New File',
@@ -115,7 +100,7 @@ class FileOperations {
       hintText: isDirectory
           ? 'Enter folder name'
           : 'Enter file name (e.g., main.dart)',
-      confirmLabel: 'Create',
+      confirmLabel: AppStrings.create,
     );
 
     if (!context.mounted || result == null || result.isEmpty) return;
@@ -131,7 +116,7 @@ class FileOperations {
       onRefresh,
       () => _files.create(targetPath, isDirectory: isDirectory),
       successMessage: 'Created $kind "$result"',
-      failurePrefix: 'Failed to create $kind',
+      failedAction: 'create the $kind',
     );
   }
 
@@ -141,14 +126,16 @@ class FileOperations {
     VoidCallback onRefresh,
     Future<void> Function() operation, {
     required String successMessage,
-    required String failurePrefix,
+    required String failedAction,
   }) async {
     try {
       await operation();
       onRefresh();
       if (context.mounted) MessageBox.showSuccess(context, successMessage);
     } catch (e) {
-      if (context.mounted) MessageBox.showError(context, '$failurePrefix: $e');
+      if (context.mounted) {
+        MessageBox.showError(context, ReadableError.failed(failedAction, e));
+      }
     }
   }
 }

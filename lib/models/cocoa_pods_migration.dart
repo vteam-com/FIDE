@@ -122,7 +122,8 @@ class CocoaPodsMigration {
       ),
     if (blockers.isNotEmpty)
       QualityIssue(
-        label: '${blockers.length.count('package')} still on CocoaPods',
+        label:
+            '${blockers.length.count(AppStrings.packageNoun)} still on CocoaPods',
         title: AppStrings.stillOnCocoapods,
         guidance: _blockersGuidance,
         findings: [

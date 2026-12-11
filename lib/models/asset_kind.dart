@@ -1,5 +1,4 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_extension.dart';
 
 /// What an asset is for, which groups it in the Organized view's Assets
@@ -7,44 +6,57 @@ import 'package:fide/models/file_extension.dart';
 enum AssetKind {
   /// Pictures: photos, illustrations, backgrounds.
   images('Images', {
-    'png',
-    'jpg',
-    'jpeg',
-    'gif',
-    'webp',
-    'bmp',
-    'svg',
-    'tif',
-    'tiff',
-    'heic',
+    FileExtension.png,
+    FileExtension.jpg,
+    FileExtension.jpeg,
+    FileExtension.gif,
+    FileExtension.webp,
+    FileExtension.bmp,
+    FileExtension.svg,
+    FileExtension.tif,
+    FileExtension.tiff,
+    FileExtension.heic,
   }),
 
   /// App icons, logos and glyphs: `.ico` files, and images in a folder or
   /// file named after icons or logos.
-  icons(AppStrings.icons, {'ico'}),
+  icons(AppStrings.icons, {FileExtension.ico}),
 
   /// Font files.
-  fonts('Fonts', {'ttf', 'otf', 'ttc', 'woff', 'woff2'}),
+  fonts('Fonts', {
+    FileExtension.ttf,
+    FileExtension.otf,
+    FileExtension.ttc,
+    FileExtension.woff,
+    FileExtension.woff2,
+  }),
 
   /// Rive and Lottie animations, including Lottie JSON in an animation
   /// folder.
   animations('Animations', {'riv', 'lottie'}),
 
   /// Sound effects and music.
-  audio('Audio', {'mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'}),
+  audio('Audio', {
+    FileExtension.mp3,
+    FileExtension.wav,
+    FileExtension.ogg,
+    FileExtension.m4a,
+    FileExtension.aac,
+    FileExtension.flac,
+  }),
 
   /// Video clips.
   video('Video', {'mp4', 'mov', 'webm', 'mkv', 'avi'}),
 
   /// Data and text the app loads.
   data(AppStrings.data, {
-    DataKeys.json,
-    'yaml',
-    'yml',
-    'csv',
-    'txt',
-    'xml',
-    'md',
+    FileExtension.json,
+    FileExtension.yaml,
+    FileExtension.yml,
+    FileExtension.csv,
+    FileExtension.txt,
+    FileExtension.xml,
+    FileExtension.md,
   }),
 
   /// Anything else.
@@ -77,7 +89,7 @@ enum AssetKind {
     );
     if (kind == images && _iconHint.hasMatch(relativePath)) return icons;
     if (kind == data &&
-        extension == 'json' &&
+        extension == FileExtension.json &&
         _animationHint.hasMatch(relativePath)) {
       return animations;
     }

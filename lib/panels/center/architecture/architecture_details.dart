@@ -107,7 +107,7 @@ class ArchitectureDetails extends ConsumerWidget {
               rootPath: graph.rootPath,
               note: graph.isLayered ? 'Layer ${graph.layers[related]}' : null,
               onTap: () => onSelect(related),
-              trailing: [
+              actions: [
                 CompactIconButton(
                   icon: FileAction.open.icon,
                   tooltip: FileAction.open.labelIn(

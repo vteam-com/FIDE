@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/audio_clip.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/wav_codec.dart';
@@ -24,19 +25,16 @@ class AudioFileService {
   /// Creates the service, converting formats through [_runner].
   const AudioFileService(this._runner);
 
-  /// Lowercase extension of WAV files, without its dot.
-  static const String wavExtension = 'wav';
-
   /// macOS's audio file converter.
   static const String _afconvert = 'afconvert';
 
   /// `afconvert`'s file format and data format arguments for each
   /// extension it writes.
   static const Map<String, List<String>> _afconvertFormats = {
-    wavExtension: ['-f', 'WAVE', '-d', 'LEI16'],
-    'm4a': ['-f', 'm4af', '-d', 'aac'],
-    'aac': ['-f', 'adts', '-d', 'aac'],
-    'flac': ['-f', 'flac', '-d', 'flac'],
+    FileExtension.wav: ['-f', 'WAVE', '-d', 'LEI16'],
+    FileExtension.m4a: ['-f', 'm4af', '-d', 'aac'],
+    FileExtension.aac: ['-f', 'adts', '-d', 'aac'],
+    FileExtension.flac: ['-f', 'flac', '-d', 'flac'],
   };
 
   /// The cross-platform audio and video converter.
@@ -57,7 +55,7 @@ class AudioFileService {
   /// Throws a [ProcessException] when no converter reads its format, and a
   /// [FormatException] when its samples can't be read.
   Future<LoadedAudio> load(String path, {required int peakCount}) async {
-    if (FileTypeUtils.extensionOf(path) == wavExtension) {
+    if (FileTypeUtils.extensionOf(path) == FileExtension.wav) {
       try {
         return await _decode(await File(path).readAsBytes(), peakCount);
       } on FormatException {
@@ -65,7 +63,7 @@ class AudioFileService {
       }
     }
     return _inTemporaryFolder((folder) async {
-      final wav = p.join(folder, '$_scratchName.$wavExtension');
+      final wav = p.join(folder, '$_scratchName.$FileExtension.wav');
       await _convert(path, wav);
       return _decode(await File(wav).readAsBytes(), peakCount);
     });
@@ -76,9 +74,9 @@ class AudioFileService {
   /// Throws a [ProcessException] when no converter writes that format.
   Future<void> save(AudioClip clip, String path) async {
     final extension = FileTypeUtils.extensionOf(path);
-    if (extension == wavExtension) return writeWav(clip, path);
+    if (extension == FileExtension.wav) return writeWav(clip, path);
     await _inTemporaryFolder((folder) async {
-      final wav = p.join(folder, '$_scratchName.$wavExtension');
+      final wav = p.join(folder, '$_scratchName.$FileExtension.wav');
       await writeWav(clip, wav);
       final converted = p.join(folder, '$_scratchName.$extension');
       await _convert(wav, converted);

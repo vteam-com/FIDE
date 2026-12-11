@@ -5,12 +5,13 @@ class DiffLine {
   /// Reads [line], in the run of changed lines [block], added [isAnew]
   /// when no line removed comes right before it.
   DiffLine(String line, {required this.block, required this.isAnew})
-    : isAdded = line.startsWith(_addedSign),
+    : isAdded = line.startsWith(addedSign),
       isRemoved = line.startsWith(_removedSign),
       text = _signs.any(line.startsWith) ? line.substring(1) : line;
 
-  /// What starts a line added.
-  static const String _addedSign = '+';
+  /// What starts a line added, in a unified diff and beside the line in
+  /// a side-by-side one.
+  static const String addedSign = '+';
 
   /// What starts a line removed.
   static const String _removedSign = '-';
@@ -19,7 +20,7 @@ class DiffLine {
   static const String _unchangedSign = ' ';
 
   /// What starts a line added, removed or unchanged.
-  static const List<String> _signs = [_addedSign, _removedSign, _unchangedSign];
+  static const List<String> _signs = [addedSign, _removedSign, _unchangedSign];
 
   /// A letter, which a line carrying meaning has, unlike `}` or `);`.
   static final RegExp _letter = RegExp('[A-Za-z]');
@@ -61,7 +62,7 @@ class DiffLine {
 
   /// The line with its sign.
   String get signed => isAdded
-      ? '$_addedSign$text'
+      ? '$addedSign$text'
       : isRemoved
       ? '$_removedSign$text'
       : text;

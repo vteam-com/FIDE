@@ -4,6 +4,7 @@ import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/l10n_config.dart';
+import 'package:fide/models/text_offsets.dart';
 
 part 'app_widget_localizer.app_widget_visitor.dart';
 
@@ -137,7 +138,7 @@ class AppWidgetLocalizer {
   /// its line, else [_inlineSeparator].
   static String _separator(String content, int offset) {
     final indent = content.substring(
-      content.lastIndexOf('\n', offset - 1) + 1,
+      TextOffsets.lineStartOf(content, offset),
       offset,
     );
     return indent.trim().isEmpty ? ',\n$indent' : _inlineSeparator;

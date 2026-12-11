@@ -4,16 +4,15 @@ import 'package:fide/models/diff_row.dart';
 import 'package:fide/models/diff_type.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/models/unified_diff.dart';
 import 'package:fide/services/line_diff.dart';
 import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
+import 'package:fide/widgets/diff_sides_box.dart';
 import 'package:fide/widgets/loading_indicator.dart';
-import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/previous_next_buttons.dart';
 import 'package:fide/widgets/status_tone_style.dart';
-import 'package:fide/widgets/surface_header_band.dart';
-import 'package:fide/widgets/surface_padding.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'side_by_side_diff.filler.dart';
@@ -109,39 +108,25 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   @override
   Widget build(BuildContext context) {
     final lines = _lines;
-    return OutlinedSurface(
-      padding: SurfacePadding.none,
-      child: Column(
-        children: [
-          SurfaceHeaderBand(
-            child: Row(
-              children: [
-                _buildHeaderLabel(AppStrings.original),
-                _buildColumnDivider(AppSize.diffHeaderDividerHeight),
-                _buildHeaderLabel(AppStrings.modified),
-                _buildChangeNavigation(),
-                CompactToggleButton(
-                  icon: Icons.wrap_text,
-                  tooltip: AppStrings.wrapLines,
-                  isOn: _wrapLines,
-                  onChanged: _setWrapLines,
-                ),
-              ],
+    return DiffSidesBox(
+      actions: [
+        _buildChangeNavigation(),
+        CompactToggleButton(
+          icon: Icons.wrap_text,
+          tooltip: AppStrings.wrapLines,
+          isOn: _wrapLines,
+          onChanged: _setWrapLines,
+        ),
+      ],
+      child: lines == null
+          ? const LoadingIndicator()
+          : BusyBar.over(
+              busy: _computing,
+              child: LayoutBuilder(
+                builder: (context, constraints) =>
+                    _buildBody(context, lines, constraints.maxWidth),
+              ),
             ),
-          ),
-          Expanded(
-            child: lines == null
-                ? const LoadingIndicator()
-                : BusyBar.over(
-                    busy: _computing,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) =>
-                          _buildBody(context, lines, constraints.maxWidth),
-                    ),
-                  ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -238,16 +223,6 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     );
   }
 
-  /// The thin line, [height] tall, between the original and modified sides.
-  Widget _buildColumnDivider(double height) {
-    return SizedBox(height: height, child: const PaneDivider());
-  }
-
-  /// The bold title above one side of the diff.
-  Widget _buildHeaderLabel(String label) {
-    return Expanded(child: Text(label, style: AppTextStyle.captionStrong));
-  }
-
   /// Diff row [index]: the original side, a divider and the modified
   /// side, the deleted side tinted red and the added one green, the side
   /// missing the line hatched; a modified line marks its changed
@@ -336,7 +311,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
               child: Text(
                 switch (tone) {
                   StatusTone.error => AppStrings.diffDeletedMark,
-                  StatusTone.success => AppStrings.diffAddedMark,
+                  StatusTone.success => DiffLine.addedSign,
                   _ => '',
                 },
                 style: dimmed,

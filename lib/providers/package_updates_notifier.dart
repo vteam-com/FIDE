@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dependency_version.dart';
@@ -7,6 +8,7 @@ import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -69,7 +71,7 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
       for (final package in report.declared)
         if (package.current != null && isHosted(package)) package,
     ]),
-    dartDeclared: pubspec?.environment['sdk']?.toString(),
+    dartDeclared: pubspec?.environment[Pubspec.sdkKey]?.toString(),
     flutterDeclared: pubspec?.environment[Pubspec.flutterKey]?.toString(),
   );
 }, retry: (_, _) => null);
@@ -77,21 +79,10 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
 /// Whether the packages' check or the read of their health runs, as the
 /// Packages tab rings its icon whichever tab is selected: followed, so the
 /// tab never starts either.
-final packagesBusyProvider = Provider<bool>(
-  (ref) => ref.watch(_checkBusyProvider) || ref.watch(_healthBusyProvider),
-);
-
-/// Whether [packageUpdatesProvider]'s check runs, once created.
-final _checkBusyProvider = followBusy(
+final packagesBusyProvider = followAnyLoading([
   packageUpdatesProvider,
-  (updates) => updates.isLoading,
-);
-
-/// Whether [packageHealthProvider]'s read runs, once created.
-final _healthBusyProvider = followBusy(
   packageHealthProvider,
-  (health) => health.isLoading,
-);
+]);
 
 /// The changelog of a pub.dev package at a version, listing its releases
 /// up to that version; null when the package has none. Kept for the
@@ -139,7 +130,7 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
           'Upgraded ${one.name} to ${one.resolvable}',
         ),
         _ => ActionOutcome.success(
-          'Upgraded ${upgraded.length.count('package')}',
+          'Upgraded ${upgraded.length.count(AppStrings.packageNoun)}',
         ),
       };
     } on VersionConflictException catch (conflict) {
@@ -148,7 +139,9 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
         'unchanged: ${conflict.summary}',
       );
     } on MaintenanceException catch (error) {
-      return ActionOutcome.failure('Error upgrading packages: $error');
+      return ActionOutcome.failure(
+        ReadableError.failed('upgrade the packages', error),
+      );
     } finally {
       check();
     }

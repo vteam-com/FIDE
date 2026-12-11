@@ -31,9 +31,6 @@ class AccessibilityPanel extends ConsumerWidget {
   /// Creates the review of the open project's colors.
   const AccessibilityPanel({super.key});
 
-  /// The view's glyph, on its overview card too.
-  static const IconData icon = Icons.accessibility_new;
-
   /// The roles shown for each color scheme: the fills text is drawn on
   /// most, each followed by its on-color, then the outline.
   static const List<String> _shownRoles = [
@@ -80,7 +77,7 @@ class AccessibilityPanel extends ConsumerWidget {
                 PageHeader(
                   title: CenterView.accessibility.label,
                   subTitle: summaryOf(report),
-                  logo: const Icon(icon),
+                  logo: Icon(CenterView.accessibility.icon),
                   actions: [
                     AnalysisRefreshButton(colorContrastProvider),
                     const CenterViewCloseButton(),
@@ -113,7 +110,7 @@ class AccessibilityPanel extends ConsumerWidget {
     return ActionCard(
       icon: Icons.contrast,
       title: 'Contrast',
-      description: AppStrings.textNeeds451,
+      description: AppStrings.contrastRule,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.large,
@@ -129,13 +126,13 @@ class AccessibilityPanel extends ConsumerWidget {
             if (report.unjudged > 0)
               DetailRow(
                 AppStrings.notJudged,
-                report.unjudged.count(AppStrings.element),
+                report.unjudged.count(AppStrings.elementNoun),
               ),
           ]),
           if (checks.isNotEmpty)
             DetailSection('Contrast ratios', [
               for (final (index, (_, name)) in _ratioRanges.indexed)
-                DetailRow(name, perRange[index].count(AppStrings.element)),
+                DetailRow(name, perRange[index].count(AppStrings.elementNoun)),
             ]),
           ...IssueRow.all([?report.issue(projectPath)]),
         ],
@@ -155,7 +152,7 @@ class AccessibilityPanel extends ConsumerWidget {
       title: AppStrings.colorsUsed,
       description: colors.isEmpty
           ? 'The code of lib writes no color.'
-          : 'The code of lib writes ${colors.length.count('color')} '
+          : 'The code of lib writes ${colors.length.count(AppStrings.colorNoun)} '
                 '${uses.count('time')}, the most used first, each in every '
                 'theme the app renders.',
       child: DetailSection('Most used first', [
@@ -237,7 +234,7 @@ class AccessibilityPanel extends ConsumerWidget {
     final judged = report.checks.length;
     return judged == 0
         ? 'No color could be judged'
-        : '${report.score}% of ${judged.count('element')} read at WCAG AA';
+        : '${report.score}% of ${judged.count(AppStrings.elementNoun)} read at WCAG AA';
   }
 
   /// The name of [scheme]'s theme, such as `Light theme`.

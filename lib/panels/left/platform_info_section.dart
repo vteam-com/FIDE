@@ -1,5 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/build_artifacts.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/locale_number.dart';
@@ -87,7 +87,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
         children: [
           DetailSection('Build Info', [
             DetailRow('Last Build', _artifacts.lastBuildTime),
-            DetailRow(DataKeys.size, _artifacts.size),
+            DetailRow(AppStrings.size, _artifacts.size),
             DetailRow('Location', p.basename(_artifacts.location)),
           ]),
           // The app icon and its file's actions
@@ -123,7 +123,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
         0;
     if (count == 0) return const SizedBox();
     return ContainerCounter.warning(
-      icon: Icons.apps,
+      icon: CenterView.appIcons.icon,
       count: count,
       tooltip:
           '${count.count('app icon problem')} on '

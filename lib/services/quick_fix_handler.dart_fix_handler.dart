@@ -16,7 +16,8 @@ class DartFixHandler implements QuickFixHandler {
     if (changed.isEmpty) return _nothingToDo('Nothing left to fix');
     request.onFilesDone?.call(changed, succeeded: true);
     return (
-      summary: '${_fix.label}: fixed ${changed.length.count('file')}',
+      summary:
+          '${_fix.label}: fixed ${changed.length.count(AppStrings.fileNoun)}',
       changedFiles: changed,
     );
   }

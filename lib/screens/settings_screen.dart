@@ -221,8 +221,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _ when !canUpdate =>
         '$running runs from its source code, which Git updates',
       AsyncError(:final error) =>
-        "$running: couldn't check for a newer version: "
-            '${ReadableError.describe(error)}',
+        '$running: '
+            '${ReadableError.failed('check for a newer version', error)}',
       _ when release != null =>
         '$running: version ${release.version} is available',
       AsyncValue(hasValue: true) => '$running is up to date',

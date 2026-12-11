@@ -58,7 +58,11 @@ class _StateGatherer {
           : null;
       if (part != null) {
         final (holder, directive) = part;
-        final line = _SourceRanges.lineRange(holder.content, directive);
+        final line = TextEdit.wholeLines(
+          holder.content,
+          directive.offset,
+          directive.end,
+        );
         edit(holder.path, line.offset, line.end - line.offset, '');
         edits.remove(other.path);
         _plan.merged[other.path] = filePath;

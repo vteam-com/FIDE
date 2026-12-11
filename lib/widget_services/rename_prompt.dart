@@ -1,19 +1,22 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Renaming a declaration and its uses across the project, wherever it
-/// starts (the outline, the Info tab): one prompt, one report.
+/// Renaming across the project, wherever it starts (a declaration from
+/// the outline or the caret, a file or folder from the project tree):
+/// one prompt, one report.
 class RenamePrompt {
   const RenamePrompt._();
 
   /// The icon of the Rename actions.
   static const IconData icon = Icons.drive_file_rename_outline;
 
-  /// Asks for the new name of [name] and gives it to [rename], which
-  /// renames it and returns the files rewritten, reporting how many, or
-  /// why it failed; nothing happens when the name is left as it is.
+  /// Asks for the new name of [name], in a prompt titled `Rename <name>`,
+  /// and gives it to [rename], which renames it and returns the files
+  /// rewritten, reporting how many, or why it failed; nothing happens
+  /// when the name is left as it is.
   static Future<void> show(
     BuildContext context, {
     required String name,
@@ -24,7 +27,7 @@ class RenamePrompt {
       title: 'Rename $name',
       labelText: AppStrings.newName,
       hintText: 'Enter the new name',
-      confirmLabel: AppStrings.rename2,
+      confirmLabel: AppStrings.renameAction,
       initialText: name,
     );
     if (!context.mounted ||
@@ -39,16 +42,14 @@ class RenamePrompt {
       if (!context.mounted) return;
       MessageBox.showSuccess(
         context,
-        files.length == 1
+        files.length <= 1
             ? 'Renamed $name to $newName'
-            : 'Renamed $name to $newName in ${files.length} files',
+            : 'Renamed $name to $newName in '
+                  '${files.length.count(AppStrings.fileNoun)}',
       );
     } catch (e) {
       if (context.mounted) {
-        MessageBox.showError(
-          context,
-          'Rename failed: ${ReadableError.describe(e)}',
-        );
+        MessageBox.showError(context, ReadableError.failed('rename', e));
       }
     }
   }

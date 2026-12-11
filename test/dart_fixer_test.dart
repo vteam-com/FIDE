@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('DartFixer.withoutSelfImports', () {
-    const path = '/demo/lib/src/a.dart';
+    const project = '/demo';
+    const path = '$project/lib/src/a.dart';
 
     test('drops the import of the file itself and its prefix', () {
       const fixed = '''
@@ -17,7 +18,9 @@ final prefix0.P p = P();
 final Q q = Q();
 ''';
 
-      expect(DartFixer.withoutSelfImports(fixed, path), '''
+      expect(
+        DartFixer.withoutSelfImports(fixed, path, projectPath: project),
+        '''
 
 import 'b.dart';
 
@@ -25,7 +28,8 @@ class P {}
 
 final P p = P();
 final Q q = Q();
-''');
+''',
+      );
     });
 
     test('drops a relative import of the file itself', () {
@@ -33,6 +37,7 @@ final Q q = Q();
         DartFixer.withoutSelfImports(
           "import 'a.dart' as prefix1;\nfinal prefix1.P p = P();\n",
           path,
+          projectPath: project,
         ),
         'final P p = P();\n',
       );
@@ -43,7 +48,10 @@ final Q q = Q();
           "import 'package:demo/src/b.dart' as prefix0;\n"
           'final prefix0.Q q = prefix0.Q();\n';
 
-      expect(DartFixer.withoutSelfImports(other, path), other);
+      expect(
+        DartFixer.withoutSelfImports(other, path, projectPath: project),
+        other,
+      );
     });
   });
 }

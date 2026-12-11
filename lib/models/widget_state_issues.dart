@@ -13,17 +13,27 @@ extension WidgetStateIssues on fcheck.WidgetStateIssue {
   /// The kind of problem the tests' issue names.
   static const String testsTitle = 'Tests reaching into States';
 
+  /// What a stateful widget is, as every guidance about its `State`
+  /// starts, before saying where the `State` belongs.
+  static const String twoClasses =
+      'A stateful widget is two classes: the widget, and the `State` its '
+      '`createState()` makes. The `State` is part of its widget, not a '
+      'class of its own';
+
+  /// When a `State` stays public, following "stays" in every guidance
+  /// about its `State`.
+  static const String publicOnlyWhen =
+      'public only when other files of the app reach it by name, through a '
+      '`GlobalKey<FooState>`, as Flutter\'s `FormState` is';
+
   /// Flutter's convention for a stateful widget's two classes, as
   /// Markdown, for the user and the AI.
   static const String guidance =
-      'A stateful widget is two classes: the widget, and the `State` its '
-      '`createState()` makes. The `State` is part of its widget, not a '
-      'class of its own:\n\n'
+      '$twoClasses:\n\n'
       '- it lives beside its widget, in the widget\'s file, not in a part '
       'file or a file of its own;\n'
       '- it is private (`_FooState`), as only its widget makes it; it stays '
-      'public only when other files of the app reach it by name, through a '
-      '`GlobalKey<FooState>`, as Flutter\'s `FormState` is; never for a '
+      '$publicOnlyWhen; never for a '
       'test, which checks the widget itself (see $testsTitle).\n\n'
       '**Fix States** moves each `State` beside its widget and makes it '
       'private when no other file names it. Start a file with '

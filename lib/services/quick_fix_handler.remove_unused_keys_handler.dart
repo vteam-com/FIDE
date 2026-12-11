@@ -12,7 +12,7 @@ class RemoveUnusedKeysHandler implements QuickFixHandler {
     final keys = ArbKeyRemover.unusedKeys(await request.metrics());
     if (keys.isEmpty) return _nothingToDo('No unused keys');
     if (!await request.confirm(
-      '${keys.join(', ')} ${keys.length == 1 ? 'is' : 'are'} not used '
+      '${keys.join(', ')} ${keys.length.choose('is', 'are')} not used '
       'by the code: each is removed from every ARB file with its '
       'metadata, and the classes are regenerated.',
     )) {

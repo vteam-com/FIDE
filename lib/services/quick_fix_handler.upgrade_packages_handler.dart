@@ -13,7 +13,7 @@ class UpgradePackagesHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
-    if (!await request.confirm(AppStrings.everyDependencyConstraintInPubspec)) {
+    if (!await request.confirm(AppStrings.upgradePackagesConfirm)) {
       return null;
     }
     final outcome = await _upgrade();

@@ -19,6 +19,7 @@ import 'package:fide/services/file_mover.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/code_category_icon.dart';
+import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:fide/widgets/task_ring.dart';
 import 'package:fide/widgets/tree_row.dart';
@@ -241,9 +242,9 @@ void main() {
     await pumpPanel(tester, _review);
 
     expect(find.text(AnalyzerReview.repeated.label), findsOneWidget);
-    // The review's tab counts its findings
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('Drifted copies (1)'), findsOneWidget);
+    // The review's tab counts its findings, as the section does
+    expect(find.text('1'), findsNWidgets(2));
+    expect(_sectionTitled('Drifted copies', count: 1), findsOneWidget);
     expect(find.text('Icon · color'), findsOneWidget);
     expect(find.text('color ?? colorScheme.primary'), findsOneWidget);
     expect(find.text('MenuRow'), findsOneWidget);
@@ -399,7 +400,7 @@ void main() {
     expect(find.text(AnalyzerReview.layout.label), findsOneWidget);
     // The review's tab counts its files to move
     expect(find.text('2'), findsOneWidget);
-    expect(find.text('Widgets (1)'), findsOneWidget);
+    expect(_sectionTitled('Widgets', count: 1), findsOneWidget);
     expect(
       find.text(FileLayoutReview.describe(CodeCategory.widgets)),
       findsOneWidget,
@@ -489,3 +490,12 @@ void main() {
     expect(find.text('Every file is in its folder'), findsOneWidget);
   });
 }
+
+/// The section heading [text], its [count] beside it, never in the title.
+Finder _sectionTitled(String text, {required int count}) =>
+    find.byWidgetPredicate(
+      (widget) =>
+          widget is SectionTitle &&
+          widget.text == text &&
+          widget.count == count,
+    );

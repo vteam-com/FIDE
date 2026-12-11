@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/import_graph.dart';
@@ -10,7 +11,7 @@ import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/class_split_service.dart';
+import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/file_content_reader.dart';
@@ -49,8 +50,8 @@ class AnalyzerFixController extends Notifier<Object?> {
   /// Plans the moves.
   late FileMover _mover;
 
-  /// Plans the splits.
-  late ClassSplitService _splitter;
+  /// Plans and writes the splits.
+  late ClassSplitWriter _splitter;
 
   /// Reads the files changed.
   late FileContentReader _reader;
@@ -65,7 +66,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     _formatter = ref.watch(codeFormatterProvider);
     _mover = ref.watch(fileMoverProvider);
     _finder = ref.watch(referenceFinderProvider);
-    _splitter = ref.watch(classSplitServiceProvider);
+    _splitter = ref.watch(classSplitWriterProvider);
     return null;
   }
 
@@ -113,7 +114,7 @@ class AnalyzerFixController extends Notifier<Object?> {
       task?.cancelToken.throwIfCancelled();
       return files;
     });
-    return fix.done ?? 'Fixed ${count.count('place')}';
+    return fix.done ?? 'Fixed ${count.count(AppStrings.placeNoun)}';
   });
 
   /// Moves the files of [moves], with their parts, in the project at
@@ -148,7 +149,7 @@ class AnalyzerFixController extends Notifier<Object?> {
         return files;
       },
     );
-    return 'Moved ${moves.length.count('file')}';
+    return 'Moved ${moves.length.count(AppStrings.fileNoun)}';
   });
 
   /// Splits the file at [filePath], absolute, in the project at
@@ -163,24 +164,14 @@ class AnalyzerFixController extends Notifier<Object?> {
     String filePath, {
     Object? key,
     BlockingTask? task,
-  }) => _run(key ?? filePath, () async {
-    // The part files the split empties, filled in once it is planned:
-    // they go, their tabs showing the file that took in what they held
-    final merged = <String, String>{};
-    late final String summary;
-    await _applyMoves(merged, () async {
-      final result = await _splitter.plan(
-        projectPath: projectPath,
-        filePath: filePath,
-      );
-      // Thrown, not empty: nothing is written nor deleted
-      task?.cancelToken.throwIfCancelled();
-      merged.addAll(result.mergedFiles);
-      summary = result.summary;
-      return result.files;
-    });
-    return summary;
-  });
+  }) => _run(
+    key ?? filePath,
+    () async => (await _splitter.split(
+      projectPath: projectPath,
+      filePath: filePath,
+      cancel: task?.cancelToken,
+    )).summary,
+  );
 
   /// Throws when [changed], files' new text by project-relative path,
   /// would add a Layers issue fCheck reports to [before]; checks nothing

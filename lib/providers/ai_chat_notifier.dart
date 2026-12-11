@@ -13,6 +13,7 @@ import 'package:fide/services/ai_request_router.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/debouncer.dart';
+import 'package:fide/services/generations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The AI panel's conversation, which outlives the panel: hiding it or
@@ -92,7 +93,7 @@ class AiChatNotifier extends Notifier<AiChat> {
   /// The id of the reply or task holding the chat, or of the last one;
   /// bumped by each start, [cancel] and [reset], so a superseded one's
   /// late outcome is dropped.
-  int _requestId = 0;
+  final Generations _requests = Generations();
 
   /// Whether a reply or task is pending.
   bool get isBusy => state.isBusy;
@@ -217,7 +218,9 @@ class AiChatNotifier extends Notifier<AiChat> {
       addReply(response.trim().isEmpty ? AppStrings.aiNoSuggestion : response);
       if (selected.isReview) _switchToAsk();
     } on Exception catch (e) {
-      if (_holds(requestId)) addReply('${AppStrings.aiErrorPrefix}${ReadableError.describe(e)}');
+      if (_holds(requestId)) {
+        addReply('${AppStrings.errorPrefix}${ReadableError.describe(e)}');
+      }
     } finally {
       if (_holds(requestId)) {
         _cancelToken = null;
@@ -233,18 +236,18 @@ class AiChatNotifier extends Notifier<AiChat> {
     if (state.isBusy) return null;
     _cancelToken = cancel;
     state = state.copyWith(isBusy: true);
-    return ++_requestId;
+    return _requests.start();
   }
 
   /// Whether the reply or task started as [id] still holds the chat.
-  bool _holds(int id) => ref.mounted && state.isBusy && id == _requestId;
+  bool _holds(int id) => ref.mounted && state.isBusy && _requests.holds(id);
 
   /// Stops the pending reply or task, if any: cancels its model requests
   /// and supersedes its id, freeing the chat.
   void _release() {
     _cancelToken?.cancel();
     _cancelToken = null;
-    _requestId++;
+    _requests.supersede();
     state = state.copyWith(isBusy: false);
   }
 

@@ -84,7 +84,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
         setState(() {});
       }
     } catch (e) {
-      showError('Failed to refresh project tree: $e');
+      showError(ReadableError.failed('refresh the project tree', e));
     }
   }
 

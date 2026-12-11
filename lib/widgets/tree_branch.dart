@@ -22,26 +22,39 @@ class TreeBranch extends StatelessWidget {
 
   /// A branch named [name], in code style when [isCode], such as a
   /// finding's value or a file's path, else as text, such as a group's
-  /// title, its row filled while open, that [onToggle] opens and closes,
-  /// with the [count] of its entries, the [trailing] indicators and the
-  /// [actions] acting on it.
+  /// title, or in [nameStyle] when given, its row filled while open or [highlighted], that [onToggle]
+  /// opens and closes, its chevron then its [icon] when given, with the
+  /// [count] of its entries, the [trailing] indicators and the [actions]
+  /// acting on it.
   TreeBranch.toggled({
     Key? key,
     required String name,
     required bool isExpanded,
     required VoidCallback onToggle,
     required List<Widget> children,
+    Widget? icon,
     int? count,
     List<Widget> trailing = const [],
     List<Widget> actions = const [],
     bool isCode = true,
+    TextStyle? nameStyle,
+    bool highlighted = false,
   }) : this(
          key: key,
          header: TreeRow(
-           icon: ExpansionChevron(isExpanded: isExpanded),
+           icon: icon == null
+               ? ExpansionChevron(isExpanded: isExpanded)
+               : Row(
+                   mainAxisSize: MainAxisSize.min,
+                   spacing: AppSpacing.tiny,
+                   children: [
+                     ExpansionChevron(isExpanded: isExpanded),
+                     icon,
+                   ],
+                 ),
            name: name,
-           nameStyle: isCode ? AppTextStyle.code : null,
-           highlighted: isExpanded,
+           nameStyle: nameStyle ?? (isCode ? AppTextStyle.code : null),
+           highlighted: highlighted || isExpanded,
            trailing: [
              if (count != null) ContainerCounter(count: count),
              ...trailing,

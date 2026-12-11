@@ -3,6 +3,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/git_commit.dart';
 import 'package:fide/models/git_commit_file.dart';
 import 'package:fide/models/git_file_status.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/relative_time.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/git_file_row.dart';
@@ -11,13 +12,11 @@ import 'package:fide/providers/git_commit_providers.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/expansion_chevron.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_indent.dart';
-import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,55 +57,46 @@ class CommitRow extends ConsumerWidget {
     final remote = isExpanded
         ? ref.watch(gitRemoteProvider(projectPath)).value
         : null;
-    return TreeBranch(
+    return TreeBranch.toggled(
       isExpanded: isExpanded,
-      header: TreeRow(
-        // The chevron every row that opens shows, then who made it, at a
-        // fixed width, so every subject starts at the same place
-        icon: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.tiny,
-          children: [
-            ExpansionChevron(isExpanded: isExpanded),
-            SizedBox(
-              width: AppSize.compactControl,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: BadgeStatus.tone(
-                  StatusTone.neutral,
-                  text: commit.authorInitials,
-                ),
-              ),
-            ),
-          ],
-        ),
-        name: commit.message,
-        nameStyle: commit.isUnpushed
-            ? AppTextStyle.body.copyWith(color: primary)
-            : null,
-        highlighted: isExpanded,
-        onTap: onToggle,
-        trailing: [
-          if (commit.isUnpushed)
-            Icon(
-              Icons.arrow_circle_up,
-              size: AppIconSize.small,
-              color: primary,
-              semanticLabel: _notPushed,
-            ),
-          Text(
-            '${commit.date.timeAgo()}${AppStrings.factSeparator}$shortHash',
-            style: AppTextStyle.secondary(context),
+      onToggle: onToggle,
+      // Who made it, at a fixed width, so every subject starts at the
+      // same place
+      icon: SizedBox(
+        width: AppSize.compactControl,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: BadgeStatus.tone(
+            StatusTone.neutral,
+            text: commit.authorInitials,
           ),
-        ],
-        actions: [
-          if (remote != null)
-            OpenOnSiteButton(
-              site: remote.siteName,
-              url: remote.commitUrl(commit.hash),
-            ),
-        ],
+        ),
       ),
+      name: commit.message,
+      isCode: false,
+      nameStyle: commit.isUnpushed
+          ? AppTextStyle.body.copyWith(color: primary)
+          : null,
+      trailing: [
+        if (commit.isUnpushed)
+          Icon(
+            Icons.arrow_circle_up,
+            size: AppIconSize.small,
+            color: primary,
+            semanticLabel: _notPushed,
+          ),
+        Text(
+          '${commit.date.timeAgo()}${AppStrings.factSeparator}$shortHash',
+          style: AppTextStyle.secondary(context),
+        ),
+      ],
+      actions: [
+        if (remote != null)
+          OpenOnSiteButton(
+            site: remote.siteName,
+            url: remote.commitUrl(commit.hash),
+          ),
+      ],
       children: isExpanded
           ? [TreeIndent(child: _details()), _files(ref)]
           : const [],
@@ -123,7 +113,7 @@ class CommitRow extends ConsumerWidget {
         SelectableText(commit.message, style: AppTextStyle.body),
         DetailRow('Author', commit.author),
         DetailRow('Date', commit.date.toSecond),
-        DetailRow('Commit', commit.hash),
+        DetailRow(AppStrings.commit, commit.hash),
         if (commit.isUnpushed) DetailRow('Status', _notPushed),
       ],
     ),
@@ -146,7 +136,7 @@ class CommitRow extends ConsumerWidget {
       AsyncError(:final error) => TreeIndent(
         child: StatusIndicator.tone(
           StatusTone.error,
-          label: 'Could not read the files changed: $error',
+          label: ReadableError.failed('read the files changed', error),
         ),
       ),
       _ => const TreeIndent(

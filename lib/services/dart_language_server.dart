@@ -64,7 +64,7 @@ class DartLanguageServer {
 
   bool _isDisposed = false;
 
-  final Logger _logger = Logger(AppStrings.dartlanguageserver);
+  final Logger _logger = Logger(AppStrings.dartLanguageServer);
 
   late final StreamSubscription<Map<String, dynamic>> _messages;
 

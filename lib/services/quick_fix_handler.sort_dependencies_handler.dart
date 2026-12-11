@@ -17,7 +17,8 @@ class SortDependenciesHandler implements QuickFixHandler {
     if (changed.isEmpty) return _nothingToDo('Dependencies already sorted');
     request.onFilesDone?.call(changed, succeeded: true);
     return (
-      summary: 'Sorted dependencies in ${changed.length.count('file')}',
+      summary:
+          'Sorted dependencies in ${changed.length.count(AppStrings.fileNoun)}',
       changedFiles: changed,
     );
   }

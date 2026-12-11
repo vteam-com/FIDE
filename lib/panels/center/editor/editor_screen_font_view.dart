@@ -139,9 +139,7 @@ class _EditorScreenFontViewState extends ConsumerState<EditorScreenFontView> {
   /// in [family] on [_colors]' paper.
   Widget _buildSamples(String family) {
     final ink = _colors.foreground;
-    final sizeStyle = AppTextStyle.caption.copyWith(
-      color: ink.withValues(alpha: AppOpacity.muted),
-    );
+    final sizeStyle = AppTextStyle.caption.copyWith(color: _colors.secondary);
     TextStyle sample(double fontSize) => AppTextStyle.fontSample(
       family: family,
       fontSize: fontSize,

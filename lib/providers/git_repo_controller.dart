@@ -4,6 +4,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/git_commit.dart';
 import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/git_status.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
 import 'package:fide/providers/keep_while_open.dart';

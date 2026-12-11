@@ -91,7 +91,7 @@ void main() {
     final outcome = await controller.analyze();
 
     expect(outcome?.tone, StatusTone.error);
-    expect(outcome?.message, startsWith('Failed to analyze project'));
+    expect(outcome?.message, startsWith('Failed to analyze the project'));
     expect(controller.state.isAnalyzing, isFalse);
   });
 

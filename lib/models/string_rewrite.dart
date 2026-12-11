@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 
 /// What rewriting a project's hardcoded strings did, such as localizing
@@ -29,8 +30,8 @@ class StringRewrite {
   String get summary {
     final done = rewritten == 0
         ? 'No string changed'
-        : '$action ${rewritten.count('string')} in '
-              '${changedFiles.length.count('file')}';
+        : '$action ${rewritten.count(AppStrings.stringNoun)} in '
+              '${changedFiles.length.count(AppStrings.fileNoun)}';
     if (skipped.isEmpty) return done;
     final left = skipped.values.fold(0, (sum, count) => sum + count);
     final reasons = [

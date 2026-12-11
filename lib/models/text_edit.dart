@@ -1,3 +1,4 @@
+import 'package:fide/models/text_offsets.dart';
 import 'package:flutter/foundation.dart';
 
 part 'text_edit.overlapping_edits_exception.dart';
@@ -25,6 +26,26 @@ class TextEdit {
     : length = end - offset,
       replacement = '';
 
+  /// Creates the replacement, by [replacement], of the whole lines of
+  /// [content] the text from [start] to [end] is on, through the line
+  /// break ending the last; their removal when [replacement] is empty.
+  factory TextEdit.wholeLines(
+    String content,
+    int start,
+    int end, [
+    String replacement = '',
+  ]) => TextEdit.range(
+    TextOffsets.lineStartOf(content, start),
+    TextOffsets.lineEndAfter(content, end),
+    replacement,
+  );
+
+  /// The line breaks ending a line and the blank line after it.
+  static const int _blankLine = 2;
+
+  /// The line break of a text.
+  static const String _newline = '\n';
+
   /// Number of characters replaced.
   final int length;
 
@@ -42,6 +63,20 @@ class TextEdit {
   bool overlaps(TextEdit other) =>
       offset < other.end && other.offset < end ||
       offset == other.offset && (length == 0 || other.length == 0);
+
+  /// This edit, cutting whole lines of [content], with the blank line
+  /// after them too when one is before them, so the cut leaves one blank
+  /// line, not two.
+  TextEdit tidiedIn(String content) {
+    final blankBefore =
+        offset >= _blankLine &&
+        content[offset - 1] == _newline &&
+        content[offset - _blankLine] == _newline;
+    final blankAfter = end < content.length && content[end] == _newline;
+    return blankBefore && blankAfter
+        ? TextEdit(offset, length + 1, replacement)
+        : this;
+  }
 
   /// [text] with every one of [edits] applied, in one pass: their offsets
   /// are those of [text], in any order; an edit given twice is made once.

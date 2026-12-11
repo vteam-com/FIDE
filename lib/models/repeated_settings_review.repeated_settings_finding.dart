@@ -89,7 +89,8 @@ class RepeatedSettingsFinding {
   /// is written with where.
   String get markdown => [
     '### $title',
-    '$locationCount places in $fileCount files'
+    '${locationCount.count(AppStrings.placeNoun)} in '
+        '${fileCount.count(AppStrings.fileNoun)}'
         '${suggestion == null ? '' : ': $suggestion'}',
     if (fixes.isEmpty) noFix,
     for (final variant in variants)

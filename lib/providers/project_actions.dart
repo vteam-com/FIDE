@@ -11,11 +11,11 @@ mixin ProjectActions<T> on Notifier<T> {
   String? get projectPath;
 
   /// Runs [action] on the open project with the state marked busy by
-  /// [busy], turning a thrown error into a failure prefixed by
-  /// [failurePrefix]; null when no project is open.
+  /// [busy], turning a thrown error into a failure saying it failed to
+  /// [failedAction], such as `wire the app`; null when no project is open.
   @protected
   Future<ActionOutcome?> runAction(
-    String failurePrefix,
+    String failedAction,
     T Function(T state, bool busy) busy,
     Future<ActionOutcome?> Function(String projectPath) action,
   ) async {
@@ -28,9 +28,7 @@ mixin ProjectActions<T> on Notifier<T> {
     try {
       return await action(path);
     } catch (e) {
-      return ActionOutcome.failure(
-        '$failurePrefix: ${ReadableError.describe(e)}',
-      );
+      return ActionOutcome.failure(ReadableError.failed(failedAction, e));
     } finally {
       if (built.mounted) updateState((state) => busy(state, false));
     }

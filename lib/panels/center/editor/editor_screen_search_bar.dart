@@ -45,7 +45,7 @@ class EditorScreenSearchBar extends StatelessWidget {
               controller: controller.queryController,
               focusNode: controller.queryFocusNode,
               hintText: 'Find in file…',
-              icon: Icons.search,
+              icon: AppIcon.find,
               onChanged: controller.search,
               onSubmitted: (_ /* value */) => onNextMatch(),
             ),

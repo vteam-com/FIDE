@@ -192,20 +192,20 @@ class _DialogExtraction {
   ) sync* {
     final outside = [
       for (final unit in _finder.library.units)
-        ...DartReferenceCollector.collect(
-          unit.unit,
-          skip: {_dialog},
-        ).where((r) => r.needsImport),
+        ...DartReferenceCollector.collect(unit.unit, skip: {_dialog}),
     ];
     for (final (unit, directive) in needed) {
-      if (outside.any((r) => ImportScope.provides(directive, r))) continue;
+      if (ImportScope.usedBy(directive, outside)) continue;
       final content = unit.content;
-      final start = TextOffsets.lineStartOf(content, directive.offset);
-      final end = TextOffsets.lineEndAfter(content, directive.end);
+      final line = TextEdit.wholeLines(
+        content,
+        directive.offset,
+        directive.end,
+      );
       yield SourceEdit(
         _finder.relativeOf(unit.path),
-        start,
-        content.substring(start, end),
+        line.offset,
+        content.substring(line.offset, line.end),
         '',
       );
     }

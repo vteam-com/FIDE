@@ -17,10 +17,6 @@ class PanelSurface extends SingleChildRenderObjectWidget {
   /// Creates the surface behind [child].
   const PanelSurface({super.key, super.child});
 
-  /// The corners of an island, and of a surface beside a gap, which
-  /// reads as an island's edge.
-  static const Radius corner = Radius.circular(AppRadius.large);
-
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderPanelSurface(Theme.of(context).colorScheme.surfaceContainerLow);

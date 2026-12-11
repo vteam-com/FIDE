@@ -12,6 +12,7 @@ import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issues.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/untranslated_locales.dart';
@@ -82,13 +83,13 @@ Future<bool> _changedSince(
 /// What `dart analyze` finds in the current project, or null without
 /// one; run again once saves pause, the next time it is read, stopping
 /// the run a newer save made stale.
-final dartAnalysisProvider = FutureProvider<DartAnalysis?>((ref) async {
-  final projectPath = ref.watch(currentProjectPathProvider);
+final dartAnalysisProvider = projectAnalysisProvider<DartAnalysis>((
+  ref,
+  projectPath,
+) {
   final analyzer = ref.watch(dartAnalyzerProvider);
-  if (!await savesPaused(ref) || projectPath == null) return null;
-  final stale = Completer<void>();
-  ref.onDispose(stale.complete);
-  return analyzer.analyze(projectPath, stop: stale.future);
+  final stop = runSuperseded(ref);
+  return () => analyzer.analyze(projectPath, stop: stop);
 });
 
 /// The `dart analyze` run whose output the Info panel cleared, hidden
@@ -173,7 +174,7 @@ final projectQualityProvider = Provider<ProjectQuality?>((ref) {
 QualityIssue _didNotRun(String title, Object error) => QualityIssue(
   label: '$title did not run',
   tone: StatusTone.info,
-  guidance: '$error',
+  guidance: ReadableError.describe(error),
 );
 
 /// The analyses the open project's quality is made of: fCheck's overview,
@@ -187,19 +188,10 @@ final List<FutureProvider<Object?>> _qualitySources = [
   healthIndicatorsProvider,
 ];
 
-/// Whether each analysis of the open project's quality runs, through
-/// [followBusy], so reading it never starts one.
-final List<Provider<bool>> _qualitySourcesBusy = [
-  for (final source in _qualitySources)
-    followBusy(source, (AsyncValue<Object?> state) => state.isLoading),
-];
-
 /// Whether one of the analyses of the open project's quality runs, so the
 /// quality is about to change; false for one nothing else created yet,
 /// as the Info tab's ring must never start the work it shows.
-final projectQualityBusyProvider = Provider<bool>(
-  (ref) => _qualitySourcesBusy.any(ref.watch),
-);
+final projectQualityBusyProvider = followAnyLoading(_qualitySources);
 
 /// Invalidates a provider, as `Ref.invalidate` and `WidgetRef.invalidate`
 /// do.

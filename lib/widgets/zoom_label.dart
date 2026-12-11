@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +30,7 @@ class ZoomLabel extends StatelessWidget {
   final TransformationController? controller;
 
   /// Hover text when none is given.
-  static const String defaultTooltip = 'Actual Size';
+  static const String defaultTooltip = AppStrings.actualSize;
 
   /// Returns to actual size; null when [controller] does.
   final VoidCallback? onReset;

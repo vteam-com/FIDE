@@ -31,4 +31,11 @@ void main() {
       'Failed host lookup',
     );
   });
+
+  test('failed says what failed, then why, as every failure reads', () {
+    expect(
+      ReadableError.failed('load the project', Exception('No pubspec.yaml')),
+      'Failed to load the project: No pubspec.yaml',
+    );
+  });
 }

@@ -53,13 +53,12 @@ abstract final class RunActions {
       icon: Icons.cleaning_services_rounded,
       title: 'Clean',
       description: 'Remove build outputs and generated files',
-      details: '''
-Runs flutter clean.
-
-• Deletes the build/ and .dart_tool/ folders
-• Removes generated platform files, such as plugin registrants
-• The next build starts from scratch
-      ''',
+      details: [
+        'Runs flutter clean',
+        'Deletes the build/ and .dart_tool/ folders',
+        'Removes generated platform files, such as plugin registrants',
+        'The next build starts from scratch',
+      ],
       onRun: () => _clean(ref, platform),
     ),
     for (final build in platform.buildActions)
@@ -76,14 +75,13 @@ Runs flutter clean.
       icon: Icons.rocket_launch_rounded,
       title: 'Run Release',
       description: 'Run application in release mode',
-      details: '''
-Runs the Flutter application in release mode.
-
-• Builds and launches the app
-• Uses optimized production binaries
-• Hot reload disabled for performance
-• Designed for production deployment
-      ''',
+      details: [
+        'Runs the Flutter application in release mode',
+        'Builds and launches the app',
+        'Uses optimized production binaries',
+        'Hot reload disabled for performance',
+        'Designed for production deployment',
+      ],
       onRun: () => _runApp(ref, _runId, platform, isDebug: false),
     ),
     PanelAction(
@@ -91,13 +89,12 @@ Runs the Flutter application in release mode.
       icon: Icons.bug_report_rounded,
       title: 'Run Debug',
       description: 'Run application in debug mode with hot reload',
-      details: '''
-Runs the Flutter application in debug mode.
-
-• Each save hot reloads the running app, keeping its state; a change hot reload can't apply restarts it
-• Hot Reload and Hot Restart under Stop, or in the Run menu, apply the saved code at once
-• Includes debugging tools and assertions
-      ''',
+      details: [
+        'Runs the Flutter application in debug mode',
+        "Each save hot reloads the running app, keeping its state; a change hot reload can't apply restarts it",
+        'Hot Reload and Hot Restart under Stop, or in the Run menu, apply the saved code at once',
+        'Includes debugging tools and assertions',
+      ],
       onRun: () => _runApp(ref, _debugId, platform, isDebug: true),
       liveControls: [
         for (final kind in HotReload.values)

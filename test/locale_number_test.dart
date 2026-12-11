@@ -16,6 +16,13 @@ void main() {
     expect(2.count('file'), '2 files');
   });
 
+  test('count takes an irregular plural, choose the agreeing word', () {
+    expect(1.count('class', plural: 'classes'), '1 class');
+    expect(3.count('class', plural: 'classes'), '3 classes');
+    expect(1.choose('is', 'are'), 'is');
+    expect(2.choose('is', 'are'), 'are');
+  });
+
   test('NumberLocale formats with the locale separators', () {
     expect(NumberLocale('de').format(1234.5), '1.234,5');
     expect(NumberLocale('xx_unknown').format(1234.5), '1,234.5');

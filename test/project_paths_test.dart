@@ -33,4 +33,13 @@ void main() {
       '/src/app/ios',
     );
   });
+
+  test('renamed follows a file or folder to its new place', () {
+    String? renamed(String path) =>
+        ProjectPaths.renamed(path, from: '/app/lib/old', to: '/app/lib/new');
+
+    expect(renamed('/app/lib/old'), '/app/lib/new');
+    expect(renamed('/app/lib/old/a/b.dart'), '/app/lib/new/a/b.dart');
+    expect(renamed('/app/lib/older.dart'), isNull);
+  });
 }

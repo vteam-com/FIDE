@@ -14,7 +14,7 @@ class SortMembersHandler implements QuickFixHandler {
     }
     final changed = await _review.sortMembers(request.projectPath);
     return (
-      summary: 'Sorted members in ${changed.length.localized} files',
+      summary: 'Sorted members in ${changed.length.count(AppStrings.fileNoun)}',
       changedFiles: changed,
     );
   }

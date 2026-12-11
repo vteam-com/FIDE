@@ -2,7 +2,6 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
-import 'package:fide/models/project_paths.dart';
 import 'package:path/path.dart' as p;
 
 /// The dependencies between a project's Dart files, as fCheck's Layers
@@ -125,7 +124,8 @@ class ImportGraph {
             for (final configuration in configurations)
               configuration.uri.stringValue,
         ])
-          ?resolve(uri, from: path, packageName: packageName),
+          if (uri != null)
+            ?projectPathOfUri(uri, from: path, packageName: packageName),
   };
 
   /// The folder of the file at [path]; null at the project's root.
@@ -143,27 +143,6 @@ class ImportGraph {
     ])
       ?(p.posix.extension(path).isEmpty ? path : folderOf(path)),
   };
-
-  /// The project-relative path of the file [uri] names in the file at
-  /// [from], in the package [packageName]; null for a library outside the
-  /// project.
-  static String? resolve(
-    String? uri, {
-    required String from,
-    String? packageName,
-  }) {
-    if (uri == null) return null;
-    if (packageName != null) {
-      final ownPrefix = '$packageScheme$packageName/';
-      if (uri.startsWith(ownPrefix)) {
-        return p.posix.normalize(
-          p.posix.join(ProjectPaths.libFolder, uri.substring(ownPrefix.length)),
-        );
-      }
-    }
-    if (Uri.tryParse(uri)?.hasScheme ?? true) return null;
-    return p.posix.normalize(p.posix.join(p.posix.dirname(from), uri));
-  }
 
   /// What tells [issue] apart, the files of [moves], new path by current
   /// one, named by their current path, so an issue a move leaves as it

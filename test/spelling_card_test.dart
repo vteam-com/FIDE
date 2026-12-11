@@ -40,12 +40,12 @@ void main() {
   }
 
   /// The fill of the row named [name].
-  Color? fillOf(WidgetTester tester, String name) => tester
-      .widget<Container>(
+  Color fillOf(WidgetTester tester, String name) => tester
+      .widget<ColoredBox>(
         find
             .descendant(
               of: find.widgetWithText(TreeRow, name),
-              matching: find.byType(Container),
+              matching: find.byType(ColoredBox),
             )
             .first,
       )
@@ -73,7 +73,7 @@ void main() {
   ) async {
     await pump(tester);
     final hover = AppTheme.hoverFill(tester.element(find.text('landsacpe')));
-    expect(fillOf(tester, 'landsacpe'), isNull);
+    expect(fillOf(tester, 'landsacpe'), Colors.transparent);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
@@ -87,6 +87,6 @@ void main() {
 
     await mouse.moveTo(Offset.zero);
     await tester.pump();
-    expect(fillOf(tester, 'landsacpe'), isNull);
+    expect(fillOf(tester, 'landsacpe'), Colors.transparent);
   });
 }

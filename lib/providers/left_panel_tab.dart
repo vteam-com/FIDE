@@ -29,7 +29,7 @@ enum LeftPanelTab implements PanelTab {
   search(
     Key('keyTabSearch'),
     'Search',
-    Icons.search_outlined,
+    AppIcon.searchInFiles,
     shortcut: AppShortcut.search,
   ),
   run(Key('keyTabRun'), AppStrings.run, Icons.play_arrow_outlined),

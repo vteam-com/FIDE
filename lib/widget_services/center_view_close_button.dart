@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
@@ -21,7 +22,7 @@ class CenterViewCloseButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void close() => closeCenterView(ref.read);
-    const tooltip = 'Close';
+    const tooltip = AppStrings.close;
     return _inStrip
         ? CompactIconButton.header(
             icon: AppIcon.close,

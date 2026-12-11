@@ -1,14 +1,14 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// An orange counter on the top end corner of [child], such as a tab icon,
 /// flagging pending items, hidden while [count] is zero; and, while [dot],
 /// a green dot on its bottom end corner, flagging work done and ready to
-/// go, such as commits to push. The counter is a [BadgeStatus], so it
-/// looks like every other badge of the app; the dot takes the success
+/// go, such as commits to push. The counter is the pending
+/// [ContainerCounter], as a sub tab's count; the dot takes the success
 /// color, as a glyph on the surface.
 class CountBadge extends StatelessWidget {
   /// Creates a badge showing [count] and, when [dot], the dot over
@@ -58,7 +58,7 @@ class CountBadge extends StatelessWidget {
                 isRtl ? -_widthShare : _widthShare,
                 _liftShare,
               ),
-              child: BadgeStatus.warning(text: _label),
+              child: ContainerCounter.pending(count: count),
             ),
           ),
         if (dot)
@@ -79,10 +79,4 @@ class CountBadge extends StatelessWidget {
       ],
     );
   }
-
-  /// [count] as shown: in full up to [AppMetric.badgeMaxCount], then
-  /// `99+`.
-  String get _label => count > AppMetric.badgeMaxCount
-      ? '${AppMetric.badgeMaxCount}+'
-      : '$count';
 }

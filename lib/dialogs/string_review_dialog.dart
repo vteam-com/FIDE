@@ -6,10 +6,14 @@ import 'package:fide/models/hardcoded_string_role.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
-import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/check_list_tile.dart';
+import 'package:fide/widgets/clickable.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/optional_tooltip.dart';
+import 'package:fide/widgets/panel_scroll_view.dart';
+import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/section_title.dart';
@@ -66,8 +70,6 @@ class StringReviewDialog extends StatefulWidget {
 }
 
 class _StringReviewDialogState extends State<StringReviewDialog> {
-  /// Marks the strings and the action left to the AI.
-
   /// Strings by role, the empty roles left out.
   late final Map<fcheck.HardcodedStringRole, List<HardcodedString>> _byRole = {
     for (final role in fcheck.HardcodedStringRole.values)
@@ -90,25 +92,25 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // One item per heading, string and row of actions, built as they
-    // scroll into view
-    final items = <WidgetBuilder>[
-      (context) => Text(
-        AppStrings.groupedByHowTheCode,
-        style: AppTextStyle.secondary(context),
-      ),
-      for (final MapEntry(key: role, value: strings) in _byRole.entries) ...[
-        (context) => _heading(context, role, strings),
-        for (final string in strings)
-          (context) => _spaced(_row(context, string)),
-        (_ /*context*/) => _spaced(_actions(role, strings)),
-      ],
-    ];
-    // The dialog sets the width
-    return ListView.builder(
+    // A section per group: its heading, strings and row of actions, each
+    // built as it scrolls into view; the dialog sets the width
+    return PanelScrollView.builder(
       shrinkWrap: true,
-      itemCount: items.length,
-      itemBuilder: (context, index) => items[index](context),
+      sections: [
+        [
+          (context) => Text(
+            AppStrings.stringReviewIntro,
+            style: AppTextStyle.secondary(context),
+          ),
+        ],
+        for (final MapEntry(key: role, value: strings) in _byRole.entries)
+          [
+            (context) => _heading(context, role, strings),
+            for (final string in strings)
+              (context) => _spaced(_row(context, string)),
+            (_ /*context*/) => _spaced(_actions(role, strings)),
+          ],
+      ],
     );
   }
 
@@ -173,84 +175,92 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     BuildContext context,
     fcheck.HardcodedStringRole role,
     List<HardcodedString> strings,
-  ) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.xLarge),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.tiny,
-      children: [
-        SectionTitle(
-          role.label,
-          count: strings.length,
-          action: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CompactTextButton(
-                label: 'Select All',
-                onPressed: () =>
-                    setState(() => _selected.addAll(strings.where(_isFixable))),
-              ),
-              CompactTextButton(
-                label: 'Select None',
-                onPressed: () => setState(() => _selected.removeAll(strings)),
-              ),
-            ],
-          ),
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: AppSpacing.tiny,
+    children: [
+      SectionTitle(
+        role.label,
+        count: strings.length,
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CompactTextButton(
+              label: 'Select All',
+              onPressed: () =>
+                  setState(() => _selected.addAll(strings.where(_isFixable))),
+            ),
+            CompactTextButton(
+              label: 'Select None',
+              onPressed: () => setState(() => _selected.removeAll(strings)),
+            ),
+          ],
         ),
-        Text(role.explanation, style: AppTextStyle.secondary(context)),
-      ],
-    ),
+      ),
+      Text(role.explanation, style: AppTextStyle.secondary(context)),
+    ],
   );
 
   /// Whether a fix of its group can take [string]; the AI fixes the
   /// others.
   bool _isFixable(HardcodedString string) => _verdicts[string]!.isFixable;
 
-  /// [string] as a [LocationRow]: its checkbox when a fix of its group
-  /// can take it, else the AI's mark, its text, a link to its code; then
-  /// the use that decided its role and why no fix of the group can take
-  /// it, under its text.
+  /// [string]'s row: a [CheckListTile] when a fix of its group can take
+  /// it, the use that decided its role under its text and its place in
+  /// the code at its end, opening it; else a [LocationRow] with the AI's
+  /// mark, then that use and why no fix of the group can take it, under
+  /// its text.
   Widget _row(BuildContext context, HardcodedString string) {
     final secondary = AppTextStyle.secondary(context);
     final verdict = _verdicts[string]!;
-    final isFixable = verdict.isFixable;
-    // Reasons only where no fix of the group can take the string
-    final reasons = isFixable ? const <String>[] : verdict.reasons;
-    final isSelected = _selected.contains(string);
+    final name = '"${string.message.text}"';
+    void open() {
+      Navigator.of(context).pop();
+      widget.onOpen(string);
+    }
+
+    if (verdict.isFixable) {
+      return CheckListTile(
+        value: _selected.contains(string),
+        onChanged: (checked) => setState(
+          () => checked ? _selected.add(string) : _selected.remove(string),
+        ),
+        title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: string.evidence.isEmpty
+            ? null
+            : Text(string.evidence, style: secondary),
+        trailing: Clickable(
+          onTap: open,
+          child: OptionalTooltip(
+            message: string.path,
+            child: PathText(
+              string.path,
+              line: string.line,
+              showFolder: false,
+              style: secondary,
+            ),
+          ),
+        ),
+      );
+    }
     final row = LocationRow(
-      icon: isFixable
-          ? CompactIconButton(
-              icon: isSelected
-                  ? Icons.check_box
-                  : Icons.check_box_outline_blank,
-              tooltip: isSelected ? 'Unselect' : 'Select',
-              onPressed: () => setState(
-                () => isSelected
-                    ? _selected.remove(string)
-                    : _selected.add(string),
-              ),
-            )
-          : const Icon(AppIcon.ai),
-      name: '"${string.message.text}"',
+      icon: const Icon(AppIcon.ai),
+      name: name,
       path: string.path,
       line: string.line,
-      onTap: () {
-        Navigator.of(context).pop();
-        widget.onOpen(string);
-      },
+      onTap: open,
     );
+    final reasons = verdict.reasons;
     if (string.evidence.isEmpty && reasons.isEmpty) return row;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         row,
         Padding(
-          // Under the string's text, past its checkbox or mark
+          // Under the string's text, past its mark
           padding: EdgeInsetsDirectional.only(
             start:
-                AppPadding.listItem.left +
-                AppSize.compactControl +
-                AppSpacing.tiny,
+                AppPadding.listItem.left + AppIconSize.medium + AppSpacing.tiny,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

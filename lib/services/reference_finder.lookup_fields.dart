@@ -28,7 +28,7 @@ extension _LookupFields on _ReferenceWorker {
     Map<String, Future<LookupField>> found,
   ) async {
     final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError('Can\'t analyze $filePath');
+    if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
     final argument = _argumentAt(unit.unit, offset);
     final field = _fieldFilledBy(argument);
     if (field == null) {

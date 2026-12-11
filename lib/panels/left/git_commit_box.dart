@@ -1,11 +1,12 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/git_commit_draft_controller.dart';
 import 'package:fide/providers/git_repo_controller.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/widget_services/project_git_actions.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:flutter/services.dart';
@@ -62,7 +63,12 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
     try {
       await _draft.writeMessage();
     } on Exception catch (e) {
-      if (mounted) MessageBox.showError(context, '${AppStrings.aiCommitMessageFailed}$e');
+      if (mounted) {
+        MessageBox.showError(
+          context,
+          '${AppStrings.aiCommitMessageFailed}${ReadableError.describe(e)}',
+        );
+      }
     }
   }
 
@@ -113,16 +119,19 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
           child: Row(
             spacing: AppSpacing.medium,
             children: [
-              PrimaryButton(
-                busy: draft.isCommitting,
-                onPressed: !canCommit
+              TaskButton(
+                icon: LeftPanelTab.git.icon,
+                label: AppStrings.commit,
+                tooltip: AppStrings.commit,
+                prominent: true,
+                running: draft.isCommitting,
+                onRun: !canCommit
                     ? null
                     : () => runGitAction(
                         context,
                         _draft.commit,
                         GitMessages.commit,
                       ),
-                label: AppStrings.commit,
               ),
               if (widget.canAmend)
                 SecondaryButton(

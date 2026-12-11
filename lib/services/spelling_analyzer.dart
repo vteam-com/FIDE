@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/services/cspell_words.dart';
@@ -20,7 +21,10 @@ import 'package:list_english_words/list_english_words.dart';
 /// Reads the files synchronously, so run it with `Isolate.run`.
 class SpellingAnalyzer {
   /// Folders of the project whose Dart files are checked.
-  static const List<String> checkedFolders = ['lib', 'test'];
+  static const List<String> checkedFolders = [
+    ProjectPaths.libFolder,
+    ProjectPaths.testFolder,
+  ];
 
   /// Creates the analyzer.
   const SpellingAnalyzer();

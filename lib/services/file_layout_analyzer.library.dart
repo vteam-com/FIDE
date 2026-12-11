@@ -13,7 +13,7 @@ class _Library {
       if (directive is! UriBasedDirective) continue;
       final uri = directive.uri.stringValue;
       if (uri == null) continue;
-      final path = switch (ImportGraph.resolve(
+      final path = switch (projectPathOfUri(
         uri,
         from: relativePath,
         packageName: packageName,
@@ -40,7 +40,8 @@ class _Library {
         switch (declaration) {
           case ClassDeclaration():
             classes.add(declaration);
-          case FunctionDeclaration(:final name) when name.lexeme == _main:
+          case FunctionDeclaration(:final name)
+              when name.lexeme == CodeTaxonomy.mainFunction:
             declaresMain = true;
           default:
         }
@@ -50,9 +51,6 @@ class _Library {
     created = creations.created;
     routes = creations.routes;
   }
-
-  /// The name of a program's entry point.
-  static const String _main = 'main';
 
   /// The classes the library declares, in its file then its parts.
   final List<ClassDeclaration> classes = [];

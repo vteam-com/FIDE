@@ -1,5 +1,3 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/status_tone.dart';
@@ -8,8 +6,13 @@ import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A reusable widget for displaying folder/file items in various panels
+/// The row of a folder in a project tree, as a [TreeRow]: its folder glyph,
+/// open while [isExpanded], its name, then [trailing] and the count of its
+/// entries; filled while open or matching a filter, as a
+/// [TreeBranch.toggled] row is, and in the error color when it can't be
+/// read.
 class FolderNameWidget extends StatelessWidget {
+  /// Creates the row of the folder [node].
   const FolderNameWidget({
     super.key,
     required this.node,
@@ -22,18 +25,25 @@ class FolderNameWidget extends StatelessWidget {
     this.trailing,
   });
 
+  /// Whether the folder couldn't be read, such as when access is denied.
   final bool hasError;
 
+  /// Whether the folder is open, its entries shown under it.
   final bool isExpanded;
 
+  /// Whether the folder matches the tree's filter.
   final bool isFiltered;
 
+  /// The folder shown.
   final ProjectNode node;
 
+  /// Opens the folder's context menu at the given global position.
   final ValueChanged<Offset>? onShowContextMenu;
 
+  /// Called when the row is tapped, such as to open or close the folder.
   final VoidCallback? onTap;
 
+  /// Project root; the tooltip shows the folder's path relative to it.
   final String? rootPath;
 
   /// Shown after the name, before the child counter, e.g. a warning.
@@ -51,7 +61,7 @@ class FolderNameWidget extends StatelessWidget {
       nameColor = colorScheme.onSurfaceVariant;
       iconColor = colorScheme.onSurfaceVariant;
     } else {
-      nameColor = isExpanded ? colorScheme.primary : null;
+      nameColor = null;
       iconColor = colorScheme.primary;
     }
 
@@ -66,8 +76,10 @@ class FolderNameWidget extends StatelessWidget {
       name: node.name,
       path: node.path,
       rootPath: rootPath,
-      nameStyle: AppTextStyle.body.copyWith(color: nameColor),
-      highlighted: isFiltered,
+      nameStyle: nameColor == null
+          ? null
+          : AppTextStyle.body.copyWith(color: nameColor),
+      highlighted: isExpanded || isFiltered,
       showMenuButton: isExpanded,
       onTap: onTap,
       onContextMenu: onShowContextMenu,

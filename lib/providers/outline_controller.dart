@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -89,7 +91,10 @@ class OutlineController extends Notifier<OutlineState> {
       _updateConsumers();
     } catch (e) {
       if (!ref.mounted) return;
-      state = state.copyWith(isLoading: false, error: 'Error parsing file: $e');
+      state = state.copyWith(
+        isLoading: false,
+        error: ReadableError.failed('parse the file', e),
+      );
     }
   }
 
@@ -98,7 +103,7 @@ class OutlineController extends Notifier<OutlineState> {
   /// no project is open or the rename fails.
   Future<Map<String, String>> rename(OutlineNode node, String newName) async {
     final finder = ref.read(referenceFinderProvider);
-    if (finder == null) throw StateError('No project is open');
+    if (finder == null) throw StateError(AppStrings.noProjectIsOpen);
     state = state.copyWith(isRenaming: true);
     try {
       return await ref

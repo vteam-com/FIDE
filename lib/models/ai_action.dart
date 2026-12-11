@@ -25,7 +25,7 @@ enum AiAction {
     editsFiles: true,
     think: true,
     context: AiContext.buildErrors,
-    instruction: AppStrings.thisFlutterDartBuildFailed,
+    instruction: AppStrings.aiFixBuildInstruction,
   ),
 
   /// Review the duplicate code fcheck finds in the project.
@@ -34,7 +34,7 @@ enum AiAction {
     'Send to review duplicated code, or add what to focus on…',
     think: true,
     context: AiContext.duplicates,
-    instruction: AppStrings.belowAreTheDuplicateCode,
+    instruction: AppStrings.aiReviewDuplicates,
   ),
 
   /// Review fcheck's largest and most coupled code against SOLID.
@@ -43,7 +43,7 @@ enum AiAction {
     'Send to review the design against SOLID, or add what to focus on…',
     think: true,
     context: AiContext.design,
-    instruction: AppStrings.belowAreTheLargestClasses,
+    instruction: AppStrings.aiReviewSolid,
   );
 
   /// Menu label.

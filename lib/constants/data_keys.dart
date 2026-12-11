@@ -3,9 +3,6 @@
 class DataKeys {
   DataKeys._();
 
-  /// The `Color` data id.
-  static const String color = 'Color';
-
   /// The `content` data id.
   static const String content = 'content';
 
@@ -18,29 +15,14 @@ class DataKeys {
   /// The `name` data id.
   static const String name = 'name';
 
-  /// The `Object` data id.
-  static const String object = 'Object';
-
   /// The `path` data id.
   static const String path = 'path';
-
-  /// The `Size` data id.
-  static const String size = 'Size';
 
   /// The `text` data id.
   static const String text = 'text';
 
-  /// The `ValueNotifier` data id.
-  static const String valuenotifier = 'ValueNotifier';
-
-  /// The `Widget` data id.
-  static const String widget = 'Widget';
-
   /// The `alpha` data id.
   static const String alpha = 'alpha';
-
-  /// The `ColorScheme` data id.
-  static const String colorscheme = 'ColorScheme';
 
   /// The `dark` data id.
   static const String dark = 'dark';
@@ -86,9 +68,6 @@ class DataKeys {
 
   /// The `json` extension and named group.
   static const String json = 'json';
-
-  /// The `lib` folder of a Dart package.
-  static const String lib = 'lib';
 
   /// The `line` named group of a location pattern.
   static const String line = 'line';

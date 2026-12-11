@@ -109,7 +109,7 @@ class EditorCodePane extends ConsumerWidget {
                 coverage: EditorCoverage.statusOf(coverage),
                 currentMatchIndex: search.currentIndex,
                 matchCount: search.matchCount,
-                canFormat: !session.showsDiff && session.canFormat,
+                canFormat: _canFormat,
                 fileLanguage: FileTypeUtils.languageLabel(session.filePath),
                 onToggleAllRegions: onToggleAllRegions,
                 onFormatFile: onFormat,
@@ -120,6 +120,10 @@ class EditorCodePane extends ConsumerWidget {
       ),
     );
   }
+
+  /// Whether the file can be formatted: not while its diff shows.
+  bool get _canFormat =>
+      !controllers.session.showsDiff && controllers.session.canFormat;
 
   /// Closes the find bar on Escape and selects the next match on Enter,
   /// while it is open.

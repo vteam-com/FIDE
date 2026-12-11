@@ -4,10 +4,10 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/image_backdrop.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/ico_frame_image.dart';
 import 'package:fide/widgets/app_icon_image.dart';
 import 'package:fide/widgets/clickable.dart';
+import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/image_backdrop_box.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/status_indicator.dart';
@@ -64,56 +64,59 @@ class AppIconSlotTile extends StatelessWidget {
       child: Clickable(
         onTap: onTap,
         onDoubleTap: onDoubleTap,
-        child: Container(
-          width: AppSize.appIconSlot + SurfacePadding.dense.insets.horizontal,
-          // The fill of the picked row in trees
-          decoration: BoxDecoration(
-            color: isSelected ? AppTheme.selectedFill(context) : null,
-            borderRadius: AppRadius.box,
-          ),
-          child: Column(
-            spacing: AppSpacing.tiny,
-            children: [
-              OutlinedSurface(
-                padding: SurfacePadding.dense,
-                child: SizedBox.square(
-                  dimension: AppSize.appIconSlot,
-                  child: Center(
-                    child: slot.isFilled
-                        ? ImageBackdropBox(
-                            backdrop: ImageBackdrop.transparent,
-                            child: _buildImage(drawn, empty),
-                          )
-                        : empty,
-                  ),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: AppSpacing.micro,
+        // The fill of the rows of trees, rounded as a box
+        child: ClipRRect(
+          borderRadius: AppRadius.box,
+          child: HoverFill(
+            selected: isSelected,
+            child: SizedBox(
+              width:
+                  AppSize.appIconSlot + SurfacePadding.dense.insets.horizontal,
+              child: Column(
+                spacing: AppSpacing.tiny,
                 children: [
-                  if (notes.isNotEmpty)
-                    StatusIndicator.tone(StatusTone.warning),
-                  Flexible(
-                    child: Text(
-                      slot.label,
-                      style: AppTextStyle.captionStrong,
-                      textAlign: TextAlign.center,
-                      maxLines: AppMetric.doubleLineLimit,
-                      overflow: TextOverflow.ellipsis,
+                  OutlinedSurface(
+                    padding: SurfacePadding.dense,
+                    child: SizedBox.square(
+                      dimension: AppSize.appIconSlot,
+                      child: Center(
+                        child: slot.isFilled
+                            ? ImageBackdropBox(
+                                backdrop: ImageBackdrop.transparent,
+                                child: _buildImage(drawn, empty),
+                              )
+                            : empty,
+                      ),
                     ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: AppSpacing.micro,
+                    children: [
+                      if (notes.isNotEmpty)
+                        StatusIndicator.tone(StatusTone.warning),
+                      Flexible(
+                        child: Text(
+                          slot.label,
+                          style: AppTextStyle.captionStrong,
+                          textAlign: TextAlign.center,
+                          maxLines: AppMetric.doubleLineLimit,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    size == null
+                        ? slot.isReadable
+                              ? '${slot.fileWidth}×${slot.fileHeight} px'
+                              : 'any size'
+                        : '$size×$size px',
+                    style: AppTextStyle.secondary(context),
                   ),
                 ],
               ),
-              Text(
-                size == null
-                    ? slot.isReadable
-                          ? '${slot.fileWidth}×${slot.fileHeight} px'
-                          : 'any size'
-                    : '$size×$size px',
-                style: AppTextStyle.secondary(context),
-              ),
-            ],
+            ),
           ),
         ),
       ),

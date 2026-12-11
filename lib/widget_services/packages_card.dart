@@ -50,7 +50,7 @@ class PackagesCard extends ConsumerWidget {
           (final review?, final urgent?) when review.isNotEmpty =>
             StatusIndicator.tone(
               urgent > 0 ? StatusTone.error : StatusTone.warning,
-              label: '${review.length.count('package')} to review',
+              label: '${review.length.count(AppStrings.packageNoun)} to review',
             ),
           (_?, _) => StatusIndicator.tone(
             StatusTone.success,
@@ -74,7 +74,8 @@ class PackagesCard extends ConsumerWidget {
           ),
       ],
       details: [
-        '${direct.localized} dependencies, ${dev.localized} dev',
+        '${direct.count('dependency', plural: 'dependencies')}, '
+            '${dev.localized} dev',
         ..._sdks(health),
         // Told, not counted: nothing to do until the others move
         if (incompatible > 0)

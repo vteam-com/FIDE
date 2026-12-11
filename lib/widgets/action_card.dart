@@ -1,5 +1,6 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/bullet_list.dart';
+import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,25 @@ class ActionCard extends StatelessWidget {
     this.child,
     this.action,
   });
+
+  /// Creates the card of a fix FIDE's code makes, titled [title], saying
+  /// what it does in [description] and [steps], started by a
+  /// [PrimaryButton] labeled [label] calling [onPressed], both under the
+  /// fix glyph.
+  ActionCard.fix({
+    super.key,
+    required this.title,
+    required String label,
+    required VoidCallback? onPressed,
+    this.description,
+    this.steps = const [],
+  }) : icon = AppIcon.fix,
+       child = null,
+       action = PrimaryButton(
+         icon: AppIcon.fix,
+         label: label,
+         onPressed: onPressed,
+       );
 
   /// Button that starts the task, aligned to the end of the card.
   final Widget? action;

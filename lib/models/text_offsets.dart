@@ -11,8 +11,22 @@ class TextOffsets {
   /// The offset just past the line break at or after [offset] in [text];
   /// its end when no line break follows.
   static int lineEndAfter(String text, int offset) {
+    final lineBreak = lineEndOf(text, offset);
+    return lineBreak == text.length ? lineBreak : lineBreak + 1;
+  }
+
+  /// The offset of the line break at or after [offset] in [text], ending
+  /// its line; its end when no line break follows.
+  static int lineEndOf(String text, int offset) {
     final lineBreak = text.indexOf(_newline, offset);
-    return lineBreak == -1 ? text.length : lineBreak + 1;
+    return lineBreak == -1 ? text.length : lineBreak;
+  }
+
+  /// The spaces and tabs starting the line [offset] is on in [text], up
+  /// to [offset].
+  static String indentOf(String text, int offset) {
+    final line = text.substring(lineStartOf(text, offset), offset);
+    return line.substring(0, line.length - line.trimLeft().length);
   }
 
   /// The offset of the start of the line [offset] is on in [text].

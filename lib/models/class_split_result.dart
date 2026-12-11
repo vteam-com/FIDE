@@ -50,7 +50,7 @@ class ClassSplitResult {
   /// Made BarState private; Moved into baz.dart".
   String get summary => [
     if (gatheredStates.isNotEmpty)
-      'Moved ${gatheredStates.join(', ')} beside ${gatheredStates.length == 1 ? 'its widget' : 'their widgets'}',
+      'Moved ${gatheredStates.join(', ')} beside ${gatheredStates.length.choose('its widget', 'their widgets')}',
     for (final MapEntry(key: state, value: methods) in movedOutOfStates.entries)
       'Moved ${methods.join(', ')} out of $state, for tests to call',
     if (cleanedTests.isNotEmpty)

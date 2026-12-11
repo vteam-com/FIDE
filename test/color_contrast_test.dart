@@ -1,5 +1,7 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/font_sample_colors.dart';
 import 'package:fide/models/git_file_status.dart';
+import 'package:fide/models/image_backdrop.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/editor/editor_popup_style.dart';
@@ -223,6 +225,17 @@ void main() {
         TerminalPalette.background,
         AppTheme.minTextContrast,
         name,
+      );
+    }
+  });
+
+  test("the font viewer's sizes read on its paper", () {
+    for (final colors in FontSampleColors.values) {
+      expectContrast(
+        colors.secondary,
+        colors.paper == ImageBackdrop.white ? Colors.white : Colors.black,
+        AppTheme.minTextContrast,
+        colors.label,
       );
     }
   });

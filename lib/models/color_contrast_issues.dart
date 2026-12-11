@@ -1,9 +1,9 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
-import 'package:fide/models/source_location.dart';
 
 /// The color contrast analyzer's report as the project's quality shows it:
 /// one issue listing every color below WCAG 2 level AA, and the
@@ -42,17 +42,14 @@ extension ColorContrastIssues on ColorContrastReport {
           label: QualityIssue.deductionLabel(
             title,
             deduction,
-            '${findings.length.count('color')} below WCAG AA',
+            '${findings.length.count(AppStrings.colorNoun)} below WCAG AA',
           ),
           title: title,
           guidance: _guidance,
           rootPath: rootPath,
           findings: [
             for (final finding in findings)
-              QualityFinding(
-                location: SourceLocation(finding.path, finding.line),
-                text: finding.message,
-              ),
+              QualityFinding(location: finding.location, text: finding.message),
           ],
         );
 }

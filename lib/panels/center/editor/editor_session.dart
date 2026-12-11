@@ -179,7 +179,9 @@ class EditorSession extends ChangeNotifier {
     } catch (e) {
       return (
         formatted: null,
-        outcome: ActionOutcome.failure('Error formatting file: $e'),
+        outcome: ActionOutcome.failure(
+          ReadableError.failed('format the file', e),
+        ),
       );
     }
   }
@@ -204,7 +206,7 @@ class EditorSession extends ChangeNotifier {
         EditorDiffOutcome.loaded => null,
       };
     } catch (e) {
-      return ActionOutcome.failure('Error getting diff: $e');
+      return ActionOutcome.failure(ReadableError.failed('get the diff', e));
     }
   }
 
@@ -216,9 +218,7 @@ class EditorSession extends ChangeNotifier {
       await save();
       return ActionOutcome.success('Saved $name');
     } catch (error) {
-      return ActionOutcome.failure(
-        "Couldn't save $name: ${ReadableError.describe(error)}",
-      );
+      return ActionOutcome.failure(ReadableError.failed('save $name', error));
     }
   }
 

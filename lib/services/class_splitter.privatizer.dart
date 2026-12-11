@@ -9,9 +9,6 @@ class _Privatizer {
   /// The annotation saying a declaration is public only for tests.
   static const String _forTesting = 'visibleForTesting';
 
-  /// The method of a stateful widget making its `State`.
-  static const String _createState = 'createState';
-
   final _SplitPlan _plan;
 
   /// The next of [states], a unit's public widget `State`s, to make
@@ -56,7 +53,10 @@ class _Privatizer {
       // A widget's `createState` declares the `State`'s base, as Flutter's
       // do, so the widget's API names no private type
       final returnTypes = [
-        for (final method in _MethodFinder.of(unit.unit, _createState))
+        for (final method in _MethodFinder.of(
+          unit.unit,
+          CodeTaxonomy.createState,
+        ))
           if (method.returnType case final NamedType type
               when type.element == element)
             type,

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_health.dart';
@@ -121,7 +122,7 @@ class PackageRisks {
           label: QualityIssue.deductionLabel(
             weakTitle,
             _weakDeduction,
-            '${weak.length.count('package')} scoring under '
+            '${weak.length.count(AppStrings.packageNoun)} scoring under '
             '${AppMetric.weakPackageScore.localized}: aging or stale, and '
             'short of pub points',
           ),
@@ -150,7 +151,7 @@ class PackageRisks {
           label: QualityIssue.deductionLabel(
             title,
             _riskDeduction,
-            '${packages.length.count('package')} discontinued, retracted '
+            '${packages.length.count(AppStrings.packageNoun)} discontinued, retracted '
             'or under a security advisory',
           ),
           title: title,

@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+
 /// Where the local Ollama setup stands: the first missing piece, or
 /// ready.
 enum OllamaStep {
@@ -12,20 +14,20 @@ enum OllamaStep {
   notRunning(
     'Ollama is installed but not running.',
     'Run Ollama',
-    'Error starting Ollama',
+    'start Ollama',
   ),
 
   /// The server runs but no usable model is downloaded.
   noModel(
     'Ollama is running but no model is downloaded.',
-    'Download Model',
-    'Error downloading model',
+    AppStrings.downloadModel,
+    'download the model',
   ),
 
   /// Ollama and a model are ready.
   ready('Ollama is ready to use!');
 
-  const OllamaStep(this.message, [this.actionLabel, this.errorPrefix]);
+  const OllamaStep(this.message, [this.actionLabel, this.failedAction]);
 
   /// What the setup card says at this step.
   final String message;
@@ -34,6 +36,7 @@ enum OllamaStep {
   /// to do.
   final String? actionLabel;
 
-  /// Start of the message shown when fixing this step fails.
-  final String? errorPrefix;
+  /// What fixing this step does, as the message saying it failed names
+  /// it: `start Ollama`.
+  final String? failedAction;
 }

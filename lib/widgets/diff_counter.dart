@@ -3,10 +3,14 @@ import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Represents `DiffCounter`.
+/// The lines a change adds and removes, as a green and a red badge side
+/// by side, each shown only when it counts some; nothing when there are
+/// no changes.
 class DiffCounter extends StatelessWidget {
+  /// Creates the counter of [gitStats].
   const DiffCounter({super.key, required this.gitStats});
 
+  /// The lines added and removed; null when unknown, showing nothing.
   final GitDiffStats? gitStats;
 
   @override

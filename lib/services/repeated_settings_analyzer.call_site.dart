@@ -10,9 +10,6 @@ class _CallSite {
   /// The method returning a widget's content.
   static const String _buildMethod = 'build';
 
-  /// The class every widget extends.
-  static const String _widgetClass = 'Widget';
-
   /// The parameter of a `build` method.
   static const String _contextName = 'context';
 
@@ -45,7 +42,7 @@ class _CallSite {
     TypeSystem typeSystem,
     _SourceFile file,
   ) {
-    final widget = file.scope.lookup(_widgetClass).getter;
+    final widget = file.scope.lookup(CodeTaxonomy.widgetClass).getter;
     if (widget is! InterfaceElement) return false;
     AstNode current = node;
     var parent = current.parent;

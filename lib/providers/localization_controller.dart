@@ -74,17 +74,13 @@ class LocalizationController extends Notifier<LocalizationState>
 
   /// Adds [locale] to the project, as [LocalizationSetup.addLocale] does,
   /// and reloads.
-  Future<ActionOutcome?> addLocale(String locale) => _changeLocale(
-    locale,
-    _setup.addLocale,
-    failure: 'Error adding',
-    success: 'Added',
-  );
+  Future<ActionOutcome?> addLocale(String locale) =>
+      _changeLocale(locale, _setup.addLocale, failure: 'add', success: 'Added');
 
   /// Generates the localization classes with `flutter gen-l10n`, once the
   /// pubspec enables code generation.
   Future<ActionOutcome?> generateClasses() {
-    return runAction('Error generating classes', _busy, (projectPath) async {
+    return runAction('generate the classes', _busy, (projectPath) async {
       final checks = await _setup.inspect(projectPath);
       if (!checks.hasGenerateFlag) {
         return const ActionOutcome.failure(missingGenerateFlag);
@@ -100,11 +96,9 @@ class LocalizationController extends Notifier<LocalizationState>
   /// Sets localization up and wires it into the app widget; [onStep] is
   /// told about each step.
   Future<ActionOutcome?> initialize({ProcessOutputCallback? onStep}) {
-    return runAction('Error initializing localization', _busy, (
-      projectPath,
-    ) async {
+    return runAction('initialize localization', _busy, (projectPath) async {
       await _setup.initializeLocalization(projectPath, onStep: onStep);
-      onStep?.call('Wiring the app…');
+      onStep?.call(AppStrings.wiringApp);
       final appFile = await _setup.wireApp(projectPath);
       await reload();
       return ActionOutcome.success(
@@ -138,7 +132,7 @@ class LocalizationController extends Notifier<LocalizationState>
   Future<ActionOutcome?> removeLocale(String locale) => _changeLocale(
     locale,
     _setup.removeLocale,
-    failure: 'Error removing',
+    failure: 'remove',
     success: AppStrings.removed,
   );
 
@@ -161,7 +155,7 @@ class LocalizationController extends Notifier<LocalizationState>
 
   /// Wires the generated localizations into the app widget.
   Future<ActionOutcome?> wireApp() {
-    return runAction('Error wiring the app', _busy, (projectPath) async {
+    return runAction('wire the app', _busy, (projectPath) async {
       final appFile = await _setup.wireApp(projectPath);
       await reload();
       return ActionOutcome.success('$appFile updated successfully!');
@@ -205,7 +199,7 @@ class LocalizationController extends Notifier<LocalizationState>
       if (!built.mounted) return;
       updateState(
         (state) => state.copyWith(
-          loadError: 'Error loading ARB files: ${ReadableError.describe(e)}',
+          loadError: ReadableError.failed('load the ARB files', e),
         ),
       );
     }

@@ -87,9 +87,9 @@ class _RenderPanelSurface extends RenderProxyBox {
     required bool beforeGap,
   }) => RRect.fromRectAndCorners(
     Rect.fromLTRB(0, top, size.width, bottom),
-    topLeft: afterGap ? PanelSurface.corner : Radius.zero,
-    topRight: afterGap ? PanelSurface.corner : Radius.zero,
-    bottomLeft: beforeGap ? PanelSurface.corner : Radius.zero,
-    bottomRight: beforeGap ? PanelSurface.corner : Radius.zero,
+    topLeft: afterGap ? AppRadius.island : Radius.zero,
+    topRight: afterGap ? AppRadius.island : Radius.zero,
+    bottomLeft: beforeGap ? AppRadius.island : Radius.zero,
+    bottomRight: beforeGap ? AppRadius.island : Radius.zero,
   );
 }

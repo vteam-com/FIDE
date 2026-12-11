@@ -351,6 +351,16 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   Future<void> save() => _saveFile();
 
   @override
+  Future<void> formatFile() async {
+    // As the status bar's Format File: not while the diff shows
+    if (_viewKind == FileViewKind.code &&
+        !_showDiffView &&
+        _session.canFormat) {
+      await _formatFile();
+    }
+  }
+
+  @override
   String get searchSeed => _controllers.search.seed;
 
   @override

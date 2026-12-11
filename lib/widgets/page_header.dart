@@ -68,7 +68,7 @@ class PageHeader extends StatelessWidget {
 
   /// [logo] scaled into the header's square, large when [isHero].
   Widget _logo(bool isHero) {
-    final size = isHero ? AppSize.heroLogoHeight : AppIconSize.headerLogo;
+    final size = isHero ? AppSize.heroLogoHeight : AppSize.headerLogo;
     return SizedBox.square(
       dimension: size,
       // A plain Icon logo takes the full square too

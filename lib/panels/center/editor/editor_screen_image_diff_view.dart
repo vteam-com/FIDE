@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/image_diff.dart';
 import 'package:fide/widgets/empty_state.dart';
@@ -55,7 +56,7 @@ class _EditorScreenImageDiffViewState
         final versions = snapshot.data;
         if (snapshot.hasError) {
           return EmptyState.error(
-            message: 'Error getting diff: ${snapshot.error}',
+            message: ReadableError.failed('get the diff', snapshot.error!),
           );
         }
         if (versions == null) return const LoadingIndicator();

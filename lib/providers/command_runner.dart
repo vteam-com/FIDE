@@ -14,6 +14,7 @@ import 'package:fide/providers/task_durations_notifier.dart';
 import 'package:fide/services/debouncer.dart';
 import 'package:fide/services/flutter_app_session.dart';
 import 'package:fide/services/flutter_build_service.dart';
+import 'package:fide/services/generations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'command_runner.build_narration.dart';
@@ -71,8 +72,8 @@ class CommandRunner extends Notifier<CommandRuns> {
   /// Line closing a run [stop] ended.
   static const String stoppedLine = AppStrings.stopped;
 
-  /// Bumped by [reset], so runs it ended stop reporting.
-  int _generation = 0;
+  /// Superseded by [reset], so runs it ended stop reporting.
+  final Generations _generations = Generations();
 
   final DateTime Function() _clock;
 
@@ -125,7 +126,7 @@ class CommandRunner extends Notifier<CommandRuns> {
   /// Stops every run and forgets every status and log, e.g. when the
   /// project closes.
   void reset() {
-    _generation++;
+    _generations.supersede();
     _killAll();
     _logPublish.cancel();
     _unpublished.clear();
@@ -159,8 +160,8 @@ class CommandRunner extends Notifier<CommandRuns> {
     bool reportsBuildErrors = false,
   }) async {
     // A reset ends this run: whatever it still reports is dropped
-    final generation = _generation;
-    bool isCurrent() => ref.mounted && generation == _generation;
+    final generation = _generations.current;
+    bool isCurrent() => ref.mounted && _generations.holds(generation);
     void write(void Function(OutputLogChange log) change) {
       if (isCurrent()) _write(logKey, change);
     }

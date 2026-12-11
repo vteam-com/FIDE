@@ -36,7 +36,7 @@ class ChoiceButtons<T> extends StatelessWidget {
       style: SegmentedButton.styleFrom(
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
+        padding: AppPadding.chipLabel,
         minimumSize: const Size(0, AppSize.compactControl),
         textStyle: AppTextStyle.caption,
         iconSize: AppIconSize.small,

@@ -71,12 +71,14 @@ class BlockingTaskDialog extends StatefulWidget {
   /// it returns in the dialog, in place of the progress, with Close, never
   /// as a message bar; returns that outcome once the user closed the
   /// dialog. A null outcome, the user declining the task, closes it at
-  /// once.
+  /// once. [onOutcome] gets a non-null outcome as soon as [run] returns
+  /// it, before it shows, such as to read again what the task changed.
   static Future<ActionOutcome?> runToOutcome(
     BuildContext context, {
     required String title,
     required String step,
     required Future<ActionOutcome?> Function(BlockingTask task) run,
+    void Function(ActionOutcome outcome)? onOutcome,
   }) {
     final isBlocking = context.mounted;
     return BlockingTaskDialog.run(
@@ -85,7 +87,9 @@ class BlockingTaskDialog extends StatefulWidget {
       step: step,
       run: (task) async {
         final outcome = await run(task);
-        if (outcome != null && isBlocking) await task.end(outcome);
+        if (outcome == null) return null;
+        onOutcome?.call(outcome);
+        if (isBlocking) await task.end(outcome);
         return outcome;
       },
     );

@@ -8,7 +8,6 @@ import 'package:fide/panels/right/analyzer_findings_list.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/primary_button.dart';
-import 'package:fide/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -94,11 +93,15 @@ class ViewDialogList extends AnalyzerFindingsList<CodeCategory, ViewDialog> {
   Iterable<String> pathsOf(ViewDialog finding) => [finding.path];
 
   @override
-  Widget sectionTitle(
+  String labelOf(CodeCategory kind) => kind.label;
+
+  /// None: each dialog is extracted on its own, as it is named.
+  @override
+  Widget? sectionAction(
     BuildContext context,
     WidgetRef ref,
     CodeCategory kind,
     List<ViewDialog> findings, {
     required Object? running,
-  }) => SectionTitle('${kind.label} (${findings.length})');
+  }) => null;
 }

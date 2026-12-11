@@ -64,6 +64,7 @@ abstract final class GitMessages {
 
   /// Words [error] from loading the repository: a [GitException] as the
   /// failed status read, anything else as it describes itself.
-  static String describeLoadError(Object error) =>
-      error is GitException ? error.explain(statusFailed) : '$error';
+  static String describeLoadError(Object error) => error is GitException
+      ? error.explain(statusFailed)
+      : ReadableError.describe(error);
 }

@@ -59,7 +59,7 @@ class SpellingCard extends ConsumerStatefulWidget {
         .apply(
           () async => ref.read(cspellWordsProvider).added(rootPath, words),
           done: (_) =>
-              'Accepted ${words.length.count('word')} in '
+              'Accepted ${words.length.count(AppStrings.wordNoun)} in '
               '${p.relative(file, from: rootPath)}',
         );
     ref.invalidate(spellingProvider);
@@ -89,7 +89,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   Future<void> _fix(String word, String? suggestion) async {
     final correct = await MessageBox.promptForText(
       context,
-      title: 'Fix Word',
+      title: AppStrings.fixWord,
       labelText: 'Correct spelling',
       hintText: 'Correct spelling of $word',
       confirmLabel: AppStrings.fix,
@@ -101,7 +101,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     await PlannedEditTask.run(
       context,
       ref,
-      title: 'Fix Word',
+      title: AppStrings.fixWord,
       step: 'Fixing "$word"…',
       refreshed: spellingProvider,
       run: (task) => ref
@@ -109,7 +109,8 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           .apply(
             task: task,
             () => ref.read(spellingFixerProvider).plan(root, word, replacement),
-            done: (written) => 'Fixed "$word" in ${written.length} files',
+            done: (written) =>
+                'Fixed "$word" in ${written.length.count(AppStrings.fileNoun)}',
           ),
     );
   }
@@ -203,9 +204,11 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   String _summary(String wordListPath) {
     final spelling = widget.spelling;
     final files = {for (final f in spelling.findings) f.location.path}.length;
-    return '${spelling.misspelled.length} unknown words in $files files, '
-        '${spelling.findings.length} places, of ${spelling.distinctWords} '
-        'distinct words checked. Tap a word to list its places; Fix Word '
+    return '${spelling.misspelled.length.count('unknown ${AppStrings.wordNoun}')} '
+        'in ${files.count(AppStrings.fileNoun)}, '
+        '${spelling.findings.length.count(AppStrings.placeNoun)}, of '
+        '${spelling.distinctWords.count('distinct ${AppStrings.wordNoun}')} '
+        'checked. Tap a word to list its places; Fix Word '
         'replaces it everywhere, Accept lists a right word in '
         '${p.relative(wordListPath, from: spelling.rootPath)}, which VS '
         "Code's spell checker reads too.";
@@ -223,11 +226,10 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       context,
       ref,
       title: AppStrings.acceptAll,
-      step: 'Planning…',
       refreshed: spellingProvider,
       run: (task) async {
         final confirmed = await task.confirm(
-          'Adds the ${words.length.count('word')} shown to the word list '
+          'Adds the ${words.length.count(AppStrings.wordNoun)} shown to the word list '
           "in $file, shared with VS Code's spell checker.",
           confirmLabel: AppStrings.acceptAll,
         );
@@ -262,12 +264,12 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       onToggle: () => setState(() => _expanded.toggle(word)),
       actions: [
         CompactIconButton(
-          icon: Icons.edit,
-          tooltip: 'Fix Word',
+          icon: AppIcon.fix,
+          tooltip: AppStrings.fixWord,
           onPressed: () => _fix(word, places.first.suggestion),
         ),
         CompactIconButton(
-          icon: Icons.check,
+          icon: AppIcon.accept,
           tooltip: AppStrings.acceptWord,
           onPressed: () => _accept(word),
         ),

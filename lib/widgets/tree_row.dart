@@ -1,7 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
+import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/more_menu_button.dart';
 import 'package:fide/widgets/optional_tooltip.dart';
 import 'package:fide/widgets/path_text.dart';
@@ -12,10 +12,10 @@ import 'package:path/path.dart' as p;
 
 /// One row of a tree or list (files, folders, outline symbols, search
 /// results, findings): [icon], [name] with its path as a tooltip, then
-/// [trailing] indicators and the row's [actions]. The row fills while the
-/// pointer is over it, actions included, so the user sees which entry a
+/// [trailing] indicators and the row's [actions]. The row fills
+/// ([HoverFill]) while the pointer is over it, actions included, so the user sees which entry a
 /// button at the far end acts on.
-class TreeRow extends StatefulWidget {
+class TreeRow extends StatelessWidget {
   /// Creates the row for [name].
   const TreeRow({
     super.key,
@@ -113,28 +113,9 @@ class TreeRow extends StatefulWidget {
   final List<Widget> trailing;
 
   @override
-  State<TreeRow> createState() => _TreeRowState();
-}
-
-/// The row's state: whether the pointer is over it.
-class _TreeRowState extends State<TreeRow> {
-  bool _isHovered = false;
-  @override
   Widget build(BuildContext context) {
-    final TreeRow(
-      :path,
-      :rootPath,
-      :note,
-      :highlighted,
-      :nameStyle,
-      :showPath,
-      :movedFrom,
-      :match,
-      :onContextMenu,
-      :trailing,
-      :actions,
-      :showMenuButton,
-    ) = widget;
+    final path = this.path;
+    final onContextMenu = this.onContextMenu;
     final root = rootPath;
     final shownPath = path == null ? null : PathText.shownPath(path, root);
     final tooltipLines = [?shownPath, ?_movedNote(path), ?note];
@@ -155,34 +136,26 @@ class _TreeRowState extends State<TreeRow> {
         MoreMenuButton(onPressed: onContextMenu),
     ];
     final extras = [...trailing, ...buttons];
-    // The fill is painted here, not as ink, which the surfaces between
-    // the row and its Material would hide
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
+    return HoverFill(
+      selected: highlighted,
       child: InkWell(
-        onTap: widget.onTap,
+        onTap: onTap,
         hoverColor: Colors.transparent,
         onSecondaryTapDown: (details) =>
             onContextMenu?.call(details.globalPosition),
         child: Container(
-          color: highlighted
-              ? AppTheme.selectedFill(context)
-              : _isHovered
-              ? AppTheme.hoverFill(context)
-              : null,
           constraints: const BoxConstraints(minHeight: AppSize.rowHeight),
           alignment: AlignmentDirectional.centerStart,
           padding: AppPadding.listItem.add(
             EdgeInsetsDirectional.only(
-              start: TreeDepth.indentOf(TreeDepth.of(context) + widget.depth),
+              start: TreeDepth.indentOf(TreeDepth.of(context) + depth),
             ),
           ),
           // In a narrow panel the name keeps its room; the indicators hide,
           // the buttons staying within reach
           child: PriorityRow(
             spacing: AppSpacing.tiny,
-            leading: widget.icon,
+            leading: icon,
             title: OptionalTooltip(message: tooltip, child: text),
             // Buttons alone are built once, as the part that stays
             trailing: trailing.isEmpty ? null : _inRow(extras),
@@ -195,7 +168,7 @@ class _TreeRowState extends State<TreeRow> {
 
   /// [name] with the part in [match] highlighted as a search match.
   TextSpan _highlighted(BuildContext context, TextRange? match) {
-    final name = widget.name;
+    final name = this.name;
     if (match == null || !match.isValid || match.end > name.length) {
       return TextSpan(text: name);
     }
@@ -223,11 +196,11 @@ class _TreeRowState extends State<TreeRow> {
   /// Where the entry at [path] moved from, said for the tooltip: renamed
   /// in its folder, or moved from another; null when it didn't move.
   String? _movedNote(String? path) {
-    final movedFrom = widget.movedFrom;
+    final movedFrom = this.movedFrom;
     if (movedFrom == null) return null;
     final verb = path != null && p.dirname(path) == p.dirname(movedFrom)
         ? AppStrings.renamed
         : 'Moved';
-    return '$verb from ${PathText.shownPath(movedFrom, widget.rootPath)}';
+    return '$verb from ${PathText.shownPath(movedFrom, rootPath)}';
   }
 }

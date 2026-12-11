@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
@@ -79,7 +80,7 @@ class PackageChangelogView extends ConsumerWidget {
                       const LoadingIndicator(message: 'Reading the changelog…'),
                   error: (error, _) => StatusIndicator.tone(
                     StatusTone.error,
-                    label: 'Could not read the changelog: $error',
+                    label: ReadableError.failed('read the changelog', error),
                   ),
                 ),
         ],
@@ -90,13 +91,8 @@ class PackageChangelogView extends ConsumerWidget {
   /// [text] saying a newer version may not be compatible with the other
   /// dependencies, in orange, without the warning glyph: nothing the user
   /// must act on.
-  static Widget incompatibleNote(BuildContext context, String text) => Text(
-    text,
-    style: StatusIndicator.labelStyle(
-      StatusTone.warning.color,
-      Theme.of(context).colorScheme,
-    ),
-  );
+  static Widget incompatibleNote(BuildContext context, String text) =>
+      Text(text, style: StatusTone.warning.toned(context));
 
   /// What [changelog] says the releases after [current] up to [target]
   /// changed.

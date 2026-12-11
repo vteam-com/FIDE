@@ -65,4 +65,14 @@ void main() {
     expect(TextOffsets.lineEndAfter(text, 4), 6);
     expect(TextOffsets.lineEndAfter(text, 7), text.length);
   });
+
+  test('lineEndOf finds the line break; indentOf the line\'s indent', () {
+    const text = 'a\n  \tbc d\ne';
+
+    expect(TextOffsets.lineEndOf(text, 3), 9);
+    expect(TextOffsets.lineEndOf(text, 10), text.length);
+    expect(TextOffsets.indentOf(text, 5), '  \t');
+    expect(TextOffsets.indentOf(text, 8), '  \t');
+    expect(TextOffsets.indentOf(text, 0), '');
+  });
 }

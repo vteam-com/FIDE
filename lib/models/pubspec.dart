@@ -21,8 +21,21 @@ class Pubspec {
   /// Key of `flutter: generate:`, which turns on generated localizations.
   static const String generateKey = 'generate';
 
-  /// Key of the SDK a dependency comes from.
-  static const String _sdkKey = 'sdk';
+  /// Key of the `environment:` section, the SDK constraints.
+  static const String environmentKey = 'environment';
+
+  /// Key of the SDK a dependency comes from, and of the Dart SDK's
+  /// constraint in `environment:`.
+  static const String sdkKey = 'sdk';
+
+  /// Key of the package version.
+  static const String versionKey = 'version';
+
+  /// Key telling where the package is published.
+  static const String publishToKey = 'publish_to';
+
+  /// [publishToKey]'s value of an app, published nowhere.
+  static const String notPublished = 'none';
 
   /// The `flutter: config:` key turning Swift Package Manager on or off.
   static const String _swiftPackageManagerKey = 'enable-swift-package-manager';
@@ -58,6 +71,16 @@ class Pubspec {
   /// `flutter`); empty when unset.
   final Map<String, Object?> environment;
 
+  /// The 1-based line of each SDK constraint of `environment:`, by key.
+  final Map<String, int> environmentLines;
+
+  /// The 1-based line of the `environment:` key; null when absent.
+  final int? environmentLine;
+
+  /// Where the package is published (`publish_to:`); null when unset, as
+  /// for a package published on pub.dev.
+  final String? publishTo;
+
   /// The 1-based line of `flutter: config: enable-swift-package-manager`;
   /// null when the project doesn't set it.
   final int? swiftPackageManagerLine;
@@ -73,6 +96,9 @@ class Pubspec {
     required this.launcherIconsSection,
     required this.dependencyLines,
     required this.environment,
+    required this.environmentLines,
+    required this.environmentLine,
+    required this.publishTo,
     required this.swiftPackageManagerLine,
   });
 
@@ -88,7 +114,7 @@ class Pubspec {
     final map = document is YamlMap ? document : YamlMap();
     return Pubspec._(
       name: map['name']?.toString(),
-      version: map['version']?.toString(),
+      version: map[versionKey]?.toString(),
       description: map[descriptionKey]?.toString(),
       dependencies: _section(map[dependenciesKey]),
       devDependencies: _section(map[devDependenciesKey]),
@@ -99,7 +125,10 @@ class Pubspec {
         ..._keyLines(map.nodes[dependenciesKey]),
         ..._keyLines(map.nodes[devDependenciesKey]),
       },
-      environment: _section(map['environment']),
+      environment: _section(map[environmentKey]),
+      environmentLines: _keyLines(map.nodes[environmentKey]),
+      environmentLine: _keyLines(map)[environmentKey],
+      publishTo: map[publishToKey]?.toString(),
       swiftPackageManagerLine: _keyLines(
         map.nodes[flutterKey] is YamlMap
             ? (map.nodes[flutterKey]! as YamlMap).nodes['config']
@@ -113,13 +142,16 @@ class Pubspec {
   bool get isFlutter =>
       hasFlutterSection || isFlutterSdk(dependencies[flutterKey]);
 
+  /// Whether this is an app, published nowhere (`publish_to: none`).
+  bool get isApp => publishTo == notPublished;
+
   /// Whether `flutter: generate: true` is set.
   bool get generatesLocalizations => flutterSection[generateKey] == true;
 
   /// Whether the dependency [value] comes from the Flutter SDK
   /// (`sdk: flutter`).
   static bool isFlutterSdk(Object? value) =>
-      value is Map && value[_sdkKey] == flutterKey;
+      value is Map && value[sdkKey] == flutterKey;
 
   /// Project-relative image paths `flutter_launcher_icons:` generates
   /// icons from: its own `image_path`, then each platform's.

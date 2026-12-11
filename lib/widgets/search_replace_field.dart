@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
@@ -94,7 +95,7 @@ class _SearchReplaceFieldState extends State<SearchReplaceField> {
                       ),
                     CompactIconButton(
                       icon: Icons.published_with_changes,
-                      tooltip: 'Replace All',
+                      tooltip: AppStrings.replaceAll,
                       onPressed: widget.onReplaceAll,
                     ),
                   ],

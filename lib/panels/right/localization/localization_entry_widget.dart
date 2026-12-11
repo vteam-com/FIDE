@@ -146,12 +146,7 @@ class LocalizationEntryWidget extends StatelessWidget {
     final description = comparison.description;
     return _valueColumn([
       if (templateValue != null)
-        _valueBox(
-          templateValue,
-          AppTextStyle.code.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
+        _valueBox(templateValue, AppTextStyle.secondaryCode(context)),
       Text(
         'Intentionally the same as ${LanguageCatalog.nameOf(template)}'
         '${description == null ? '' : ': $description'}',

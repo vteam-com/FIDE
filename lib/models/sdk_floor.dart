@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/semantic_version.dart';
 import 'package:pub_semver/pub_semver.dart' show Version;
 import 'package:yaml/yaml.dart';
@@ -28,20 +30,21 @@ class SdkFloor {
   const SdkFloor(this.gaps);
 
   /// The floor of the app whose pubspec.yaml reads [pubspec] and whose
-  /// pubspec.lock reads [lock]; no gap without a lock, for a package
-  /// meant for publishing, or when either can't be read.
-  factory SdkFloor.of(String pubspec, String? lock) {
-    if (lock == null) return none;
-    final spec = _map(pubspec);
-    final sdks = _map(lock)?[_sdksKey];
-    if (spec == null || sdks is! YamlMap) return none;
-    if (spec[_publishToKey] != _notPublished) return none;
-    final environment = spec.nodes[_environmentKey];
-    final declared = environment is YamlMap ? environment : null;
+  /// pubspec.lock reads [lock]; see [SdkFloor.from].
+  factory SdkFloor.of(String pubspec, String? lock) =>
+      SdkFloor.from(Pubspec.parse(pubspec), lock);
+
+  /// The floor of the app declared by [pubspec], whose pubspec.lock reads
+  /// [lock]; no gap without a lock, for a package meant for publishing,
+  /// or when the lock can't be read.
+  factory SdkFloor.from(Pubspec pubspec, String? lock) {
+    if (lock == null || !pubspec.isApp) return none;
+    final sdks = _lockSdks(lock);
+    if (sdks == null) return none;
     final gaps = <SdkGap>[];
     for (final (key, lockKey, name) in _sdks) {
       final floor = SemanticVersion.lowerBound(sdks[lockKey]?.toString());
-      final constraint = declared?[key]?.toString();
+      final constraint = pubspec.environment[key]?.toString();
       final allowed = SemanticVersion.lowerBound(constraint);
       if (floor == null || (allowed != null && allowed >= floor)) continue;
       gaps.add((
@@ -51,7 +54,7 @@ class SdkFloor {
         // pub often writes `>=3.13.0-0`, allowing the SDK's dev builds: an
         // app built on a stable SDK needs 3.13.0
         needed: Version(floor.major, floor.minor, floor.patch),
-        line: _lineOf(declared, key) ?? _lineOf(spec, _environmentKey) ?? 1,
+        line: pubspec.environmentLines[key] ?? pubspec.environmentLine ?? 1,
       ));
     }
     return SdkFloor(gaps);
@@ -60,23 +63,14 @@ class SdkFloor {
   /// No gap.
   static const SdkFloor none = SdkFloor([]);
 
-  /// The pubspec key of the SDK constraints.
-  static const String _environmentKey = 'environment';
-
   /// The pubspec.lock key of the SDK range pub resolved.
   static const String _sdksKey = 'sdks';
-
-  /// The pubspec key telling where the package is published.
-  static const String _publishToKey = 'publish_to';
-
-  /// [_publishToKey]'s value of an app, published nowhere.
-  static const String _notPublished = 'none';
 
   /// Each SDK: its key in the pubspec's `environment`, in pubspec.lock's
   /// `sdks`, and its name.
   static const List<(String, String, String)> _sdks = [
-    ('sdk', 'dart', 'Dart'),
-    ('flutter', 'flutter', 'Flutter'),
+    (Pubspec.sdkKey, 'dart', AppStrings.dart),
+    (Pubspec.flutterKey, 'flutter', 'Flutter'),
   ];
 
   /// The SDKs the packages need more of, in [_sdks]' order; empty when
@@ -89,11 +83,11 @@ class SdkFloor {
   /// `>=3.13.0`.
   static String raise(String pubspec, List<SdkGap> gaps) {
     final editor = YamlEditor(pubspec);
-    if (gaps.isNotEmpty && _map(pubspec)?[_environmentKey] is! YamlMap) {
-      editor.update([_environmentKey], <String, String>{});
+    if (gaps.isNotEmpty && Pubspec.parse(pubspec).environment.isEmpty) {
+      editor.update([Pubspec.environmentKey], <String, String>{});
     }
     for (final gap in gaps) {
-      editor.update([_environmentKey, gap.key], raised(gap));
+      editor.update([Pubspec.environmentKey, gap.key], raised(gap));
     }
     return editor.toString();
   }
@@ -116,23 +110,15 @@ class SdkFloor {
   /// `>=3.4.0 <4.0.0`.
   static final RegExp _lowerBound = RegExp(r'^>=?\s*[^\s<>=]+');
 
-  /// [yaml] as a map; null when it isn't one or isn't YAML.
-  static YamlMap? _map(String yaml) {
+  /// The SDK range pub resolved, `sdks` of pubspec.lock's text [lock];
+  /// null when it has none or isn't YAML.
+  static YamlMap? _lockSdks(String lock) {
     try {
-      final map = loadYaml(yaml);
-      return map is YamlMap ? map : null;
+      final map = loadYaml(lock);
+      final sdks = map is YamlMap ? map[_sdksKey] : null;
+      return sdks is YamlMap ? sdks : null;
     } on YamlException {
       return null;
     }
-  }
-
-  /// The 1-based line of [key] in [map]; null when absent.
-  static int? _lineOf(YamlMap? map, String key) {
-    for (final node in map?.nodes.keys ?? const <Object?>[]) {
-      if (node is YamlNode && node.value == key) {
-        return node.span.start.line + 1;
-      }
-    }
-    return null;
   }
 }

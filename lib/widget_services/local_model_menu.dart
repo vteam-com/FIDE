@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/ollama_step.dart';
@@ -41,13 +42,13 @@ class LocalModelMenu extends ConsumerWidget {
             !model.downloaded.contains(recommended.tag))
           recommended.tag,
     ];
-    PopupMenuEntry<VoidCallback> entry(String tag, IconData icon) =>
+    PopupMenuEntry<VoidCallback> entry(String tag, IconData? icon) =>
         _entry(context, ref, tag, icon, enabled: !isSettingUp);
     return DropdownMenuButton<VoidCallback>(
       tooltip: 'Model',
       itemBuilder: (_) => [
-        entry(active, Icons.check_box),
-        for (final tag in others) entry(tag, Icons.check_box_outline_blank),
+        entry(active, Icons.check),
+        for (final tag in others) entry(tag, null),
         if (toDownload.isNotEmpty) ...[
           const PopupMenuDivider(),
           for (final tag in toDownload) entry(tag, Icons.download),
@@ -62,7 +63,7 @@ class LocalModelMenu extends ConsumerWidget {
           value: () => _download(context, ref),
           enabled: !isSettingUp,
           icon: Icons.download,
-          label: 'Download Model…',
+          label: '${AppStrings.downloadModel}…',
         ),
       ],
       onSelected: (action) => action(),
@@ -81,7 +82,7 @@ class LocalModelMenu extends ConsumerWidget {
   static Future<void> _download(BuildContext context, WidgetRef ref) async {
     final input = await MessageBox.promptForText(
       context,
-      title: 'Download Model',
+      title: AppStrings.downloadModel,
       labelText: 'Model name',
       hintText: 'As ollama.com shows it, such as qwen3-coder:30b',
       confirmLabel: 'Download',
@@ -96,12 +97,13 @@ class LocalModelMenu extends ConsumerWidget {
   }
 
   /// The entry picking the model tagged [tag], [enabled] or not, showing
-  /// [icon] and the memory it needs when FIDE recommends it.
+  /// [icon] (none when null) and the memory it needs when FIDE recommends
+  /// it.
   static PopupMenuEntry<VoidCallback> _entry(
     BuildContext context,
     WidgetRef ref,
     String tag,
-    IconData icon, {
+    IconData? icon, {
     required bool enabled,
   }) {
     final memory = LocalModel.ofTag(tag)?.minMemoryGb;
@@ -122,6 +124,6 @@ class LocalModelMenu extends ConsumerWidget {
       OllamaSetupAction.report(
         context,
         () => ref.read(ollamaStatusProvider.notifier).use(tag),
-        OllamaStep.noModel.errorPrefix,
+        OllamaStep.noModel.failedAction!,
       );
 }

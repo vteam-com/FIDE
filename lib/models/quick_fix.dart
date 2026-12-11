@@ -15,7 +15,7 @@ enum QuickFix {
   /// localizations class.
   localizeStrings(
     'Localize Strings',
-    AppStrings.movesTheHardcodedStringsUsers,
+    AppStrings.localizeStringsPurpose,
     topics: {DataKeys.locali, 'l10n', 'hardcoded'},
     domain: fcheck.AnalyzerDomain.hardcodedStrings,
     appliesTo: _canLocalize,
@@ -26,7 +26,7 @@ enum QuickFix {
   /// widget calls with its context.
   passLookup(
     'Pass a Lookup',
-    AppStrings.localizesTheHardcodedStringsUsers,
+    AppStrings.passLookupPurpose,
     topics: {DataKeys.locali, 'l10n', 'lookup'},
   ),
 
@@ -34,7 +34,7 @@ enum QuickFix {
   /// files, once, so gen-l10n owns the classes again.
   migrateToArb(
     'Migrate to ARB',
-    AppStrings.movesTranslationsWrittenByHand,
+    AppStrings.migrateToArbPurpose,
     topics: {DataKeys.arb},
   ),
 
@@ -42,7 +42,7 @@ enum QuickFix {
   /// Firestore collection and field names, named constants in one class.
   makeConstants(
     'Make String Constants',
-    AppStrings.makesTheHardcodedStringsThe,
+    AppStrings.makeConstantsPurpose,
     topics: {'constant'},
     domain: fcheck.AnalyzerDomain.hardcodedStrings,
     appliesTo: _hasConstantStrings,
@@ -51,7 +51,7 @@ enum QuickFix {
   /// Remove the ARB keys the code never uses from every ARB file.
   removeUnusedKeys(
     'Remove Unused Keys',
-    AppStrings.removesTheArbKeysThe,
+    AppStrings.removeUnusedKeysPurpose,
     topics: {'unused key', DataKeys.arb},
     domain: fcheck.AnalyzerDomain.localization,
     appliesTo: _solvesLocalizationProblems,
@@ -62,7 +62,7 @@ enum QuickFix {
   /// the tests testing only them, and the declarations nothing uses.
   removeDeadCode(
     AppStrings.removeDeadCode,
-    AppStrings.removesTheDeadFilesClasses,
+    AppStrings.removeDeadCodePurpose,
     topics: {'dead code', 'unused code', 'dead file'},
     domain: fcheck.AnalyzerDomain.deadCode,
   ),
@@ -71,7 +71,7 @@ enum QuickFix {
   /// order fCheck checks, with fCheck's own sorter.
   sortMembers(
     'Sort Members',
-    AppStrings.sortsTheMembersOfWidget,
+    AppStrings.sortMembersPurpose,
     topics: {'sort'},
     domain: fcheck.AnalyzerDomain.sourceSorting,
   ),
@@ -101,7 +101,7 @@ enum QuickFix {
   /// file.
   splitClasses(
     'Split Classes',
-    AppStrings.makesEachWidgetSPublic,
+    AppStrings.splitClassesPurpose,
     topics: {'split', 'class per file'},
     domain: fcheck.AnalyzerDomain.oneClassPerFile,
   ),
@@ -111,7 +111,7 @@ enum QuickFix {
   /// it, no test reaching into it.
   fixStates(
     'Fix States',
-    AppStrings.movesEachWidgetSState,
+    AppStrings.fixStatesPurpose,
     topics: {'widget state', 'state class'},
   ),
 
@@ -119,7 +119,7 @@ enum QuickFix {
   /// versions, which often bring Swift Package Manager support.
   upgradePackages(
     'Upgrade Packages',
-    AppStrings.raisesEveryDependencyConstraintIn,
+    AppStrings.upgradePackagesPurpose,
     topics: {'upgrade', DataKeys.outdated, 'dependenc'},
   ),
 
@@ -135,7 +135,7 @@ enum QuickFix {
   /// needs it, leaving Swift Package Manager alone.
   removeCocoaPods(
     'Remove CocoaPods',
-    AppStrings.runsPodDeintegrateAndDeletes,
+    AppStrings.removeCocoaPodsPurpose,
     topics: {'cocoapod', 'podfile'},
   ),
 
@@ -143,7 +143,7 @@ enum QuickFix {
   /// a time, FIDE writing the ARB files.
   translateKeys(
     'Translate',
-    AppStrings.translatesTheMissingEmptyOr,
+    AppStrings.translateKeysPurpose,
     usesAi: true,
     topics: {'translat'},
     domain: fcheck.AnalyzerDomain.localization,

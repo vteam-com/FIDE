@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('a task run to its outcome shows it in the dialog, in place '
-      'of its progress, until Close', (tester) async {
+  testWidgets('a task run to its outcome hands it on, then shows it in the '
+      'dialog, in place of its progress, until Close', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
       MaterialApp(
@@ -25,6 +25,7 @@ void main() {
     final done = Completer<ActionOutcome?>();
     late BlockingTask task;
     var closed = false;
+    ActionOutcome? handed;
 
     unawaited(
       BlockingTaskDialog.runToOutcome(
@@ -35,6 +36,7 @@ void main() {
           task = running;
           return done.future;
         },
+        onOutcome: (outcome) => handed = outcome,
       ).then((_) => closed = true),
     );
     await tester.pump();
@@ -46,6 +48,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('main.dart updated'), findsOneWidget);
+    expect(handed?.message, 'main.dart updated');
     expect(find.text('Writing main.dart…'), findsNothing);
     expect(find.text('Cancel'), findsNothing);
     expect(closed, isFalse);

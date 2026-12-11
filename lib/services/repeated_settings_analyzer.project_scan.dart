@@ -7,9 +7,6 @@ part of 'repeated_settings_analyzer.dart';
 class _ProjectScan {
   _ProjectScan._(this.collector);
 
-  /// The scheme of a package library's URI.
-  static const String _packageScheme = 'package';
-
   /// What the files build and declare.
   final _CallCollector collector;
 
@@ -31,7 +28,7 @@ class _ProjectScan {
   /// against the Dart SDK at [sdkPath].
   static Future<_ProjectScan> of(String projectPath, String sdkPath) async {
     final collection = AnalysisContextCollection(
-      includedPaths: [p.join(projectPath, DataKeys.lib)],
+      includedPaths: [p.join(projectPath, ProjectPaths.libFolder)],
       sdkPath: sdkPath,
     );
     final scan = _ProjectScan._(
@@ -58,9 +55,7 @@ class _ProjectScan {
     fileCount++;
     collector.collect(result);
     final library = result.libraryElement.uri;
-    packageName ??= library.isScheme(_packageScheme)
-        ? library.pathSegments.first
-        : null;
+    packageName ??= packageOfUri('$library');
     final relative = ProjectPaths(projectPath).relativeOf(path);
     edges[relative] = ImportGraph.dependenciesIn(
       relative,

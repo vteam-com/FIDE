@@ -1,6 +1,6 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/sub_tab_view.dart';
-import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -92,7 +92,7 @@ class _SubTabBarState<T extends SubTabView> extends State<SubTabBar<T>>
         children: [
           Icon(value.icon, size: AppIconSize.small),
           Text(value.label),
-          if (count > 0) BadgeStatus.warning(text: '$count'),
+          if (count > 0) ContainerCounter.pending(count: count),
         ],
       ),
     );

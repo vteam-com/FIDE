@@ -45,9 +45,7 @@ class ProjectInfoController extends Notifier<ProjectInfoState>
   Future<ActionOutcome?> analyze() {
     final analyzer = ref.read(projectAnalyzerProvider);
     final metrics = ref.read(projectMetricsProvider.notifier);
-    return runAction('Failed to analyze project', _analyzing, (
-      projectPath,
-    ) async {
+    return runAction('analyze the project', _analyzing, (projectPath) async {
       await metrics.updateMetrics(
         projectPath,
         await analyzer.analyze(projectPath),

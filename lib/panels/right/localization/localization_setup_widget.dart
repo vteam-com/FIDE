@@ -2,7 +2,6 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
-import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,20 +40,16 @@ class LocalizationSetupWidget extends StatelessWidget {
   /// The card setting localization up, calling [onPressed]: shown here
   /// and as the next step of a project missing its ARB files, alike.
   static Widget initializeCard(VoidCallback onPressed) {
-    return ActionCard(
+    return ActionCard.fix(
       title: AppStrings.initializeLocalization,
-      icon: AppIcon.fix,
       description: 'Automatically configure everything needed for localization',
       steps: const [
         'Add flutter_localizations & intl packages',
         'Create l10n directory and ARB files',
         'Generate AppLocalizations class',
       ],
-      action: PrimaryButton(
-        icon: AppIcon.fix,
-        label: 'Initialize',
-        onPressed: onPressed,
-      ),
+      label: 'Initialize',
+      onPressed: onPressed,
     );
   }
 }

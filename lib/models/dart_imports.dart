@@ -30,30 +30,67 @@ String? packageOfUri(String uri) => uri.startsWith(packageScheme)
     ? uri.substring(packageScheme.length).split('/').first
     : null;
 
-/// The file the directive [uri] of the file at [from] names: a relative
-/// URI from [from]'s folder, or a `package:` URI of [packageName], the
-/// project at [projectPath], in its `lib` folder; null for any other URI.
+/// The path in [packageName]'s `lib` folder, with `/` separators, of the
+/// library the `package:` [uri] names, such as `src/a.dart` for
+/// `package:app/src/a.dart`; null for another package's library, any
+/// other URI, or no [packageName].
+String? libPathOfUri(String uri, String? packageName) {
+  if (packageName == null) return null;
+  final ownPrefix = '$packageScheme$packageName/';
+  return uri.startsWith(ownPrefix) ? uri.substring(ownPrefix.length) : null;
+}
+
+/// The file the directive [uri] of the file at [from], absolute, names: a
+/// relative URI from [from]'s folder, or a `package:` URI of
+/// [packageName], the project at [projectPath], in its `lib` folder; null
+/// for any other URI.
 String? projectFileOfUri(
   String uri, {
   required String from,
   required String projectPath,
   String? packageName,
+}) => _fileOfUri(
+  uri,
+  from: from,
+  lib: p.join(projectPath, ProjectPaths.libFolder),
+  packageName: packageName,
+  paths: p.context,
+);
+
+/// The project-relative path, with `/` separators, of the file the
+/// directive [uri] of the project-relative file at [from] names, as
+/// [projectFileOfUri] finds it; null for a library outside the project.
+String? projectPathOfUri(
+  String uri, {
+  required String from,
+  String? packageName,
+}) => _fileOfUri(
+  uri,
+  from: from,
+  lib: ProjectPaths.libFolder,
+  packageName: packageName,
+  paths: p.posix,
+);
+
+/// The file [uri] of the file at [from] names, written in [paths]' style:
+/// in [lib] for a `package:` URI of [packageName], else from [from]'s
+/// folder; null for any other URI.
+String? _fileOfUri(
+  String uri, {
+  required String from,
+  required String lib,
+  required String? packageName,
+  required p.Context paths,
 }) {
-  if (uri.startsWith(packageScheme)) {
-    final pathInPackage = uri.substring(packageScheme.length);
-    final slash = pathInPackage.indexOf('/');
-    if (slash < 0 || pathInPackage.substring(0, slash) != packageName) {
-      return null;
-    }
-    return p.joinAll([
-      projectPath,
-      ProjectPaths.libFolder,
-      ...pathInPackage.substring(slash + 1).split('/'),
-    ]);
+  final inLib = libPathOfUri(uri, packageName);
+  if (inLib != null) {
+    return paths.normalize(paths.joinAll([lib, ...p.posix.split(inLib)]));
   }
   final parsed = Uri.tryParse(uri);
   if (parsed == null || parsed.hasScheme) return null;
-  return p.normalize(p.join(p.dirname(from), p.fromUri(parsed)));
+  return paths.normalize(
+    paths.join(paths.dirname(from), paths.fromUri(parsed)),
+  );
 }
 
 /// The `package:` URI of [packageName]'s file at [pathInLib], a path

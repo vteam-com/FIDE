@@ -72,16 +72,17 @@ class _DependentUpdater {
               unit.path,
               "import '$uri'${prefix == null ? '' : ' as $prefix'};",
             );
-            final stillUsed = references.any(
-              (r) =>
-                  r.top != moved &&
-                  r.needsImport &&
-                  ImportScope.provides(importDirective, r),
-            );
-            if (!stillUsed) {
+            final left = references.where((r) => r.top != moved);
+            if (!ImportScope.usedBy(importDirective, left)) {
               removals
                   .putIfAbsent(unit.path, () => [])
-                  .add(_SourceRanges.lineRange(unit.content, importDirective));
+                  .add(
+                    TextEdit.wholeLines(
+                      unit.content,
+                      importDirective.offset,
+                      importDirective.end,
+                    ),
+                  );
             }
           } else {
             insert(unit.path, "export '$uri';");

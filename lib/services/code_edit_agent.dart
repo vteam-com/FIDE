@@ -6,6 +6,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/agent_message.dart';
 import 'package:fide/models/chat_message.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/project_command.dart';
 import 'package:fide/models/prompt_intent.dart';
@@ -107,7 +108,7 @@ class CodeEditAgent {
   /// The task answering [question] after [history], reading the code.
   AgentTask _answerTask(String question, List<ChatMessage> history) =>
       AgentTask(
-        system: AppStrings.youAreAFlutterDart,
+        system: AppStrings.aiAnswerSystem,
         conversation: [
           ...history.map(AgentMessage.of),
           AgentMessage.user(question),
@@ -122,21 +123,21 @@ class CodeEditAgent {
         // again, after it found the answer
         // Only a question asking for every match can miss some
         notesPartialAnswer: PromptIntent.asksForAll(question),
-        lastAsk: AppStrings.youAreOutOfSteps,
+        lastAsk: AppStrings.aiOutOfSteps,
       );
 
   /// [reply], the model's answer, unless it is a loop, a plan or
   /// reasoning out loud, saying how many files it read.
   String _checkedAnswer(String reply) {
     if (ReplyChecks.isLooping(reply)) {
-      return AppStrings.noAnswerTheAiRepeated;
+      return AppStrings.aiRepeatedNoAnswer;
     }
     if (ReplyChecks.isUnfinished(reply) || ReplyChecks.thinksAloud(reply)) {
-      return AppStrings.noAnswerTheAiStopped;
+      return AppStrings.aiStoppedNoAnswer;
     }
     final read = tools.filesRead.length;
     if (read == 0) return reply;
-    return '$reply\n\n(Read $read ${read == 1 ? 'file' : 'files'} to answer.)';
+    return '$reply\n\n(Read ${read.count(AppStrings.fileNoun)} to answer.)';
   }
 
   /// Carries out the user's [request] on the project, with the earlier
@@ -195,7 +196,7 @@ class CodeEditAgent {
   /// an [AiCancelledException] after [cancel].
   Future<String> fixBuild(String errors, String notes) => _run(
     AgentTask(
-      system: AppStrings.youFixBrokenFlutterDart,
+      system: AppStrings.aiFixBuildSystem,
       conversation: [
         AgentMessage.user(
           'Build errors:\n'

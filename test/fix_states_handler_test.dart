@@ -3,10 +3,11 @@ import 'dart:io';
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/models/class_split_result.dart';
 import 'package:fide/services/class_split_service.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'class_split_test_support.dart';
 
 /// A splitter taking `counter_state.dart`'s State into `counter.dart`,
 /// recording each file it plans and how.
@@ -63,14 +64,13 @@ void main() {
       'empties, and says which it left: one in another library', () async {
     final splitter = _FakeSplitter();
 
-    final outcome = await FixStatesHandler(splitter, const FileContentReader())
-        .run(
-          QuickFixRequest(
-            projectPath: project.path,
-            analyze: () async => AnalyzeFolder(project).analyze(),
-            confirm: (_) async => true,
-          ),
-        );
+    final outcome = await FixStatesHandler(diskSplitWriter(splitter)).run(
+      QuickFixRequest(
+        projectPath: project.path,
+        analyze: () async => AnalyzeFolder(project).analyze(),
+        confirm: (_) async => true,
+      ),
+    );
 
     expect(splitter.planned, [('counter.dart', true)]);
     expect(

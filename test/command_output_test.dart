@@ -52,7 +52,7 @@ void main() {
                         id: _id,
                         title: 'Run',
                         description: 'Runs the app',
-                        details: 'Runs the app',
+                        details: const ['Runs the app'],
                         icon: Icons.play_arrow,
                         onRun: () {},
                       ),

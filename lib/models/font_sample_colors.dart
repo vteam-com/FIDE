@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/image_backdrop.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,14 @@ enum FontSampleColors {
 
   /// Color of the text.
   final Color foreground;
+
+  /// Color of the text set apart from the samples, such as their sizes:
+  /// a gray dimmer than [foreground] yet readable on [paper], never
+  /// [foreground] made translucent.
+  Color get secondary => switch (this) {
+    blackOnWhite => Colors.grey[AppShade.strong]!,
+    whiteOnBlack => Colors.grey[AppShade.soft]!,
+  };
 
   /// What the text is drawn on, one of the image viewer's plain
   /// backdrops, whose glyph also marks the choice.

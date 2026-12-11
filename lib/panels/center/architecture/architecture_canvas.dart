@@ -7,6 +7,7 @@ import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_edge_painter.dart';
 import 'package:fide/panels/center/architecture/architecture_node.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/expansion_chevron.dart';
 import 'package:fide/widgets/outlined_surface.dart';
@@ -49,8 +50,8 @@ class ArchitectureCanvas extends StatefulWidget {
   final TransformationController controller;
 
   /// What shows in place of the canvas when no Dart file imports another.
-  static const Widget empty = EmptyState(
-    icon: Icons.account_tree_outlined,
+  static final Widget empty = EmptyState(
+    icon: CenterView.architecture.icon,
     message: AppStrings.noImports,
   );
 

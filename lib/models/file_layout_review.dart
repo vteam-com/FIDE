@@ -1,6 +1,8 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/import_graph.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:path/path.dart' as p;
 
 part 'file_layout_review.file_layout_plan.dart';
@@ -138,7 +140,7 @@ class FileLayoutReview {
   /// file with where it moves, or why it can't.
   String get markdown => [
     '# File Layout',
-    '${moves.length} files to move, of $fileCount',
+    '${moves.length.count(AppStrings.fileNoun)} to move, of $fileCount',
     for (final category in categories)
       if (of(category) case final found when found.isNotEmpty) ...[
         '## ${category.label} (${found.length})',

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/package_health.dart';
 import 'package:fide/models/semantic_version.dart';
 import 'package:pub_semver/pub_semver.dart';
@@ -60,7 +61,7 @@ class PackagesHealth {
   /// constrains it); Dart first.
   List<SdkNeed> get sdks => [
     for (final (name, declared, needed) in [
-      ('Dart', dartDeclared, dartRequired),
+      (AppStrings.dart, dartDeclared, dartRequired),
       ('Flutter', flutterDeclared, flutterRequired),
     ])
       if (SemanticVersion.lowerBound(declared) case final allowed

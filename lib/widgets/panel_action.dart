@@ -16,8 +16,9 @@ class PanelAction {
   /// One-line summary.
   final String description;
 
-  /// Longer explanation shown in the details view.
-  final String details;
+  /// What the action does, one short line each, listed under its row
+  /// once opened.
+  final List<String> details;
 
   /// Icon shown on the action's tab or tile.
   final IconData icon;

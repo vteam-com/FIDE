@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_report.dart';
@@ -91,7 +92,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
                 'step:${step.kind.name}',
                 name: step.kind.title,
                 trailing: Text(
-                  '${step.lines.count('line')} → ${step.percentAfter}%',
+                  '${step.lines.count(AppStrings.lineNoun)} → ${step.percentAfter}%',
                   style: AppTextStyle.secondary(context),
                 ),
                 actions: [

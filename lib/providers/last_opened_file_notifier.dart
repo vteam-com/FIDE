@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/providers/persisted_notifier.dart';
@@ -5,8 +7,12 @@ import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Logs the files that could not be reopened.
+final Logger _logger = Logger('LastOpenedFileNotifier');
 
 /// The file last opened in the editor; see [LastOpenedFileNotifier].
 final lastOpenedFileProvider =
@@ -47,8 +53,9 @@ class LastOpenedFileNotifier extends PersistedNotifier<String?> {
       ref
           .read(selectedFileProvider.notifier)
           .set(FileSystemItem.fromPath(filePath));
-    } catch (_) {
+    } on IOException catch (e) {
       // Reopening is a convenience: the project opens without it
+      _logger.info('Last opened file not reopened: $e');
     }
   }
 

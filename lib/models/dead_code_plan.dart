@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 
 /// What removing the dead code fCheck finds takes, by absolute path: the
@@ -32,7 +33,7 @@ class DeadCodePlan {
   /// One line saying what the plan removes, such as `Removed 2 files and
   /// 3 declarations`, and what it leaves.
   String get summary => [
-    'Removed ${deleted.length.count('file')} and '
+    'Removed ${deleted.length.count(AppStrings.fileNoun)} and '
         '${removed.length.count('declaration')}',
     if (kept.isNotEmpty) 'kept ${kept.join('; ')}',
   ].join('; ');

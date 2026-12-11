@@ -13,7 +13,7 @@ typedef AppCommandAction = void Function(BuildContext context, WidgetRef ref);
 enum AppCommand {
   quickOpen(
     'Go to File…',
-    Icons.search,
+    AppIcon.goToFile,
     quickOpenFile,
     shortcut: AppShortcut.quickOpen,
   ),

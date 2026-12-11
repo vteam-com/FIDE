@@ -45,4 +45,23 @@ flutter:
     expect(pubspec.name, isNull);
     expect(pubspec.isFlutter, isFalse);
   });
+
+  test('reads publish_to and the lines of the SDK constraints', () {
+    final pubspec = Pubspec.parse('''
+name: demo
+publish_to: 'none'
+environment:
+  sdk: ^3.4.0
+  flutter: ">=3.22.0"
+''');
+
+    expect(pubspec.publishTo, Pubspec.notPublished);
+    expect(pubspec.isApp, isTrue);
+    expect(pubspec.environmentLine, 3);
+    expect(pubspec.environmentLines, {
+      Pubspec.sdkKey: 4,
+      Pubspec.flutterKey: 5,
+    });
+    expect(Pubspec.parse('name: demo\n').isApp, isFalse);
+  });
 }

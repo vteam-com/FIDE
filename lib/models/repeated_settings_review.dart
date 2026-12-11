@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/import_graph.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/source_location.dart';
 
@@ -57,7 +58,8 @@ class RepeatedSettingsReview {
   /// finding with how it is written and where.
   String get markdown => [
     '# Repeated Widget Settings',
-    '${findings.length} findings in $fileCount files',
+    '${findings.length.count(AppStrings.findingNoun)} in '
+        '${fileCount.count(AppStrings.fileNoun)}',
     for (final kind in RepeatedSettingsFindingKind.values)
       if (of(kind) case final found when found.isNotEmpty) ...[
         '## ${kind.label} (${found.length})',

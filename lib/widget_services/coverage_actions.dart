@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/coverage_gap.dart';
@@ -109,7 +110,7 @@ abstract final class CoverageActions {
     final label = CoverageGapKind.untestedWidget.actionLabel;
     return _run(context, ref, label, (runner, task) async {
       final confirmed = await task.confirm(
-        'Writes a test pumping each widget of ${files.length.count('file')} '
+        'Writes a test pumping each widget of ${files.length.count(AppStrings.fileNoun)} '
         'no test imports, built with sample arguments as its preview is, '
         "checking it builds. The tests go in each file's mirror under "
         'test/.',
@@ -136,7 +137,6 @@ abstract final class CoverageActions {
       context,
       ref,
       title: title,
-      step: 'Planning…',
       refreshed: coverageProvider,
       run: (task) => run(runner, task),
     );

@@ -1,9 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/image_details.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/relative_time.dart';
 import 'package:fide/models/wcag_color.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -87,7 +87,7 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
         final details = snapshot.data;
         if (snapshot.hasError) {
           return EmptyState.error(
-            message: 'Could not read the image: ${snapshot.error}',
+            message: ReadableError.failed('read the image', snapshot.error!),
           );
         }
         if (details == null) return const LoadingIndicator();
@@ -97,7 +97,7 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
         final sections = [
           DetailSection(AppStrings.file, [
             DetailRow('Format', details.format),
-            DetailRow(DataKeys.size, details.fileBytes.readableSize),
+            DetailRow(AppStrings.size, details.fileBytes.readableSize),
             DetailRow(AppStrings.modified, details.modified.timeAgo()),
             DetailRow('Date', details.modified.toSecond),
           ]),
@@ -114,7 +114,7 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
             if (details.frames > 1)
               DetailRow('Frames', details.frames.localized),
           ]),
-          DetailSection(DataKeys.color, [
+          DetailSection(AppStrings.color, [
             if (details.colorMode case final mode?) DetailRow('Mode', mode),
             if (details.bitsPerChannel case final bits?)
               DetailRow('Bit depth', '$bits bits per channel'),

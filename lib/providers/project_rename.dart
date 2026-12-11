@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -26,7 +27,7 @@ Future<Map<String, String>> renameInProject(
   required bool isDirectory,
 }) async {
   final projectPath = read(currentProjectPathProvider);
-  if (projectPath == null) throw StateError('No project is open');
+  if (projectPath == null) throw StateError(AppStrings.noProjectIsOpen);
   final paths = ProjectPaths(projectPath);
   final entries = read(fileEntryServiceProvider);
   if (!entries.exists(from)) {
@@ -46,7 +47,7 @@ Future<Map<String, String>> renameInProject(
   final moves = {
     for (final path in dartFiles)
       paths.relativeOf(path): paths.relativeOf(
-        path == from ? to : p.join(to, p.relative(path, from: from)),
+        ProjectPaths.renamed(path, from: from, to: to) ?? path,
       ),
   };
   final packageName = await read(projectConfigReaderProvider)

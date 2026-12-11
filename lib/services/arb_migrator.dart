@@ -14,6 +14,7 @@ import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/dart_translations_parser.dart';
+import 'package:fide/services/file_snapshot.dart';
 import 'package:fide/services/hand_written_l10n_parser.dart';
 import 'package:fide/services/l10n_caller_rewrite.dart';
 import 'package:fide/services/l10n_generator.dart';
@@ -279,39 +280,27 @@ class ArbMigrator {
 
   /// Puts back every file of [snapshot] and deletes the Dart files
   /// generated in [outputDir] since.
-  Future<void> _restore(Map<String, String?> snapshot, String outputDir) async {
+  Future<void> _restore(FileSnapshot snapshot, String outputDir) async {
     for (final path in await _walker.filesIn(
       outputDir,
       extension: ProjectFiles.dartExtension,
     )) {
-      if (!snapshot.containsKey(path)) await File(path).delete();
+      if (!snapshot.contains(path)) await File(path).delete();
     }
-    for (final MapEntry(key: path, value: content) in snapshot.entries) {
-      final file = File(path);
-      if (content == null) {
-        if (await file.exists()) await file.delete();
-      } else {
-        await file.writeAsString(content);
-      }
-    }
+    await snapshot.restore();
   }
 
-  /// [_snapshot] of the ARB files in [arbDir], the Dart files in
+  /// [FileSnapshot] of the ARB files in [arbDir], the Dart files in
   /// [outputDir] and [others], every file the migration may write.
-  Future<Map<String, String?>> _snapshotOf(
+  Future<FileSnapshot> _snapshotOf(
     String arbDir,
     String outputDir,
     List<String> others,
-  ) async => _snapshot([
+  ) async => FileSnapshot.take([
     ...await _walker.filesIn(arbDir, extension: ArbService.arbExtension),
     ...await _walker.filesIn(outputDir, extension: ProjectFiles.dartExtension),
     ...others,
   ]);
-
-  /// The content of each of [paths], null for files that do not exist.
-  Future<Map<String, String?>> _snapshot(Iterable<String> paths) async => {
-    for (final path in paths) path: await _config.readIfExists(path),
-  };
 
   /// Writes [dart]'s messages into the ARB file at [path], keeping its
   /// other entries; [withPlaceholders] adds the `@key` placeholder types

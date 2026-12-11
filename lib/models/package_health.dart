@@ -2,6 +2,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_freshness.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/relative_time.dart';
 import 'package:fide/models/semantic_version.dart';
 
@@ -43,7 +44,7 @@ class PackageHealth {
     final current = versions
         .where((version) => version[_versionKey] == package.current)
         .firstOrNull;
-    final environment = current?[_pubspecKey]?[_environmentKey];
+    final environment = current?[_pubspecKey]?[Pubspec.environmentKey];
     final tags = [
       for (final tag in score?[_tagsKey] as List? ?? const []) '$tag',
     ];
@@ -59,10 +60,10 @@ class PackageHealth {
           ),
       currentRelease: current == null ? null : _published(current),
       dartConstraint: environment is Map
-          ? environment[_dartKey] as String?
+          ? environment[Pubspec.sdkKey] as String?
           : null,
       flutterConstraint: environment is Map
-          ? environment[_flutterKey] as String?
+          ? environment[Pubspec.flutterKey] as String?
           : null,
       grantedPoints: score?[_grantedPointsKey] as int?,
       maxPoints: score?[_maxPointsKey] as int?,
@@ -80,9 +81,6 @@ class PackageHealth {
   static const String _versionKey = 'version';
   static const String _publishedKey = 'published';
   static const String _pubspecKey = 'pubspec';
-  static const String _environmentKey = 'environment';
-  static const String _dartKey = 'sdk';
-  static const String _flutterKey = 'flutter';
 
   /// JSON keys of a score.
   static const String _grantedPointsKey = 'grantedPoints';

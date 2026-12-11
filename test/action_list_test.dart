@@ -7,6 +7,9 @@ import 'package:fide/widgets/task_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The one line of the action's details.
+const String _detail = 'Hot reloads on save';
+
 void main() {
   /// Shows a Run Debug action at [status], with the hot reload controls,
   /// recording the controls run in [ran], [width] wide when given.
@@ -28,7 +31,7 @@ void main() {
                   id: 'debug',
                   title: 'Run Debug',
                   description: 'Run',
-                  details: '',
+                  details: const [_detail],
                   icon: Icons.bug_report_rounded,
                   onRun: () {},
                   onStop: () {},
@@ -53,7 +56,13 @@ void main() {
 
   final reload = find.byIcon(HotReload.reload.icon);
   final restart = find.byIcon(HotReload.restart.icon);
-  final ring = find.byType(CircularProgressIndicator);
+  // The row lays its button out twice, the narrow row's spare hidden: the
+  // one shown alone is hit
+  final ring = find.descendant(
+    of: find.byType(TaskButton).hitTestable(),
+    matching: find.byType(CircularProgressIndicator),
+  );
+  final stop = find.byIcon(Icons.stop_rounded).hitTestable();
 
   /// The button showing [icon].
   IconButton buttonOf(WidgetTester tester, Finder icon) =>
@@ -86,7 +95,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(reload, findsOneWidget);
-    expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+    expect(stop, findsOneWidget);
   });
 
   testWidgets('the reload running rings its button, the other waits', (
@@ -103,6 +112,18 @@ void main() {
     expect(buttonOf(tester, reload).onPressed, isNull);
     expect(buttonOf(tester, restart).onPressed, isNull);
     // Stop stays one click away
-    expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+    expect(stop, findsOneWidget);
+  });
+
+  testWidgets('the chevron opens what the action does, as bullets', (
+    tester,
+  ) async {
+    await pumpDebug(tester, ActionStatus.idle);
+    final detail = find.text('• $_detail');
+    expect(detail, findsNothing);
+
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pump();
+    expect(detail, findsOneWidget);
   });
 }

@@ -37,3 +37,17 @@ Provider<bool> followBusy<T>(
   ProviderBase<T> source,
   bool Function(T state) isBusy,
 ) => follow(source, isBusy, none: false);
+
+/// A flag following whether any of [sources] loads, each read through
+/// [followBusy], so the flag never creates one: false for a source
+/// nothing else created yet. A side panel tab whose work has several
+/// sources rings its icon with it.
+Provider<bool> followAnyLoading(
+  List<ProviderBase<AsyncValue<Object?>>> sources,
+) {
+  final loading = [
+    for (final source in sources)
+      followBusy(source, (AsyncValue<Object?> state) => state.isLoading),
+  ];
+  return Provider<bool>((ref) => loading.any(ref.watch));
+}

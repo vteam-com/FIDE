@@ -146,6 +146,11 @@ class AppTextStyle {
   static TextStyle secondary(BuildContext context) =>
       caption.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
+  /// Secondary code: a value shown for reference, such as a detail's
+  /// value or a translation's template text.
+  static TextStyle secondaryCode(BuildContext context) =>
+      code.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+
   /// A clickable link inside text.
   static TextStyle link(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;

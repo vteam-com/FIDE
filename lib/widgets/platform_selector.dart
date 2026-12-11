@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/widgets/choice_buttons.dart';
@@ -36,9 +37,10 @@ class PlatformSelector extends StatelessWidget {
         isSupported: supportedPlatforms.contains(platform),
         isSelected: platform == selectedPlatform,
       ),
-      label: (platform) => supportedPlatforms.contains(platform)
-          ? platform.displayName
-          : '${platform.displayName} (not configured)',
+      label: (platform) => AppStrings.platformLabel(
+        platform.displayName,
+        configured: supportedPlatforms.contains(platform),
+      ),
       onSelected: onPlatformSelected,
     );
   }

@@ -26,9 +26,6 @@ class _TestCleaner {
     'tearDownAll',
   };
 
-  /// The function running a test file.
-  static const String _main = 'main';
-
   final Set<String> _movedOut;
 
   final InterfaceElement _state;
@@ -172,7 +169,8 @@ class _TestCleaner {
     final function = block.parent?.parent;
     return _callOf(function) != null ||
         switch (function?.parent) {
-          FunctionDeclaration(:final name) => name.lexeme == _main,
+          FunctionDeclaration(:final name) =>
+            name.lexeme == CodeTaxonomy.mainFunction,
           _ => false,
         };
   }
@@ -189,13 +187,7 @@ class _TestCleaner {
   static TextEdit _rangeOf(String content, AstNode node) {
     final comment = node.beginToken.precedingComments;
     final start = comment == null ? node.offset : comment.offset;
-    return _SourceRanges.tidied(
-      content,
-      TextEdit.remove(
-        TextOffsets.lineStartOf(content, start),
-        TextOffsets.lineEndAfter(content, node.end),
-      ),
-    );
+    return TextEdit.wholeLines(content, start, node.end).tidiedIn(content);
   }
 
   /// Adds to [removed] each test, hook or group call whose callback's
@@ -250,20 +242,14 @@ class _TestCleaner {
   }) {
     final before = DartReferenceCollector.collect(_unit.unit);
     final after = DartReferenceCollector.collect(_unit.unit, skip: removed);
-    bool uses(List<DartReference> references, ImportDirective directive) =>
-        references.any(
-          (reference) =>
-              reference.needsImport &&
-              ImportScope.provides(directive, reference),
-        );
+    final used = _unit.unit.directives.whereType<ImportDirective>().where(
+      (directive) => ImportScope.usedBy(directive, before),
+    );
     return [
-      for (final directive
-          in _unit.unit.directives.whereType<ImportDirective>())
-        if (uses(before, directive) &&
-            !uses(after, directive) &&
-            !(keepsState &&
-                directive.libraryImport?.importedLibrary == _state.library))
-          _SourceRanges.lineRange(_unit.content, directive),
+      for (final directive in ImportScope.unusedAfter(used, after))
+        if (!(keepsState &&
+            directive.libraryImport?.importedLibrary == _state.library))
+          TextEdit.wholeLines(_unit.content, directive.offset, directive.end),
     ];
   }
 }
@@ -275,9 +261,6 @@ class _TestCleaner {
 /// holding one, even `dynamic`, as declared, assigned and used.
 class _ReachFinder extends RecursiveAstVisitor<void> {
   _ReachFinder._(this._state) : _widget = WidgetStates.widgetOf(_state);
-
-  /// The method of a stateful widget making its `State`.
-  static const String _createState = 'createState';
 
   /// The widget [_state] belongs to.
   final InterfaceElement? _widget;
@@ -371,7 +354,7 @@ class _ReachFinder extends RecursiveAstVisitor<void> {
     };
     // Its widget's `createState()`, whatever type it declares
     final makesState =
-        node.methodName.name == _createState &&
+        node.methodName.name == CodeTaxonomy.createState &&
         switch (node.realTarget?.staticType) {
           InterfaceType(:final element) => element == _widget,
           _ => false,

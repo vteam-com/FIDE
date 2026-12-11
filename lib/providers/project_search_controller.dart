@@ -12,6 +12,7 @@ import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/chat_model.dart';
+import 'package:fide/services/generations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The Search tab's search of the open project, kept while the tab is
@@ -24,21 +25,21 @@ final projectSearchControllerProvider =
 /// Searches a project's source folders for text and replaces every match:
 /// the Search tab's work, outside the widget so it outlives it.
 class ProjectSearchController extends Notifier<ProjectSearchState> {
-  /// Counts the searches started, so a slow one finishing after a newer
+  /// Ids of the searches started, so a slow one finishing after a newer
   /// one, or after the results were cleared, shows nothing.
-  int _generation = 0;
+  final Generations _searches = Generations();
 
   @override
   ProjectSearchState build() {
     // Another project's results mean nothing
     ref.watch(currentProjectPathProvider);
-    _generation++;
+    _searches.supersede();
     return ProjectSearchState.initial;
   }
 
   /// Drops the results, and those of any search still running.
   void clear() {
-    _generation++;
+    _searches.supersede();
     state = state.cleared();
   }
 
@@ -65,7 +66,7 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
       clear();
       return;
     }
-    final generation = ++_generation;
+    final generation = _searches.start();
     final ProjectSearchState(query: shown, :options) = state;
     state = ProjectSearchState(
       query: shown,
@@ -80,7 +81,7 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
         text,
         options: options,
       );
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || !_searches.holds(generation)) return;
       state = ProjectSearchState(
         query: text,
         options: options,
@@ -89,7 +90,7 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
         unlistedCount: hits.unlisted,
       );
     } catch (error) {
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || !_searches.holds(generation)) return;
       state = ProjectSearchState(query: text, options: options, error: error);
     }
   }
@@ -121,9 +122,7 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
     } on AiCancelledException {
       return const ActionOutcome.info(AnalyzerFixController.cancelledMessage);
     } catch (e) {
-      return ActionOutcome.failure(
-        'Replace failed: ${ReadableError.describe(e)}',
-      );
+      return ActionOutcome.failure(ReadableError.failed('replace', e));
     } finally {
       if (ref.mounted) unawaited(search(projectPath, query));
     }

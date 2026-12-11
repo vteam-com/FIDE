@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/count_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,18 @@ void main() {
   testWidgets('caps a large count at 99+', (tester) async {
     await pumpBadge(tester, 1234);
     expect(find.text('99+'), findsOneWidget);
+  });
+
+  testWidgets('is the pending counter, which alone caps its count', (
+    tester,
+  ) async {
+    await pumpBadge(tester, 1234);
+    expect(find.byType(ContainerCounter), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Center(child: ContainerCounter(count: 1234))),
+    );
+    expect(find.text('1234'), findsOneWidget);
   });
 
   testWidgets('shows nothing while zero', (tester) async {

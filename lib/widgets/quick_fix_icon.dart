@@ -10,7 +10,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.passLookup: Icons.input,
     QuickFix.migrateToArb: Icons.drive_file_move_outline,
     QuickFix.makeConstants: Icons.data_object,
-    QuickFix.removeUnusedKeys: Icons.delete_sweep_outlined,
+    QuickFix.removeUnusedKeys: AppIcon.delete,
     QuickFix.removeDeadCode: AppIcon.delete,
     QuickFix.sortMembers: Icons.sort,
     QuickFix.sortDependencies: Icons.sort_by_alpha,

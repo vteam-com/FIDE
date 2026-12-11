@@ -1,5 +1,5 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/side_panel.dart';
-import 'package:fide/widgets/panel_surface.dart';
 import 'package:fide/widgets/window_rect_reporter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +27,6 @@ class PanelIsland extends ConsumerWidget {
     this.panel,
     this.isClear = false,
   });
-  static const BorderRadius _radius = BorderRadius.all(PanelSurface.corner);
 
   /// The panel content, clipped to the island's rounded corners.
   final Widget child;
@@ -58,7 +57,7 @@ class PanelIsland extends ConsumerWidget {
               ref.read(islandWindowRectProvider(panel).notifier).set(rect),
           child: RepaintBoundary(
             child: ClipRRect(
-              borderRadius: _radius,
+              borderRadius: AppRadius.islandBox,
               child: isClear
                   ? child
                   : ColoredBox(

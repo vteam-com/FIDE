@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_hints.dart';
@@ -16,9 +17,6 @@ class CoverageGapFinder {
   /// their states with [kinds], those of the project's classes; with
   /// those of each file's own classes when not given.
   const CoverageGapFinder(this._hints, {this._kinds});
-
-  /// The name of the app's entry point.
-  static const String _entryPoint = 'main';
 
   final CoverageHints _hints;
 
@@ -68,7 +66,9 @@ class CoverageGapFinder {
             ))) {
       return CoverageGapKind.unused;
     }
-    if (declaration?.name == _entryPoint) return CoverageGapKind.entryPoint;
+    if (declaration?.name == CodeTaxonomy.mainFunction) {
+      return CoverageGapKind.entryPoint;
+    }
     if ((declaration?.isWidget ?? false) &&
         !_hints.testedFiles.contains(path)) {
       return CoverageGapKind.untestedWidget;

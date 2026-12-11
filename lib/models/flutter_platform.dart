@@ -9,7 +9,7 @@ typedef BuildAction = ({
   IconData icon,
   String title,
   String description,
-  String details,
+  List<String> details,
   String? target,
 });
 
@@ -81,14 +81,13 @@ enum FlutterPlatform {
         icon: Icons.phone_android_rounded,
         title: 'Build APK',
         description: 'Build an installable Android package (APK)',
-        details: '''
-Builds an Android app package (APK) for the selected platform.
-
-• Compiles Dart code to native ARM/x86 binaries
-• Bundles Flutter engine and assets
-• Creates installable .apk file
-• Targets debug or release configurations
-        ''',
+        details: [
+          'Builds an Android app package (APK) for the selected platform',
+          'Compiles Dart code to native ARM/x86 binaries',
+          'Bundles Flutter engine and assets',
+          'Creates installable .apk file',
+          'Targets debug or release configurations',
+        ],
         target: null,
       ),
       (
@@ -96,14 +95,13 @@ Builds an Android app package (APK) for the selected platform.
         icon: Icons.archive_rounded,
         title: 'Build AAB',
         description: 'Build Android App Bundle for Play Store',
-        details: '''
-Builds an Android App Bundle (AAB) for Google Play Store.
-
-• Contains optimized app binaries for multiple ABIs
-• Includes assets and Flutter engine
-• Smaller downloads through dynamic feature delivery
-• Required format for Play Store submissions
-        ''',
+        details: [
+          'Builds an Android App Bundle (AAB) for Google Play Store',
+          'Contains optimized app binaries for multiple ABIs',
+          'Includes assets and Flutter engine',
+          'Smaller downloads through dynamic feature delivery',
+          'Required format for Play Store submissions',
+        ],
         target: appBundleTarget,
       ),
     ],
@@ -113,14 +111,13 @@ Builds an Android App Bundle (AAB) for Google Play Store.
         icon: Icons.build_rounded,
         title: 'Build $displayName',
         description: 'Build application for $displayName platform',
-        details: '''
-Builds the Flutter application for the selected platform.
-
-• Compiles Dart code to native platform binaries
-• Bundles Flutter engine and platform-specific files
-• Creates platform-specific application bundle
-• Optimizes for target platform requirements
-        ''',
+        details: [
+          'Builds the Flutter application for the selected platform',
+          'Compiles Dart code to native platform binaries',
+          'Bundles Flutter engine and platform-specific files',
+          'Creates platform-specific application bundle',
+          'Optimizes for target platform requirements',
+        ],
         target: null,
       ),
     ],

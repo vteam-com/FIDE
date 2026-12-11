@@ -54,12 +54,14 @@ class _DialogFinder extends RecursiveAstVisitor<void> {
     final owner = _ownerOf(node);
     calls.add(
       _DialogCall(
-        path: relativePath,
-        line: file.lineOf(node),
-        shows: shows,
-        builds: builds,
-        owner: owner,
-        plan: _DialogExtraction.plan(this, node.argumentList, owner: owner),
+        ViewDialog(
+          path: relativePath,
+          line: file.lineOf(node),
+          shows: shows,
+          builds: builds,
+          owner: owner,
+        ),
+        _DialogExtraction.plan(this, node.argumentList, owner: owner),
       ),
     );
   }

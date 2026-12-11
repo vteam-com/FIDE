@@ -19,14 +19,15 @@ import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
-import 'package:fide/widgets/expansion_chevron.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/header_bar.dart';
+import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/theme_mode_buttons.dart';
 import 'package:fide/widgets/tree_branch.dart';
+import 'package:fide/widgets/tree_depth.dart';
 import 'package:fide/widgets/tree_indent.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
@@ -182,9 +183,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
       case PreviewStatus.noPreviews:
         return _buildGenerate(state, generation);
       case PreviewStatus.starting when state.items.isEmpty:
-        return const EmptyState(
-          message: AppStrings.startingThePreviewsTheFirst,
-        );
+        return const EmptyState(message: AppStrings.previewsStarting);
       case PreviewStatus.starting ||
           PreviewStatus.reloading ||
           PreviewStatus.ready ||
@@ -202,36 +201,33 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     final failure = _buildFailure(state);
     final unpreviewable = _buildUnpreviewable(state, generation);
     final logs = _buildLogs(state);
-    return _buildLazyList([
-      if (failure != null) () => failure,
-      for (final group in groups) ...[
-        if (groups.length > 1) () => SectionTitle(group),
-        for (final (index, item) in state.items.indexed)
-          if (item.group == group) () => _buildCard(path, item, index),
+    return PanelScrollView.builder(
+      sections: [
+        if (failure != null) [(_) => failure],
+        for (final group in groups)
+          [
+            if (groups.length > 1) (_) => SectionTitle(group),
+            for (final (index, item) in state.items.indexed)
+              if (item.group == group) (_) => _buildCard(path, item, index),
+          ],
+        if (missing > 0 && !generation.isGenerating)
+          [
+            (_) => Align(
+              alignment: Alignment.centerLeft,
+              child: CompactTextButton(
+                icon: AppIcon.fix,
+                label: _generateLabel,
+                tooltip:
+                    'Add a preview for ${missing.count(AppStrings.widgetNoun)} without one',
+                onPressed: _generate,
+              ),
+            ),
+          ],
+        if (unpreviewable != null) [(_) => unpreviewable],
+        if (logs != null) [(_) => logs],
       ],
-      if (missing > 0 && !generation.isGenerating)
-        () => Align(
-          alignment: Alignment.centerLeft,
-          child: CompactTextButton(
-            icon: AppIcon.fix,
-            label: _generateLabel,
-            tooltip: 'Add a preview for ${missing.count('widget')} without one',
-            onPressed: _generate,
-          ),
-        ),
-      if (unpreviewable != null) () => unpreviewable,
-      if (logs != null) () => logs,
-    ]);
+    );
   }
-
-  /// The panel's scrolling list, building each of [rows] only once it
-  /// scrolls into view.
-  static Widget _buildLazyList(List<Widget Function()> rows) =>
-      ListView.builder(
-        padding: AppPadding.panelContent,
-        itemCount: rows.length,
-        itemBuilder: (_ /* context */, index) => rows[index](),
-      );
 
   /// Every preview of the project by file, collapsed but the one expanded,
   /// which alone is rendered, over the filter.
@@ -253,12 +249,14 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     return Column(
       children: [
         Expanded(
-          child: _buildLazyList([
-            if (failure != null) () => failure,
-            for (final file in files)
-              ..._buildProjectFile(state, file, root, query),
-            if (logs != null) () => logs,
-          ]),
+          child: PanelScrollView.builder(
+            sections: [
+              if (failure != null) [(_) => failure],
+              for (final file in files)
+                _buildProjectFile(state, file, root, query),
+              if (logs != null) [(_) => logs],
+            ],
+          ),
         ),
         FilterField(controller: _filter, hintText: 'Filter previews…'),
       ],
@@ -266,8 +264,9 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   }
 
   /// Builders of [file]'s row, which opens it, then of a row per preview
-  /// matching [query], the one expanded showing its frames.
-  List<Widget Function()> _buildProjectFile(
+  /// matching [query], the one expanded showing its frames; none when no
+  /// preview matches.
+  List<WidgetBuilder> _buildProjectFile(
     PreviewState state,
     PreviewFileScan file,
     String? root,
@@ -283,35 +282,34 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     ];
     if (previews.isEmpty) return const [];
     return [
-      () => TreeRow.filePath(
+      (_) => TreeRow.filePath(
         file.path,
         rootPath: root,
         onTap: () => openFile(ref.read, file.path),
       ),
       for (final preview in previews)
-        if (state.expanded == (path: file.path, label: preview.label))
-          () => TreeBranch(
-            header: _buildPreviewRow(file.path, preview.label, true),
-            isExpanded: true,
-            // The busy bar tells while its previews start
-            children: [
-              for (final (index, item) in state.items.indexed)
-                TreeIndent(child: _buildCard(file.path, item, index)),
-            ],
-          )
-        else
-          () => _buildPreviewRow(file.path, preview.label, false),
+        (_) => _buildPreview(state, file.path, preview.label),
     ];
   }
 
-  /// The row of preview [label] of [path], toggling it.
-  Widget _buildPreviewRow(String path, String label, bool isExpanded) {
-    return TreeRow(
-      icon: ExpansionChevron(isExpanded: isExpanded),
-      name: label,
+  /// The branch of preview [label] of [path], toggling it, one level
+  /// under its file; open, it shows its frames, its busy bar telling
+  /// while they start.
+  Widget _buildPreview(PreviewState state, String path, String label) {
+    final isExpanded = state.expanded == (path: path, label: label);
+    return TreeDepth(
       depth: 1,
-      highlighted: isExpanded,
-      onTap: () => _controller.toggle(path, label),
+      child: TreeBranch.toggled(
+        name: label,
+        isCode: false,
+        isExpanded: isExpanded,
+        onToggle: () => _controller.toggle(path, label),
+        children: [
+          if (isExpanded)
+            for (final (index, item) in state.items.indexed)
+              TreeIndent(child: _buildCard(path, item, index)),
+        ],
+      ),
     );
   }
 

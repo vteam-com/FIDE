@@ -9,9 +9,9 @@ import 'package:fide/providers/ai_request.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/code_category_icon.dart';
+import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
-import 'package:fide/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -56,8 +56,8 @@ class RepeatedSettingsList
       icon: _iconOf(finding.kind),
       title: finding.title,
       description:
-          '${finding.locationCount.count('place')} in '
-          '${finding.fileCount.count('file')}'
+          '${finding.locationCount.count(AppStrings.placeNoun)} in '
+          '${finding.fileCount.count(AppStrings.fileNoun)}'
           '${finding.suggestion == null ? '' : ': ${finding.suggestion}'}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,11 +111,14 @@ class RepeatedSettingsList
   List<RepeatedSettingsFindingKind> get kinds =>
       RepeatedSettingsFindingKind.values;
 
-  /// The title of the section of [findings] of [kind], with Fix All when
-  /// several of them have a single fix, one taking no choice; disabled
-  /// while a fix is [running].
   @override
-  Widget sectionTitle(
+  String labelOf(RepeatedSettingsFindingKind kind) => kind.label;
+
+  /// Fix All, on the section of [findings] of [kind], when several of them
+  /// have a single fix, one taking no choice; disabled while a fix is
+  /// [running].
+  @override
+  Widget? sectionAction(
     BuildContext context,
     WidgetRef ref,
     RepeatedSettingsFindingKind kind,
@@ -126,21 +129,17 @@ class RepeatedSettingsList
       for (final finding in findings)
         if (finding.fixes case [final fix] when fix.nameHint == null) fix,
     ];
-    return SectionTitle(
-      '${kind.label} (${findings.length})',
-      action: fixes.length < minFixAll
+    if (fixes.length < minFixAll) return null;
+    return CompactTextButton(
+      icon: AppIcon.fix,
+      label: AppStrings.fixAll,
+      onPressed: running != null
           ? null
-          : PrimaryButton(
-              icon: AppIcon.fix,
-              label: AppStrings.fixAll,
-              onPressed: running != null
-                  ? null
-                  : () => _fix(
-                      context,
-                      ref,
-                      SourceFix.all(AppStrings.fixAll, fixes),
-                      key: kind,
-                    ),
+          : () => _fix(
+              context,
+              ref,
+              SourceFix.all(AppStrings.fixAll, fixes),
+              key: kind,
             ),
     );
   }

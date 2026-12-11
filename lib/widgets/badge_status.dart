@@ -132,7 +132,7 @@ class BadgeStatus extends StatelessWidget {
       padding: AppPadding.badge,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(AppRadius.small),
+        borderRadius: AppRadius.mark,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

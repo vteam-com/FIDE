@@ -18,9 +18,6 @@ class _Planner {
          readFile: readFile,
        );
 
-  /// The scheme of a package library's URI.
-  static const String _packageScheme = 'package';
-
   /// Whether only the widgets' `State`s are tidied, no class split off;
   /// see [ClassSplitter.plan].
   final bool _statesOnly;
@@ -116,9 +113,7 @@ class _Planner {
     final lib = p.join(projectPath, ProjectPaths.libFolder);
     final relative = ProjectPaths(projectPath).relativeOf;
     final package = (await _plan.libraryContaining(_plan.filePath)).element.uri;
-    final packageName = package.isScheme(_packageScheme)
-        ? package.pathSegments.first
-        : null;
+    final packageName = packageOfUri('$package');
     final before = ImportGraph.parse({
       // The files as they are, without those the split creates
       for (final path in _plan.dartFiles)

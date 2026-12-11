@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/active_terminal.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/terminal_providers.dart';
@@ -136,7 +137,7 @@ class _TerminalPanelState extends ConsumerState<TerminalPanel> {
       setState(() {});
     } catch (e) {
       if (!mounted) return;
-      terminal.write('Failed to start terminal: $e\r\n');
+      terminal.write('${ReadableError.failed('start the terminal', e)}\r\n');
       setState(() {});
     }
   }

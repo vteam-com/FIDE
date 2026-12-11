@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_translation.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/readable_error.dart';
@@ -13,8 +16,13 @@ import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Tells the user [message], in [tone]'s meaning, such as a fix's outcome.
-typedef QuickFixNotice = void Function(String message, StatusTone tone);
+/// Tells the user [message], in [tone]'s meaning, such as a fix's outcome;
+/// completes once told, which for a blocked fix's outcome shown in its
+/// dialog is once the user closed it.
+typedef QuickFixNotice = FutureOr<void> Function(
+  String message,
+  StatusTone tone,
+);
 
 /// Runs [run], a fix titled [title], with the app blocked meanwhile,
 /// showing the step its [BlockingTask] is at and letting the user cancel
@@ -210,42 +218,68 @@ class QuickFixController {
         );
     // Whether the user cancelled the blocked fix, which isn't a success
     var cancelled = false;
-    try {
-      final outcome = blocker == null
-          ? await runFix((step) => _showStep(step, cancel), cancel)
-          : await blocker(fix.label, (task) async {
-              // Confirmed in the blocking dialog itself, not one over it
-              final outcome = await runFix(
-                task.report,
-                task.cancelToken,
-                ask: (fix, message) =>
-                    task.confirm(message, confirmLabel: fix.label),
-                task: task,
-              );
-              cancelled = task.isCancelled;
-              return outcome;
-            });
-      if (outcome == null) return;
+    // Reports [outcome]: in the chat holding the fix, else through
+    // [notify], which for a blocked fix ends its dialog with it
+    Future<void> finish(QuickFixOutcome outcome) async {
       await _documents.reloadWritten(outcome.changedFiles);
       final inChat = task;
       if (inChat != null) {
         _chat.endTask(inChat, outcome.summary);
       } else {
         // A fix that wrote nothing found nothing to do: no success
-        notify(
+        await notify(
           outcome.summary,
           cancelled || outcome.changedFiles.isEmpty
               ? StatusTone.info
               : StatusTone.success,
         );
       }
-    } catch (e) {
-      final inChat = task;
-      if (inChat != null) {
-        _chat.endTask(inChat, 'Error: ${ReadableError.describe(e)}');
-      } else {
-        notify('${fix.label}: ${ReadableError.describe(e)}', StatusTone.error);
+    }
+
+    // Runs [attempt] and reports how it ended, while a blocked fix's
+    // dialog is still up, so it shows there
+    Future<QuickFixOutcome?> settle(
+      Future<QuickFixOutcome?> Function() attempt,
+    ) async {
+      try {
+        final outcome = await attempt();
+        if (outcome != null) await finish(outcome);
+        return outcome;
+      } catch (e) {
+        final inChat = task;
+        if (inChat != null) {
+          _chat.endTask(
+            inChat,
+            '${AppStrings.errorPrefix}${ReadableError.describe(e)}',
+          );
+        } else {
+          await notify(
+            '${fix.label}: ${ReadableError.describe(e)}',
+            StatusTone.error,
+          );
+        }
+        return null;
       }
+    }
+
+    if (blocker == null) {
+      await settle(() => runFix((step) => _showStep(step, cancel), cancel));
+    } else {
+      await blocker(
+        fix.label,
+        (blocked) => settle(() async {
+          // Confirmed in the blocking dialog itself, not one over it
+          final outcome = await runFix(
+            blocked.report,
+            blocked.cancelToken,
+            ask: (fix, message) =>
+                blocked.confirm(message, confirmLabel: fix.label),
+            task: blocked,
+          );
+          cancelled = blocked.isCancelled;
+          return outcome;
+        }),
+      );
     }
   }
 

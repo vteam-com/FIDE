@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/relative_time.dart';
@@ -34,16 +35,17 @@ class CoverageCard extends StatelessWidget {
       details: [
         if (coverage.measuredAt case final measuredAt?) ...[
           '${coverage.linesHit.localized} of '
-              '${coverage.linesFound.localized} lines ran',
+              '${coverage.linesFound.count(AppStrings.lineNoun)} ran',
           'Branches: ${coverage.branchPercent}%, '
               '${coverage.branchesHit.localized} of '
               '${coverage.branchesFound.localized} entered',
           'Measured ${measuredAt.timeAgo()} by Run All Tests',
-          if (stale > 0) '${stale.count('file')} changed since: run them again',
+          if (stale > 0)
+            '${stale.count(AppStrings.fileNoun)} changed since: run them again',
           if (notMeasured > 0)
-            '${notMeasured.count('file')} not loaded by any test run',
+            '${notMeasured.count(AppStrings.fileNoun)} not loaded by any test run',
           if (coverage.ignoredPlaces > 0)
-            '${coverage.ignoredPlaces.count('place')} left out by '
+            '${coverage.ignoredPlaces.count(AppStrings.placeNoun)} left out by '
                 'coverage:ignore comments',
         ] else
           'Run All Tests in the Test panel to measure it',

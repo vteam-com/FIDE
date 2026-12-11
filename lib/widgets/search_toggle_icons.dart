@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/search_options.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
@@ -29,13 +30,13 @@ class SearchToggleIcons extends StatelessWidget {
         CompactToggleButton(
           isOn: matchCase,
           icon: matchCase ? Icons.text_fields : Icons.text_fields_outlined,
-          tooltip: 'Match Case',
+          tooltip: AppStrings.matchCase,
           onChanged: (value) => onChanged(options.copyWith(matchCase: value)),
         ),
         CompactToggleButton(
           isOn: wholeWord,
           icon: wholeWord ? Icons.format_quote : Icons.format_quote_outlined,
-          tooltip: 'Match Whole Word',
+          tooltip: AppStrings.matchWholeWord,
           onChanged: (value) => onChanged(options.copyWith(wholeWord: value)),
         ),
       ],

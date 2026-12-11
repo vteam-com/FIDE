@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
@@ -13,6 +15,15 @@ Future<bool> savesPaused(Ref ref, {SettableProvider<int>? revision}) async {
   if (ref.watch(revision ?? savedFilesRevisionProvider) == 0) return true;
   await Future<void>.delayed(AppDuration.saveBurstPause);
   return ref.mounted;
+}
+
+/// Completes once the provider building with [ref] is disposed or built
+/// again, as a newer save or refresh supersedes its run: the `stop` a run
+/// that can stop early, such as `dart analyze`'s process, is given.
+Future<void> runSuperseded(Ref ref) {
+  final superseded = Completer<void>();
+  ref.onDispose(superseded.complete);
+  return superseded.future;
 }
 
 /// One run of an analysis of the project, as [projectAnalysisProvider]'s

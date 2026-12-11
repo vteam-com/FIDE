@@ -1,16 +1,18 @@
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/primary_button.dart';
+import 'package:fide/widgets/tool_status_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where the local Ollama setup stands and the one button completing it
-/// (install, start or download the model), alike in the AI panel and the
-/// new-project wizard; "Setting up Ollama…" while that runs.
+/// (install, start or download the model), a [ToolStatusRow] alike in the
+/// AI panel and the new-project wizard, as Flutter's and Git's are there;
+/// "Setting up Ollama…" while that runs.
 class OllamaSetupAction extends ConsumerWidget {
   /// Creates the setup's state and action.
   const OllamaSetupAction({super.key});
@@ -21,20 +23,19 @@ class OllamaSetupAction extends ConsumerWidget {
     if (step == null) return const LoadingIndicator();
     final actionLabel = step.actionLabel;
     final isFixing = ref.watch(ollamaSetupRunningProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.medium,
-      children: [
-        Text(
-          isFixing ? 'Setting up Ollama…' : step.message,
-          style: AppTextStyle.caption,
-        ),
-        if (actionLabel != null && !isFixing)
-          PrimaryButton(
-            onPressed: () => _fix(context, ref, step),
-            label: actionLabel,
-          ),
-      ],
+    return ToolStatusRow(
+      tone: switch (step) {
+        _ when isFixing => StatusTone.info,
+        OllamaStep.ready => StatusTone.success,
+        _ => StatusTone.warning,
+      },
+      label: isFixing ? 'Setting up Ollama…' : step.message,
+      action: actionLabel == null || isFixing
+          ? null
+          : PrimaryButton(
+              onPressed: () => _fix(context, ref, step),
+              label: actionLabel,
+            ),
     );
   }
 
@@ -47,26 +48,23 @@ class OllamaSetupAction extends ConsumerWidget {
   ) => report(
     context,
     ref.read(ollamaStatusProvider.notifier).fix,
-    step.errorPrefix,
+    step.failedAction!,
   );
 
   /// Runs [setup], a step of the Ollama setup such as downloading a model,
   /// telling over [context] what it did, when it says, or why it failed,
-  /// after [errorPrefix].
+  /// saying it failed to [failedAction].
   static Future<void> report(
     BuildContext context,
     Future<String?> Function() setup,
-    String? errorPrefix,
+    String failedAction,
   ) async {
     try {
       final done = await setup();
       if (context.mounted && done != null) MessageBox.showInfo(context, done);
     } catch (e) {
       if (context.mounted) {
-        MessageBox.showError(
-          context,
-          '$errorPrefix: ${ReadableError.describe(e)}',
-        );
+        MessageBox.showError(context, ReadableError.failed(failedAction, e));
       }
     }
   }

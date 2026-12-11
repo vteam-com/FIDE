@@ -12,10 +12,7 @@ import 'package:path/path.dart' as p;
 /// issues.
 enum HealthCheck {
   /// `pubspec.lock` is missing.
-  missingLock(
-    tone: StatusTone.warning,
-    guidance: AppStrings.runFlutterPubGetTo,
-  ),
+  missingLock(tone: StatusTone.warning, guidance: AppStrings.lockFileGuidance),
 
   /// An app's pubspec.yaml allows older Dart or Flutter SDKs than its
   /// locked packages need, as pubspec.lock tells.

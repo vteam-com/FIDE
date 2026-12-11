@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/locale_number.dart';
@@ -9,13 +10,15 @@ import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
+import 'package:fide/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A review of the Analyzer tab for the project at [projectPath], listed
-/// as a section per kind of finding that has any: its [sectionTitle],
-/// what the kind is about, then each finding's [card]; [emptyMessage]
-/// when there are none.
+/// as a section per kind of finding that has any: its title, the kind's
+/// [labelOf] with how many findings it has and its [sectionAction], what
+/// the kind is about, then each finding's [card]; [emptyMessage] when
+/// there are none.
 ///
 /// Its changes run through [analyzerFixControllerProvider], one at a
 /// time: the builders get the key of the one running, null while none
@@ -76,7 +79,17 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
     return PanelScrollView(
       children: [
         for (final (kind, findings) in sections) ...[
-          sectionTitle(context, ref, kind, findings, running: running),
+          SectionTitle(
+            labelOf(kind),
+            count: findings.length,
+            action: sectionAction(
+              context,
+              ref,
+              kind,
+              findings,
+              running: running,
+            ),
+          ),
           Text(describe(kind), style: AppTextStyle.secondary(context)),
           for (final finding in findings) cardShown(finding),
         ],
@@ -96,7 +109,7 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
   /// Makes [fix]'s edits, after asking the name of the widget it extracts
   /// when it does, in a prompt titled [title] with its field labeled
   /// [nameLabel] (a class name none of [takenNames]), the app blocked
-  /// meanwhile, then tells how it went. No fix adds a Layers issue to
+  /// meanwhile, then shows how it went in its dialog. No fix adds a Layers issue to
   /// [layers], the project's in the package [packageName]; [key] names
   /// the button that started it, [fix] when null.
   Future<void> runFix(
@@ -127,10 +140,10 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
       }
       named = fix.named(name);
     }
-    final outcome = await BlockingTaskDialog.run(
+    await BlockingTaskDialog.runToOutcome(
       context,
       title: fix.label,
-      step: 'Rewriting ${fix.paths.length.count('file')}…',
+      step: 'Rewriting ${fix.paths.length.count(AppStrings.fileNoun)}…',
       run: (task) => ref
           .read(analyzerFixControllerProvider.notifier)
           .fix(
@@ -142,7 +155,6 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
             task: task,
           ),
     );
-    if (context.mounted) MessageBox.showOutcome(context, outcome);
   }
 
   /// The project-relative paths of the files [finding] is in, with `/`
@@ -161,10 +173,13 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
   /// The kinds of findings, in display order.
   List<K> get kinds;
 
-  /// The heading of the section of [findings] of [kind], a `SectionTitle`
-  /// with the change applying to all of them, disabled while one is
-  /// [running].
-  Widget sectionTitle(
+  /// The name of [kind], heading its section.
+  String labelOf(K kind);
+
+  /// The change applying to all [findings] of [kind], at the end of their
+  /// section's heading, disabled while one is [running]; null when none
+  /// does.
+  Widget? sectionAction(
     BuildContext context,
     WidgetRef ref,
     K kind,

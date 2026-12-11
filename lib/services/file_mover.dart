@@ -3,7 +3,6 @@ import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_edit.dart';
-import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:path/path.dart' as p;
 
@@ -114,11 +113,6 @@ class _Repointer {
 
   final String _to;
 
-  /// The `package:` URI prefix of the project's own libraries; null
-  /// without a package name.
-  String? get _ownPrefix =>
-      _packageName == null ? null : '$packageScheme$_packageName/';
-
   /// [content] with its directives naming moved files, or naming any
   /// file by a relative URI when it moves itself, pointed at their new
   /// place.
@@ -138,12 +132,13 @@ class _Repointer {
           literal: ?_repointed(literal.stringValue),
       };
       if (uris.isEmpty) continue;
-      final line = (
-        start: TextOffsets.lineStartOf(content, directive.offset),
-        end: TextOffsets.lineEndAfter(content, directive.end),
+      final line = TextEdit.wholeLines(
+        content,
+        directive.offset,
+        directive.end,
       );
       final isOwnLine =
-          content.substring(line.start, directive.offset).trim().isEmpty &&
+          content.substring(line.offset, directive.offset).trim().isEmpty &&
           content.substring(directive.end, line.end).trim().isEmpty;
       if (directive is NamespaceDirective &&
           directive.configurations.isEmpty &&
@@ -162,7 +157,7 @@ class _Repointer {
                 _quoted(content, literal, uri),
               ),
         );
-        edits.add(TextEdit.remove(line.start, line.end));
+        edits.add(line);
       } else {
         for (final MapEntry(key: literal, value: uri) in uris.entries) {
           edits.add(
@@ -187,19 +182,20 @@ class _Repointer {
   /// same file after the moves; null when it stays as written.
   String? _repointed(String? uri) {
     if (uri == null) return null;
-    final ownPrefix = _ownPrefix;
-    if (ownPrefix != null && uri.startsWith(ownPrefix)) {
-      final target = p.posix.join(
-        ProjectPaths.libFolder,
-        uri.substring(ownPrefix.length),
-      );
+    final target = projectPathOfUri(
+      uri,
+      from: _from,
+      packageName: _packageName,
+    );
+    if (target == null) return null;
+    if (libPathOfUri(uri, _packageName) != null) {
       final moved = _moves[target];
       if (moved == null) return null;
-      return '$ownPrefix'
-          '${p.posix.relative(moved, from: ProjectPaths.libFolder)}';
+      return packageUriOf(
+        _packageName!,
+        p.posix.relative(moved, from: ProjectPaths.libFolder),
+      );
     }
-    if (Uri.parse(uri).hasScheme) return null;
-    final target = p.posix.normalize(p.posix.join(p.posix.dirname(_from), uri));
     final moved = _moves[target] ?? target;
     final repointed = p.posix.relative(moved, from: p.posix.dirname(_to));
     return repointed == uri ? null : repointed;

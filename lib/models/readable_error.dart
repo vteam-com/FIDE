@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
+
 /// Turns an error into a sentence people can read, for a viewer that
 /// can't open or save its file.
 class ReadableError {
@@ -19,6 +21,11 @@ class ReadableError {
     StateError(:final message) => message,
     _ => _withoutTypePrefixes('$error'),
   };
+
+  /// What the user reads when [action], such as `load the project`, failed
+  /// with [error]: `Failed to load the project: <what went wrong>`.
+  static String failed(String action, Object error) =>
+      AppStrings.failed(action, describe(error));
 
   /// [text] without the [_typePrefixes] it starts with.
   static String _withoutTypePrefixes(String text) {

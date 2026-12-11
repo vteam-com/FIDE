@@ -75,10 +75,6 @@ class _WidgetTree {
   /// without case: `builder`, `itemBuilder`, `separatorBuilder`.
   static const String _builderSuffix = 'builder';
 
-  /// What a return type names when the function returns widgets: `Widget`,
-  /// `Widget?`, `PreferredSizeWidget`, `List<Widget>`.
-  static const String _widgetType = 'Widget';
-
   final _AddEntry _add;
 
   /// Adds the widgets [body] returns, at [level].
@@ -209,9 +205,10 @@ class _WidgetTree {
     }
   }
 
-  /// Whether [returnType] says a function returns widgets.
+  /// Whether [returnType] says a function returns widgets: it names
+  /// `Widget`, as `Widget?`, `PreferredSizeWidget` and `List<Widget>` do.
   static bool returnsWidgets(TypeAnnotation? returnType) =>
-      returnType?.toSource().contains(_widgetType) ?? false;
+      returnType?.toSource().contains(CodeTaxonomy.widgetClass) ?? false;
 
   /// The callbacks passed along the chain of calls ending in [invocation],
   /// in source order: `(item) => Text(item)` in

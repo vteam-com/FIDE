@@ -5,25 +5,25 @@ enum RepeatedSettingsFindingKind {
   /// The same widget built with the same settings in several files.
   clone(
     'Same settings',
-    AppStrings.builtWithTheSameSettings,
-    noFix: AppStrings.noAutomaticFixItsCode,
-    aiTask: AppStrings.extractOneSharedWidgetUnder,
+    AppStrings.sameSettings,
+    noFix: AppStrings.sameSettingsNoFix,
+    aiTask: AppStrings.aiExtractSharedWidget,
   ),
 
   /// The same widget built alike except for one setting.
   drift(
     'Drifted copies',
-    AppStrings.builtAlikeExceptForOne,
+    AppStrings.driftedSettings,
     noFix: 'No automatic fix: which value is right is yours to choose.',
-    aiTask: AppStrings.decideWhichValueIsRight,
+    aiTask: AppStrings.aiFixDrift,
   ),
 
   /// One setting given the same value by every use of a widget.
   sameEverywhere(
     'Same value everywhere',
-    AppStrings.everyUsePassesTheSame,
+    AppStrings.sameValueEverywhere,
     noFix: 'No automatic fix yet: do as suggested.',
-    aiTask: AppStrings.makeThisValueTheDefault,
+    aiTask: AppStrings.aiMakeDefault,
   ),
 
   /// A number equal to a constant the project defines.

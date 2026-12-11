@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
@@ -26,7 +27,10 @@ class CodeFormatter {
   static const String _copyPrefix = '.fide_format_';
 
   /// Extensions formatted as JSON.
-  static const Set<String> _jsonExtensions = {'json', 'arb'};
+  static const Set<String> _jsonExtensions = {
+    FileExtension.json,
+    FileExtension.arb,
+  };
 
   final ProcessRunner _runner;
 

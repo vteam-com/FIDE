@@ -43,7 +43,7 @@ class CommitMessageWriter {
       styleChars += line.length;
     }
     return [
-      AppStrings.writeTheOneLineGit,
+      AppStrings.aiCommitInstruction,
       if (style.isEmpty || _startWithAreas(examples))
         'Start with the part of the app they change, as its user sees it (a '
             'panel, tab, view or feature, not a class or file), and a colon. '

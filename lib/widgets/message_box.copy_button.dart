@@ -25,7 +25,7 @@ class CopyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CompactIconButton(
-      icon: Icons.copy,
+      icon: AppIcon.copy,
       tooltip: tooltip,
       onPressed: () =>
           MessageBox.copyToClipboard(context, text, confirmation: confirmation),

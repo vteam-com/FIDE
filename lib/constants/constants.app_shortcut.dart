@@ -71,6 +71,14 @@ class AppShortcut {
     meta: true,
   );
 
+  /// Format File: format the active document with `dart format`, as
+  /// VS Code's Format Document (⇧⌥F).
+  static const SingleActivator formatFile = SingleActivator(
+    LogicalKeyboardKey.keyF,
+    alt: true,
+    shift: true,
+  );
+
   /// Find Next: the active document's next match.
   static const SingleActivator findNext = SingleActivator(
     LogicalKeyboardKey.keyG,

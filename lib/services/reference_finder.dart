@@ -9,6 +9,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/source/source_range.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/lookup_field.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_edit.dart';
@@ -21,8 +22,10 @@ import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/lookup_field_resolver.dart';
 import 'package:fide/services/name_locator.dart';
 import 'package:fide/services/name_uses.dart';
+import 'package:fide/services/superseding_jobs.dart';
 import 'package:fide/services/symbol_renamer.dart';
 import 'package:fide/services/widget_states.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 part 'reference_finder.callee_visitor.dart';
@@ -160,7 +163,7 @@ class ReferenceFinder
     if (started is SendPort) return started;
     _worker = null;
     throw Exception(
-      "Can't analyze $_projectPath: "
+      '${AppStrings.cantAnalyze(_projectPath)}: '
       '${started is List ? started.first : 'the analysis stopped'}',
     );
   }

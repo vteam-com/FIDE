@@ -39,9 +39,6 @@ class _SourceFile {
         return import.importedLibrary?.uri.toString();
       }
     }
-    final package = this.package;
-    return package != null && uri.startsWith('$packageScheme$package/')
-        ? uri
-        : null;
+    return libPathOfUri(uri, package) == null ? null : uri;
   }
 }

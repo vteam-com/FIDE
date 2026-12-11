@@ -130,7 +130,7 @@ class AgentFileTools {
     }
     if (all) {
       final saved = await write(path, content.replaceAll(oldText, newText));
-      return '$saved Replaced ${starts.length} occurrences.';
+      return '$saved Replaced ${starts.length.count(AppStrings.occurrenceNoun)}.';
     }
     final start = starts.single;
     final replaced = content.replaceRange(

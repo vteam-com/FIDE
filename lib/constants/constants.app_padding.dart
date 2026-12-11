@@ -2,10 +2,6 @@ part of 'constants.dart';
 
 /// Reusable `EdgeInsets` presets for consistent widget padding and margins.
 class AppPadding {
-  static const EdgeInsets sectionHeader = EdgeInsets.symmetric(
-    horizontal: AppSpacing.medium,
-    vertical: AppSpacing.tiny,
-  );
   static const EdgeInsets listItem = EdgeInsets.symmetric(
     horizontal: AppSpacing.medium,
     vertical: AppSpacing.micro,
@@ -17,8 +13,8 @@ class AppPadding {
     vertical: AppSpacing.micro,
   );
 
-  /// Inset of the strip atop a panel or a section (`HeaderBar`), at
-  /// least [AppSize.panelHeaderHeight] tall.
+  /// Inset of the strip atop a panel or a section (`HeaderBar`,
+  /// `SurfaceHeaderBand`), at least [AppSize.panelHeaderHeight] tall.
   static const EdgeInsets header = EdgeInsets.symmetric(
     horizontal: AppSpacing.medium,
     vertical: AppSpacing.tiny,
@@ -30,12 +26,6 @@ class AppPadding {
   /// Inset of a full page's or overlay's content from its edges.
   static const EdgeInsets pageContent = EdgeInsets.all(AppSpacing.xLarge);
 
-  /// Insets of an action's details, aligned under its title.
-  static const EdgeInsets actionRowDetails = EdgeInsets.only(
-    left: AppSpacing.medium + AppIconSize.medium + AppSpacing.medium,
-    right: AppSpacing.medium,
-    bottom: AppSpacing.medium,
-  );
   static const EdgeInsets selectedBadgeMargin = EdgeInsets.only(
     left: AppSpacing.tiny,
   );
@@ -56,6 +46,7 @@ class AppPadding {
     horizontal: AppSpacing.large,
     vertical: AppSpacing.sectionGap,
   );
+  /// Inset of a chip's or a segment's label, such as `ChoiceButtons`'.
   static const EdgeInsets chipLabel = EdgeInsets.symmetric(
     horizontal: AppSpacing.medium,
   );

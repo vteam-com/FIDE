@@ -4,6 +4,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_code_plan.dart';
 import 'package:fide/models/import_graph.dart';
@@ -255,16 +256,11 @@ class DeadCodeRemover {
       target = statement;
       final value = node.initializer;
       if (value != null && list.lateKeyword == null && !_isInert(value)) {
-        final start = TextOffsets.lineStartOf(content, statement.offset);
-        final indent = content.substring(start, statement.offset);
+        final indent = TextOffsets.indentOf(content, statement.offset);
         keep = '$indent${value.toSource()};\n';
       }
     }
-    return TextEdit.range(
-      TextOffsets.lineStartOf(content, target.offset),
-      TextOffsets.lineEndAfter(content, target.end),
-      keep,
-    );
+    return TextEdit.wholeLines(content, target.offset, target.end, keep);
   }
 
   /// Whether evaluating [value] does nothing but give a value: a literal,
@@ -290,8 +286,9 @@ class DeadCodeRemover {
   ];
 
   /// Whether [method] overrides another, as its `@override` says.
-  static bool _overrides(MethodDeclaration method) =>
-      method.metadata.any((annotation) => annotation.name.name == 'override');
+  static bool _overrides(MethodDeclaration method) => method.metadata.any(
+    (annotation) => annotation.name.name == CodeTaxonomy.overrideAnnotation,
+  );
 
   /// The first file of [others] but [path] naming [name] as a word; null
   /// when none does: fCheck reports dead what only [path] names.

@@ -33,6 +33,56 @@ abstract final class CodeTaxonomy {
   /// The class a widget's `State` extends.
   static const String stateClass = 'State';
 
+  /// The method of a `StatefulWidget` creating its `State`.
+  static const String createState = 'createState';
+
+  /// The annotation of a member overriding its superclass's.
+  static const String overrideAnnotation = 'override';
+
+  /// The function a Dart program, a test file or an app starts in.
+  static const String mainFunction = 'main';
+
+  /// The root class of every Dart object.
+  static const String objectClass = 'Object';
+
+  /// Flutter's color class.
+  static const String colorClass = 'Color';
+
+  /// Flutter's size class: a width and a height.
+  static const String sizeClass = 'Size';
+
+  /// The set of colors of a Material theme.
+  static const String colorSchemeClass = 'ColorScheme';
+
+  /// The builder of a widget from its context.
+  static const String widgetBuilder = 'WidgetBuilder';
+
+  /// The builder of a widget from its context and an index.
+  static const String indexedWidgetBuilder = 'IndexedWidgetBuilder';
+
+  /// The builder of a widget from its context and a child.
+  static const String transitionBuilder = 'TransitionBuilder';
+
+  /// An object telling its listeners when it changes.
+  static const String listenable = 'Listenable';
+
+  /// The [listenable] a class extends or mixes in to tell its listeners.
+  static const String changeNotifier = 'ChangeNotifier';
+
+  /// A [listenable] holding one value.
+  static const String valueListenable = 'ValueListenable';
+
+  /// The [changeNotifier] holding one value, a [valueListenable].
+  static const String valueNotifier = 'ValueNotifier';
+
+  /// Flutter's classes of widgets providing a value to those below them.
+  static const Set<String> inheritedWidgets = {
+    'InheritedModel',
+    'InheritedNotifier',
+    'InheritedTheme',
+    'InheritedWidget',
+  };
+
   /// The classes outside the project a widget extends: Flutter's base
   /// widget classes, and those of the packages providing their own
   /// (Riverpod, flutter_hooks, GetX, Stacked).
@@ -45,10 +95,7 @@ abstract final class CodeTaxonomy {
     'HookConsumerWidget',
     'HookWidget',
     'ImplicitlyAnimatedWidget',
-    'InheritedModel',
-    'InheritedNotifier',
-    'InheritedTheme',
-    'InheritedWidget',
+    ...inheritedWidgets,
     'LeafRenderObjectWidget',
     'MultiChildRenderObjectWidget',
     'ParentDataWidget',
@@ -78,11 +125,11 @@ abstract final class CodeTaxonomy {
   /// The types of a builder of widgets, which a widget taking one to show
   /// declares as a field.
   static const Set<String> widgetBuilders = {
-    'IndexedWidgetBuilder',
+    indexedWidgetBuilder,
     'NullableIndexedWidgetBuilder',
-    'TransitionBuilder',
+    transitionBuilder,
     'ValueWidgetBuilder',
-    'WidgetBuilder',
+    widgetBuilder,
   };
 
   /// The framework classes the code of a widget extracted into its own
@@ -102,10 +149,10 @@ abstract final class CodeTaxonomy {
 
   /// The classes that make a class a notifier holding state, not a model.
   static const Set<String> notifiers = {
-    'ChangeNotifier',
-    'Listenable',
-    'ValueListenable',
-    'ValueNotifier',
+    changeNotifier,
+    listenable,
+    valueListenable,
+    valueNotifier,
   };
 
   /// The one Flutter library plain Dart types may import, for

@@ -109,4 +109,27 @@ void main() {
       isNull,
     );
   });
+
+  test('projectPathOfUri finds a project-relative file', () {
+    expect(
+      projectPathOfUri('../a.dart', from: 'lib/screens/home.dart'),
+      'lib/a.dart',
+    );
+    expect(
+      projectPathOfUri(
+        'package:app/src/a.dart',
+        from: 'test/a_test.dart',
+        packageName: 'app',
+      ),
+      'lib/src/a.dart',
+    );
+    expect(projectPathOfUri('package:app/a.dart', from: 'lib/b.dart'), isNull);
+    expect(projectPathOfUri('dart:io', from: 'lib/b.dart'), isNull);
+  });
+
+  test('libPathOfUri reads the own package\'s path in lib', () {
+    expect(libPathOfUri('package:app/src/a.dart', 'app'), 'src/a.dart');
+    expect(libPathOfUri('package:other/a.dart', 'app'), isNull);
+    expect(libPathOfUri('package:app/a.dart', null), isNull);
+  });
 }

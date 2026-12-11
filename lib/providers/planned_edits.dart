@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/readable_error.dart';
@@ -43,7 +44,7 @@ class PlannedEdits {
         // Thrown, not empty: nothing planned is written
         task?.cancelToken.throwIfCancelled();
         if (planned.isNotEmpty) {
-          task?.report('Writing ${planned.length.count('file')}…');
+          task?.report('Writing ${planned.length.count(AppStrings.fileNoun)}…');
         }
         return planned;
       });

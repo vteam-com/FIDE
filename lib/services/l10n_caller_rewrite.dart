@@ -3,7 +3,6 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/hand_written_l10n.dart';
 import 'package:fide/models/text_edit.dart';
-import 'package:fide/models/text_offsets.dart';
 import 'package:path/path.dart' as p;
 
 /// Rewrites a file using the hand-written code an ARB migration moves out
@@ -56,10 +55,7 @@ class L10nCallerRewrite extends RecursiveAstVisitor<void> {
       // Imported only for the moved code
       if (!rewrite._namesClass)
         for (final directive in imports)
-          TextEdit.remove(
-            TextOffsets.lineStartOf(content, directive.offset),
-            TextOffsets.lineEndAfter(content, directive.end),
-          ),
+          TextEdit.wholeLines(content, directive.offset, directive.end),
     ]);
   }
 

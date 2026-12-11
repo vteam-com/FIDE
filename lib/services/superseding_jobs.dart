@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/services/generations.dart';
 import 'package:fide/services/serial_runs.dart';
 
 /// Runs jobs one at a time, through [SerialRuns], so none overlaps the
@@ -12,37 +13,46 @@ class SupersedingJobs {
   /// Runs the jobs one at a time.
   final SerialRuns _runs = SerialRuns();
 
-  /// Bumped by [reset]: the jobs queued before return at once.
-  int _generation = 0;
+  /// Superseded by [reset]: the jobs queued before return at once.
+  final Generations _generations = Generations();
 
   /// The id of the latest job of each kind.
   final Map<Object, int> _latest = {};
 
   /// Drops every job queued so far, such as when the project changed.
-  void reset() => _generation++;
+  void reset() => _generations.supersede();
 
   /// Runs [job] after the jobs before it, unless by its turn [isAlive]
   /// is false, [reset] dropped it, or a later job of the same [kind] was
-  /// queued; a job without a kind is superseded by none. What it throws,
-  /// while not dropped, goes to [onError].
+  /// queued; a job without a kind is superseded by none. A job so skipped
+  /// calls [onSuperseded] instead, such as to answer whoever waits for it.
+  /// Whatever it throws, while not dropped, goes to [onError], which so
+  /// sees every failure, as a job's caller would.
   void add(
     Future<void> Function() job, {
     Object? kind,
     required bool Function() isAlive,
     required void Function(Object error) onError,
+    void Function()? onSuperseded,
   }) {
-    final generation = _generation;
+    final generation = _generations.current;
     final id = kind == null ? null : _latest[kind] = (_latest[kind] ?? 0) + 1;
-    bool kept() => isAlive() && generation == _generation;
+    bool kept() => isAlive() && _generations.holds(generation);
+    var started = false;
     unawaited(
       _runs
-          .run(
-            job,
-            isCurrent: () => kept() && (kind == null || _latest[kind] == id),
-          )
-          .catchError((Object error) {
-            if (kept()) onError(error);
-          }),
+          .run(() {
+            started = true;
+            return job();
+          }, isCurrent: () => kept() && (kind == null || _latest[kind] == id))
+          .then(
+            (_) {
+              if (!started) onSuperseded?.call();
+            },
+            onError: (Object error) {
+              if (kept()) onError(error);
+            },
+          ),
     );
   }
 }

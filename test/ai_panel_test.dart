@@ -148,8 +148,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The one in use checked on top, then the other one downloaded
-    expect(find.byIcon(Icons.check_box), findsOneWidget);
-    expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.text(_llama), findsOneWidget);
     // Then those recommended not downloaded, with the memory they need
     for (final model in LocalModel.values) {
@@ -158,7 +157,7 @@ void main() {
     // The two recommended, then Download Model…
     expect(find.byIcon(Icons.download), findsNWidgets(3));
     expect(find.text('Search Models…'), findsOneWidget);
-    final top = tester.getTopLeft(find.byIcon(Icons.check_box)).dy;
+    final top = tester.getTopLeft(find.byIcon(Icons.check)).dy;
     final other = tester.getTopLeft(find.text(_llama)).dy;
     final recommended = tester
         .getTopLeft(find.text(LocalModel.qwen38.label))

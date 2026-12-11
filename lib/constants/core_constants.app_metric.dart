@@ -211,11 +211,11 @@ class AppMetric {
 
   /// Days without a release after which a package is aging: its authors
   /// may be moving on.
-  static const int packageAgingDays = 365;
+  static const int packageAgingDays = daysPerYear;
 
   /// Days without a release after which a package is stale: likely
   /// unmaintained, so a bug or a new SDK may find it without a fix.
-  static const int packageStaleDays = 730;
+  static const int packageStaleDays = 2 * daysPerYear;
 
   /// Package-score points an aging package loses.
   static const int packageAgingPenalty = 25;

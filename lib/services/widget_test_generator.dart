@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/preview_scan.dart';
@@ -41,9 +42,6 @@ class WidgetTestGenerator {
   /// What a test file added beside a mirror file whose `main` is no block
   /// ends with.
   static const String _besideSuffix = '_widget_test.dart';
-
-  /// The name of a test file's entry point.
-  static const String _main = 'main';
 
   /// What a new test file starts as.
   static const String _emptyTest = 'void main() {\n}\n';
@@ -182,7 +180,7 @@ class WidgetTestGenerator {
   static int? _mainBodyEnd(String content) {
     final main = parseDart(content).unit.declarations
         .whereType<FunctionDeclaration>()
-        .where((function) => function.name.lexeme == _main)
+        .where((function) => function.name.lexeme == CodeTaxonomy.mainFunction)
         .firstOrNull;
     return switch (main?.functionExpression.body) {
       BlockFunctionBody(:final block) => block.rightBracket.offset,

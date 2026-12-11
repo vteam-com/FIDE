@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 
 /// What Write Widget Tests did: the test files it wrote, the widgets they
@@ -19,8 +20,8 @@ class WidgetTestOutcome {
   /// One line for the user.
   String get summary => [
     if (written.isNotEmpty)
-      'Wrote tests for ${widgets.count('widget')} in '
-          '${written.length.count('file')}: Refresh to measure them.',
+      'Wrote tests for ${widgets.count(AppStrings.widgetNoun)} in '
+          '${written.length.count(AppStrings.fileNoun)}: Refresh to measure them.',
     if (skipped.isNotEmpty) 'Skipped ${skipped.join(', ')}.',
     if (failed.isNotEmpty) "Didn't compile: ${failed.join('; ')}.",
   ].join(' ');

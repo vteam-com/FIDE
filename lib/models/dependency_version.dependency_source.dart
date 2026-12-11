@@ -6,7 +6,7 @@ enum DependencySource {
   hosted(null),
 
   /// The Flutter SDK (`sdk: flutter`).
-  sdk('Flutter SDK'),
+  sdk(AppStrings.flutterSdk),
 
   /// Anything else: git, path, a custom host or no constraint.
   complex('Complex dependency');

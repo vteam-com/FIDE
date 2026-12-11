@@ -3,6 +3,7 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,14 +24,7 @@ class QualityScoreButton extends ConsumerWidget {
       message: quality.summary,
       child: TextButton(
         onPressed: () => showProjectQuality(ref.read),
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.tiny),
-          minimumSize: const Size(
-            AppSize.compactControl,
-            AppSize.compactControl,
-          ),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
+        style: CompactTextButton.style,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.tiny,

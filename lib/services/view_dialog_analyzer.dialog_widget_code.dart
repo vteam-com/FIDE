@@ -26,29 +26,22 @@ class _DialogWidgetCode {
           ),
       ],
     );
-    final captures = _capture.captures.values;
-    final name = SourceFix.widgetName;
-    final parameters = [
-      'super.key',
-      for (final capture in captures) 'required this.${capture.name}',
-    ];
-    return [
-      ...directives,
-      '',
-      '/// The dialog $view opens.',
-      'class $name extends StatelessWidget {',
-      '  /// Creates the dialog.',
-      '  const $name({${parameters.join(', ')}});',
-      for (final capture in captures) ...[
-        '',
-        '  /// What $view passes as `${capture.argument}`.',
-        '  final ${capture.type} ${capture.name};',
+    return StatelessWidgetCode(
+      name: SourceFix.widgetName,
+      doc: 'The dialog $view opens.',
+      constructorDoc: 'Creates the dialog.',
+      directives: directives,
+      fields: [
+        for (final capture in _capture.captures.values)
+          WidgetFieldCode(
+            name: capture.name,
+            type: capture.type,
+            doc: 'What $view passes as `${capture.argument}`.',
+            isRequired: true,
+          ),
       ],
-      '',
-      '  @override',
-      '  Widget build(BuildContext ${_DialogCapture.contextName}) => $dialog;',
-      '}',
-      '',
-    ].join('\n');
+      contextName: _DialogCapture.contextName,
+      buildBody: '=> $dialog;',
+    ).source;
   }
 }

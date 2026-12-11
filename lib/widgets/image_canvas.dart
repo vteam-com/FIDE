@@ -36,7 +36,7 @@ class ImageCanvas extends StatelessWidget {
       maxScale: EditorConfig.imagePreviewMaxScale,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.large),
+          padding: AppPadding.panelContent,
           child: Container(
             constraints: BoxConstraints(
               maxWidth: screen.width * EditorConfig.imagePreviewMaxWidthFactor,

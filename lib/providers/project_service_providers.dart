@@ -49,7 +49,10 @@ final spellingAnalyzerProvider = Provider<SpellingAnalyzer>(
 /// Provides the [HealthChecker] behind the health issues of the project's
 /// quality.
 final healthCheckerProvider = Provider<HealthChecker>(
-  (ref) => HealthChecker(ref.watch(projectFileWalkerProvider)),
+  (ref) => HealthChecker(
+    ref.watch(projectFileWalkerProvider),
+    config: ref.watch(projectConfigReaderProvider),
+  ),
 );
 
 /// Provides the [ProjectAnalyzer] that computes Info panel metrics.

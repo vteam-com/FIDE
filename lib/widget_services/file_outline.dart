@@ -1,5 +1,4 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
@@ -13,9 +12,9 @@ import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/widget_editor.dart';
 import 'package:fide/widget_services/rename_prompt.dart';
+import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
-import 'package:fide/widgets/inline_spinner.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/more_menu_button.dart';
 import 'package:fide/widgets/outline_kind_icon.dart';
@@ -53,20 +52,25 @@ class FileOutline extends ConsumerWidget {
       return _buildError(ref, outline.error);
     }
     final selectedWidget = outline.selectedWidget;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (:node, :foldedWidgets) in outline.shownNodes)
-          _buildNode(
-            context,
-            ref,
-            outline,
-            node,
-            foldedWidgets,
-            isSelectedWidget: node.isSameAs(selectedWidget),
-          ),
-      ],
+    // One bar over the outline while it renames, edits or counts; its rows
+    // show nothing of that work
+    return BusyBar.over(
+      busy: outline.isBusy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (:node, :foldedWidgets) in outline.shownNodes)
+            _buildNode(
+              context,
+              ref,
+              outline,
+              node,
+              foldedWidgets,
+              isSelectedWidget: node.isSameAs(selectedWidget),
+            ),
+        ],
+      ),
     );
   }
 
@@ -110,7 +114,6 @@ class FileOutline extends ConsumerWidget {
           : null,
       showMenuButton: isSelectedWidget,
       trailing: [
-        if (outline.isEdited(node)) const InlineSpinner.small(),
         if (foldedWidgets > 0)
           ContainerCounter(
             count: foldedWidgets,
@@ -120,7 +123,7 @@ class FileOutline extends ConsumerWidget {
                       'tree',
             onTap: goToNode,
           ),
-        if (outline.isCounted(node)) _buildConsumerCount(ref, outline, node),
+        ?_buildConsumerCount(ref, outline, node),
       ],
       actions: [
         if (outline.isCounted(node) && !outline.isEditing)
@@ -132,17 +135,16 @@ class FileOutline extends ConsumerWidget {
     );
   }
 
-  /// [node]'s consumer count, clickable to list them in the Info tab, or
-  /// a spinner while they are found.
-  Widget _buildConsumerCount(
+  /// [node]'s consumer count, clickable to list them in the Info tab;
+  /// null while they are found or renamed, the outline's bar telling, or
+  /// when [node] isn't the counted entry.
+  Widget? _buildConsumerCount(
     WidgetRef ref,
     OutlineState outline,
     OutlineNode node,
   ) {
     final consumers = outline.consumersOf(node);
-    if (consumers == null || outline.isRenaming) {
-      return const InlineSpinner.small();
-    }
+    if (consumers == null || outline.isRenaming) return null;
     return ContainerCounter(
       count: consumers.length,
       tooltip: consumers.length == 1
@@ -163,7 +165,7 @@ class FileOutline extends ConsumerWidget {
       IconMenuItem(
         value: () => _rename(context, ref, node),
         icon: RenamePrompt.icon,
-        label: AppStrings.rename,
+        label: AppStrings.renameMenu,
       ),
     ]);
   }
@@ -233,7 +235,7 @@ class FileOutline extends ConsumerWidget {
     final name = await MessageBox.promptForText(
       context,
       title: 'Wrap ${node.name}',
-      labelText: DataKeys.widget,
+      labelText: AppStrings.widget,
       hintText: 'Enter the widget class name',
       confirmLabel: 'Wrap',
     );
@@ -265,7 +267,7 @@ class FileOutline extends ConsumerWidget {
       if (context.mounted) {
         MessageBox.showError(
           context,
-          'Widget edit failed: ${ReadableError.describe(e)}',
+          ReadableError.failed('edit the widget', e),
         );
       }
     }

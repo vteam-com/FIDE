@@ -1,5 +1,6 @@
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/import_graph.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/source_fix.dart';
 
 part 'view_dialog_review.view_dialog.dart';
@@ -47,7 +48,8 @@ class ViewDialogReview {
   /// the review is about, then each dialog with where it is built.
   String get markdown => [
     '# Dialogs in Views',
-    '${dialogs.length} dialogs built in $viewCount views',
+    '${dialogs.length.count('dialog')} built in '
+        '${viewCount.count('view')}',
     description,
     [for (final dialog in dialogs) dialog.markdown].join('\n'),
   ].join('\n\n');

@@ -23,7 +23,7 @@ class ProjectQualityCard extends StatelessWidget {
       title: 'Quality',
       value: BadgeStatus.score(quality.score, large: true),
       rows: IssueRow.all(issues),
-      details: [if (issues.isEmpty) AppStrings.everyFcheckAnalyzerAt100],
+      details: [if (issues.isEmpty) AppStrings.qualityAllClear],
     );
   }
 }

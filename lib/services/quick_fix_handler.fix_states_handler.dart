@@ -7,13 +7,10 @@ part of 'quick_fix_handler.dart';
 /// library than its widget, or one that can't be fixed safely, is left as
 /// it is, the summary saying why.
 class FixStatesHandler implements QuickFixHandler {
-  /// Creates the handler tidying the `State`s with [_splitter] and
-  /// writing them with [_files].
-  const FixStatesHandler(this._splitter, this._files);
+  /// Creates the handler tidying the `State`s with [_splitter].
+  const FixStatesHandler(this._splitter);
 
-  final FileContentReader _files;
-
-  final ClassSplitService _splitter;
+  final ClassSplitWriter _splitter;
 
   @override
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
@@ -25,7 +22,7 @@ class FixStatesHandler implements QuickFixHandler {
         if (finding.isFixableByCode)
           metrics.absolutePathOf(finding.widgetFilePath),
     };
-    final splits = _SplitRun(_splitter, _files, request);
+    final splits = _SplitRun(_splitter, request);
     splits.skipped.addAll([
       for (final finding in findings)
         if (!finding.isFixableByCode && !finding.isInTest)

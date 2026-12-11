@@ -42,13 +42,10 @@ extension QualityIssues on fcheck.ProjectMetrics {
   static const String _oneClassPerFileGuidance =
       'A file declares one public class, named as the file, so each class '
       'is found by its file name and imported alone.\n\n'
-      'A stateful widget is two classes: the widget, and the `State` its '
-      '`createState()` makes. The `State` is part of its widget, not a '
-      'class of its own: it lives in the widget\'s file, private '
-      '(`_FooState`), and the pair counts as one class. A `State` stays '
-      'public only when other files of the app reach it by name, through a '
-      '`GlobalKey<FooState>`, as Flutter\'s `FormState` is; a test reaching '
-      'into it can check the widget itself instead.\n\n'
+      '${WidgetStateIssues.twoClasses}: it lives in the widget\'s file, '
+      'private (`_FooState`), and the pair counts as one class. A `State` '
+      'stays ${WidgetStateIssues.publicOnlyWhen}; a test reaching into it '
+      'can check the widget itself instead.\n\n'
       'To keep a file as it is, start it with '
       '`// ignore: fcheck_one_class_per_file`, before any code: fCheck and '
       'Split Classes leave it alone, and the score counts it as a bypassed '
@@ -120,9 +117,9 @@ extension QualityIssues on fcheck.ProjectMetrics {
     final file = p.basename(sync.generatedFilePath);
     final parts = [
       if (sync.generatedOnlyKeys.isNotEmpty)
-        '${sync.generatedOnlyKeys.length.localized} keys',
+        sync.generatedOnlyKeys.length.count(AppStrings.keyNoun),
       if (sync.handWrittenMembers.isNotEmpty)
-        '${sync.handWrittenMembers.length.localized} hand-written members',
+        sync.handWrittenMembers.length.count('hand-written member'),
     ];
     return QualityIssue(
       tone: StatusTone.error,
@@ -198,7 +195,7 @@ extension QualityIssues on fcheck.ProjectMetrics {
       label: QualityIssue.deductionLabel(
         analyzer.label,
         deduction,
-        '${count.localized} issues',
+        count.count(AppStrings.issueNoun),
       ),
       title: analyzer.label,
       guidance: _guidance(domain),
@@ -254,7 +251,7 @@ extension QualityIssues on fcheck.ProjectMetrics {
         inTest: false,
         title: WidgetStateIssues.title,
         guidance: WidgetStateIssues.guidance,
-        counted: 'issue',
+        counted: AppStrings.issueNoun,
       ),
       ?issueOf(
         inTest: true,

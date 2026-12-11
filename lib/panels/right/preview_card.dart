@@ -218,7 +218,7 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
   /// What Fix Size writes for [frame], or why it has nothing to write.
   static String _fixSizeTooltip(PreviewFrame frame) {
     if (!frame.differsFromCode) {
-      return AppStrings.fixSizeInCodeThe;
+      return AppStrings.previewSizeInCode;
     }
     final argument = PreviewSizeFixer.sizeArgumentFor(
       width: frame.fixedWidth,

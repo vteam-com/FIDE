@@ -31,14 +31,14 @@ enum CaretAction {
   goToDefinition(AppStrings.goToDefinition, Icons.arrow_outward),
 
   /// Renames the name's declaration and every use of it.
-  rename(AppStrings.rename, RenamePrompt.icon),
+  rename(AppStrings.renameMenu, RenamePrompt.icon),
 
   /// Searches the project for the name, in the left panel's Search tab.
-  searchInFiles(AppStrings.searchInFiles, Icons.search_outlined),
+  searchInFiles(AppStrings.searchInFiles, AppIcon.searchInFiles),
 
   /// Lists the name's word the Spelling check doesn't know as right, in
   /// the project's cSpell word list, as the Strings tab's Accept Word does.
-  acceptWord(AppStrings.acceptWord, Icons.check),
+  acceptWord(AppStrings.acceptWord, AppIcon.accept),
 
   /// Closes the coverage gap of the declaration the caret is in, whose
   /// lines no test runs, as the Coverage view does for its kind: Write

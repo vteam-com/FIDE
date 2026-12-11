@@ -1,7 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
-import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
@@ -18,7 +17,6 @@ import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/header_bar.dart';
-import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
@@ -115,7 +113,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             analysis: updates,
             isRinged: true,
             loadingMessage: 'Checking pub.dev for newer versions…',
-            errorPrefix: 'Could not check the packages',
+            failedAction: 'check the packages',
             builder: (report) => PanelScrollView(
               children: [
                 const PackagesCard(isDescription: true),
@@ -278,21 +276,22 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   );
 
   /// Upgrades [package] to its resolvable version, the app blocked
-  /// meanwhile, then tells how it went; pressing Upgrade under its review
+  /// meanwhile, then shows how it went in its dialog; pressing Upgrade
+  /// under its review
   /// is the confirmation.
   Future<void> _upgrade(PubOutdatedPackage package) async {
-    final outcome = await BlockingTaskDialog.run<ActionOutcome?>(
+    await BlockingTaskDialog.runToOutcome(
       context,
       title: 'Upgrade ${package.name}',
       step:
           'Raising ${package.name} to ${package.resolvable} and running '
           'flutter pub get…',
       run: (_) => ref.read(packageUpdatesProvider.notifier).upgrade([package]),
+      onOutcome: (outcome) {
+        if (outcome.tone == StatusTone.success && mounted) {
+          setState(() => _open.remove(package.name));
+        }
+      },
     );
-    if (outcome == null || !mounted) return;
-    if (outcome.tone == StatusTone.success) {
-      setState(() => _open.remove(package.name));
-    }
-    MessageBox.showOutcome(context, outcome);
   }
 }

@@ -1,15 +1,14 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
-import 'package:fide/widgets/inline_spinner.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The filled button for the main action of a card, dialog or screen; pair
 /// it with `SecondaryButton` for the other choices.
 ///
-/// While [busy] it shows a spinner in place of its [icon] and ignores
-/// presses; a [destructive] button is drawn in the error color.
+/// A [destructive] button is drawn in the error color; a task the button
+/// starts shows its progress on a `TaskButton` instead.
 class PrimaryButton extends StatelessWidget {
   /// Creates a button labelled [label].
   const PrimaryButton({
@@ -17,12 +16,8 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
-    this.busy = false,
     this.destructive = false,
   });
-
-  /// Whether the button's work is in progress.
-  final bool busy;
 
   /// Whether the action deletes or discards something.
   final bool destructive;
@@ -33,7 +28,7 @@ class PrimaryButton extends StatelessWidget {
   /// Button text.
   final String label;
 
-  /// Called on press while idle; the button is disabled when null.
+  /// Called on press; the button is disabled when null.
   final VoidCallback? onPressed;
 
   @override
@@ -44,9 +39,8 @@ class PrimaryButton extends StatelessWidget {
             foregroundColor: AppTheme.onFill(StatusTone.error.color),
           )
         : null;
-    final onPressed = busy ? null : this.onPressed;
     final icon = this.icon;
-    if (!busy && icon == null) {
+    if (icon == null) {
       return FilledButton(
         onPressed: onPressed,
         style: style,
@@ -56,9 +50,7 @@ class PrimaryButton extends StatelessWidget {
     return FilledButton.icon(
       onPressed: onPressed,
       style: style,
-      icon: busy
-          ? const InlineSpinner.small()
-          : Icon(icon, size: AppIconSize.medium),
+      icon: Icon(icon, size: AppIconSize.medium),
       label: Text(label),
     );
   }

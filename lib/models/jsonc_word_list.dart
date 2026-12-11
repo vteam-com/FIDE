@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:fide/models/text_offsets.dart';
+
 /// A list of words kept under a key of the root object of a JSON file
 /// that may hold comments and trailing commas (JSONC), as VS Code's
 /// `settings.json` and cSpell's `cspell.json` do: [read] finds it, [write]
@@ -23,7 +25,7 @@ class JsoncWordList {
     final array = _arrayIn(_tokensOf(text));
     return array == null
         ? null
-        : '\n'.allMatches(text.substring(0, array.keyStart)).length + 1;
+        : TextOffsets.positionOf(text, array.keyStart).line;
   }
 
   /// [text] with [words] added to the list, sorted ignoring case, each
@@ -38,7 +40,7 @@ class JsoncWordList {
     }
     final indent = _indentOf(text, tokens);
     if (array != null) {
-      final keyIndent = _lineIndentAt(text, array.keyStart);
+      final keyIndent = TextOffsets.indentOf(text, array.keyStart);
       return text.replaceRange(
         array.start,
         array.end,
@@ -85,15 +87,8 @@ class JsoncWordList {
   /// [defaultIndent] when it has none.
   static String _indentOf(String text, List<_Token> tokens) {
     final first = tokens.length > 1 && tokens[1].isString ? tokens[1] : null;
-    final indent = first == null ? '' : _lineIndentAt(text, first.start);
+    final indent = first == null ? '' : TextOffsets.indentOf(text, first.start);
     return indent.isEmpty ? defaultIndent : indent;
-  }
-
-  /// The spaces and tabs starting the line of [offset] in [text].
-  static String _lineIndentAt(String text, int offset) {
-    final lineStart = text.lastIndexOf('\n', offset - 1) + 1;
-    final line = text.substring(lineStart, offset);
-    return line.substring(0, line.length - line.trimLeft().length);
   }
 
   /// The list under [key] of the root object among [tokens]; null when the

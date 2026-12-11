@@ -386,14 +386,14 @@ void main() {
   });
 
   group('GitMessages', () {
-    test('words a failed status read and passes other errors through', () {
+    test('words a failed status read and describes other errors', () {
       expect(
         GitMessages.describeLoadError(
           const GitException('git status', 'not a repo'),
         ),
         'Failed to get Git status: not a repo',
       );
-      expect(GitMessages.describeLoadError(StateError('x')), 'Bad state: x');
+      expect(GitMessages.describeLoadError(StateError('x')), 'x');
     });
   });
 }

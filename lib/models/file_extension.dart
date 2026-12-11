@@ -10,3 +10,101 @@ String fileExtensionOf(String filePath) {
   final extension = name.lastIndexOf('.') == 0 ? name : p.extension(name);
   return extension.isEmpty ? '' : extension.substring(1).toLowerCase();
 }
+
+/// The file extensions FIDE names in more than one place, lowercase and
+/// without their dot, as [fileExtensionOf] gives them: the one registry
+/// `AssetKind` groups assets by and `FileTypeUtils` opens files by.
+abstract final class FileExtension {
+  /// Dart source.
+  static const String dart = 'dart';
+
+  /// A Flutter localization file, JSON inside.
+  static const String arb = 'arb';
+
+  /// JSON data.
+  static const String json = 'json';
+
+  /// YAML data.
+  static const String yaml = 'yaml';
+
+  /// YAML data, short form.
+  static const String yml = 'yml';
+
+  /// Comma-separated values.
+  static const String csv = 'csv';
+
+  /// Plain text.
+  static const String txt = 'txt';
+
+  /// XML data.
+  static const String xml = 'xml';
+
+  /// Markdown.
+  static const String md = 'md';
+
+  /// PNG image.
+  static const String png = 'png';
+
+  /// JPEG image.
+  static const String jpg = 'jpg';
+
+  /// JPEG image, long form.
+  static const String jpeg = 'jpeg';
+
+  /// WebP image.
+  static const String webp = 'webp';
+
+  /// GIF image.
+  static const String gif = 'gif';
+
+  /// Bitmap image.
+  static const String bmp = 'bmp';
+
+  /// Vector image.
+  static const String svg = 'svg';
+
+  /// TIFF image.
+  static const String tif = 'tif';
+
+  /// TIFF image, long form.
+  static const String tiff = 'tiff';
+
+  /// HEIC image, which needs a codec FIDE lacks.
+  static const String heic = 'heic';
+
+  /// Windows icon.
+  static const String ico = 'ico';
+
+  /// TrueType font.
+  static const String ttf = 'ttf';
+
+  /// OpenType font.
+  static const String otf = 'otf';
+
+  /// TrueType font collection.
+  static const String ttc = 'ttc';
+
+  /// Compressed web font.
+  static const String woff = 'woff';
+
+  /// Compressed web font, second version.
+  static const String woff2 = 'woff2';
+
+  /// MP3 sound.
+  static const String mp3 = 'mp3';
+
+  /// WAV sound.
+  static const String wav = 'wav';
+
+  /// Ogg sound.
+  static const String ogg = 'ogg';
+
+  /// MPEG-4 sound.
+  static const String m4a = 'm4a';
+
+  /// AAC sound.
+  static const String aac = 'aac';
+
+  /// FLAC sound.
+  static const String flac = 'flac';
+}

@@ -271,6 +271,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   /// to fix in a [StringReviewDialog], then applies the fix they picked.
   void _reviewStrings() {
     final outer = Navigator.of(context).context;
+    final reporter = QuickFixReporter(outer);
     Navigator.of(context).pop();
     ref
         .read(quickFixControllerProvider)
@@ -284,8 +285,8 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
                 )
               : null,
           confirm: confirmQuickFixOver(outer),
-          notify: quickFixNoticesOver(outer),
-          block: quickFixBlockerOver(outer),
+          notify: reporter.notify,
+          block: reporter.block,
         );
   }
 

@@ -62,15 +62,15 @@ class AgentSkills {
     AiSkill(
       name: 'search',
       icon: '🔍',
-      description: AppStrings.findsTheLinesOfThe,
+      description: AppStrings.searchTool,
       parameters: {'text': 'Text to find, such as a class or method name'},
       run: (args) => _tools.search(_argument(args, DataKeys.text)),
     ),
     AiSkill(
       name: 'read_file',
       icon: '👓',
-      description: AppStrings.returnsTheContentOfA,
-      parameters: {'path': AppStrings.fileRelativeToTheProject},
+      description: AppStrings.readFileTool,
+      parameters: {'path': AppStrings.toolPathParameter},
       optionalParameters: {
         'start_line': 'First line to return, from 1; the default',
       },
@@ -86,9 +86,9 @@ class AgentSkills {
     AiSkill(
       name: 'replace_in_file',
       icon: '✏️',
-      description: AppStrings.replacesTextThatOccursExactly,
+      description: AppStrings.replaceInFileTool,
       parameters: {
-        'path': AppStrings.fileRelativeToTheProject,
+        'path': AppStrings.toolPathParameter,
         'old_text': 'Exact text to replace, including whitespace',
         'new_text': 'Replacement text',
       },
@@ -108,7 +108,7 @@ class AgentSkills {
       icon: '✏️',
       description: 'Creates or overwrites a project file with new content.',
       parameters: {
-        'path': AppStrings.fileRelativeToTheProject,
+        'path': AppStrings.toolPathParameter,
         'content': 'The complete new file content',
       },
       changesProject: true,
@@ -127,7 +127,7 @@ class AgentSkills {
     AiSkill(
       name: 'check_build',
       icon: '🔨',
-      description: AppStrings.checksTheProjectForCompile,
+      description: AppStrings.checkBuildTool,
       // A parameter, as qwen3-coder can leave a call with none unclosed,
       // which Ollama then fails to read
       parameters: {'changes': 'What you changed, in a few words'},
@@ -151,7 +151,7 @@ class AgentSkills {
     return AiSkill(
       name: renameName,
       icon: '🏷️',
-      description: AppStrings.renamesOrMovesAProject,
+      description: AppStrings.renameFileTool,
       parameters: {
         'path': 'File or folder relative to the project root',
         'new_path': 'Its new path, relative to the project root',
@@ -188,7 +188,7 @@ class AgentSkills {
           'change needs yourself: never ask the user to. Allowed: '
           '${ProjectCommand.allowed}.',
       parameters: {'command': 'The command line, such as flutter pub get'},
-      optionalParameters: {'folder': AppStrings.projectFolderToRunIt},
+      optionalParameters: {'folder': AppStrings.toolFolderParameter},
       changesProject: true,
       run: (args) => runCommand(
         ProjectCommand.parse(_argument(args, 'command')),

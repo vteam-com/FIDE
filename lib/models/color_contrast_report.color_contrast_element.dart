@@ -4,13 +4,13 @@ part of 'color_contrast_report.dart';
 /// it needs.
 enum ColorContrastElement {
   /// Text of a regular size.
-  text(DataKeys.text, 'Text', WcagColor.minTextContrast),
+  text(DataKeys.text, AppStrings.text, WcagColor.minTextContrast),
 
   /// Text WCAG counts as large: 18 points, or 14 bold.
   largeText(DataKeys.text, 'Large text', WcagColor.minLargeContrast),
 
   /// An icon or another glyph that carries meaning.
-  icon('icon', 'Icons', WcagColor.minLargeContrast),
+  icon('icon', AppStrings.icons, WcagColor.minLargeContrast),
 
   /// An on-color of a color scheme the project defines, on its fill.
   schemePair('', 'Scheme pairs', WcagColor.minTextContrast);

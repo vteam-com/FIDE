@@ -1,5 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_system_item.dart';
@@ -252,17 +252,17 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
             ref.watch(appIconReviewProvider).value?.issues.length ?? 0;
         return TreeRow(
           icon: Icon(
-            Icons.apps,
+            CenterView.appIcons.icon,
             color: Theme.of(context).colorScheme.primary,
             size: AppIconSize.medium,
           ),
-          name: 'App Icons',
+          name: CenterView.appIcons.label,
           highlighted: isVisible,
           onTap: () => showCenterView(ref.read, CenterView.appIcons),
           trailing: [
             if (issueCount > 0)
               ContainerCounter.warning(
-                icon: Icons.apps,
+                icon: CenterView.appIcons.icon,
                 count: issueCount,
                 tooltip:
                     '${issueCount.count('app icon problem')}; click to fix',
@@ -340,7 +340,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
                 icon: Icons.data_object,
                 count: classCount,
                 tooltip:
-                    'Defines $classCount public classes; expected one per '
+                    'Defines ${classCount.count('public ${AppStrings.classNoun}', plural: 'public ${AppStrings.classesNoun}')}; expected one per '
                     'file, a widget\'s State private beside it.\n'
                     'Click to split them.',
                 onTap: () => _splitClasses(node, classCount),
@@ -349,19 +349,20 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
     }
   }
 
-  /// Once confirmed in the blocking dialog, saves the open files, makes each widget's public
-  /// State in [node] private and moves every other public class but one
-  /// into its own file, updating imports across the project, with the app
-  /// blocked meanwhile.
+  /// Once confirmed in the blocking dialog, saves the open files, makes
+  /// each widget's public State in [node] private and moves every other
+  /// public class but one into its own file, updating imports across the
+  /// project, with the app blocked meanwhile by its dialog, which then
+  /// shows how it went.
   Future<void> _splitClasses(ProjectNode node, int classCount) async {
-    final outcome = await BlockingTaskDialog.run<ActionOutcome?>(
+    await BlockingTaskDialog.runToOutcome(
       context,
       title: 'Split ${node.name}',
       step: 'Planning the split of ${node.name}…',
       run: (task) async {
         // Confirmed in the blocking dialog, which then shows the steps
         final confirmed = await task.confirm(
-          'Split ${node.name}? It declares $classCount public classes: '
+          'Split ${node.name}? It declares ${classCount.count('public ${AppStrings.classNoun}', plural: 'public ${AppStrings.classesNoun}')}: '
           'each widget\'s State becomes private, every other public '
           'class but one moves into its own file, and imports are '
           'updated across the project.',
@@ -373,6 +374,5 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
             .split(projectRoot!.path, node.path, task: task);
       },
     );
-    if (outcome != null && mounted) MessageBox.showOutcome(context, outcome);
   }
 }

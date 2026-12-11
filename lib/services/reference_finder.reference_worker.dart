@@ -12,6 +12,9 @@ typedef _Target = ({
 /// [error] message it failed with.
 typedef _ReferenceReply = ({Object? answer, String? error});
 
+/// Logs the requests the worker failed to answer.
+final Logger _logger = Logger('ReferenceFinder');
+
 /// The [ReferenceFinder] side running in the background isolate: one
 /// project analysis answering requests in turn.
 ///
@@ -33,16 +36,12 @@ class _ReferenceWorker {
   /// The analyzed Dart files, with their modification times and text.
   final FileTexts _files = FileTexts();
 
-  /// Counts the requests received of each kind that only the latest of
-  /// is answered (see [ReferenceRequest.isLatestOnly]), so a queued one can
-  /// tell a newer one came.
-  final Map<Type, int> _latest = {};
-
   /// The analyzed project's folder: what it calls elsewhere isn't listed.
   final String _projectPath;
 
-  /// Completes when the requests received so far are answered.
-  Future<void> _queue = Future.value();
+  /// Answers the requests in turn, skipping one a newer request of its
+  /// kind replaced while it waited (see [ReferenceRequest.isLatestOnly]).
+  final SupersedingJobs _requests = SupersedingJobs();
 
   /// Isolate entry: sends a request port through `args.$1`, then answers
   /// each `(request, replyPort)` with a [_ReferenceReply] holding the
@@ -56,24 +55,23 @@ class _ReferenceWorker {
     ready.send(requests.sendPort);
     requests.listen((message) {
       final (request, reply) = message as (ReferenceRequest<Object?>, SendPort);
-      final kind = request.runtimeType;
-      final ticket = request.isLatestOnly
-          ? worker._latest.update(kind, (count) => count + 1, ifAbsent: () => 1)
-          : null;
-      worker._queue = worker._queue.then((_) async {
-        if (ticket != null && ticket != worker._latest[kind]) {
-          reply.send((answer: null, error: ReferenceFinder.superseded));
-          return;
-        }
-        _ReferenceReply response;
-        try {
+      worker._requests.add(
+        () async {
           await worker._refresh();
-          response = (answer: await worker._answer(request), error: null);
-        } catch (e) {
-          response = (answer: null, error: '$e');
-        }
-        reply.send(response);
-      });
+          reply.send((answer: await worker._answer(request), error: null));
+        },
+        kind: request.isLatestOnly ? request.runtimeType : null,
+        isAlive: () => true,
+        // Whatever a request throws, an analysis error as well as the
+        // StateError naming what it can't find, is its answer: the
+        // caller waits for one, across the isolate's boundary
+        onError: (error) {
+          _logger.fine('Reference request failed: $error');
+          reply.send((answer: null, error: '$error'));
+        },
+        onSuperseded: () =>
+            reply.send((answer: null, error: ReferenceFinder.superseded)),
+      );
     });
   }
 
@@ -139,7 +137,7 @@ class _ReferenceWorker {
         : {filePath: content};
     return _overlaid(edited, () async {
       final unit = await _resolvedUnit(filePath);
-      if (unit == null) throw StateError('Can\'t analyze $filePath');
+      if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
       final element = NameLocator.elementAt(unit.unit, offset);
       if (element == null) throw StateError('No name to go to at the caret');
       final place = _declarationOf(element);
@@ -189,7 +187,7 @@ class _ReferenceWorker {
   /// name there, or the project doesn't declare it as an outline entry.
   Future<_Target> _targetAtCaret(String filePath, int offset) async {
     final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError('Can\'t analyze $filePath');
+    if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
     final element = NameLocator.elementAt(unit.unit, offset);
     if (element == null) throw StateError('No name to rename at the caret');
     final declared = _declaredOf(element);
@@ -337,7 +335,7 @@ class _ReferenceWorker {
   /// since no count beats a wrong zero.
   Future<_Target> _targetAt(String filePath, int line, int column) async {
     final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError('Can\'t analyze $filePath');
+    if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
     final offset = unit.lineInfo.getOffsetOfLine(line - 1) + column - 1;
     final declaration = NameUses.declarationAt(unit.unit, offset);
     final element = declaration?.declaredFragment?.element;

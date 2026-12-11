@@ -6,6 +6,7 @@ import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_plan.dart';
 import 'package:fide/models/string_review.dart';
+import 'package:fide/widgets/check_list_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,17 +96,21 @@ void main() {
       find.byTooltip(AppStrings.appliesToStrings('$_shownCount')),
       findsNothing,
     );
-    expect(find.byTooltip('Unselect').evaluate().length, lessThan(_shownCount));
+    final tiles = find.byType(CheckListTile);
+    expect(tiles.evaluate().length, lessThan(_shownCount));
     final calls = strings.candidateCalls;
 
     // The first two strings' checkboxes, each unselected in turn
-    await tester.tap(find.byTooltip('Unselect').first);
+    await tester.tap(tiles.first);
     await tester.pump();
-    await tester.tap(find.byTooltip('Unselect').first);
+    await tester.tap(tiles.at(1));
     await tester.pump();
 
     expect(strings.candidateCalls, calls);
-    expect(find.byTooltip('Select'), findsNWidgets(2));
+    final unchecked = tester
+        .widgetList<Checkbox>(find.byType(Checkbox))
+        .where((checkbox) => checkbox.value == false);
+    expect(unchecked, hasLength(2));
 
     // The group's actions, built once scrolled to, count the checked ones
     // in their tooltip, the label naming the action alone

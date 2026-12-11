@@ -50,6 +50,10 @@ class OutlineState {
   /// Whether an entry is being renamed or edited, so no other edit starts.
   bool get isEditing => isRenaming || editedWidget != null;
 
+  /// Whether the outline is at work: an entry being renamed or edited, or
+  /// the counted entry's consumers being found.
+  bool get isBusy => isEditing || (countedNode != null && consumers == null);
+
   /// The consumers of [node] once found, or null while they are being
   /// found or when [node] isn't the counted entry.
   List<SearchResult>? consumersOf(OutlineNode node) =>
@@ -57,9 +61,6 @@ class OutlineState {
 
   /// Whether [node] is the entry whose consumers are shown.
   bool isCounted(OutlineNode node) => node.isSameAs(countedNode);
-
-  /// Whether [node] is the widget-tree entry being edited.
-  bool isEdited(OutlineNode node) => node.isSameAs(editedWidget);
 
   /// Whether the cursor is on [node] or inside its scope.
   bool isHighlighted(OutlineNode node) =>

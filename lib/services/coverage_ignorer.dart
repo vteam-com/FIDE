@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/text_edit.dart';
+import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/file_content_reader.dart';
 
 /// Leaves declarations out of the coverage report, by code alone: wraps
@@ -43,20 +44,15 @@ class CoverageIgnorer {
   static String? _wrapped(String content, Set<int> lines) {
     final unit = parseDart(content).unit;
     int lineAt(int offset) => unit.lineInfo.getLocation(offset).lineNumber;
-    int lineStart(int offset) =>
-        unit.lineInfo.getOffsetOfLine(lineAt(offset) - 1);
     final edits = <TextEdit>[];
     for (final declaration in _declarations(unit)) {
       final first = declaration.firstTokenAfterCommentAndMetadata.offset;
       if (!lines.contains(lineAt(first))) continue;
-      final start = lineStart(declaration.offset);
+      final start = TextOffsets.lineStartOf(content, declaration.offset);
       final before = content.substring(0, start).trimRight();
       if (before.endsWith(startComment)) continue;
-      final indent = content
-          .substring(start, declaration.offset)
-          .replaceAll(RegExp(r'\S.*'), '');
-      final lineEnd = content.indexOf('\n', declaration.end);
-      final end = lineEnd < 0 ? content.length : lineEnd;
+      final indent = TextOffsets.indentOf(content, declaration.offset);
+      final end = TextOffsets.lineEndOf(content, declaration.end);
       edits
         ..add(TextEdit.insert(start, '$indent$startComment\n'))
         ..add(TextEdit.insert(end, '\n$indent$endComment'));

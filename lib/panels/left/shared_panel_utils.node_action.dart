@@ -5,7 +5,7 @@ part of 'shared_panel_utils.dart';
 enum NodeAction {
   newFile('New File…', Icons.note_add),
   newFolder('New Folder…', Icons.create_new_folder),
-  rename('Rename…', Icons.drive_file_rename_outline),
+  rename(AppStrings.renameMenu, RenamePrompt.icon),
   delete(AppStrings.delete, AppIcon.delete);
 
   const NodeAction(this.label, this.icon);

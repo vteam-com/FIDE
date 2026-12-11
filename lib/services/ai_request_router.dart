@@ -149,10 +149,7 @@ class AiRequestRouter {
     }
     // Models without tool calling can only suggest changes
     if (asksForChange && projectPath != null) {
-      say(
-        '${_model.name}${AppStrings.aiCannotCallTools}',
-        isProgress: true,
-      );
+      say('${_model.name}${AppStrings.aiCannotCallTools}', isProgress: true);
     }
     return _assistant.respond(
       action,

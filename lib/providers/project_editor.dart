@@ -1,3 +1,4 @@
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/code_formatter.dart';
@@ -88,11 +89,7 @@ class ProjectEditor {
     await rename();
     await _write(files);
     _documents.follow(
-      (path) => path == from
-          ? to
-          : p.isWithin(from, path)
-          ? p.join(to, p.relative(path, from: from))
-          : null,
+      (path) => ProjectPaths.renamed(path, from: from, to: to),
       files,
     );
     return files;

@@ -6,6 +6,7 @@ import 'package:analyzer/source/line_info.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
+import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/name_locator.dart';
 
 /// A use of a declaration: where its name starts, and how to list it.
@@ -111,9 +112,8 @@ class NameUses extends GeneralizingAstVisitor<void> {
   ) {
     final location = lineInfo.getLocation(offset);
     final lineStart = offset - (location.columnNumber - 1);
-    final lineBreak = content.indexOf('\n', lineStart);
     final lineContent = content
-        .substring(lineStart, lineBreak == -1 ? null : lineBreak)
+        .substring(lineStart, TextOffsets.lineEndOf(content, lineStart))
         .trimRight();
     final matchStart = location.columnNumber - 1;
     return SearchResult(

@@ -15,9 +15,6 @@ class _PureMethods {
   /// [_unit].
   _PureMethods(this._unit, this._state);
 
-  /// The annotation marking a method overriding another.
-  static const String _override = 'override';
-
   final ClassDeclaration _state;
 
   final ResolvedUnitResult _unit;
@@ -36,7 +33,8 @@ class _PureMethods {
             !member.isSetter &&
             !member.isOperator &&
             !member.metadata.any(
-              (annotation) => annotation.name.name == _override,
+              (annotation) =>
+                  annotation.name.name == CodeTaxonomy.overrideAnnotation,
             ) &&
             scope.lookup(member.name.lexeme).getter == null &&
             !_InstanceUses.anyIn(member, element))
@@ -48,9 +46,9 @@ class _PureMethods {
     final edits = <TextEdit>[];
     final functions = <String>[];
     for (final method in methods) {
-      final start = TextOffsets.lineStartOf(content, method.offset);
-      final end = TextOffsets.lineEndAfter(content, method.end);
-      final text = TextEdit.applyAll(content.substring(start, end), [
+      final lines = TextEdit.wholeLines(content, method.offset, method.end);
+      final start = lines.offset;
+      final text = TextEdit.applyAll(content.substring(start, lines.end), [
         for (final name in _InstanceUses.unqualifiedStatics(method, element))
           // `$_suffix` in a string takes braces: `${Foo._suffix}`
           if (name.parent case InterpolationExpression(rightBracket: null)) ...[
@@ -60,7 +58,7 @@ class _PureMethods {
             TextEdit.insert(name.offset - start, '${element.name}.'),
       ]);
       functions.add(_dedented(text).trimRight());
-      edits.add(_SourceRanges.tidied(content, TextEdit.remove(start, end)));
+      edits.add(lines.tidiedIn(content));
     }
     edits.add(TextEdit.insert(_state.end, '\n\n${functions.join('\n\n')}'));
     return (

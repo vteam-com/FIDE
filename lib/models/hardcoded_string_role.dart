@@ -19,22 +19,22 @@ extension HardcodedStringRoleText on fcheck.HardcodedStringRole {
           label: 'Presentation',
           explanation:
               'We think users read these, so they should be translated.',
-          aiInstruction: AppStrings.localizeItGettingABuildcontext,
+          aiInstruction: AppStrings.aiLocalizeString,
         ),
         fcheck.HardcodedStringRole.data => (
           label: AppStrings.data,
-          explanation: AppStrings.weThinkTheCodeCompares,
-          aiInstruction: AppStrings.makeItAConstantOf,
+          explanation: AppStrings.dataStringsExplanation,
+          aiInstruction: AppStrings.aiMakeConstant,
         ),
         fcheck.HardcodedStringRole.fragment => (
           label: 'Fragments',
-          explanation: AppStrings.weThinkTheseAreShown,
+          explanation: AppStrings.fragmentStringsExplanation,
           aiInstruction:
               'have each caller pass one whole localized message instead',
         ),
         fcheck.HardcodedStringRole.unknown => (
           label: 'Unknown',
-          explanation: AppStrings.weCouldNotTellHow,
+          explanation: AppStrings.unknownStringsExplanation,
           aiInstruction:
               'localize it if users read it, otherwise make it a constant',
         ),

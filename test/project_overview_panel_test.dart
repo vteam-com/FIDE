@@ -1,15 +1,22 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/project_overview.dart';
+import 'package:fide/models/strings_view.dart';
 import 'package:fide/panels/center/project_overview_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
+import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/settable.dart';
+import 'package:fide/providers/strings_view_notifier.dart';
+import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widgets/inline_spinner.dart';
+import 'package:fide/widgets/review_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,6 +104,38 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('CocoaPods can go'), findsOneWidget);
     expect(find.text('Podfile in iOS'), findsOneWidget);
+  });
+
+  testWidgets('every summing card reviews its view or tab, Localization '
+      'opening the Strings tab on its Localization view', (tester) async {
+    await _pump(tester, platforms: {FlutterPlatform.android});
+    expect(tester.takeException(), isNull);
+    expect(find.text('Explore'), findsNothing);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ProjectOverviewPanel)),
+    );
+    Finder reviewOf(String title) => find.descendant(
+      of: find.ancestor(
+        of: find.text(title),
+        matching: find.byType(SectionPanel),
+      ),
+      matching: find.byType(ReviewButton),
+    );
+
+    await tester.ensureVisible(reviewOf(AppStrings.localization));
+    await tester.tap(reviewOf(AppStrings.localization));
+    await tester.pumpAndSettle();
+    expect(container.read(activeRightPanelTabProvider), RightPanelTab.strings);
+    expect(container.read(stringsViewProvider), StringsView.localization);
+
+    await tester.ensureVisible(reviewOf(AppStrings.architecture));
+    await tester.tap(reviewOf(AppStrings.architecture));
+    await tester.pumpAndSettle();
+    expect(container.read(centerViewProvider), CenterView.architecture);
+    expect(
+      tester.widget<ReviewButton>(reviewOf(AppStrings.architecture)).icon,
+      CenterView.architecture.icon,
+    );
   });
 
   testWidgets('leaves CocoaPods out without an Apple app', (tester) async {

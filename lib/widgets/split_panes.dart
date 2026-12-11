@@ -61,8 +61,8 @@ class SplitPanes extends ConsumerWidget {
           ClipRRect(
             key: ValueKey(pane.id),
             borderRadius: BorderRadius.vertical(
-              top: index > 0 ? PanelSurface.corner : Radius.zero,
-              bottom: index < last ? PanelSurface.corner : Radius.zero,
+              top: index > 0 ? AppRadius.island : Radius.zero,
+              bottom: index < last ? AppRadius.island : Radius.zero,
             ),
             child: pane.isSection
                 ? SplitPaneScope(

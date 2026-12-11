@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/search_options.dart';
 
@@ -94,10 +95,10 @@ class EditorSearch {
   /// Confirmation that [count] occurrences were replaced, naming the
   /// [fileCount] files when more than one.
   static String replacedMessage(int count, {int fileCount = 1}) {
-    final occurrences = count.count('occurrence');
+    final occurrences = count.count(AppStrings.occurrenceNoun);
     return fileCount == 1
         ? 'Replaced $occurrences'
-        : 'Replaced $occurrences in $fileCount files';
+        : 'Replaced $occurrences in ${fileCount.count(AppStrings.fileNoun)}';
   }
 
   /// Start offsets of every occurrence of [query] in [text], as [options]

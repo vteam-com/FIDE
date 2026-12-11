@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/locale_number.dart';
@@ -10,7 +13,11 @@ import 'package:fide/services/app_icon_fixer.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
+
+/// Logs the icons that could not be written.
+final Logger _logger = Logger('AppIconFixController');
 
 /// The App Icons view's fixes, with the ids of the platforms whose icons
 /// are being written.
@@ -72,7 +79,10 @@ class AppIconFixController extends Notifier<Set<String>> {
         source = await _fixer.fixMaster(masterPath);
         written.add(source);
         _masterChoice.set(source);
-      } catch (e) {
+      } on AppIconFixException catch (e) {
+        failures.add('Master image: ${ReadableError.describe(e)}');
+      } on IOException catch (e) {
+        _logger.warning('Master image not rewritten: $e');
         failures.add('Master image: ${ReadableError.describe(e)}');
       }
       _update({...state}..remove(masterId));
@@ -87,7 +97,10 @@ class AppIconFixController extends Notifier<Set<String>> {
           source,
         );
         written.addAll([for (final path in files) p.join(projectPath, path)]);
-      } catch (e) {
+      } on AppIconFixException catch (e) {
+        failures.add('${platform.label}: ${ReadableError.describe(e)}');
+      } on IOException catch (e) {
+        _logger.warning('${platform.label} icons not written: $e');
         failures.add('${platform.label}: ${ReadableError.describe(e)}');
       }
       _update({...state}..remove(platform.id));
@@ -98,7 +111,9 @@ class AppIconFixController extends Notifier<Set<String>> {
       ..clearLiveImages();
     await _reloadWritten(written);
     return failures.isEmpty
-        ? ActionOutcome.success('Wrote ${written.length.count('file')}')
+        ? ActionOutcome.success(
+            'Wrote ${written.length.count(AppStrings.fileNoun)}',
+          )
         : ActionOutcome.failure(failures.join('\n'));
   }
 

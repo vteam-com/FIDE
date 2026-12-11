@@ -1,10 +1,12 @@
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/string_review.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
+import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/class_split_service.dart';
+import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/quick_fix_handler.dart';
@@ -33,12 +35,12 @@ final referenceFinderProvider = Provider<ReferenceFinder?>((ref) {
 /// resolving the open project; null while no project is open.
 final stringLookupPasserProvider = Provider<StringLookupPasser?>((ref) {
   final finder = ref.watch(referenceFinderProvider);
-  if (finder == null) return null;
+  final writer = ref.watch(sourceWriterProvider);
+  if (finder == null || writer == null) return null;
   return StringLookupPasser(
     finder,
-    finder,
+    writer,
     ref.read(l10nGeneratorProvider),
-    ref.read(codeFormatterProvider),
     ref.read(arbServiceProvider),
   );
 });
@@ -119,13 +121,9 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       QuickFix.specifyTypes,
     ),
     QuickFix.splitClasses: SplitClassesHandler(
-      ref.read(classSplitServiceProvider),
-      ref.read(fileContentReaderProvider),
+      ref.read(classSplitWriterProvider),
     ),
-    QuickFix.fixStates: FixStatesHandler(
-      ref.read(classSplitServiceProvider),
-      ref.read(fileContentReaderProvider),
-    ),
+    QuickFix.fixStates: FixStatesHandler(ref.read(classSplitWriterProvider)),
     QuickFix.translateKeys: TranslateKeysHandler(
       ref.read(arbTranslatorProvider),
     ),
@@ -160,5 +158,14 @@ final classSplitServiceProvider = Provider<ClassSplitService>(
   (ref) => ClassSplitService(
     () => requireDartSdkPath(ref),
     ref.read(codeFormatterProvider),
+  ),
+);
+
+/// Provides the [ClassSplitWriter], the one way a class split reaches the
+/// disk, around the editor's open documents.
+final classSplitWriterProvider = Provider<ClassSplitWriter>(
+  (ref) => ClassSplitWriter(
+    ref.read(classSplitServiceProvider),
+    ref.read(projectEditorProvider).applyMoves,
   ),
 );

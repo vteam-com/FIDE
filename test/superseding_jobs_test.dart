@@ -82,4 +82,26 @@ void main() {
     expect(errors.single, isA<StateError>());
     expect(ran, ['next']);
   });
+
+  test('a superseded job calls onSuperseded instead of running', () async {
+    final jobs = SupersedingJobs();
+    final ran = <String>[];
+    final skipped = <String>[];
+    final blocker = Completer<void>();
+    jobs.add(() => blocker.future, isAlive: () => true, onError: (_) {});
+    for (final file in ['a', 'b']) {
+      jobs.add(
+        () async => ran.add(file),
+        kind: #show,
+        isAlive: () => true,
+        onError: (_) {},
+        onSuperseded: () => skipped.add(file),
+      );
+    }
+    blocker.complete();
+    await settle();
+
+    expect(ran, ['b']);
+    expect(skipped, ['a']);
+  });
 }

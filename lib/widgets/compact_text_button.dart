@@ -26,6 +26,18 @@ class CompactTextButton extends StatelessWidget {
   /// Called when pressed; the button is disabled when null.
   final VoidCallback? onPressed;
 
+  /// The look of every compact text button, for one showing more than a
+  /// label, such as the title bar's quality score with its badge.
+  static final ButtonStyle style = TextButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.tiny),
+    minimumSize: const Size(
+      AppSize.compactTextButtonMinWidth,
+      AppSize.compactControl,
+    ),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    textStyle: AppTextStyle.caption,
+  );
+
   /// Shown while the pointer is over the button; none when null.
   final String? tooltip;
 
@@ -40,15 +52,6 @@ class CompactTextButton extends StatelessWidget {
         color: Theme.of(context).colorScheme.primary,
       );
     }
-    final style = TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.tiny),
-      minimumSize: const Size(
-        AppSize.compactTextButtonMinWidth,
-        AppSize.compactControl,
-      ),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      textStyle: AppTextStyle.caption,
-    );
     final button = icon == null
         ? TextButton(onPressed: onPressed, style: style, child: Text(label))
         : TextButton.icon(

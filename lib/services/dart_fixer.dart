@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/text_edit.dart';
-import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:path/path.dart' as p;
@@ -53,17 +53,25 @@ class DartFixer {
     for (final path in changed) {
       final file = File(path);
       final content = await file.readAsString();
-      final cleaned = withoutSelfImports(content, path);
+      final cleaned = withoutSelfImports(
+        content,
+        path,
+        projectPath: projectPath,
+      );
       if (cleaned != content) await file.writeAsString(cleaned);
     }
     await _formatter.formatFiles(changed);
     return changed;
   }
 
-  /// [content] of the file at [path] without the imports of that same
-  /// file under a generated prefix, nor that prefix where it is used:
-  /// names the file declares need no import.
-  static String withoutSelfImports(String content, String path) {
+  /// [content] of the file at [path], in the project at [projectPath],
+  /// without the imports of that same file under a generated prefix, nor
+  /// that prefix where it is used: names the file declares need no import.
+  static String withoutSelfImports(
+    String content,
+    String path, {
+    required String projectPath,
+  }) {
     final unit = parseDart(content).unit;
     final edits = <TextEdit>[];
     for (final directive in unit.directives.whereType<ImportDirective>()) {
@@ -72,16 +80,10 @@ class DartFixer {
       if (prefix == null ||
           uri == null ||
           !_generatedPrefix.hasMatch(prefix) ||
-          !_namesFile(uri, path)) {
+          !_namesFile(uri, path, projectPath)) {
         continue;
       }
-      final start = TextOffsets.lineStartOf(content, directive.offset);
-      edits.add(
-        TextEdit.remove(
-          start,
-          TextOffsets.lineEndAfter(content, directive.end),
-        ),
-      );
+      edits.add(TextEdit.wholeLines(content, directive.offset, directive.end));
       // Each `prefix0.` naming what the file declares
       for (
         Token? token = directive.endToken.next;
@@ -98,20 +100,17 @@ class DartFixer {
     return TextEdit.applyAll(content, edits);
   }
 
-  /// Whether the import [uri] written in the file at [path] names that
-  /// file: by its `package:` URI or relative to its folder.
-  static bool _namesFile(String uri, String path) {
-    const packageScheme = 'package:';
-    if (!uri.startsWith(packageScheme)) {
-      return p.equals(p.join(p.dirname(path), uri), path);
-    }
-    final parts = p.split(path);
-    final lib = parts.lastIndexOf('lib');
-    if (lib < 0) return false;
-    final inLib = uri.substring(uri.indexOf('/') + 1);
-    return p.equals(
-      path,
-      p.joinAll([...parts.take(lib + 1), ...p.posix.split(inLib)]),
+  /// Whether the import [uri] written in the file at [path], in the
+  /// project at [projectPath], names that file: by its `package:` URI,
+  /// which `dart fix` writes with the project's own package, or relative
+  /// to its folder.
+  static bool _namesFile(String uri, String path, String projectPath) {
+    final named = projectFileOfUri(
+      uri,
+      from: path,
+      projectPath: projectPath,
+      packageName: packageOfUri(uri),
     );
+    return named != null && p.equals(named, path);
   }
 }

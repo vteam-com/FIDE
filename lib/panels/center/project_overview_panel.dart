@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
@@ -7,6 +9,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/models/strings_view.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/panels/center/accessibility_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
@@ -15,6 +18,8 @@ import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/providers/strings_view_notifier.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/coverage_card.dart';
 import 'package:fide/widget_services/issue_row.dart';
@@ -30,7 +35,7 @@ import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/platform_icon.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
-import 'package:fide/widgets/secondary_button.dart';
+import 'package:fide/widgets/review_button.dart';
 import 'package:fide/widgets/stat_card.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,7 +105,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
     final failing = report?.findings.length ?? 0;
     final schemes = report?.schemes ?? const [];
     return StatCard(
-      icon: AccessibilityPanel.icon,
+      icon: CenterView.accessibility.icon,
       title: CenterView.accessibility.label,
       value: switch (report) {
         null => StatCard.text('…'),
@@ -113,21 +118,17 @@ class ProjectOverviewPanel extends ConsumerWidget {
       details: [
         if (report != null) ...[
           failing == 0
-              ? '${judged.count('element')} judged, all at WCAG AA'
-              : '${judged.count('element')} judged, '
+              ? '${judged.count(AppStrings.elementNoun)} judged, all at WCAG AA'
+              : '${judged.count(AppStrings.elementNoun)} judged, '
                     '${failing.localized} below WCAG AA',
-          '${report.colors.length.count('color')} used',
+          '${report.colors.length.count(AppStrings.colorNoun)} used',
           switch (schemes) {
             [final only] => '${AccessibilityPanel.themeLabel(only)} only',
             _ => 'Light and dark themes',
           },
         ],
       ],
-      action: SecondaryButton(
-        icon: AccessibilityPanel.icon,
-        label: AppStrings.review,
-        onPressed: () => showCenterView(ref.read, CenterView.accessibility),
-      ),
+      action: _reviewView(ref, CenterView.accessibility),
     );
   }
 
@@ -138,7 +139,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
     final issues = review?.issues;
     final platforms = review?.brokenPlatformLabels ?? const <String>{};
     return StatCard(
-      icon: Icons.apps,
+      icon: CenterView.appIcons.icon,
       title: 'App icons',
       value: issues == null
           ? StatCard.text('…')
@@ -146,15 +147,10 @@ class ProjectOverviewPanel extends ConsumerWidget {
           ? StatusIndicator.tone(StatusTone.success, label: 'All good')
           : StatusIndicator.tone(
               StatusTone.warning,
-              label: issues.length.count('problem'),
+              label: issues.length.count(AppStrings.problemNoun),
             ),
       details: [if (platforms.isNotEmpty) 'On ${platforms.join(', ')}'],
-      action: SecondaryButton(
-        // The App Icons view's own glyph, which it opens
-        icon: Icons.apps,
-        label: AppStrings.review,
-        onPressed: () => showCenterView(ref.read, CenterView.appIcons),
-      ),
+      action: _reviewView(ref, CenterView.appIcons),
     );
   }
 
@@ -164,30 +160,27 @@ class ProjectOverviewPanel extends ConsumerWidget {
     final code = overview.code;
     final violations = code.layersIssues.length;
     return StatCard(
-      icon: Icons.account_tree_outlined,
+      icon: CenterView.architecture.icon,
       title: AppStrings.architecture,
-      value: StatCard.text(code.layersCount.count(AppStrings.layer)),
+      value: StatCard.text(code.layersCount.count(AppStrings.layerNoun)),
       details: [
-        '${code.dependencyGraph.length.count('file')}, '
-            '${code.layersEdgeCount.count('import')}',
+        '${code.dependencyGraph.length.count(AppStrings.fileNoun)}, '
+            '${code.layersEdgeCount.count(AppStrings.importNoun)}',
         violations == 0
             ? 'No layering problems'
             : violations.count('layering problem'),
       ],
-      action: SecondaryButton(
-        icon: Icons.travel_explore,
-        label: 'Explore',
-        onPressed: () => showCenterView(ref.read, CenterView.architecture),
-      ),
+      action: _reviewView(ref, CenterView.architecture),
     );
   }
 
-  /// The project's translations, or how to start them.
-  Widget _localizationCard(ProjectOverview overview) {
+  /// The project's translations, or how to start them, opening the
+  /// Strings tab's Localization view to review them.
+  Widget _localizationCard(WidgetRef ref, ProjectOverview overview) {
     final languages = overview.languages;
     final missing = overview.missingTranslations;
     return StatCard(
-      icon: Icons.translate,
+      icon: StringsView.localization.icon,
       title: AppStrings.localization,
       value: languages.isEmpty
           ? StatCard.text('Off')
@@ -199,14 +192,18 @@ class ProjectOverviewPanel extends ConsumerWidget {
         if (languages.isEmpty)
           'No ARB files in lib/l10n'
         else ...[
-          '${languages.length.localized} languages',
-          '${overview.translations.length.localized} strings',
+          languages.length.count('language'),
+          overview.translations.length.count(AppStrings.stringNoun),
           missing == 0
               ? 'All translated'
-              : '${missing.localized} missing translations',
+              : missing.count('missing translation'),
         ],
       ],
       rows: IssueRow.all(overview.code.stringIssues),
+      action: ReviewButton(
+        icon: StringsView.localization.icon,
+        onPressed: () => _showLocalization(ref),
+      ),
     );
   }
 
@@ -233,9 +230,10 @@ class ProjectOverviewPanel extends ConsumerWidget {
         children: [
           for (final platform in FlutterPlatform.values)
             Tooltip(
-              message: platforms.contains(platform)
-                  ? platform.displayName
-                  : '${platform.displayName} (not configured)',
+              message: AppStrings.platformLabel(
+                platform.displayName,
+                configured: platforms.contains(platform),
+              ),
               child: PlatformIcon(
                 platform: platform,
                 size: AppIconSize.large,
@@ -276,6 +274,20 @@ class ProjectOverviewPanel extends ConsumerWidget {
               : AppStrings.stillOnCocoapods,
         );
 
+  /// The Review button of a card summing up center [view], opening it.
+  static Widget _reviewView(WidgetRef ref, CenterView view) => ReviewButton(
+    icon: view.icon,
+    onPressed: () => showCenterView(ref.read, view),
+  );
+
+  /// Shows the right panel's Strings tab on its Localization view.
+  static void _showLocalization(WidgetRef ref) {
+    unawaited(
+      ref.read(stringsViewProvider.notifier).select(StringsView.localization),
+    );
+    showRightPanelTab(ref.read, RightPanelTab.strings);
+  }
+
   /// Shows the left panel's Test tab on its Coverage view.
   static void _showCoverage(WidgetRef ref) {
     ref.read(testViewProvider.notifier).set(TestView.coverage);
@@ -298,20 +310,29 @@ class ProjectOverviewPanel extends ConsumerWidget {
             StatCard(
               icon: Icons.code,
               title: 'Sources',
-              value: StatCard.text('${code.totalLinesOfCode.localized} lines'),
+              value: StatCard.text(
+                code.totalLinesOfCode.count(AppStrings.lineNoun),
+              ),
               details: [
-                '${code.totalFolders.localized} folders, ${code.totalFiles.localized} files',
-                '${code.totalDartFiles.localized} Dart files',
-                '${code.codeSizeClassArtifacts.length.localized} classes, '
-                    '${code.totalFunctionCount.localized} functions',
-                '${code.totalCommentLines.localized} comment lines '
+                [
+                  code.totalFolders.count(AppStrings.folderNoun),
+                  code.totalFiles.count(AppStrings.fileNoun),
+                ].join(AppStrings.factSeparator),
+                code.totalDartFiles.count('Dart file'),
+                [
+                  code.codeSizeClassArtifacts.length.count(
+                    AppStrings.classNoun,
+                    plural: AppStrings.classesNoun,
+                  ),
+                  code.totalFunctionCount.count('function'),
+                ].join(AppStrings.factSeparator),
+                '${code.totalCommentLines.count('comment line')} '
                     '(${(code.commentRatio * AppMetric.percent).round()}%)',
               ],
             ),
             PackagesCard(
-              action: SecondaryButton(
+              action: ReviewButton(
                 icon: LeftPanelTab.packages.icon,
-                label: AppStrings.review,
                 onPressed: () =>
                     showLeftPanelTab(ref.read, LeftPanelTab.packages),
               ),
@@ -323,9 +344,10 @@ class ProjectOverviewPanel extends ConsumerWidget {
               value: StatCard.text(code.testCaseCount.localized),
               details: code.hasTests
                   ? [
-                      '${code.testDartFilesCount.localized} test files',
+                      code.testDartFilesCount.count('test file'),
                       '${code.testConsumedFilesCount.localized} of '
-                          '${code.totalDartFiles.localized} files reached',
+                          '${code.totalDartFiles.count(AppStrings.fileNoun)} '
+                          'reached',
                       'Reachable from tests: ${overview.testReachPercent}%',
                     ]
                   : ['No tests yet'],
@@ -333,13 +355,12 @@ class ProjectOverviewPanel extends ConsumerWidget {
             if (ref.watch(coverageProvider).value case final coverage?)
               CoverageCard(
                 coverage,
-                action: SecondaryButton(
+                action: ReviewButton(
                   icon: TestView.coverage.icon,
-                  label: AppStrings.review,
                   onPressed: () => _showCoverage(ref),
                 ),
               ),
-            _localizationCard(overview),
+            _localizationCard(ref, overview),
             _appIconsCard(ref),
             _architectureCard(ref, overview),
             _accessibilityCard(ref),

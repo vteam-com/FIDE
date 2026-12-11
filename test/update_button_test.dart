@@ -78,7 +78,7 @@ void main() {
       await tapUpdate(tester);
 
       expect(
-        find.text('Update failed: github.com answered 404'),
+        find.text('Failed to update: github.com answered 404'),
         findsOneWidget,
       );
       expect(log, ['check']);
@@ -118,7 +118,7 @@ void main() {
 
       expect(
         find.text(
-          "FIDE 1.0.2: couldn't check for a newer version: Failed host lookup",
+          "FIDE 1.0.2: Failed to check for a newer version: Failed host lookup",
         ),
         findsOneWidget,
       );

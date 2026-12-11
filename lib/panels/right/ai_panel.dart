@@ -16,6 +16,7 @@ import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
+import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,16 +108,13 @@ class _AIPanelState extends ConsumerState<AIPanel> {
                     message: 'Start a conversation with the AI assistant',
                   )
                 : SelectionArea(
-                    child: ListView.separated(
+                    child: PanelScrollView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.all(AppSpacing.large),
-                      itemCount: messages.length + (chat.isBusy ? 1 : 0),
-                      separatorBuilder: (_ /*context*/, _ /*index*/) =>
-                          const SizedBox(height: AppSpacing.large),
-                      itemBuilder: (_ /*context*/, index) =>
-                          index < messages.length
-                          ? AiTranscriptEntry(message: messages[index])
-                          : _buildWorking(chat.draft),
+                      sections: [
+                        for (final message in messages)
+                          [(_) => AiTranscriptEntry(message: message)],
+                        if (chat.isBusy) [(_) => _buildWorking(chat.draft)],
+                      ],
                     ),
                   ),
           ),

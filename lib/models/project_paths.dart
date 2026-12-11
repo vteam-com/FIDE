@@ -18,15 +18,35 @@ class ProjectPaths {
 
   /// The folders of a Flutter project holding its Dart code: the app's,
   /// its unit and widget tests, and its integration tests.
-  static const List<String> sourceFolders = ['lib', 'test', 'integration_test'];
+  static const List<String> sourceFolders = [
+    libFolder,
+    testFolder,
+    integrationTestFolder,
+  ];
 
   /// Name of the tests folder.
   static const String testFolder = 'test';
+
+  /// Name of the integration tests folder.
+  static const String integrationTestFolder = 'integration_test';
 
   /// [path] relative to [root], with `/` separators on every platform, as
   /// fCheck and the import graph name the project's files.
   String relativeOf(String path) =>
       p.posix.joinAll(p.split(p.relative(path, from: root)));
+
+  /// Where [path] is once the file or folder at [from] is renamed to [to]:
+  /// [to] for [from] itself, the same place under [to] for a path within
+  /// [from]; null for any other path, which the rename leaves as it is.
+  static String? renamed(
+    String path, {
+    required String from,
+    required String to,
+  }) => path == from
+      ? to
+      : p.isWithin(from, path)
+      ? p.join(to, p.relative(path, from: from))
+      : null;
 
   /// The absolute path of [relative], a path relative to [root] with `/`
   /// separators, as [relativeOf] gives.

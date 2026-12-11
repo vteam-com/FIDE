@@ -2,6 +2,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/services/spelling_checker.dart';
@@ -17,9 +18,6 @@ import 'package:fide/services/spelling_checker.dart';
 /// and exports of other packages and of the SDK are used too, as
 /// `flutter_staggered_grid_view`; the project's own name its files.
 class ExternalNames {
-  /// The annotation of a member taking its name from the one it overrides.
-  static const String _override = 'override';
-
   /// The external names of the Dart files [contents] holds, by path, in
   /// the project whose package is [ownPackage]; files that are not Dart
   /// are skipped.
@@ -135,6 +133,6 @@ class _UseCollector extends RecursiveAstVisitor<void> {
 
   /// Whether [metadata] marks a member overriding another.
   static bool _overrides(List<Annotation> metadata) => metadata.any(
-    (annotation) => annotation.name.name == ExternalNames._override,
+    (annotation) => annotation.name.name == CodeTaxonomy.overrideAnnotation,
   );
 }

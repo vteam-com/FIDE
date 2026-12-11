@@ -27,7 +27,6 @@ import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
-import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/split_pane.dart';
@@ -113,13 +112,13 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   /// Sets localization up, showing each step as it starts.
   void _initializeLocalization() => _run(
     AppStrings.initializeLocalization,
-    'Setting up localization…',
+    AppStrings.settingUpLocalization,
     (task) => _controller.initialize(onStep: task.report),
   );
 
   /// Wires the generated localizations into the app widget.
   void _wireApp() =>
-      _run(_wireAppLabel, 'Wiring the app…', (_) => _controller.wireApp());
+      _run(_wireAppLabel, AppStrings.wiringApp, (_) => _controller.wireApp());
 
   /// Runs `flutter gen-l10n`.
   void _generateLocalizationClasses() => _run(
@@ -309,9 +308,9 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         _buildStatusCheck('ARB files exist', hasArbFiles),
         if (hasArbFiles) ...[
           hasValidArbFiles
-              ? _buildStatusCheck(AppStrings.arbFilesAreValidJson, true)
+              ? _buildStatusCheck(AppStrings.arbValid, true)
               : _buildStatusCheckWithMalformedFiles(
-                  AppStrings.arbFilesAreValidJson,
+                  AppStrings.arbValid,
                   state.malformedArbFiles,
                 ),
         ],
@@ -332,18 +331,19 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
             description: 'ARB files exist but contain invalid JSON. Check and repair the files in lib/l10n/, or recreate them with Initialize Localization.',
           ),
         ] else if (!hasGeneratedClasses) ...[
-          _buildActionItem(
-            _generateTitle,
-            'Run flutter gen-l10n to create AppLocalizations class',
-            'Generate',
-            _generateLocalizationClasses,
+          ActionCard.fix(
+            title: _generateTitle,
+            description:
+                'Run flutter gen-l10n to create AppLocalizations class',
+            label: 'Generate',
+            onPressed: _generateLocalizationClasses,
           ),
         ] else if (!hasAppIntegration) ...[
-          _buildActionItem(
-            'Wire the App',
-            'Add localization delegates and supported locales to the app widget, such as MaterialApp',
-            _wireAppLabel,
-            _wireApp,
+          ActionCard.fix(
+            title: 'Wire the App',
+            description: 'Add localization delegates and supported locales to the app widget, such as MaterialApp',
+            label: _wireAppLabel,
+            onPressed: _wireApp,
           ),
         ],
 
@@ -429,7 +429,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
             case final translation?) {
           ref.read(quickFixControllerProvider).translate([
             translation,
-          ], notify: quickFixNoticesOver(context));
+          ], notify: QuickFixReporter(context).notify);
         }
       },
     );
@@ -473,27 +473,6 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           ),
         ),
       ],
-    );
-  }
-
-  /// The card of a next step FIDE's code takes, titled [title], saying
-  /// what it does in [description], its button [label] calling
-  /// [onPressed]: drawn as Initialize Localization's card.
-  Widget _buildActionItem(
-    String title,
-    String description,
-    String label,
-    VoidCallback onPressed,
-  ) {
-    return ActionCard(
-      title: title,
-      icon: AppIcon.fix,
-      description: description,
-      action: PrimaryButton(
-        icon: AppIcon.fix,
-        label: label,
-        onPressed: onPressed,
-      ),
     );
   }
 }
