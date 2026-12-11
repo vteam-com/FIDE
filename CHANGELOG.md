@@ -2,6 +2,22 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.8.2 - 2026-12-11
+
+- SplitPanes: every splitter between two open panes drags, taking room from the nearest panes beyond it; dragged panes keep their height as dragged; one layout path and one sum
+- DRY UI: zoom buttons on every canvas (CanvasController), recent projects as TreeRows, Coverage branches via TreeBranch.toggled, wizard and Settings on shared blocks, string review rows as LocationRows, one meaning per icon, Title Case action tooltips, HeaderBar.toolbar, flat Info and localization rows
+- DRY UI: PageHeader for every page and screen, AppDialog for every dialog, ActionCard as a SectionPanel, SectionList, IssueRow on TreeRow; one glyph per action (AppIcon delete/clear/lightBulb, distinct Open icons, AI icon on Translate); localization steps named, single Refresh; NoProjectPlaceholder on center pages; Run tab shows platform status once
+- Diff: lines too wide for their side scroll sideways together, Wrap Lines toggle wraps them in taller rows (jumps and minimap follow the row heights); output console's Wrap uses the same toggle
+- Packages: health per package scored out of 100, weak packages lower the quality score, leaner panel, card sets pubspec.yaml's SDKs apart from its packages'; SDK constraint check against pubspec.lock with Raise SDK Constraint; Git tab dots commits waiting to be pushed; PubDev shared by changelog and health; imports sorted
+- Packages: health per package (last release, required Dart/Flutter, pub points, likes, downloads) scored out of 100, green check at full score, weak packages lower the quality score; leaner panel titled Packages, described by the card's lines, Upgrade All only while one can be; PubDev shared by changelog and health; imports sorted
+- Packages: health per package (last release, required Dart/Flutter, pub points) scored out of 100 on every row and in its review, weak packages lower the quality score; PubDev shared by changelog and health; imports sorted
+- DRY: shared GitFileRow for working-copy and commit files, OpenOnSiteButton for pub.dev and the Git remote, Set.toggle for every open/close list; commit rows show the expansion chevron
+- Git: Recent Commits open on select, showing author, date, full hash, the files changed with their line counts, and Open on GitHub/GitLab/Bitbucket
+- Git: Recent Commits name who made each commit, their initials in place of the unchanging commit glyph, age before hash, full details on hover
+- Git: Pull before Push, each named beside its icon; Editor: active file listened from the open documents, fixing "rebuilt multiple times in the same frame" when opening a project
+- Title bar: quality score always beside the project name, light bulb before it while something needs fixing
+- Changelog: drop earlier drafts of features committed several times (SOLID, Packages, AI Tools, Architecture layers, Previews, Repeated Strings, Localization panel)
+
 ## 1.8.1 - 2026-12-10
 
 - Git: merge conflicts parsed by XY pair into a Conflicts pane (stage to resolve), commits refused while one remains, copies shown as copied; DI: I/O services required and served by providers (login shell environment, ProjectFileWalker); EditorScreen split into focused collaborators (881 → 465 lines), caret coverage action tested per gap kind
