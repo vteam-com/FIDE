@@ -244,7 +244,8 @@ class DeadCodeRemover {
   /// declared with others.
   static TextEdit? _cutOf(AstNode node, String content) {
     var target = node;
-    var keep = '';
+    // The initializer kept as a statement, empty when none is
+    var kept = '';
     if (node is VariableDeclaration) {
       final list = node.parent;
       final statement = list?.parent;
@@ -256,11 +257,23 @@ class DeadCodeRemover {
       target = statement;
       final value = node.initializer;
       if (value != null && list.lateKeyword == null && !_isInert(value)) {
-        final indent = TextOffsets.indentOf(content, statement.offset);
-        keep = '$indent${value.toSource()};\n';
+        kept = '${value.toSource()};';
       }
     }
-    return TextEdit.wholeLines(content, target.offset, target.end, keep);
+    // Other code on its lines stays: only the node's own range goes
+    final lineStart = TextOffsets.lineStartOf(content, target.offset);
+    final lineEnd = TextOffsets.lineEndOf(content, target.end);
+    if (content.substring(lineStart, target.offset).trim().isNotEmpty ||
+        content.substring(target.end, lineEnd).trim().isNotEmpty) {
+      return TextEdit(target.offset, target.end - target.offset, kept);
+    }
+    final indent = TextOffsets.indentOf(content, target.offset);
+    return TextEdit.wholeLines(
+      content,
+      target.offset,
+      target.end,
+      kept.isEmpty ? '' : '$indent$kept\n',
+    );
   }
 
   /// Whether evaluating [value] does nothing but give a value: a literal,

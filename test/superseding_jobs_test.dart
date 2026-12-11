@@ -104,4 +104,29 @@ void main() {
     expect(ran, ['b']);
     expect(skipped, ['a']);
   });
+
+  test('a job failing once dropped calls onSuperseded', () async {
+    final jobs = SupersedingJobs();
+    final errors = <Object>[];
+    var superseded = 0;
+    final started = Completer<void>();
+    final failing = Completer<void>();
+    jobs.add(
+      () async {
+        started.complete();
+        await failing.future;
+        throw StateError('too late');
+      },
+      isAlive: () => true,
+      onError: errors.add,
+      onSuperseded: () => superseded++,
+    );
+    await started.future;
+    jobs.reset();
+    failing.complete();
+    await pumpEventQueue();
+
+    expect(errors, isEmpty);
+    expect(superseded, 1);
+  });
 }

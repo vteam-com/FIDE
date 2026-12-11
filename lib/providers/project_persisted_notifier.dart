@@ -46,11 +46,13 @@ abstract class ProjectPersistedNotifier<T> extends PersistedNotifier<T> {
   T fromJson(Object? json);
 
   /// Shows [value], that of the project at [projectPath], and saves it for
-  /// that project.
+  /// that project, while it is the current one: a value ending after the
+  /// user switched projects is dropped, never shown in nor saved for
+  /// another project.
   @protected
-  Future<void> persistFor(String projectPath, T value) {
-    _projectPath = projectPath;
-    return persist(value);
+  Future<void> persistFor(String projectPath, T value) async {
+    if (projectPath != _projectPath) return;
+    await persist(value);
   }
 
   /// The value saved for the project, or null when none was or no project

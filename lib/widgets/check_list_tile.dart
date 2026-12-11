@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A dense list row with its checkbox first, such as a language to support
-/// or a string a fix should take.
+/// A dense row with its checkbox first, answering a yes/no question, such
+/// as a language to support; a list's entries are [TreeRow]-based rows,
+/// a checkbox as their icon when they can be picked.
 ///
 /// The one checkbox row of the app.
 class CheckListTile extends StatelessWidget {

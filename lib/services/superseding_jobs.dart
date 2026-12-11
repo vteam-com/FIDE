@@ -27,7 +27,8 @@ class SupersedingJobs {
   /// queued; a job without a kind is superseded by none. A job so skipped
   /// calls [onSuperseded] instead, such as to answer whoever waits for it.
   /// Whatever it throws, while not dropped, goes to [onError], which so
-  /// sees every failure, as a job's caller would.
+  /// sees every failure, as a job's caller would; a job that throws once
+  /// dropped calls [onSuperseded], so every job ends answered.
   void add(
     Future<void> Function() job, {
     Object? kind,
@@ -50,7 +51,12 @@ class SupersedingJobs {
               if (!started) onSuperseded?.call();
             },
             onError: (Object error) {
-              if (kept()) onError(error);
+              // Dropped once it started, it still ends answered
+              if (kept()) {
+                onError(error);
+              } else {
+                onSuperseded?.call();
+              }
             },
           ),
     );

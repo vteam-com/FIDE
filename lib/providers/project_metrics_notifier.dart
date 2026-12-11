@@ -27,7 +27,7 @@ class ProjectMetricsNotifier extends ProjectPersistedNotifier<ProjectMetrics> {
 
   /// Shows [metrics], measured in the project at [projectPath], and caches
   /// them for it once preferences load; without preferences they are only
-  /// shown.
+  /// shown. Metrics of a project no longer open are dropped.
   Future<void> updateMetrics(String projectPath, ProjectMetrics metrics) =>
       persistFor(projectPath, metrics);
 }

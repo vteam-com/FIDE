@@ -10,18 +10,18 @@ class PanelScrollView extends StatelessWidget {
   const PanelScrollView({super.key, required List<Widget> this.children})
     : sections = null,
       controller = null,
-      shrinkWrap = false;
+      inDialog = false;
 
   /// Creates the scrolling stack of [sections], each a list of builders of
   /// its rows, stacked without gaps; only the rows in view are built, for
   /// a list that may be long, such as a transcript or thousands of strings.
-  /// [controller] scrolls it; [shrinkWrap] sizes it to its content, as in
-  /// a dialog.
+  /// [controller] scrolls it; [inDialog], it takes its content's height
+  /// and no inset of its own, as the dialog around it pads its content.
   const PanelScrollView.builder({
     super.key,
     required List<List<WidgetBuilder>> this.sections,
     this.controller,
-    this.shrinkWrap = false,
+    this.inDialog = false,
   }) : children = null;
 
   /// The sections, top to bottom, built at once; null for [sections].
@@ -30,12 +30,13 @@ class PanelScrollView extends StatelessWidget {
   /// Scrolls the lazy list; none when null.
   final ScrollController? controller;
 
+  /// Whether the lazy list is a dialog's content: as tall as its content,
+  /// not inset, the dialog padding it.
+  final bool inDialog;
+
   /// The builders of each section's rows, top to bottom, built as they
   /// scroll into view; null for [children].
   final List<List<WidgetBuilder>>? sections;
-
-  /// Whether the lazy list takes only its content's height.
-  final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
@@ -68,8 +69,8 @@ class PanelScrollView extends StatelessWidget {
     }
     return ListView.builder(
       controller: controller,
-      shrinkWrap: shrinkWrap,
-      padding: AppPadding.panelSections,
+      shrinkWrap: inDialog,
+      padding: inDialog ? EdgeInsets.zero : AppPadding.panelSections,
       itemCount: rows.length,
       itemBuilder: (context, index) => rows[index](context),
     );

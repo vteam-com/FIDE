@@ -48,6 +48,10 @@ class PreviewPanel extends ConsumerStatefulWidget {
 }
 
 class _PreviewPanelState extends ConsumerState<PreviewPanel> {
+  /// Tree level of a project preview's row, one under its file's, and of
+  /// its frames, which keep the panel's width.
+  static const int _previewDepth = 1;
+
   /// The previews' zoom, held as a scale so [ZoomLabel] shows and resets
   /// it as it does for the other zoomable views.
   final TransformationController _zoom = TransformationController();
@@ -298,7 +302,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   Widget _buildPreview(PreviewState state, String path, String label) {
     final isExpanded = state.expanded == (path: path, label: label);
     return TreeDepth(
-      depth: 1,
+      depth: _previewDepth,
       child: TreeBranch.toggled(
         name: label,
         isCode: false,
@@ -307,7 +311,12 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         children: [
           if (isExpanded)
             for (final (index, item) in state.items.indexed)
-              TreeIndent(child: _buildCard(path, item, index)),
+              // Indented as their row, not a level under it: frames need
+              // the panel's width
+              TreeDepth(
+                depth: _previewDepth,
+                child: TreeIndent(child: _buildCard(path, item, index)),
+              ),
         ],
       ),
     );

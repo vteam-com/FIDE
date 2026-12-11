@@ -93,6 +93,27 @@ void testedOnly() {}
     ]);
   });
 
+  test('keeps the code sharing a line with an unused variable', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+import 'dart:math';
+
+/// Used.
+void used() {
+  print('a'); final unused = max(1, 2); print('b');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    expect(
+      plan.edited.values.single,
+      contains("  print('a'); max(1, 2); print('b');\n"),
+    );
+  });
+
   test('removes a wrapper with the target only it calls, a name used only '
       'in what goes keeping nothing', () async {
     File(p.join(project.path, 'lib', 'used.dart')).writeAsStringSync('''

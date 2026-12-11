@@ -51,4 +51,21 @@ void main() {
     await pumpEventQueue();
     expect(container.read(projectMetricsProvider).name, 'a');
   });
+
+  test('drops metrics that end after another project opened', () async {
+    prefs.complete(await SharedPreferences.getInstance());
+    openProjectAt(container, '/a');
+    final metrics = container.read(projectMetricsProvider.notifier);
+
+    openProjectAt(container, '/b');
+    container.read(projectMetricsProvider);
+    await metrics.updateMetrics('/a', const ProjectMetrics(name: 'a'));
+    await container
+        .read(projectMetricsProvider.notifier)
+        .updateMetrics('/a', const ProjectMetrics(name: 'a'));
+
+    expect(container.read(projectMetricsProvider).name, isNull);
+    final saved = await SharedPreferences.getInstance();
+    expect(saved.getKeys().where((key) => key.endsWith('/b')), isEmpty);
+  });
 }

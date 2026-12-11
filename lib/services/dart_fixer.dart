@@ -4,6 +4,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/process_runner.dart';
@@ -50,13 +51,18 @@ class DartFixer {
       for (final match in _fixedFile.allMatches('${result.stdout}'))
         p.normalize(p.join(projectPath, match.group(1))),
     ];
+    // A monorepo's files belong to their own packages, nested or not
+    final packages = <String, String?>{};
     for (final path in changed) {
       final file = File(path);
       final content = await file.readAsString();
+      final root = await _packageRootOf(path, projectPath);
+      final name = packages[root] ??= await _packageName(root);
       final cleaned = withoutSelfImports(
         content,
         path,
-        projectPath: projectPath,
+        packageRoot: root,
+        packageName: name,
       );
       if (cleaned != content) await file.writeAsString(cleaned);
     }
@@ -64,13 +70,42 @@ class DartFixer {
     return changed;
   }
 
-  /// [content] of the file at [path], in the project at [projectPath],
-  /// without the imports of that same file under a generated prefix, nor
-  /// that prefix where it is used: names the file declares need no import.
+  /// The folder of the package holding the file at [path]: the nearest
+  /// one above it with a `pubspec.yaml`, [projectPath] when none is
+  /// inside the project.
+  static Future<String> _packageRootOf(String path, String projectPath) async {
+    for (
+      var folder = p.dirname(path);
+      p.isWithin(projectPath, folder);
+      folder = p.dirname(folder)
+    ) {
+      if (await File(p.join(folder, Pubspec.fileName)).exists()) {
+        return folder;
+      }
+    }
+    return projectPath;
+  }
+
+  /// The name the `pubspec.yaml` of the package at [root] gives it; null
+  /// when it can't be read.
+  static Future<String?> _packageName(String root) async {
+    try {
+      final content = await File(p.join(root, Pubspec.fileName)).readAsString();
+      return Pubspec.parse(content).name;
+    } on IOException {
+      return null;
+    }
+  }
+
+  /// [content] of the file at [path], in the package [packageName] at
+  /// [packageRoot], without the imports of that same file under a
+  /// generated prefix, nor that prefix where it is used: names the file
+  /// declares need no import.
   static String withoutSelfImports(
     String content,
     String path, {
-    required String projectPath,
+    required String packageRoot,
+    required String? packageName,
   }) {
     final unit = parseDart(content).unit;
     final edits = <TextEdit>[];
@@ -80,7 +115,7 @@ class DartFixer {
       if (prefix == null ||
           uri == null ||
           !_generatedPrefix.hasMatch(prefix) ||
-          !_namesFile(uri, path, projectPath)) {
+          !_namesFile(uri, path, packageRoot, packageName)) {
         continue;
       }
       edits.add(TextEdit.wholeLines(content, directive.offset, directive.end));
@@ -101,15 +136,20 @@ class DartFixer {
   }
 
   /// Whether the import [uri] written in the file at [path], in the
-  /// project at [projectPath], names that file: by its `package:` URI,
-  /// which `dart fix` writes with the project's own package, or relative
-  /// to its folder.
-  static bool _namesFile(String uri, String path, String projectPath) {
+  /// package [packageName] at [packageRoot], names that file: by its
+  /// `package:` URI, which `dart fix` writes with the file's own package,
+  /// or relative to its folder; another package's URI names another file.
+  static bool _namesFile(
+    String uri,
+    String path,
+    String packageRoot,
+    String? packageName,
+  ) {
     final named = projectFileOfUri(
       uri,
       from: path,
-      projectPath: projectPath,
-      packageName: packageOfUri(uri),
+      projectPath: packageRoot,
+      packageName: packageName,
     );
     return named != null && p.equals(named, path);
   }

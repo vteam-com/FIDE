@@ -345,6 +345,12 @@ class AppStrings {
   /// Why the previews failed when their host stopped by itself.
   static const String previewHostStopped = 'The preview host stopped.';
 
+  /// The tooltip of an unchecked checkbox picking an entry of a list.
+  static const String select = 'Select';
+
+  /// The tooltip of a checked checkbox picking an entry of a list.
+  static const String unselect = 'Unselect';
+
   /// The `Commit` button's label.
   static const String commit = 'Commit';
 
