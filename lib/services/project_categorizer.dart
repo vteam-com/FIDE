@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
-import 'package:fide/constants/constants.dart';
-import 'package:fide/constants/data_keys.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/code_category.dart';
+import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/declared_class.dart';
 import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
@@ -15,6 +18,8 @@ import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_entry_service.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/project_tree_reader.dart';
+import 'package:fide/services/widget_creation.dart';
+import 'package:fide/services/widget_kinds.dart';
 import 'package:path/path.dart' as p;
 
 part 'project_categorizer.class_counts.dart';
@@ -23,9 +28,11 @@ part 'project_categorizer.file_facts.dart';
 /// Groups a project's files into [CodeCategory] sections.
 ///
 /// Entries of each category's folders go there. Other Dart files under
-/// `lib` are sorted by content: an app (`MaterialApp(`) is a view, a widget
-/// subclass a widget. Files outside views that call `showDialog` move to
-/// dialogs. Assets are grouped apart, by [AssetCategorizer].
+/// `lib` are sorted by their parsed code: a file building an app widget
+/// (`MaterialApp`) is a view, one declaring a widget, as [WidgetKinds]
+/// tells from the classes of every file of `lib`, a widget. Files outside
+/// views opening a dialog (`showDialog`) move to dialogs. Assets are
+/// grouped apart, by [AssetCategorizer].
 ///
 /// Each file is read at most once per run, and not again in later runs
 /// while it keeps its date and size.
@@ -76,38 +83,8 @@ class ProjectCategorizer {
       }
     }
 
-    final categorized = {
-      for (final list in nodes.values) ..._files(list).map((node) => node.path),
-    };
-    final lib = root.descendantAt(ProjectPaths.libFolder);
-    final unmatched = lib == null || lib.isFile
-        ? const <ProjectNode>[]
-        : lib.files().where(
-            (node) => _isDart(node) && !categorized.contains(node.path),
-          );
-    for (final file in unmatched) {
-      final facts = await factsOf(file);
-      if (facts == null) continue;
-      if (facts.isApp) {
-        nodes[CodeCategory.views]!.add(file);
-      } else if (facts.declaresWidget) {
-        nodes[CodeCategory.widgets]!.add(file);
-      }
-    }
-
-    // A view opening a dialog stays a view: the Analyzer tab's Dialogs
-    // in Views review lists the dialogs it builds
-    for (final category in CodeCategory.values) {
-      if (category == CodeCategory.dialogs || category == CodeCategory.views) {
-        continue;
-      }
-      final moved = <ProjectNode>{};
-      for (final node in nodes[category]!.where(_isDart)) {
-        if ((await factsOf(node))?.showsDialog ?? false) moved.add(node);
-      }
-      nodes[category]!.removeWhere(moved.contains);
-      nodes[CodeCategory.dialogs]!.addAll(moved);
-    }
+    await _sortByContent(root, nodes, factsOf);
+    await _moveDialogs(nodes, factsOf);
 
     final classes = _ClassCounts(code);
     final counts = {
@@ -146,6 +123,57 @@ class ProjectCategorizer {
       multiClassFolders: _foldersHolding(root.path, multiClassFiles.keys),
       assets: await _assets.categorize(root),
     );
+  }
+
+  /// Adds to [nodes] the Dart files of `lib` under [root] no category's
+  /// folder holds, by their facts ([factsOf]): a file building an app is
+  /// a view, one declaring a widget, among the classes of every file of
+  /// `lib`, a widget.
+  static Future<void> _sortByContent(
+    ProjectNode root,
+    Map<CodeCategory, List<ProjectNode>> nodes,
+    Future<_FileFacts?> Function(ProjectNode node) factsOf,
+  ) async {
+    final categorized = {
+      for (final list in nodes.values) ..._files(list).map((node) => node.path),
+    };
+    final lib = root.descendantAt(ProjectPaths.libFolder);
+    final libFiles = lib == null || lib.isFile
+        ? const <ProjectNode>[]
+        : lib.files().where(_isDart).toList();
+    final kinds = WidgetKinds([
+      for (final file in libFiles) ...?(await factsOf(file))?.classes,
+    ]);
+    for (final file in libFiles) {
+      if (categorized.contains(file.path)) continue;
+      final facts = await factsOf(file);
+      if (facts == null) continue;
+      if (facts.isApp) {
+        nodes[CodeCategory.views]!.add(file);
+      } else if (facts.classes.any((type) => kinds.isWidget(type.name))) {
+        nodes[CodeCategory.widgets]!.add(file);
+      }
+    }
+  }
+
+  /// Moves the Dart files of [nodes] opening a dialog, by their facts
+  /// ([factsOf]), to dialogs; a view opening a dialog stays a view: the
+  /// Analyzer tab's Dialogs in Views review lists the dialogs it builds.
+  static Future<void> _moveDialogs(
+    Map<CodeCategory, List<ProjectNode>> nodes,
+    Future<_FileFacts?> Function(ProjectNode node) factsOf,
+  ) async {
+    for (final category in CodeCategory.values) {
+      if (category == CodeCategory.dialogs || category == CodeCategory.views) {
+        continue;
+      }
+      final moved = <ProjectNode>{};
+      for (final node in nodes[category]!.where(_isDart)) {
+        if ((await factsOf(node))?.showsDialog ?? false) moved.add(node);
+      }
+      nodes[category]!.removeWhere(moved.contains);
+      nodes[CodeCategory.dialogs]!.addAll(moved);
+    }
   }
 
   /// Each folder under [rootPath] holding any of [filePaths], at any depth,

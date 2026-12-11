@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,16 +13,16 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('load restores the saved target, else keeps the default', () async {
-    final fresh = SelectedPlatformNotifier(SharedPreferences.getInstance());
+    final (fresh, freshState) = notifierOf(selectedPlatformProvider);
     await fresh.load();
-    expect(stateOf(fresh), SelectedPlatformNotifier.defaultPlatform);
+    expect(freshState(), SelectedPlatformNotifier.defaultPlatform);
 
     SharedPreferences.setMockInitialValues({
       PrefKeys.selectedPlatform: FlutterPlatform.macos.name,
     });
-    final restored = SelectedPlatformNotifier(SharedPreferences.getInstance());
+    final (restored, restoredState) = notifierOf(selectedPlatformProvider);
     await restored.load();
-    expect(stateOf(restored), FlutterPlatform.macos);
+    expect(restoredState(), FlutterPlatform.macos);
   });
 
   test('select saves the target for the next launch', () async {

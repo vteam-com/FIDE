@@ -52,7 +52,7 @@ class _TestCleaner {
   /// Throws a [ClassSplitException] when it reaches into it outside a
   /// test, hook, group or `main`, such as in a helper, which can't go
   /// whole.
-  ({List<_Removal> removals, int statements}) plan() {
+  ({List<TextEdit> removals, int statements}) plan() {
     final found = _ReachFinder.of(_unit.unit, _state);
     // A call of a method moved out of the State loses its target, the
     // State: `state.formatBytes(0)` becomes `formatBytes(0)`
@@ -100,7 +100,7 @@ class _TestCleaner {
             _rangeOf(content, node),
         for (final call in calls)
           if (!removed.any((node) => _contains(node, call)))
-            (offset: call.target!.offset, end: call.operator!.end),
+            TextEdit.remove(call.target!.offset, call.operator!.end),
         ..._unusedImports(removed, keepsState: calls.isNotEmpty),
       ],
       statements: reaching,
@@ -186,13 +186,16 @@ class _TestCleaner {
 
   /// [node]'s whole lines, with the comment lines right above it, and a
   /// blank line around it when it is between two.
-  static _Removal _rangeOf(String content, AstNode node) {
+  static TextEdit _rangeOf(String content, AstNode node) {
     final comment = node.beginToken.precedingComments;
     final start = comment == null ? node.offset : comment.offset;
-    return _SourceRanges.tidied(content, (
-      offset: TextOffsets.lineStartOf(content, start),
-      end: TextOffsets.lineEndAfter(content, node.end),
-    ));
+    return _SourceRanges.tidied(
+      content,
+      TextEdit.remove(
+        TextOffsets.lineStartOf(content, start),
+        TextOffsets.lineEndAfter(content, node.end),
+      ),
+    );
   }
 
   /// Adds to [removed] each test, hook or group call whose callback's
@@ -241,7 +244,7 @@ class _TestCleaner {
 
   /// The import lines only [removed] used; never the `State`'s library's
   /// when [keepsState], as calls of the methods moved out of it use it.
-  List<_Removal> _unusedImports(
+  List<TextEdit> _unusedImports(
     Set<AstNode> removed, {
     required bool keepsState,
   }) {

@@ -3,7 +3,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/line_info.dart';
+import 'package:analyzer/source/source_range.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/services/name_locator.dart';
 
 /// A use of a declaration: where its name starts, and how to list it.
@@ -19,7 +21,7 @@ class NameUses extends GeneralizingAstVisitor<void> {
   final bool _renaming;
 
   /// The source range of the declaration whose own text isn't searched.
-  final ({int offset, int end})? _skip;
+  final SourceRange? _skip;
 
   final Element _target;
 
@@ -54,7 +56,7 @@ class NameUses extends GeneralizingAstVisitor<void> {
     Element target,
     ResolvedUnitResult unit, {
     required bool renaming,
-    ({int offset, int end})? skip,
+    SourceRange? skip,
   }) {
     final visitor = NameUses._(target, unit, skip, renaming);
     unit.unit.accept(visitor);
@@ -115,8 +117,7 @@ class NameUses extends GeneralizingAstVisitor<void> {
         .trimRight();
     final matchStart = location.columnNumber - 1;
     return SearchResult(
-      filePath: path,
-      lineNumber: location.lineNumber,
+      location: SourceLocation(path, location.lineNumber),
       lineContent: lineContent,
       matchStart: matchStart,
       matchEnd: matchStart + length,

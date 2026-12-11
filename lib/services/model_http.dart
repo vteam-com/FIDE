@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/services/chat_model.dart';
@@ -122,7 +121,7 @@ class ModelHttp {
     final deadline = Completer<void>();
     final timer = Timer(timeout, deadline.complete);
     final request = http.AbortableRequest(
-      body == null ? AppStrings.getKey : 'POST',
+      body == null ? DataKeys.httpGet : DataKeys.httpPost,
       uri,
       abortTrigger: Future.any([?cancel?.whenCancelled, deadline.future]),
     )..headers.addAll(headers);

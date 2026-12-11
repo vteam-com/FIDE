@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_status.dart';
 import 'package:fide/models/command_runs.dart';
@@ -13,29 +14,23 @@ import 'package:fide/providers/task_durations_notifier.dart';
 import 'package:fide/services/debouncer.dart';
 import 'package:fide/services/flutter_app_session.dart';
 import 'package:fide/services/flutter_build_service.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'command_runner.build_narration.dart';
 
-/// Error output of the last failed Execute panel action; empty once an
-/// action succeeds. The AI panel's Fix Build sends it to the model.
-final lastBuildErrorsProvider = StateProvider<String>((_) => '');
+/// Error output of the last failed Execute panel action, hot reload or
+/// build the AI agent checked its work with; empty once one succeeds, and
+/// when the project changes. The AI panel's Fix Build sends it to the
+/// model. Owned by [commandRunnerProvider] ([CommandRuns.buildErrors]).
+final lastBuildErrorsProvider = Provider<String>(
+  (ref) => ref.watch(commandRunnerProvider.select((runs) => runs.buildErrors)),
+);
 
 /// The panel actions' runs, which outlive the panels: switching tabs keeps
 /// `flutter run` going and its log visible. Every run stops when the
 /// project changes or closes, and each save hot reloads the apps running.
-final commandRunnerProvider = StateNotifierProvider<CommandRunner, CommandRuns>(
-  (ref) {
-    final runner = CommandRunner(
-      onBuildErrors: (errors) =>
-          ref.read(lastBuildErrorsProvider.notifier).state = errors,
-      onTimed: (key, took) =>
-          ref.read(taskDurationsProvider.notifier).record(key, took),
-    );
-    ref.listen(currentProjectPathProvider, (_, _) => runner.reset());
-    ref.listen(savedFilesRevisionProvider, (_, _) => runner.reloadApps());
-    return runner;
-  },
+final commandRunnerProvider = NotifierProvider<CommandRunner, CommandRuns>(
+  CommandRunner.new,
 );
 
 /// Runs command-backed panel actions (build, run, test...), keeping one
@@ -48,22 +43,19 @@ final commandRunnerProvider = StateNotifierProvider<CommandRunner, CommandRuns>(
 ///
 /// Each run is timed ([CommandRuns.timings]) until it has its result: it
 /// ends, or the app it runs goes live; the time a run took to succeed is
-/// handed to `onTimed`, as what its next run should take.
+/// handed to [taskDurationsProvider], as what its next run should take.
 ///
-/// Processes are killed only by [stop], [reset] or [dispose]. Log lines
+/// Processes are killed only by [stop], [reset] or disposal. Log lines
 /// are shown at most every [AppDuration.outputLogPublish], so a burst of
 /// output doesn't rebuild its views once per line; status changes, and
 /// the lines written before them, are shown at once.
-class CommandRunner extends StateNotifier<CommandRuns> {
-  /// Creates a runner with no runs, reporting the errors of each run with
-  /// `reportsBuildErrors` (none after a success) to [onBuildErrors], and
-  /// the time each run took to succeed, under its [timingKey], to
-  /// [onTimed]; [clock] tells the time, for tests.
-  CommandRunner({
-    required this._onBuildErrors,
-    this._onTimed,
-    this._clock = DateTime.now,
-  }) : super(const CommandRuns());
+class CommandRunner extends Notifier<CommandRuns> {
+  /// Creates a runner keeping the errors of each run with
+  /// `reportsBuildErrors` (none after a success) as
+  /// [CommandRuns.buildErrors], and reporting the time each run took to
+  /// succeed, under its [timingKey], to [taskDurationsProvider]; [clock]
+  /// tells the time, for tests.
+  CommandRunner({this._clock = DateTime.now});
 
   /// The key the time action [id] took is kept under: one per log, as an
   /// action of the same id builds each platform, writing to the
@@ -77,14 +69,10 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   static const String failureMark = '✗ ';
 
   /// Line closing a run [stop] ended.
-  static const String stoppedLine = '⏹ Stopped';
+  static const String stoppedLine = AppStrings.stopped;
 
   /// Bumped by [reset], so runs it ended stop reporting.
   int _generation = 0;
-
-  final void Function(String errors) _onBuildErrors;
-
-  final void Function(String key, Duration took)? _onTimed;
 
   final DateTime Function() _clock;
 
@@ -102,17 +90,36 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   /// Pending publication of log lines written since the last one.
   final Throttle _logPublish = Throttle(AppDuration.outputLogPublish);
 
+  /// The lines written to each log since it was last published, by log
+  /// key: [_publish] replaces each log with them applied.
+  final Map<String, OutputLogChange> _unpublished = {};
+
   /// Discards the text of log [logKey].
   void clearLog(String logKey) {
     _write(logKey, (log) => log.clear());
     _publish(state.statuses);
   }
 
+  /// Keeps [errors] as the last build's, for the AI's Fix Build, such as
+  /// those of the build the AI agent checks its work with; none after a
+  /// success.
+  void reportBuildErrors(String errors) {
+    if (!ref.mounted || errors == state.buildErrors) return;
+    _publish(state.statuses, buildErrors: errors);
+  }
+
+  /// Starts with no runs; stops every run when the project changes or
+  /// closes, or the runner is disposed, and hot reloads the apps running
+  /// at each save.
   @override
-  void dispose() {
-    _logPublish.cancel();
-    _killAll();
-    super.dispose();
+  CommandRuns build() {
+    ref.listen(openProjectPath, (_, _) => reset());
+    ref.listen(savedFilesRevisionProvider, (_, _) => reloadApps());
+    ref.onDispose(() {
+      _logPublish.cancel();
+      _killAll();
+    });
+    return const CommandRuns();
   }
 
   /// Stops every run and forgets every status and log, e.g. when the
@@ -121,6 +128,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
     _generation++;
     _killAll();
     _logPublish.cancel();
+    _unpublished.clear();
     state = const CommandRuns();
   }
 
@@ -138,7 +146,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   /// is false (app runs), whose final state stays visible. The action
   /// turns [ActionStatus.live] once the app it runs has launched. With
   /// [reportsBuildErrors], the errors of a failure, or none after a
-  /// success, become [lastBuildErrorsProvider] for the AI's Fix Build.
+  /// success, become [CommandRuns.buildErrors] for the AI's Fix Build.
   Future<bool> run(
     String id, {
     required String logKey,
@@ -152,8 +160,8 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   }) async {
     // A reset ends this run: whatever it still reports is dropped
     final generation = _generation;
-    bool isCurrent() => mounted && generation == _generation;
-    void write(void Function(OutputLog log) change) {
+    bool isCurrent() => ref.mounted && generation == _generation;
+    void write(void Function(OutputLogChange log) change) {
       if (isCurrent()) _write(logKey, change);
     }
 
@@ -236,7 +244,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
       }
     }
     if (reportsBuildErrors && isCurrent()) {
-      _onBuildErrors(succeeded ? '' : state.logOf(logKey).errors);
+      reportBuildErrors(succeeded ? '' : state.logOf(logKey).errors);
     }
     if (resetWhenDone) {
       Future.delayed(AppDuration.buildStatusResetDelay, () {
@@ -252,7 +260,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   /// hot reload that can't apply a change restarts it
   /// ([FlutterAppSession.reloadOrRestart]). The action has the status of
   /// the kind applying meanwhile, and a reload asked then follows it, once.
-  /// Its errors, or none after a success, become [lastBuildErrorsProvider]
+  /// Its errors, or none after a success, become [CommandRuns.buildErrors]
   /// for the AI's Fix Build. Does nothing unless the app is live and hot
   /// reloads.
   Future<void> reloadApp(String id, [HotReload kind = HotReload.reload]) async {
@@ -276,7 +284,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
     // Stopped, ended or reset meanwhile
     if (_apps[id] != app) return;
     _setStatus(id, ActionStatus.live);
-    _onBuildErrors(error ?? '');
+    reportBuildErrors(error ?? '');
     final pending = _pendingReloads.remove(id);
     if (pending != null) await reloadApp(id, pending);
   }
@@ -317,7 +325,7 @@ class CommandRunner extends StateNotifier<CommandRuns> {
 
   /// Sets action [id] to [status], the result of its run, finishing the
   /// run's timing, kept under [timingKey]; with [record], the time it took
-  /// goes to `onTimed`, unless the run already had its result (an app that
+  /// goes to [taskDurationsProvider], unless the run already had its result (an app that
   /// went live, then ended). [reloadable] is as for [_publish].
   void _finish(
     String id,
@@ -337,7 +345,9 @@ class CommandRunner extends StateNotifier<CommandRuns> {
     );
     final took = finished?.took;
     if (record && took != null && !identical(finished, timing)) {
-      _onTimed?.call(timingKey, took);
+      unawaited(
+        ref.read(taskDurationsProvider.notifier).record(timingKey, took),
+      );
     }
   }
 
@@ -363,21 +373,32 @@ class CommandRunner extends StateNotifier<CommandRuns> {
     _stopping.clear();
   }
 
-  /// Publishes [statuses] with the logs as they are now, including lines
-  /// still waiting for [_logPublish], the [reloadable] apps and the runs'
-  /// [timings]; the current ones of those not given.
+  /// Publishes [statuses] with the logs as they are now, each replaced
+  /// with the lines still waiting for [_logPublish], the [reloadable] apps,
+  /// the runs' [timings] and the last [buildErrors]; the current ones of
+  /// those not given.
   void _publish(
     Map<String, ActionStatus> statuses, {
-    Map<String, OutputLog>? logs,
     Set<String>? reloadable,
     Map<String, RunTiming>? timings,
+    String? buildErrors,
   }) {
     _logPublish.cancel();
+    var logs = state.logs;
+    if (_unpublished.isNotEmpty) {
+      logs = {
+        ...logs,
+        for (final MapEntry(:key, value: change) in _unpublished.entries)
+          key: (logs[key] ?? OutputLog.empty).apply(change),
+      };
+      _unpublished.clear();
+    }
     state = CommandRuns(
       statuses: statuses,
-      logs: logs ?? state.logs,
+      logs: logs,
       reloadable: reloadable ?? state.reloadable,
       timings: timings ?? state.timings,
+      buildErrors: buildErrors ?? state.buildErrors,
     );
   }
 
@@ -385,18 +406,15 @@ class CommandRunner extends StateNotifier<CommandRuns> {
   void _setStatus(String id, ActionStatus status) =>
       _publish({...state.statuses, id: status});
 
-  /// Applies [change] to log [logKey], kept in place, so the current state
-  /// holds it at once; a new log is published at once, more lines within
-  /// [AppDuration.outputLogPublish].
-  void _write(String logKey, void Function(OutputLog log) change) {
-    final log = state.logs[logKey];
-    if (log == null) {
-      final created = OutputLog();
-      change(created);
-      _publish(state.statuses, logs: {...state.logs, logKey: created});
+  /// Records [change] to log [logKey] among the lines waiting to be
+  /// published: a new log is published at once, more lines within
+  /// [AppDuration.outputLogPublish], each publication replacing the log.
+  void _write(String logKey, void Function(OutputLogChange log) change) {
+    change(_unpublished.putIfAbsent(logKey, OutputLogChange.new));
+    if (!state.logs.containsKey(logKey)) {
+      _publish(state.statuses);
       return;
     }
-    change(log);
     _logPublish.run(() => _publish(state.statuses));
   }
 }

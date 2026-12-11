@@ -5,9 +5,9 @@ part of 'persisted_notifier.dart';
 /// starting one.
 abstract class PersistedEnumNotifier<T extends Enum>
     extends PersistedNotifier<T> {
-  /// Starts at [initial] until [load] restores the value saved in [prefs]
-  /// under [_key]; a saved name none of [_values] has is ignored.
-  PersistedEnumNotifier(super.prefs, super.initial, this._key, this._values);
+  /// Starts at [initial] until [load] restores the value saved under
+  /// [_key]; a saved name none of [_values] has is ignored.
+  PersistedEnumNotifier(super.initial, this._key, this._values);
 
   /// The preference the value's name is saved under.
   final String _key;

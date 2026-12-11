@@ -4,7 +4,7 @@ part of 'app_widget_localizer.dart';
 /// constant, which can't take a closure.
 typedef _AppWidget = ({ArgumentList arguments, bool isConst});
 
-/// Collects the app widgets ([AppWidgetLocalizer._appWidgets]) a file
+/// Collects the app widgets ([CodeTaxonomy.appWidgets]) a file
 /// builds, in source order.
 ///
 /// Without type resolution `MaterialApp(...)` parses as a method
@@ -37,11 +37,10 @@ class _AppWidgetVisitor extends RecursiveAstVisitor<void> {
   /// `material.MaterialApp`, constructs an app widget.
   void _add(String callee, ArgumentList arguments, {required bool isConst}) {
     final names = callee.split('.');
-    if (names.length > 1 &&
-        names.last == AppWidgetLocalizer._routerConstructor) {
+    if (names.length > 1 && names.last == CodeTaxonomy.routerConstructor) {
       names.removeLast();
     }
-    if (AppWidgetLocalizer._appWidgets.contains(names.last)) {
+    if (CodeTaxonomy.appWidgets.contains(names.last)) {
       apps.add((arguments: arguments, isConst: isConst));
     }
   }

@@ -218,7 +218,7 @@ void main() {
     await finish(tester, exit, exitCode: 1);
     expect(fixBuild, findsWidgets);
 
-    container.read(lastBuildErrorsProvider.notifier).state = '';
+    container.read(commandRunnerProvider.notifier).reportBuildErrors('');
     await tester.pump();
 
     expect(fixBuild, findsNothing);

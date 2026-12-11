@@ -28,9 +28,9 @@ void main() {
       overrides: [projectLoadedProvider.overrideWith((_) => true)],
     );
     addTearDown(container.dispose);
-    container.read(islandWindowRectProvider(null).notifier).state = _editor;
+    container.read(islandWindowRectProvider(null).notifier).set(_editor);
     _panels.forEach((panel, rect) {
-      container.read(islandWindowRectProvider(panel).notifier).state = rect;
+      container.read(islandWindowRectProvider(panel).notifier).set(rect);
     });
     return container;
   }
@@ -41,15 +41,15 @@ void main() {
     Alignment center() => container.read(workspaceGradientCenterProvider);
 
     expect(center(), _middle(_editor));
-    active.state = SidePanel.left;
+    active.set(SidePanel.left);
     expect(center(), _middle(_panels[SidePanel.left]!));
-    active.state = SidePanel.right;
+    active.set(SidePanel.right);
     expect(center(), _middle(_panels[SidePanel.right]!));
     // The bottom panel starts hidden
-    container.read(SidePanel.bottom.visibleProvider.notifier).state = true;
-    active.state = SidePanel.bottom;
+    container.read(SidePanel.bottom.visibleProvider.notifier).set(true);
+    active.set(SidePanel.bottom);
     expect(center(), _middle(_panels[SidePanel.bottom]!));
-    active.state = null;
+    active.set(null);
     expect(center(), _middle(_editor));
   });
 
@@ -57,15 +57,15 @@ void main() {
     final container = openProject();
     // The left panel hides: the editor widens to the window's left edge
     const widened = Rect.fromLTRB(0, 0.125, 0.75, 1);
-    container.read(SidePanel.left.visibleProvider.notifier).state = false;
-    container.read(islandWindowRectProvider(null).notifier).state = widened;
+    container.read(SidePanel.left.visibleProvider.notifier).set(false);
+    container.read(islandWindowRectProvider(null).notifier).set(widened);
     expect(container.read(workspaceGradientCenterProvider), _middle(widened));
   });
 
   test('returns to the editor once the active panel hides', () {
     final container = openProject();
-    container.read(activePanelProvider.notifier).state = SidePanel.left;
-    container.read(SidePanel.left.visibleProvider.notifier).state = false;
+    container.read(activePanelProvider.notifier).set(SidePanel.left);
+    container.read(SidePanel.left.visibleProvider.notifier).set(false);
     expect(container.read(workspaceGradientCenterProvider), _middle(_editor));
   });
 
@@ -74,7 +74,7 @@ void main() {
       overrides: [projectLoadedProvider.overrideWith((_) => true)],
     );
     addTearDown(container.dispose);
-    container.read(activePanelProvider.notifier).state = SidePanel.right;
+    container.read(activePanelProvider.notifier).set(SidePanel.right);
     expect(
       container.read(workspaceGradientCenterProvider),
       Alignment.topCenter,
@@ -85,20 +85,21 @@ void main() {
     final container = openProject();
     Alignment center() => container.read(workspaceGradientCenterProvider);
     final settings = container.read(settingsVisibleProvider.notifier);
-    container.read(activePanelProvider.notifier).state = SidePanel.right;
+    container.read(activePanelProvider.notifier).set(SidePanel.right);
 
-    settings.state = true;
+    settings.set(true);
     expect(center(), Alignment.topCenter);
-    settings.state = false;
+    settings.set(false);
     expect(center(), _middle(_panels[SidePanel.right]!));
   });
 
   test('stays at the top while no project is open', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    container.read(islandWindowRectProvider(SidePanel.right).notifier).state =
-        _panels[SidePanel.right];
-    container.read(activePanelProvider.notifier).state = SidePanel.right;
+    container
+        .read(islandWindowRectProvider(SidePanel.right).notifier)
+        .set(_panels[SidePanel.right]);
+    container.read(activePanelProvider.notifier).set(SidePanel.right);
     expect(
       container.read(workspaceGradientCenterProvider),
       Alignment.topCenter,

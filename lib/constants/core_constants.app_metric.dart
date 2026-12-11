@@ -252,12 +252,7 @@ class AppMetric {
   static const int gitCommitDefaultCount = 10;
   static const int daysPerMonth = 30;
   static const int daysPerYear = 365;
-  static const int regexBaseClassGroupIndex = 2;
   static const int logPreviewChars = 200;
-
-  /// Steps a loading progress bar spans: the longest flow, project
-  /// creation, which has as many `CreationStep`s.
-  static const int loadingProgressSteps = 6;
 
   /// Most files the Go to File palette lists.
   static const int quickOpenMaxResults = 50;

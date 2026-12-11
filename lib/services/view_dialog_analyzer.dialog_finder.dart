@@ -45,7 +45,7 @@ class _DialogFinder extends RecursiveAstVisitor<void> {
   void visitMethodInvocation(MethodInvocation node) {
     super.visitMethodInvocation(node);
     final shows = node.methodName.name;
-    if (!ViewDialogAnalyzer.showFunctions.contains(shows) ||
+    if (!CodeTaxonomy.dialogFunctions.contains(shows) ||
         file.isIgnoredAt(node)) {
       return;
     }

@@ -1,5 +1,3 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/chat_message.dart';
@@ -182,7 +180,7 @@ class _AIPanelState extends ConsumerState<AIPanel> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter): _send,
-        const SingleActivator(LogicalKeyboardKey.escape): notifier.cancel,
+        AppShortcut.dismiss: notifier.cancel,
       },
       child: AppTextField(
         controller: _promptController,

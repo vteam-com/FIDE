@@ -1,4 +1,5 @@
 import 'package:fide/models/editor_search.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,12 +10,22 @@ void main() {
       const text = 'Foo foo food barfoo';
 
       expect(EditorSearch.findMatches(text, 'foo'), [0, 4, 8, 16]);
-      expect(EditorSearch.findMatches(text, 'foo', caseSensitive: true), [
-        4,
-        8,
-        16,
-      ]);
-      expect(EditorSearch.findMatches(text, 'foo', wholeWord: true), [0, 4]);
+      expect(
+        EditorSearch.findMatches(
+          text,
+          'foo',
+          options: const SearchOptions(matchCase: true),
+        ),
+        [4, 8, 16],
+      );
+      expect(
+        EditorSearch.findMatches(
+          text,
+          'foo',
+          options: const SearchOptions(wholeWord: true),
+        ),
+        [0, 4],
+      );
     });
 
     test('steps from the caret, wrapping around the matches', () {
@@ -46,7 +57,12 @@ void main() {
         count: 3,
       ));
       expect(
-        EditorSearch.replaceAll('Foo foo food', 'foo', 'x', wholeWord: true),
+        EditorSearch.replaceAll(
+          'Foo foo food',
+          'foo',
+          'x',
+          options: const SearchOptions(wholeWord: true),
+        ),
         (text: 'x x food', count: 2),
       );
       expect(EditorSearch.replaceAll('aaa', 'aa', 'b'), (text: 'ba', count: 1));

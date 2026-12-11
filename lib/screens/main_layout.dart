@@ -1,5 +1,3 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/side_panel_widths.dart';
@@ -8,12 +6,12 @@ import 'package:fide/panels/left/left_panel.dart';
 import 'package:fide/panels/right/right_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/panel_island.dart';
 import 'package:fide/widgets/resizable_splitter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The window's layout once a project is open: the left and right side
@@ -82,11 +80,11 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
   /// [expanded] panel stops being expanded.
   double _dragged(
     double shownWidth,
-    StateProvider<bool> expanded,
+    SettableProvider<bool> expanded,
     double delta,
   ) {
     if (ref.read(expanded)) {
-      ref.read(expanded.notifier).state = false;
+      ref.read(expanded.notifier).set(false);
     }
     return (shownWidth + delta).clamp(
       AppSize.minSidePanelWidth,
@@ -115,7 +113,6 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
 
   @override
   Widget build(BuildContext context) {
-    final projectLoaded = ref.watch(projectLoadedProvider);
     // A project loading under the layout restores its last file once loaded
     ref.listen<bool>(projectLoadedProvider, (_, loaded) {
       if (loaded) _reopenLastFile();
@@ -137,7 +134,9 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
       }
     });
 
-    final leftShown = projectLoaded && ref.watch(leftPanelVisibleProvider);
+    // Both side panels show while a project loads, each tab with its
+    // loading placeholder
+    final leftShown = ref.watch(leftPanelVisibleProvider);
     final rightShown = ref.watch(rightPanelVisibleProvider);
     final leftExpanded = leftShown && ref.watch(leftPanelExpandedProvider);
     final rightExpanded = rightShown && ref.watch(rightPanelExpandedProvider);
@@ -210,16 +209,21 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
     final documents = ref.read(openDocumentsProvider.notifier);
     await documents.closeActive();
     if (!mounted || ref.read(activeDocumentProvider) != null) return;
-    ref.read(selectedFileProvider.notifier).state = null;
+    ref.read(selectedFileProvider.notifier).set(null);
     // Selecting the closed file again must reopen it
     _lastSelectedFilePath = null;
   }
 
+  /// Opens the selected [file], remembering it as the last opened, and
+  /// shows the right panel; nothing more once the layout is gone.
   Future<void> _handleFileSelection(FileSystemItem file) async {
+    if (!mounted) return;
     await ref.read(lastOpenedFileProvider.notifier).save(file.path);
+    if (!mounted) return;
     await ref.read(openDocumentsProvider.notifier).open(file.path);
+    if (!mounted) return;
 
-    ref.read(rightPanelVisibleProvider.notifier).state = true;
+    ref.read(rightPanelVisibleProvider.notifier).set(true);
     _lastSelectedFilePath = file.path;
   }
 }

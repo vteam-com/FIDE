@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
@@ -12,7 +13,6 @@ import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
 import 'package:fide/widget_services/packages_card.dart';
-import 'package:fide/widget_services/quick_fix_prompts.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
@@ -29,6 +29,7 @@ import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
+import 'package:fide/widgets/tree_indent.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -262,7 +263,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
           ),
         _pubDevButton(package),
       ],
-      children: [PackageChangelogView(package)],
+      children: [TreeIndent(child: PackageChangelogView(package))],
     );
   }
 

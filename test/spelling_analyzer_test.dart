@@ -26,7 +26,7 @@ void main() {
     final report = const SpellingAnalyzer().analyze(project.path);
 
     expect(report.findings.map((finding) => finding.word), ['landsacpe']);
-    expect(report.findings.single.line, 2);
+    expect(report.findings.single.location.line, 2);
     expect(report.findings.single.suggestion, 'landscape');
     expect(report.score, lessThan(AppMetric.maxScore));
   });
@@ -86,7 +86,7 @@ void main() {
 
     final report = const SpellingAnalyzer().analyze(project.path);
 
-    expect(report.findings.map((finding) => finding.path), [
+    expect(report.findings.map((finding) => finding.location.path), [
       endsWith('a.dart'),
     ]);
   });
@@ -119,8 +119,8 @@ void main() {
     final report = const SpellingAnalyzer().analyze(project.path);
 
     expect(report.findings.map((finding) => finding.word), ['landsacpe']);
-    expect(p.basename(report.findings.single.path), 'app_en.arb');
-    expect(report.findings.single.line, 2);
+    expect(p.basename(report.findings.single.location.path), 'app_en.arb');
+    expect(report.findings.single.location.line, 2);
   });
 
   test('a template ARB in another language is not checked', () {

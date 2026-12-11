@@ -52,7 +52,7 @@ class RepeatedSettingsFinding {
     final name = setting.startsWith(positionalPrefix)
         ? 'argument ${int.parse(setting.substring(1)) + 1}'
         : setting;
-    return '$widget · $name';
+    return '$widget${AppStrings.factSeparator}$name';
   }
 
   /// Prefix of a positional setting's name, followed by its 0-based index.
@@ -82,7 +82,7 @@ class RepeatedSettingsFinding {
   /// How many files the finding covers.
   int get fileCount => {
     for (final variant in variants)
-      for (final location in variant.locations) location.path,
+      for (final location in variant.locations) location.location.path,
   }.length;
 
   /// The finding as Markdown: its [title], what to do, then each way it

@@ -22,6 +22,29 @@ class ProjectFileWalker {
     }
   }
 
+  /// The files and folders under the folder [root], as [entities] finds
+  /// them, read without waiting, for the analyses running synchronously
+  /// in an isolate; none when [root] does not exist.
+  Iterable<FileSystemEntity> entitiesSync(String root) sync* {
+    final directory = Directory(root);
+    if (!directory.existsSync()) return;
+    for (final entity in directory.listSync(followLinks: false)) {
+      if (ProjectFiles.isSkipped(p.basename(entity.path))) continue;
+      yield entity;
+      if (entity is Directory) yield* entitiesSync(entity.path);
+    }
+  }
+
+  /// Absolute paths of the Dart files under the folder [root], as
+  /// [dartFiles] finds them, read without waiting and sorted; none when
+  /// [root] does not exist.
+  List<String> dartFilesSync(String root) => [
+    for (final entity in entitiesSync(root))
+      if (entity is File &&
+          ProjectFiles.isListed(entity.path, ProjectFiles.dartExtension))
+        p.normalize(entity.path),
+  ]..sort();
+
   /// Paths of the files directly in the folder [folder] ending with
   /// [extension], leaving out the hidden ones; none when [folder] does not
   /// exist.

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/model_message.dart';
 
@@ -44,11 +43,11 @@ class TextToolCalls {
           call.namedGroup('body')!,
         ))
           parameter.namedGroup(DataKeys.name)!: _xmlValue(
-            parameter.namedGroup(AppStrings.value)!,
+            parameter.namedGroup(DataKeys.value)!,
           ),
       }),
     for (final call in _jsonCall.allMatches(content))
-      ?_fromJson(call.namedGroup(AppStrings.json)!),
+      ?_fromJson(call.namedGroup(DataKeys.json)!),
   ];
 
   /// What [content] says before its first written call, trimmed.

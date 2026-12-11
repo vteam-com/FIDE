@@ -17,6 +17,7 @@ import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'steps.dart';
+import '../test/open_project_helper.dart';
 
 /// Clean up any existing HelloWorld directories that might cause test collisions
 Future<void> _cleanupExistingHelloWorldDirectories() async {
@@ -432,9 +433,8 @@ void main() {
       expect(finalProjectLoaded, isTrue);
 
       // Basic cleanup without UI updates that might cause layout issues
-      container.read(selectedFileProvider.notifier).state = null;
-      container.read(projectLoadedProvider.notifier).state = false;
-      container.read(currentProjectPathProvider.notifier).state = null;
+      container.read(selectedFileProvider.notifier).set(null);
+      openProjectAt(container, null);
     }
     stepStop();
   });

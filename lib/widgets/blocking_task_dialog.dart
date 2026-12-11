@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
 import 'package:fide/widgets/dialog_question.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
+import 'package:fide/widgets/status_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The dialog blocking the app, over a scrim, while a task changes the
@@ -16,7 +18,8 @@ import 'package:material_ui/material_ui.dart';
 /// Cancel, which asks the task to stop after its current step. As wide as
 /// the issue details opening it, so a fix reads as one dialog going from
 /// the problem to the plan to the steps. Nothing dismisses it but the task
-/// ending.
+/// ending, or, for a task run by [runToOutcome], Close under the outcome
+/// it shows in place of its progress.
 class BlockingTaskDialog extends StatefulWidget {
   /// Creates the dialog of [task], titled [title].
   const BlockingTaskDialog({
@@ -63,6 +66,30 @@ class BlockingTaskDialog extends StatefulWidget {
       task.dispose();
     }
   }
+
+  /// Runs [run] as [BlockingTaskDialog.run] does, then shows the outcome
+  /// it returns in the dialog, in place of the progress, with Close, never
+  /// as a message bar; returns that outcome once the user closed the
+  /// dialog. A null outcome, the user declining the task, closes it at
+  /// once.
+  static Future<ActionOutcome?> runToOutcome(
+    BuildContext context, {
+    required String title,
+    required String step,
+    required Future<ActionOutcome?> Function(BlockingTask task) run,
+  }) {
+    final isBlocking = context.mounted;
+    return BlockingTaskDialog.run(
+      context,
+      title: title,
+      step: step,
+      run: (task) async {
+        final outcome = await run(task);
+        if (outcome != null && isBlocking) await task.end(outcome);
+        return outcome;
+      },
+    );
+  }
 }
 
 class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
@@ -71,27 +98,44 @@ class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
     final task = widget.task;
     return PopScope(
       canPop: false,
-      child: ValueListenableBuilder(
-        valueListenable: task.question,
-        builder: (_ /*context*/, question, _) => AppDialog(
-          title: Text(widget.title),
-          scrollable: false,
-          content: question == null
-              ? BlockingTaskProgress(task)
-              : DialogQuestion(question.message),
-          actions: [
-            SecondaryButton(
-              label: AppStrings.cancel,
-              onPressed: task.isCancelled ? null : _cancel,
-            ),
-            if (question != null)
-              PrimaryButton(
-                label: question.confirmLabel,
-                onPressed: () => task.answer(confirmed: true),
-              ),
-          ],
-        ),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([task.question, task.outcome]),
+        builder: (_ /*context*/, _) => _buildDialog(),
       ),
+    );
+  }
+
+  /// The task's confirmation, then its progress, then its outcome.
+  Widget _buildDialog() {
+    final task = widget.task;
+    final question = task.question.value;
+    if (task.outcome.value case final outcome?) {
+      return AppDialog(
+        title: Text(widget.title),
+        scrollable: false,
+        content: StatusIndicator.tone(outcome.tone, label: outcome.message),
+        actions: [
+          PrimaryButton(label: AppStrings.close, onPressed: task.close),
+        ],
+      );
+    }
+    return AppDialog(
+      title: Text(widget.title),
+      scrollable: false,
+      content: question == null
+          ? BlockingTaskProgress(task)
+          : DialogQuestion(question.message),
+      actions: [
+        SecondaryButton(
+          label: AppStrings.cancel,
+          onPressed: task.isCancelled ? null : _cancel,
+        ),
+        if (question != null)
+          PrimaryButton(
+            label: question.confirmLabel,
+            onPressed: () => task.answer(confirmed: true),
+          ),
+      ],
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
 import 'package:fide/models/widget_state_issues.dart';
@@ -332,5 +333,8 @@ extension QualityIssues on fcheck.ProjectMetrics {
   /// A finding at [line] of [path], which fCheck gives absolute or
   /// relative to the analyzed folder; a missing line is the first.
   QualityFinding _finding(String path, int? line, String text) =>
-      QualityFinding(path: absolutePathOf(path), line: line ?? 1, text: text);
+      QualityFinding(
+        location: SourceLocation(absolutePathOf(path), line ?? 1),
+        text: text,
+      );
 }

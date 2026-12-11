@@ -1,5 +1,6 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 
 /// What a quick fix did: one line for the user and the files it wrote.
 typedef QuickFixOutcome = ({String summary, List<String> changedFiles});
@@ -15,7 +16,7 @@ enum QuickFix {
   localizeStrings(
     'Localize Strings',
     AppStrings.movesTheHardcodedStringsUsers,
-    topics: {AppStrings.locali, 'l10n', 'hardcoded'},
+    topics: {DataKeys.locali, 'l10n', 'hardcoded'},
     domain: fcheck.AnalyzerDomain.hardcodedStrings,
     appliesTo: _canLocalize,
   ),
@@ -26,7 +27,7 @@ enum QuickFix {
   passLookup(
     'Pass a Lookup',
     AppStrings.localizesTheHardcodedStringsUsers,
-    topics: {AppStrings.locali, 'l10n', 'lookup'},
+    topics: {DataKeys.locali, 'l10n', 'lookup'},
   ),
 
   /// Move translations written as Dart localizations classes into ARB
@@ -34,7 +35,7 @@ enum QuickFix {
   migrateToArb(
     'Migrate to ARB',
     AppStrings.movesTranslationsWrittenByHand,
-    topics: {AppStrings.arb},
+    topics: {DataKeys.arb},
   ),
 
   /// Make hardcoded strings the code compares or looks up, such as
@@ -51,7 +52,7 @@ enum QuickFix {
   removeUnusedKeys(
     'Remove Unused Keys',
     AppStrings.removesTheArbKeysThe,
-    topics: {'unused key', AppStrings.arb},
+    topics: {'unused key', DataKeys.arb},
     domain: fcheck.AnalyzerDomain.localization,
     appliesTo: _solvesLocalizationProblems,
     localizationProblems: {'unusedKey'},
@@ -119,7 +120,7 @@ enum QuickFix {
   upgradePackages(
     'Upgrade Packages',
     AppStrings.raisesEveryDependencyConstraintIn,
-    topics: {'upgrade', AppStrings.outdated, 'dependenc'},
+    topics: {'upgrade', DataKeys.outdated, 'dependenc'},
   ),
 
   /// Raise the Dart and Flutter SDK constraints of an app's pubspec.yaml
@@ -207,22 +208,6 @@ enum QuickFix {
   /// Whether the fix can solve some of [metrics]' findings of its
   /// [domain].
   bool appliesTo(fcheck.ProjectMetrics metrics) => _appliesTo(this, metrics);
-
-  /// The locales fCheck finds each ARB key with a problem the fix solves
-  /// in, by key, in [metrics]: the keys [translateKeys] translates where;
-  /// none for a key fCheck leaves out, such as one marked not to be
-  /// translated.
-  Map<String, Set<String>> localesByKey(fcheck.ProjectMetrics metrics) {
-    final locales = <String, Set<String>>{};
-    for (final issue in metrics.localizationIssues) {
-      for (final detail in issue.details) {
-        if (solves(detail)) {
-          (locales[detail.key] ??= {}).add(issue.languageCode);
-        }
-      }
-    }
-    return locales;
-  }
 
   /// Whether the fix solves fCheck's localization problem [detail].
   bool solves(fcheck.LocalizationIssueDetail detail) =>

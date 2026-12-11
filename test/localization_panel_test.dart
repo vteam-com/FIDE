@@ -1,22 +1,16 @@
 import 'package:fide/models/localization_checks.dart';
 import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/localization_state.dart';
-import 'package:fide/models/project_node.dart';
 import 'package:fide/panels/right/localization/localization_entry_widget.dart';
 import 'package:fide/panels/right/localization/localization_panel.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
-import 'package:fide/services/l10n_generator.dart';
-import 'package:fide/services/localization_setup.dart';
-import 'package:fide/services/process_runner.dart';
-import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'disk_services.dart';
+import 'open_project_helper.dart';
 
 /// How many ARB keys the project has.
 const int _keyCount = 500;
@@ -26,24 +20,13 @@ const double _scrollStep = 200;
 
 /// A controller showing [shown] without inspecting any project.
 class _FixedController extends LocalizationController {
-  _FixedController(LocalizationState shown)
-    : super(
-        null,
-        setup: const LocalizationSetup(
-          ProcessRunner(),
-          ProjectConfigReader(),
-          L10nGenerator(ProcessRunner(), arb: diskArb),
-          localeFiles: diskLocaleFiles,
-          files: diskReader,
-          entries: diskEntries,
-          walker: diskWalker,
-        ),
-        generator: const L10nGenerator(ProcessRunner(), arb: diskArb),
-        arb: diskArb,
-        reloadWritten: (_) async {},
-      ) {
-    state = shown;
-  }
+  _FixedController(this.shown);
+
+  /// The state shown.
+  final LocalizationState shown;
+
+  @override
+  LocalizationState build() => shown;
 }
 
 /// A state of [checks] with [_keyCount] keys in English and French.
@@ -74,16 +57,12 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         localizationControllerProvider.overrideWith(
-          (_) => _FixedController(state),
+          () => _FixedController(state),
         ),
       ],
     );
     addTearDown(container.dispose);
-    container.read(currentProjectRootProvider.notifier).state = ProjectNode(
-      name: 'p',
-      path: '/p',
-      type: ProjectNodeType.directory,
-    );
+    openProjectAt(container, '/p');
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,

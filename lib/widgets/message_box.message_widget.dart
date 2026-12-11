@@ -62,10 +62,6 @@ class _MessageWidgetState extends State<MessageWidget>
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = widget.type.color;
-    final foregroundColor = AppTheme.onFill(backgroundColor);
-    final semanticLabel = widget.type.messageLabel;
-
     return FadeTransition(
       opacity: _fadeAnimation,
       // Shown in an overlay, outside any Material: this one gives the text
@@ -79,72 +75,71 @@ class _MessageWidgetState extends State<MessageWidget>
               maxWidth: AppSize.messageMaxWidth,
             ),
             child: Tooltip(
-              message: semanticLabel,
-              child: Container(
-                margin: AppPadding.messageMargin,
-                decoration: BoxDecoration(
-                  color: backgroundColor,
-                  borderRadius: AppRadius.box,
-                  border: Border.all(
-                    color: foregroundColor.withValues(
-                      alpha: AppOpacity.selected,
-                    ),
-                    width: AppBorderWidth.thin,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Theme.of(context).colorScheme.shadow
-                          .withValues(alpha: AppOpacity.subtle),
-                      blurRadius: AppSpacing.tiny,
-                      offset: const Offset(0, AppSpacing.micro),
-                    ),
-                  ],
-                ),
-                // The bar's buttons read on its fill as its text does
-                child: IconButtonTheme(
-                  data: IconButtonThemeData(
-                    style: IconButton.styleFrom(
-                      foregroundColor: foregroundColor,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: AppPadding.pageContent,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          widget.type.icon,
-                          color: foregroundColor,
-                          size: AppIconSize.large,
-                        ),
-                        const SizedBox(width: AppSpacing.large),
-                        Expanded(
-                          child: Text(
-                            widget.message,
-                            style: AppTextStyle.body.copyWith(
-                              color: foregroundColor,
-                            ),
-                          ),
-                        ),
-                        if (widget.type.messageCopyable) ...[
-                          const SizedBox(width: AppSpacing.medium),
-                          CopyButton(
-                            text: widget.message,
-                            tooltip: 'Copy Message',
-                          ),
-                        ],
-                        const SizedBox(width: AppSpacing.tiny),
-                        CompactIconButton(
-                          icon: Icons.close,
-                          onPressed: _dismiss,
-                          tooltip: 'Close',
-                        ),
-                      ],
-                    ),
-                  ),
+              message: widget.type.messageLabel,
+              child: _buildBar(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The bar on the message's fill: its tone's glyph, the message, Copy
+  /// when it can be copied, and Close.
+  Widget _buildBar(BuildContext context) {
+    final backgroundColor = widget.type.color;
+    final foregroundColor = AppTheme.onFill(backgroundColor);
+    return Container(
+      margin: AppPadding.messageMargin,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: AppRadius.box,
+        border: Border.all(
+          color: foregroundColor.withValues(alpha: AppOpacity.selected),
+          width: AppBorderWidth.thin,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.shadow
+                .withValues(alpha: AppOpacity.subtle),
+            blurRadius: AppSpacing.tiny,
+            offset: const Offset(0, AppSpacing.micro),
+          ),
+        ],
+      ),
+      // The bar's buttons read on its fill as its text does
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(foregroundColor: foregroundColor),
+        ),
+        child: Padding(
+          padding: AppPadding.pageContent,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                widget.type.icon,
+                color: foregroundColor,
+                size: AppIconSize.large,
+              ),
+              const SizedBox(width: AppSpacing.large),
+              Expanded(
+                child: Text(
+                  widget.message,
+                  style: AppTextStyle.body.copyWith(color: foregroundColor),
                 ),
               ),
-            ),
+              if (widget.type.messageCopyable) ...[
+                const SizedBox(width: AppSpacing.medium),
+                CopyButton(text: widget.message, tooltip: 'Copy Message'),
+              ],
+              const SizedBox(width: AppSpacing.tiny),
+              CompactIconButton(
+                icon: AppIcon.close,
+                onPressed: _dismiss,
+                tooltip: AppStrings.close,
+              ),
+            ],
           ),
         ),
       ),

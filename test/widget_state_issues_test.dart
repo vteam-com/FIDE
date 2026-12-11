@@ -67,7 +67,7 @@ void main() {
       'No other file uses CounterState: make it private, _CounterState',
     );
     expect(
-      issue.findings.single.path,
+      issue.findings.single.location.path,
       p.join(project.path, 'lib/counter.dart'),
     );
     expect(issue.quickFixes, [QuickFix.fixStates]);

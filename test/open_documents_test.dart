@@ -3,12 +3,26 @@ import 'dart:io';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/file_history.dart';
 import 'package:fide/models/open_documents.dart';
+import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'notifier_container.dart';
+
+/// An editor saving the showing document from the content the documents
+/// recorded, as when no editor shows it.
+class _RecordedContentEditor extends ActiveEditor {
+  late OpenDocumentsNotifier documents;
+
+  @override
+  Future<void> save() async {
+    final active = documents.state.active!;
+    await documents.save(active.filePath, active.content);
+  }
+}
 
 void main() {
   group('FileHistory', () {
@@ -52,12 +66,14 @@ void main() {
   group('OpenDocumentsNotifier history', () {
     late Directory project;
     late OpenDocumentsNotifier documents;
-    late OpenDocuments current;
 
     setUp(() {
       project = Directory.systemTemp.createTempSync('fide_history_');
-      documents = OpenDocumentsNotifier(reader: const FileContentReader());
-      documents.addListener((state) => current = state);
+      final editor = _RecordedContentEditor();
+      (documents, _) = openDocumentsOf(
+        overrides: [activeEditorProvider.overrideWithValue(editor)],
+      );
+      editor.documents = documents;
     });
     tearDown(() => project.deleteSync(recursive: true));
 
@@ -74,12 +90,12 @@ void main() {
       await documents.open(b);
 
       await documents.goBack();
-      expect(current.active?.filePath, a);
-      expect(current.history.canGoForward, isTrue);
+      expect(documents.state.active?.filePath, a);
+      expect(documents.state.history.canGoForward, isTrue);
 
       await documents.goForward();
-      expect(current.active?.filePath, b);
-      expect(current.history.canGoForward, isFalse);
+      expect(documents.state.active?.filePath, b);
+      expect(documents.state.history.canGoForward, isFalse);
     });
 
     test('switching tabs records a visit', () async {
@@ -88,9 +104,9 @@ void main() {
       await documents.open(a);
       await documents.open(b);
 
-      documents.activate(current.indexOf(a));
+      documents.activate(documents.state.indexOf(a));
 
-      expect(current.history.paths, [a, b, a]);
+      expect(documents.state.history.paths, [a, b, a]);
     });
 
     test('reloading the showing file records no visit', () async {
@@ -101,7 +117,7 @@ void main() {
 
       await documents.reload([b]);
 
-      expect(current.history.paths, [a, b]);
+      expect(documents.state.history.paths, [a, b]);
     });
 
     test('closing the showing tab shows the next one', () async {
@@ -111,17 +127,17 @@ void main() {
       for (final path in [a, b, c]) {
         await documents.open(path);
       }
-      documents.activate(current.indexOf(b));
+      documents.activate(documents.state.indexOf(b));
 
       await documents.closeActive();
-      expect(current.active?.filePath, c);
+      expect(documents.state.active?.filePath, c);
 
       await documents.closeActive();
-      expect(current.active?.filePath, a);
+      expect(documents.state.active?.filePath, a);
 
       await documents.closeActive();
-      expect(current.active, isNull);
-      expect(current.documents, isEmpty);
+      expect(documents.state.active, isNull);
+      expect(documents.state.documents, isEmpty);
     });
 
     test('closing a tab with unsaved edits saves them', () async {
@@ -139,7 +155,7 @@ void main() {
 
       documents.closeAll();
 
-      expect(current.history.current, isNull);
+      expect(documents.state.history.current, isNull);
     });
 
     test('opens an unsupported text file as plain text', () async {
@@ -148,8 +164,8 @@ void main() {
 
       expect(await documents.openAsPlainText(path), isTrue);
 
-      expect(current.active!.asPlainText, isTrue);
-      expect(current.active!.content, '// notes.xyz');
+      expect(documents.state.active!.asPlainText, isTrue);
+      expect(documents.state.active!.content, '// notes.xyz');
     });
 
     test('refuses to open a binary file as plain text', () async {
@@ -159,7 +175,7 @@ void main() {
 
       expect(await documents.openAsPlainText(path), isFalse);
 
-      expect(current.active!.asPlainText, isFalse);
+      expect(documents.state.active!.asPlainText, isFalse);
     });
   });
 

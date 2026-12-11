@@ -3,6 +3,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:path/path.dart' as p;
 
@@ -75,8 +76,7 @@ enum HealthCheck {
       if (rootPath != null)
         for (final file in files)
           QualityFinding(
-            path: p.join(rootPath, file),
-            line: 1,
+            location: SourceLocation(p.join(rootPath, file), 1),
             text: p.basename(file),
           ),
       ...findings,

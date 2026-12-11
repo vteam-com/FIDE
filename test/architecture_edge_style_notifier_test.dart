@@ -4,7 +4,7 @@ import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,18 +12,14 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('starts with elbows, then keeps the style picked', () async {
-    final notifier = ArchitectureEdgeStyleNotifier(
-      SharedPreferences.getInstance(),
-    );
+    final (notifier, notifierState) = notifierOf(architectureEdgeStyleProvider);
     await notifier.load();
-    expect(stateOf(notifier), ArchitectureEdgeStyle.elbows);
+    expect(notifierState(), ArchitectureEdgeStyle.elbows);
 
     await notifier.select(ArchitectureEdgeStyle.curves);
-    final restored = ArchitectureEdgeStyleNotifier(
-      SharedPreferences.getInstance(),
-    );
+    final (restored, restoredState) = notifierOf(architectureEdgeStyleProvider);
     await restored.load();
-    expect(stateOf(restored), ArchitectureEdgeStyle.curves);
+    expect(restoredState(), ArchitectureEdgeStyle.curves);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(PrefKeys.architectureEdgeStyle), 'curves');
   });

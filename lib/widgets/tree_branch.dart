@@ -1,12 +1,15 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/expansion_chevron.dart';
+import 'package:fide/widgets/tree_depth.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A tree entry that holds others, such as a folder: its [header] row and,
-/// when expanded, its indented [children], or an empty-folder label when
-/// it [isEmpty].
+/// when expanded, its [children] one [TreeDepth] deeper, each row
+/// indenting its content inside its fill (other content through
+/// `TreeIndent`), or an empty-folder label when it [isEmpty].
 class TreeBranch extends StatelessWidget {
   /// Creates a branch under [header].
   const TreeBranch({
@@ -20,13 +23,15 @@ class TreeBranch extends StatelessWidget {
   /// A branch named [name], in code style when [isCode], such as a
   /// finding's value or a file's path, else as text, such as a group's
   /// title, its row filled while open, that [onToggle] opens and closes,
-  /// with the [trailing] indicators and the [actions] acting on it.
+  /// with the [count] of its entries, the [trailing] indicators and the
+  /// [actions] acting on it.
   TreeBranch.toggled({
     Key? key,
     required String name,
     required bool isExpanded,
     required VoidCallback onToggle,
     required List<Widget> children,
+    int? count,
     List<Widget> trailing = const [],
     List<Widget> actions = const [],
     bool isCode = true,
@@ -37,7 +42,10 @@ class TreeBranch extends StatelessWidget {
            name: name,
            nameStyle: isCode ? AppTextStyle.code : null,
            highlighted: isExpanded,
-           trailing: trailing,
+           trailing: [
+             if (count != null) ContainerCounter(count: count),
+             ...trailing,
+           ],
            actions: actions,
            onTap: onToggle,
          ),
@@ -60,19 +68,23 @@ class TreeBranch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final depth = TreeDepth.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         header,
         if (isExpanded)
-          Padding(
-            // The empty label lines up with the name, past the chevron
-            padding: EdgeInsets.only(
-              left: isEmpty ? AppSize.control : AppSpacing.xLarge,
-            ),
+          TreeDepth(
+            depth: depth + 1,
             child: isEmpty
-                ? const EmptyLabel('empty folder')
+                // The empty label lines up with the name, past the chevron
+                ? Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: TreeDepth.indentOf(depth) + AppSize.control,
+                    ),
+                    child: const EmptyLabel('empty folder'),
+                  )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: children,

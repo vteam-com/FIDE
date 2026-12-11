@@ -4,6 +4,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/project_search_state.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/search_result_node.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -76,7 +77,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
   /// Focuses the input with its text selected, first searching for [query]
   /// unless it is empty.
   void _startSearch(String query) {
-    ref.read(projectSearchRequestProvider.notifier).state = null;
+    ref.read(projectSearchRequestProvider.notifier).set(null);
     if (query.isNotEmpty) {
       _searchController.text = query;
       _performSearch();
@@ -94,8 +95,8 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
 
   /// Sets the search's options, then searches again for the query typed,
   /// if any.
-  void _setOptions({bool? matchCase, bool? wholeWord}) {
-    _search.setOptions(matchCase: matchCase, wholeWord: wholeWord);
+  void _setOptions(SearchOptions options) {
+    _search.setOptions(options);
     if (_searchController.text.isNotEmpty) _performSearch();
   }
 
@@ -135,12 +136,8 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
             ),
             searchActions: [
               SearchToggleIcons(
-                caseSensitive: search.matchCase,
-                wholeWord: search.wholeWord,
-                showWholeWord: true,
-                onCaseSensitiveChanged: (value) =>
-                    _setOptions(matchCase: value),
-                onWholeWordChanged: (value) => _setOptions(wholeWord: value),
+                options: search.options,
+                onChanged: _setOptions,
               ),
             ],
             replaceController: _replaceController,
@@ -181,8 +178,8 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
       );
     }
     final narrowing = [
-      if (search.matchCase) 'Match Case',
-      if (search.wholeWord) 'Whole Word',
+      if (search.options.matchCase) 'Match Case',
+      if (search.options.wholeWord) 'Whole Word',
     ];
     return EmptyState(
       icon: Icons.search_off,

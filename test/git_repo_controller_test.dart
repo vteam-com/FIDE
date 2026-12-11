@@ -2,11 +2,18 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/git_diff_stats.dart';
+import 'package:fide/models/git_head_changes.dart';
+import 'package:fide/models/git_repo_location.dart';
+import 'package:fide/models/git_status.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/providers/settable.dart';
+import 'package:fide/services/git_diff_stats_reader.dart';
+import 'package:fide/services/git_runner.dart';
+import 'package:fide/services/git_status_reader.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,18 +28,24 @@ void _git(String dir, List<String> args) {
   }
 }
 
-/// Counts the repository reads and answers each with a new line count.
-class _CountingGit extends GitService {
-  _CountingGit() : super(const ProcessRunner());
+/// Counts the repository lookups, each folder a repository's root.
+class _CountingLocations extends GitStatusReader {
+  _CountingLocations() : super(const GitRunner(ProcessRunner()));
 
   int locations = 0;
-  int reads = 0;
 
   @override
   Future<GitRepoLocation?> repoLocation(String path) async {
     locations++;
     return GitRepoLocation(root: path, prefix: '');
   }
+}
+
+/// Counts the repository reads and answers each with a new line count.
+class _CountingChanges extends GitDiffStatsReader {
+  _CountingChanges() : super(const GitRunner(ProcessRunner()));
+
+  int reads = 0;
 
   @override
   Future<GitHeadChanges> headChanges(String root) async {
@@ -45,6 +58,17 @@ class _CountingGit extends GitService {
     );
   }
 }
+
+/// A container whose Git answers with [locations] and [changes].
+ProviderContainer _counting(
+  _CountingLocations locations,
+  _CountingChanges changes,
+) => ProviderContainer(
+  overrides: [
+    gitStatusReaderProvider.overrideWithValue(locations),
+    gitDiffStatsReaderProvider.overrideWithValue(changes),
+  ],
+);
 
 /// Runs real processes and counts them, by their arguments.
 class _CountingRunner extends ProcessRunner {
@@ -211,7 +235,7 @@ void main() {
         }
       });
 
-      container.read(savedFilesRevisionProvider.notifier).state++;
+      container.read(savedFilesRevisionProvider.notifier).bump();
 
       expect((await reloaded.future).status.unstaged, ['a.txt']);
     });
@@ -263,9 +287,9 @@ void main() {
         runner.launched.clear();
 
         File(files.first).writeAsStringSync('line\nsaved\n');
-        counting.read(savedFilesRevisionProvider.notifier).state++;
+        counting.read(savedFilesRevisionProvider.notifier).bump();
         await Future<void>.delayed(AppDuration.updateDebounce);
-        counting.read(projectTreeRevisionProvider.notifier).state++;
+        counting.read(projectTreeRevisionProvider.notifier).bump();
         await Future<void>.delayed(_settle);
 
         // Before: 44 processes, 4 per tab and 8 per controller reload
@@ -311,10 +335,9 @@ void main() {
 
   group('gitDiffStatsProvider', () {
     test('reads the counts again once saves pause', () async {
-      final git = _CountingGit();
-      final counting = ProviderContainer(
-        overrides: [gitServiceProvider.overrideWithValue(git)],
-      );
+      final locations = _CountingLocations();
+      final changes = _CountingChanges();
+      final counting = _counting(locations, changes);
       addTearDown(counting.dispose);
       final stats = gitDiffStatsProvider('/project/a.dart');
       counting.listen(stats, (_, _) {});
@@ -323,19 +346,18 @@ void main() {
       expect((await counting.read(stats.future))!.added, 1);
 
       // A burst of saves reads the repository once
-      counting.read(savedFilesRevisionProvider.notifier).state++;
-      counting.read(savedFilesRevisionProvider.notifier).state++;
+      counting.read(savedFilesRevisionProvider.notifier).bump();
+      counting.read(savedFilesRevisionProvider.notifier).bump();
       await Future<void>.delayed(AppDuration.saveBurstPause * 2);
 
       expect((await counting.read(stats.future))!.added, 2);
-      expect((git.reads, git.locations), (2, 1));
+      expect((changes.reads, locations.locations), (2, 1));
     });
 
     test('open files of a repository share one read of it', () async {
-      final git = _CountingGit();
-      final counting = ProviderContainer(
-        overrides: [gitServiceProvider.overrideWithValue(git)],
-      );
+      final locations = _CountingLocations();
+      final changes = _CountingChanges();
+      final counting = _counting(locations, changes);
       addTearDown(counting.dispose);
       for (final name in ['a.dart', 'b.dart', 'c.dart']) {
         final stats = gitDiffStatsProvider('/project/$name');
@@ -343,7 +365,7 @@ void main() {
         await counting.read(stats.future);
       }
 
-      expect((git.reads, git.locations), (1, 1));
+      expect((changes.reads, locations.locations), (1, 1));
     });
 
     test('is null outside a repository', () async {

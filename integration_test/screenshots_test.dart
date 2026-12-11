@@ -102,9 +102,11 @@ void main() {
     stepStart('Editor');
     container
         .read(selectedFileProvider.notifier)
-        .state = FileSystemItem.fromPath(
-      path.join(_projectPath, 'lib', 'panels', 'right', 'ai_panel.dart'),
-    );
+        .set(
+          FileSystemItem.fromPath(
+            path.join(_projectPath, 'lib', 'panels', 'right', 'ai_panel.dart'),
+          ),
+        );
     await _settleFor(tester, _renderTime);
     // The Explorer shows the file's outline under it, Info its details
     await _tapKey(tester, 'keyTabFolder');
@@ -114,12 +116,15 @@ void main() {
 
     stepStart('AI transcript');
     final chat = container.read(aiChatProvider.notifier);
-    chat.beginTask('What does the AI panel do when a reply is pending?');
+    final task = chat.beginTask(
+      'What does the AI panel do when a reply is pending?',
+    )!;
     chat.addReply(
       '🔧 read_file lib/panels/right/ai_panel.dart',
       isProgress: true,
     );
     chat.endTask(
+      task,
       'While a reply is pending, `AiChat.isBusy` is true and the panel:\n\n'
       '- shows a **Working…** line at the end of the transcript\n'
       '- swaps the Send button for **Stop**, also bound to `Esc`\n'

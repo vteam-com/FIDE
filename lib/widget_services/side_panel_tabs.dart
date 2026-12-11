@@ -1,12 +1,12 @@
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/panel_tab.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/widgets/panel_tab_header.dart';
 import 'package:fide/widgets/panel_tab_spec.dart';
 import 'package:fide/widgets/panel_tabs.dart';
 import 'package:fide/widgets/svg_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A side panel's tabs, the left one's and the right one's alike: one
@@ -20,14 +20,10 @@ class SidePanelTabs<T extends PanelTab> extends ConsumerStatefulWidget {
     required this.side,
     required this.tabs,
     required this.selected,
-    this.showTabBar = true,
   });
 
   /// The tab showing, which menus and shortcuts select too.
-  final StateProvider<T> selected;
-
-  /// Whether the tab bar is drawn above the content.
-  final bool showTabBar;
+  final SettableProvider<T> selected;
 
   /// The panel the tabs belong to.
   final SidePanel side;
@@ -64,9 +60,8 @@ class _SidePanelTabsState<T extends PanelTab>
 
     return PanelTabs(
       controller: _tabController,
-      showTabBar: widget.showTabBar,
       onTap: (index) =>
-          ref.read(widget.selected.notifier).state = widget.tabs[index].tab,
+          ref.read(widget.selected.notifier).set(widget.tabs[index].tab),
       onReselect: () => togglePanelExpanded(ref.read, widget.side),
       tabs: [
         for (final spec in widget.tabs)

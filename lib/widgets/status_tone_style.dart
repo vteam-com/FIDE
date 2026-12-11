@@ -22,6 +22,14 @@ extension StatusToneStyle on StatusTone {
   Color readableIn(ColorScheme colorScheme) =>
       AppTheme.readable(color, colorScheme);
 
+  /// [style] (an `AppTextStyle`, [AppTextStyle.caption] by default) in
+  /// this tone's color, readable on the surface of [context]: a warning
+  /// or an error written straight on a panel.
+  TextStyle toned(
+    BuildContext context, [
+    TextStyle style = AppTextStyle.caption,
+  ]) => style.copyWith(color: readableIn(Theme.of(context).colorScheme));
+
   /// The glyph marking this tone.
   IconData get icon => switch (this) {
     StatusTone.success => Icons.check_circle,

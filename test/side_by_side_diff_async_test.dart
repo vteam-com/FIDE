@@ -1,3 +1,6 @@
+import 'package:fide/models/diff_row.dart';
+import 'package:fide/models/diff_type.dart';
+import 'package:fide/services/line_diff.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,11 +13,10 @@ const Duration _waitStep = Duration(milliseconds: 50);
 const int _maxWaits = 200;
 
 /// [lines] as comparable records.
-List<(String, String, String, String, DiffType)> _rows(List<DiffLine> lines) =>
-    [
-      for (final l in lines)
-        (l.oldLine, l.oldContent, l.newLine, l.newContent, l.type),
-    ];
+List<(String, String, String, String, DiffType)> _rows(List<DiffRow> lines) => [
+  for (final l in lines)
+    (l.oldLine, l.oldContent, l.newLine, l.newContent, l.type),
+];
 
 /// [count] distinct lines starting with [prefix], joined.
 String _text(String prefix, int count) =>
@@ -27,7 +29,7 @@ void main() {
     final oldText = _text('line ', count);
     final newText = oldText.replaceFirst('line $changed\n', 'edited\n');
 
-    final lines = SideBySideDiff.computeLines(oldText, newText);
+    final lines = LineDiff.computeLines(oldText, newText);
 
     expect(lines, hasLength(count + 1));
     expect(lines[changed].type, DiffType.deletion);
@@ -39,7 +41,7 @@ void main() {
 
   test('shows every line replaced past the lines it can encode', () {
     const count = 35000;
-    final lines = SideBySideDiff.computeLines(
+    final lines = LineDiff.computeLines(
       _text('old ', count),
       _text('new ', count),
     );
@@ -54,13 +56,13 @@ void main() {
     const newText = 'a\nB\nc\nd\nE\nF';
 
     expect(
-      _rows(await SideBySideDiff.computeLinesInBackground(oldText, newText)),
-      _rows(SideBySideDiff.computeLines(oldText, newText)),
+      _rows(await LineDiff.computeLinesInBackground(oldText, newText)),
+      _rows(LineDiff.computeLines(oldText, newText)),
     );
   });
 
   testWidgets('waits for long texts diffed in the background', (tester) async {
-    final oldText = _text('line ', SideBySideDiff.maxInlineDiffLength);
+    final oldText = _text('line ', LineDiff.maxInlineDiffLength);
     final newText = '$oldText\nadded';
     await tester.pumpWidget(
       MaterialApp(

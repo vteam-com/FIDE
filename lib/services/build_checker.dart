@@ -48,12 +48,13 @@ class BuildChecker {
       // The build tells, unless the analysis was stopped
       cancel.throwIfCancelled();
     }
-    final log = OutputLog();
+    final written = OutputLogChange();
     final exitCode = await _builds.build(
       projectPath,
       platform,
-      BuildOutput(onOutput: log.addOutput, onError: log.addError),
+      BuildOutput(onOutput: written.addOutput, onError: written.addError),
     );
+    final log = OutputLog.empty.apply(written);
     final buildErrors = exitCode == 0
         ? ''
         : (log.hasErrors ? log.errors : log.output);

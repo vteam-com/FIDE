@@ -67,10 +67,13 @@ class SplitPanes extends ConsumerWidget {
             child: pane.isSection
                 ? SplitPaneScope(
                     isExpanded: isOpen(pane),
-                    onToggle: () =>
-                        ref.read(foldsProvider.notifier).state = isOpen(pane)
-                        ? {...folds, pane.id}
-                        : folds.difference({pane.id}),
+                    onToggle: () => ref
+                        .read(foldsProvider.notifier)
+                        .set(
+                          isOpen(pane)
+                              ? {...folds, pane.id}
+                              : folds.difference({pane.id}),
+                        ),
                     child: pane.child,
                   )
                 : SplitPaneScope.nested(child: pane.child),
@@ -93,9 +96,9 @@ class SplitPanes extends ConsumerWidget {
     final shares = layout?.drag(below, delta);
     if (shares == null) return;
     final provider = splitWeightsProvider(id);
-    ref.read(provider.notifier).state = {
+    ref.read(provider.notifier).set({
       ...ref.read(provider),
       for (final (index, share) in shares.indexed) panes[index].id: ?share,
-    };
+    });
   }
 }

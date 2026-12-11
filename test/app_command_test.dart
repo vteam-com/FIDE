@@ -87,10 +87,10 @@ void main() {
 
     expect(clearTerminal().onSelected, isNull);
 
-    ref.read(activePanelProvider.notifier).state = SidePanel.bottom;
+    ref.read(activePanelProvider.notifier).set(SidePanel.bottom);
     expect(clearTerminal().onSelected, isNotNull);
 
-    ref.read(activePanelProvider.notifier).state = SidePanel.left;
+    ref.read(activePanelProvider.notifier).set(SidePanel.left);
     expect(clearTerminal().onSelected, isNull);
   });
 }

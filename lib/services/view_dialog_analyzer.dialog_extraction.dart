@@ -28,18 +28,8 @@ typedef _Plan = ({_Draft? draft, String? noFix});
 class _DialogExtraction {
   _DialogExtraction._(this._capture);
 
-  /// The framework classes the new widget's code names.
-  static const List<String> _frameworkNames = [
-    'BuildContext',
-    'StatelessWidget',
-    'Widget',
-  ];
-
   /// The suffix of the proposed name.
   static const String _dialogSuffix = 'Dialog';
-
-  /// What a view's name ends with, left out of the proposed name.
-  static final RegExp _viewSuffix = RegExp(r'(?:Screen|Page|View)$');
 
   /// Why a builder passed by name can't move.
   static const String _byName =
@@ -88,10 +78,7 @@ class _DialogExtraction {
     if (packageName == null) _capture.refuse(_noPackage);
     final library = _finder.library;
     final unit = _finder.unit;
-    final framework = [
-      for (final name in _frameworkNames)
-        unit.libraryFragment.scope.lookup(name).getter,
-    ];
+    final framework = WidgetExtraction.frameworkIn(unit.libraryFragment.scope);
     if (framework.contains(null)) {
       _capture.refuse(
         'No automatic fix: the view doesn\'t see Flutter\'s widgets.',
@@ -100,8 +87,7 @@ class _DialogExtraction {
     final dialogsFolder = CodeCategory.dialogs.directories.first;
     final newPath = p.join(
       _finder.projectPath,
-      dialogsFolder,
-      '${SourceFix.widgetFile}.dart',
+      WidgetExtraction.pathIn(dialogsFolder),
     );
     final references = <DartReference>[
       ...DartReferenceCollector.collect(_dialog).where((r) => r.needsImport),
@@ -138,13 +124,7 @@ class _DialogExtraction {
     final refusal = _capture.refusal;
     if (refusal != null) return (draft: null, noFix: refusal);
 
-    final importUri = packageUriOf(
-      packageName!,
-      p.posix.join(
-        p.posix.relative(dialogsFolder, from: ProjectPaths.libFolder),
-        '${SourceFix.widgetFile}.dart',
-      ),
-    );
+    final importUri = WidgetExtraction.importUriIn(packageName!, dialogsFolder);
     final directives = {
       for (final (from, directive) in needed)
         ImportScope.directiveFor(from, directive, newPath),
@@ -156,15 +136,12 @@ class _DialogExtraction {
       if (unit.path != library.element.firstFragment.source.fullName)
         _importEdit(library.element.firstFragment.source.fullName, importUri),
     ];
-    final base = (owner ?? '').replaceFirst(_viewSuffix, '');
+    final base = CodeTaxonomy.withoutViewWords(owner ?? '');
     return (
       draft: (
         edits: edits,
         created: {
-          p.posix.join(
-            dialogsFolder,
-            '${SourceFix.widgetFile}.dart',
-          ): _DialogWidgetCode(_capture)
+          WidgetExtraction.pathIn(dialogsFolder): _DialogWidgetCode(_capture)
               .write(directives, owner),
         },
         nameBase: '$base$_dialogSuffix',

@@ -1,7 +1,7 @@
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_runner.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,16 +12,29 @@ import 'package:material_ui/material_ui.dart';
 Future<void> initProjectRepository(BuildContext context, WidgetRef ref) async {
   final projectPath = ref.read(currentProjectPathProvider);
   if (projectPath == null) return;
-  const outcome = GitMessages.initRepository;
+  await runGitAction(
+    context,
+    () => ref.read(gitWorkTreeProvider).init(projectPath),
+    GitMessages.initRepository,
+  );
+  refreshProjectGitStatus(ref);
+}
+
+/// Runs the Git [action] and shows its [outcome] over [context], as
+/// success or, with Git's explanation, as failure.
+Future<void> runGitAction(
+  BuildContext context,
+  Future<void> Function() action,
+  GitOutcome outcome,
+) async {
   try {
-    await ref.read(gitServiceProvider).initRepository(projectPath);
+    await action();
     if (context.mounted) MessageBox.showSuccess(context, outcome.succeeded);
   } on GitException catch (e) {
     if (context.mounted) {
       MessageBox.showError(context, e.explain(outcome.failed));
     }
   }
-  refreshProjectGitStatus(ref);
 }
 
 /// Refresh Status: reads the open project's Git state again, fetching

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:path/path.dart' as p;
@@ -21,15 +22,6 @@ class HardcodedStringFinder {
 
   /// Reason for strings the user did not select.
   static const String unchecked = 'left unchecked';
-
-  /// A `part of` directive; part files cannot add imports.
-  static final RegExp _partOf = RegExp(r'^\s*part\s+of\b', multiLine: true);
-
-  /// A `part of` directive naming its library by URI.
-  static final RegExp _partOfUri = RegExp(
-    r'''^\s*part\s+of\s+['"](?<uri>[^'"]+)['"]''',
-    multiLine: true,
-  );
 
   /// The strings in [metrics] that can be rewritten, in file order, the
   /// others located with their reason when parsed, and all others counted
@@ -65,10 +57,10 @@ class HardcodedStringFinder {
     final rejected = <HardcodedString, String>{};
     for (final MapEntry(key: path, value: sites) in sitesByFile.entries) {
       final content = await File(path).readAsString();
-      final isPartFile = !inPartFiles && _partOf.hasMatch(content);
+      final isPart = !inPartFiles && isPartFile(parseDart(content).unit);
       for (final (line, site) in sites.values) {
         final string = HardcodedString(path: path, line: line, site: site);
-        final reason = isPartFile
+        final reason = isPart
             ? partFile
             : !isStringAt(content, site)
             ? changedFile
@@ -88,8 +80,9 @@ class HardcodedStringFinder {
   /// [content], named by a relative `part of` URI; [path] when it is no
   /// part, null when its library is named some other way.
   static String? libraryOf(String path, String content) {
-    if (!_partOf.hasMatch(content)) return path;
-    final uri = _partOfUri.firstMatch(content)?.namedGroup('uri');
+    final unit = parseDart(content).unit;
+    if (!isPartFile(unit)) return path;
+    final uri = partOfUriIn(unit);
     if (uri == null || Uri.parse(uri).hasScheme) return null;
     return p.normalize(p.join(p.dirname(path), uri));
   }

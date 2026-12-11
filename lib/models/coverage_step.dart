@@ -26,5 +26,5 @@ class CoverageStep {
   final int percentAfter;
 
   /// The files the step changes or tests, in order.
-  Set<String> get files => {for (final gap in gaps) gap.path};
+  Set<String> get files => {for (final gap in gaps) gap.location.path};
 }

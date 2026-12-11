@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -59,7 +60,7 @@ class _FileFactsLabelState extends ConsumerState<FileFactsLabel> {
           ...widget.facts,
           ?snapshot.data?.readableSize,
           extension.toUpperCase(),
-        ].join(' • '),
+        ].join(AppStrings.factSeparator),
         style: AppTextStyle.secondary(context),
       ),
     );

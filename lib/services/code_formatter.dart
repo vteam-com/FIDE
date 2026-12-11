@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
@@ -60,7 +60,7 @@ class CodeFormatter {
       return JsonEncoder.withIndent(jsonIndent).convert(jsonDecode(content));
     }
     final result = await _runner.runWithInput(await _dart(), [
-      AppStrings.format,
+      DataKeys.format,
       '--stdin-name=$filePath',
     ], content);
     if (result.exitCode != 0) {
@@ -101,7 +101,7 @@ class CodeFormatter {
     if (dartPaths.isEmpty) return;
     try {
       // Formats the files it can parse even when it fails on others
-      await _runner.run(await _dart(), [AppStrings.format, ...dartPaths]);
+      await _runner.run(await _dart(), [DataKeys.format, ...dartPaths]);
     } on Exception {
       // No formatter to run: the files keep their content
     }

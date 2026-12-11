@@ -33,10 +33,10 @@ final _repeatedBusyProvider = followBusy(
 final _repeatedPathsProvider = follow(
   repeatedSettingsReviewProvider,
   (review) => [
-    for (final finding in review.value?.findings ?? const [])
+    for (final finding in [...?review.value?.findings])
       {
         for (final variant in finding.variants)
-          for (final location in variant.locations) location.path,
+          for (final place in variant.locations) place.location.path,
       },
   ],
   none: const <Set<String>>[],

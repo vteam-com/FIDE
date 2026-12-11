@@ -16,13 +16,11 @@ void openFile(ProviderRead read, String filePath) =>
 /// even when the file was already the active one.
 void openItem(ProviderRead read, FileSystemItem item) {
   if (read(centerViewProvider) case final view?) {
-    read(centerViewOpenedFileProvider.notifier).state = (
-      view: view,
-      path: item.path,
-    );
+    read(centerViewOpenedFileProvider.notifier)
+        .set((view: view, path: item.path));
   }
-  read(centerViewProvider.notifier).state = null;
-  read(selectedFileProvider.notifier).state = item;
+  read(centerViewProvider.notifier).set(null);
+  read(selectedFileProvider.notifier).set(item);
 }
 
 /// Opens [filePath] in the editor and moves the caret to 1-based [line]
@@ -44,8 +42,8 @@ Future<void> openFileAtLine(
 /// definition) with the caret on the name it marks.
 Future<void> openPlace(ProviderRead read, SearchResult place) => openFileAtLine(
   read,
-  place.filePath,
-  place.lineNumber,
+  place.location.path,
+  place.location.line,
   column: place.matchStart + 1,
 );
 

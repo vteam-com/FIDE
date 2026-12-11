@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:flutter/foundation.dart';
 
@@ -39,6 +40,13 @@ class BlockingTask {
   /// its progress; null while the task works.
   final ValueNotifier<BlockingQuestion?> question = ValueNotifier(null);
 
+  /// How the task ended, shown by the dialog in place of its progress,
+  /// with Close; null while the task works.
+  final ValueNotifier<ActionOutcome?> outcome = ValueNotifier(null);
+
+  /// Completed when the user closes the dialog showing [outcome].
+  final Completer<void> _closed = Completer<void>();
+
   /// The step the task is at, in a few words: `Fixing camera_screen.dart`.
   final ValueNotifier<String> step;
 
@@ -67,9 +75,22 @@ class BlockingTask {
     if (pending != null && !pending.isCompleted) pending.complete(confirmed);
   }
 
+  /// Tells the user the task ended with [ended], in place of its
+  /// progress; resolves once they close the dialog.
+  Future<void> end(ActionOutcome ended) {
+    outcome.value = ended;
+    return _closed.future;
+  }
+
+  /// Closes the dialog showing [outcome].
+  void close() {
+    if (!_closed.isCompleted) _closed.complete();
+  }
+
   /// Releases the notifiers once the task ended.
   void dispose() {
     step.dispose();
+    outcome.dispose();
     question.dispose();
     working.dispose();
     finished.dispose();

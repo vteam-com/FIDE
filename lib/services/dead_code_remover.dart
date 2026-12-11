@@ -5,27 +5,15 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/dead_code_plan.dart';
 import 'package:fide/models/import_graph.dart';
-import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
-
-/// What [DeadCodeRemover.plan] found to do, by absolute path: the files
-/// to delete, the new text of the files to edit, the declarations it
-/// removes from them, and each dead code finding it leaves, saying why.
-typedef DeadCodePlan = ({
-  Set<String> deleted,
-  Map<String, String> edited,
-  List<String> removed,
-  List<String> kept,
-});
-
-/// A range of a file's text to cut, or to replace with [text].
-typedef _Cut = ({int offset, int end, String text});
 
 /// A dead declaration to remove: the project-relative [path] of its file,
 /// its [name], [where] it is for the summary, its [cut], and whether
@@ -35,7 +23,7 @@ typedef _Removal = ({
   String path,
   String name,
   String where,
-  _Cut cut,
+  TextEdit cut,
   bool named,
 });
 
@@ -137,7 +125,7 @@ class DeadCodeRemover {
         p.join(projectPath, path): after[path]!,
     };
     final removed = [for (final removal in removals) removal.where];
-    return (
+    return DeadCodePlan(
       deleted: {for (final path in deleted) p.join(projectPath, path)},
       edited: edited,
       removed: removed,
@@ -238,17 +226,14 @@ class DeadCodeRemover {
     Map<String, String> files,
     List<_Removal> removals,
   ) {
-    final cutsByFile = <String, List<_Cut>>{};
+    final cutsByFile = <String, List<TextEdit>>{};
     for (final removal in removals) {
       (cutsByFile[removal.path] ??= []).add(removal.cut);
     }
     return {
       ...files,
       for (final MapEntry(key: path, value: cuts) in cutsByFile.entries)
-        path: TextOffsets.applyEdits(files[path]!, {
-          for (final cut in _outermost(cuts))
-            cut.offset: (cut.end - cut.offset, cut.text),
-        }),
+        path: TextEdit.applyAll(files[path]!, _outermost(cuts)),
     };
   }
 
@@ -256,7 +241,7 @@ class DeadCodeRemover {
   /// annotations included, whole lines; an unused variable's initializer
   /// stays as a statement when it may do something. Null for a variable
   /// declared with others.
-  static _Cut? _cutOf(AstNode node, String content) {
+  static TextEdit? _cutOf(AstNode node, String content) {
     var target = node;
     var keep = '';
     if (node is VariableDeclaration) {
@@ -275,10 +260,10 @@ class DeadCodeRemover {
         keep = '$indent${value.toSource()};\n';
       }
     }
-    return (
-      offset: TextOffsets.lineStartOf(content, target.offset),
-      end: TextOffsets.lineEndAfter(content, target.end),
-      text: keep,
+    return TextEdit.range(
+      TextOffsets.lineStartOf(content, target.offset),
+      TextOffsets.lineEndAfter(content, target.end),
+      keep,
     );
   }
 
@@ -291,15 +276,15 @@ class DeadCodeRemover {
   };
 
   /// [cuts] without those inside another, such as a dead method of a
-  /// dead class.
-  static List<_Cut> _outermost(List<_Cut> cuts) => [
-    for (final cut in cuts)
-      if (!cuts.any(
+  /// dead class, and with one of those cutting the same range.
+  static List<TextEdit> _outermost(List<TextEdit> cuts) => [
+    for (final (index, cut) in cuts.indexed)
+      if (!cuts.indexed.any(
         (other) =>
-            !identical(other, cut) &&
-            other.offset <= cut.offset &&
-            other.end >= cut.end &&
-            (other.offset, other.end) != (cut.offset, cut.end),
+            other.$2.offset <= cut.offset &&
+            other.$2.end >= cut.end &&
+            ((other.$2.offset, other.$2.end) != (cut.offset, cut.end) ||
+                other.$1 < index),
       ))
         cut,
   ];
@@ -317,14 +302,6 @@ class DeadCodeRemover {
         .firstOrNull
         ?.key;
   }
-
-  /// One line saying what [plan] removes, such as `Removed 2 files and 3
-  /// declarations`, and what it leaves.
-  static String summaryOf(DeadCodePlan plan) => [
-    'Removed ${plan.deleted.length.count('file')} and '
-        '${plan.removed.length.count('declaration')}',
-    if (plan.kept.isNotEmpty) 'kept ${plan.kept.join('; ')}',
-  ].join('; ');
 }
 
 /// Finds the declaration a dead code finding names: the class, function,

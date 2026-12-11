@@ -13,6 +13,10 @@ class AppIcon {
   /// Clear: nothing on disk goes.
   static const IconData clear = Icons.clear_all;
 
+  /// Closing a dialog, a bar or a view, such as the search bar or an
+  /// open file: the cross.
+  static const IconData close = Icons.close;
+
   /// Taking an entry out of a list, nothing on disk going, such as a
   /// recent project.
   static const IconData remove = Icons.remove_circle_outline;

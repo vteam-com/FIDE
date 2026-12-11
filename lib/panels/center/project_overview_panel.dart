@@ -56,14 +56,13 @@ class ProjectOverviewPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A project loading shows centered, as in the side panels
+    if (ref.watch(projectLoadingProvider)) return const NoProjectPlaceholder();
     final analysis = ref.watch(projectOverviewProvider);
-    // The project's identity shows at once, named after its folder while it
-    // loads, then read from its pubspec and icon while the first analysis
-    // runs
+    // The project's identity, read from its pubspec and icon, shows while
+    // the first analysis runs
     final isFirstAnalysis = analysis.value == null && !analysis.hasError;
-    final hasProject =
-        ref.watch(currentProjectPathProvider) != null ||
-        ref.watch(projectLoadingProvider);
+    final hasProject = ref.watch(currentProjectPathProvider) != null;
     if (isFirstAnalysis && hasProject) {
       return _analyzing(ref);
     }
@@ -75,8 +74,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
     );
   }
 
-  /// The project's header over a busy bar, while it loads and its first
-  /// analysis runs.
+  /// The project's header over a busy bar, while its first analysis runs.
   Widget _analyzing(WidgetRef ref) {
     return PageScrollView(children: [_header(ref), const LoadingIndicator()]);
   }
@@ -280,7 +278,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
 
   /// Shows the left panel's Test tab on its Coverage view.
   static void _showCoverage(WidgetRef ref) {
-    ref.read(testViewProvider.notifier).state = TestView.coverage;
+    ref.read(testViewProvider.notifier).set(TestView.coverage);
     showLeftPanelTab(ref.read, LeftPanelTab.test);
   }
 

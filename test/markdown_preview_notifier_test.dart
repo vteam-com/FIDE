@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -19,21 +19,21 @@ void main() {
   });
 
   test('setPreview shows and saves the choice', () async {
-    final notifier = MarkdownPreviewNotifier(SharedPreferences.getInstance());
+    final (notifier, notifierState) = notifierOf(markdownPreviewProvider);
 
     await notifier.setPreview(true);
 
-    expect(stateOf(notifier), isTrue);
+    expect(notifierState(), isTrue);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(PrefKeys.markdownPreview), isTrue);
   });
 
   test('load restores the saved choice', () async {
     SharedPreferences.setMockInitialValues({PrefKeys.markdownPreview: true});
-    final restored = MarkdownPreviewNotifier(SharedPreferences.getInstance());
+    final (restored, restoredState) = notifierOf(markdownPreviewProvider);
 
     await restored.load();
 
-    expect(stateOf(restored), isTrue);
+    expect(restoredState(), isTrue);
   });
 }

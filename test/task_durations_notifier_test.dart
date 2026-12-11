@@ -8,13 +8,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'open_project_helper.dart';
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   /// A container with the project at [projectPath] open.
   ProviderContainer open(String projectPath) {
-    final container = ProviderContainer()
-      ..read(currentProjectPathProvider.notifier).state = projectPath;
+    final container = ProviderContainer();
+    openProjectAt(container, projectPath);
     addTearDown(container.dispose);
     return container;
   }
@@ -28,7 +30,7 @@ void main() {
       overrides: [sharedPreferencesProvider.overrideWith((_) => prefs.future)],
     );
     addTearDown(container.dispose);
-    container.read(currentProjectPathProvider.notifier).state = '/a';
+    openProjectAt(container, '/a');
 
     const took = Duration(seconds: 90);
     final record = container

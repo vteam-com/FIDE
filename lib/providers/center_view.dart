@@ -1,6 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:fide/providers/settable.dart';
 
 /// A full view the center panel shows instead of the editor.
 enum CenterView {
@@ -24,7 +24,7 @@ enum CenterView {
 
 /// The view the center panel shows instead of the editor; null for the
 /// editor, or the project overview when no file is open.
-final centerViewProvider = StateProvider<CenterView?>((_ /*ref*/) => null);
+final centerViewProvider = settableProvider<CenterView?>((_ /*ref*/) => null);
 
 /// A file opened in the editor from a center [view], as an absolute
 /// [path]: closing the file returns to the view.
@@ -57,7 +57,7 @@ typedef CenterViewFile = ({CenterView view, String path});
 
 /// The file opened in the editor from a center view; null when the editor
 /// shows anything else. Forgotten when the project changes.
-final centerViewOpenedFileProvider = StateProvider<CenterViewFile?>((ref) {
+final centerViewOpenedFileProvider = settableProvider<CenterViewFile?>((ref) {
   ref.watch(currentProjectPathProvider);
   return null;
 });

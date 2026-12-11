@@ -12,72 +12,29 @@ import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issues.dart';
-import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/providers/open_documents_notifier.dart';
+import 'package:fide/models/untranslated_locales.dart';
+import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
+import 'package:fide/providers/project_analysis_provider.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/quick_fix_runner.dart';
-import 'package:fide/services/serial_runs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_riverpod/misc.dart';
-
-/// Watches the open project's saves, counted by [revision] (every save
-/// by default), and, after one, waits for saves to pause, so a burst of
-/// them is analyzed once; false when a newer save superseded this run,
-/// whose result is then dropped.
-Future<bool> savesPaused(Ref ref, {StateProvider<int>? revision}) async {
-  if (ref.watch(revision ?? savedFilesRevisionProvider) == 0) return true;
-  await Future<void>.delayed(AppDuration.saveBurstPause);
-  return ref.mounted;
-}
-
-/// Runs [task] for the provider building with [ref] once saves pause (see
-/// [savesPaused]) and the run before it on [runs] ended; null when a newer
-/// save or refresh superseded this run before it started or while it ran.
-/// [revision] picks the saves that count, as for [savesPaused].
-Future<T?> afterSavesPause<T>(
-  Ref ref,
-  SerialRuns runs,
-  Future<T> Function() task, {
-  StateProvider<int>? revision,
-}) async {
-  if (!await savesPaused(ref, revision: revision)) return null;
-  return runs.run(task, isCurrent: () => ref.mounted);
-}
-
-/// The fCheck runs behind [projectOverviewProvider], one at a time.
-final _overviewRunsProvider = Provider<SerialRuns>((_) => SerialRuns());
-
-/// The health checks behind [healthIndicatorsProvider], one at a time.
-final _healthRunsProvider = Provider<SerialRuns>((_) => SerialRuns());
-
-/// The color contrast analyses behind [colorContrastProvider], one at a
-/// time.
-final _colorContrastRunsProvider = Provider<SerialRuns>((_) => SerialRuns());
-
-/// When the analysis behind [projectOverviewProvider]'s latest result
-/// started, by project folder; files changed since are not in it.
-final _overviewStartsProvider = Provider<Map<String, DateTime>>((_) => {});
 
 /// The center panel's overview of the current project, or null without
 /// one; re-analyzed once saves pause, the next time it is shown, one
 /// analysis at a time.
-final projectOverviewProvider = FutureProvider<ProjectOverview?>((ref) async {
-  final projectPath = ref.watch(currentProjectPathProvider);
-  if (projectPath == null) return null;
-  return afterSavesPause(ref, ref.read(_overviewRunsProvider), () async {
-    final started = DateTime.now();
-    final overview = await ref
-        .read(projectOverviewServiceProvider)
-        .load(projectPath);
-    if (ref.mounted) ref.read(_overviewStartsProvider)[projectPath] = started;
-    return overview;
-  });
+final projectOverviewProvider = projectAnalysisProvider<ProjectOverview>((
+  ref,
+  projectPath,
+) {
+  final service = ref.watch(projectOverviewServiceProvider);
+  return () => service.load(projectPath);
 });
 
 /// Hands the overview's fCheck analysis, made with fCheck's default
@@ -94,12 +51,11 @@ final savedCodeMetricsProvider = Provider<LatestCodeMetrics>(
     } on Object {
       return null;
     }
-    final started = ref.read(_overviewStartsProvider)[projectPath];
-    if (overview == null || started == null) return null;
+    if (overview == null) return null;
     return await _changedSince(
           ref.read(projectFileWalkerProvider),
           projectPath,
-          started,
+          overview.analyzedFrom,
         )
         ? null
         : overview.code;
@@ -128,60 +84,50 @@ Future<bool> _changedSince(
 /// the run a newer save made stale.
 final dartAnalysisProvider = FutureProvider<DartAnalysis?>((ref) async {
   final projectPath = ref.watch(currentProjectPathProvider);
+  final analyzer = ref.watch(dartAnalyzerProvider);
   if (!await savesPaused(ref) || projectPath == null) return null;
   final stale = Completer<void>();
   ref.onDispose(stale.complete);
-  return ref
-      .read(dartAnalyzerProvider)
-      .analyze(projectPath, stop: stale.future);
+  return analyzer.analyze(projectPath, stop: stale.future);
 });
 
 /// The `dart analyze` run whose output the Info panel cleared, hidden
 /// there until the next run; null when none is. The run itself stays, as
 /// the health checks read it.
-final clearedDartAnalysisProvider = StateProvider<DartAnalysis?>((_) => null);
+final clearedDartAnalysisProvider = settableProvider<DartAnalysis?>(
+  (_) => null,
+);
 
 /// The open project's health checks, or null without one; run again once
 /// saves pause, one run at a time.
-final healthIndicatorsProvider = FutureProvider<HealthIndicators?>((ref) async {
-  final projectPath = ref.watch(currentProjectPathProvider);
-  if (projectPath == null) return null;
-  return afterSavesPause(
-    ref,
-    ref.read(_healthRunsProvider),
-    () => ref.read(healthCheckerProvider).check(projectPath),
-  );
+final healthIndicatorsProvider = projectAnalysisProvider<HealthIndicators>((
+  ref,
+  projectPath,
+) {
+  final checker = ref.watch(healthCheckerProvider);
+  return () => checker.check(projectPath);
 });
 
 /// What the color contrast analyzer finds in the current project, or null
 /// without one; run again once saves pause, one run at a time, off the UI
 /// thread.
-final colorContrastProvider = FutureProvider<ColorContrastReport?>((ref) async {
-  final projectPath = ref.watch(currentProjectPathProvider);
-  if (projectPath == null) return null;
-  final analyzer = ref.read(colorContrastAnalyzerProvider);
-  return afterSavesPause(
-    ref,
-    ref.read(_colorContrastRunsProvider),
-    () => Isolate.run(() => analyzer.analyze(projectPath)),
-  );
+final colorContrastProvider = projectAnalysisProvider<ColorContrastReport>((
+  ref,
+  projectPath,
+) {
+  final analyzer = ref.watch(colorContrastAnalyzerProvider);
+  return () => Isolate.run(() => analyzer.analyze(projectPath));
 });
-
-/// The runs of the spelling check behind [spellingProvider], one at a time.
-final _spellingRunsProvider = Provider<SerialRuns>((_) => SerialRuns());
 
 /// The spelling of the current project's Dart code, or null without a
 /// project: its words no known word matches, run again once saves pause,
 /// one run at a time, off the UI thread.
-final spellingProvider = FutureProvider<SpellingReport?>((ref) async {
-  final projectPath = ref.watch(currentProjectPathProvider);
-  if (projectPath == null) return null;
-  final analyzer = ref.read(spellingAnalyzerProvider);
-  return afterSavesPause(
-    ref,
-    ref.read(_spellingRunsProvider),
-    () => Isolate.run(() => analyzer.analyze(projectPath)),
-  );
+final spellingProvider = projectAnalysisProvider<SpellingReport>((
+  ref,
+  projectPath,
+) {
+  final analyzer = ref.watch(spellingAnalyzerProvider);
+  return () => Isolate.run(() => analyzer.analyze(projectPath));
 });
 
 /// The open project's quality: fCheck's score less what `dart analyze`'s
@@ -241,10 +187,18 @@ final List<FutureProvider<Object?>> _qualitySources = [
   healthIndicatorsProvider,
 ];
 
+/// Whether each analysis of the open project's quality runs, through
+/// [followBusy], so reading it never starts one.
+final List<Provider<bool>> _qualitySourcesBusy = [
+  for (final source in _qualitySources)
+    followBusy(source, (AsyncValue<Object?> state) => state.isLoading),
+];
+
 /// Whether one of the analyses of the open project's quality runs, so the
-/// quality is about to change.
+/// quality is about to change; false for one nothing else created yet,
+/// as the Info tab's ring must never start the work it shows.
 final projectQualityBusyProvider = Provider<bool>(
-  (ref) => _qualitySources.any((source) => ref.watch(source).isLoading),
+  (ref) => _qualitySourcesBusy.any(ref.watch),
 );
 
 /// Invalidates a provider, as `Ref.invalidate` and `WidgetRef.invalidate`
@@ -276,28 +230,36 @@ final stringIssuesProvider = Provider<List<QualityIssue>?>(
 
 /// The locales fCheck finds each ARB key of the open project untranslated
 /// in, by key, as Translate with AI translates them
-/// ([QuickFix.localesByKey]); null until the overview is analyzed and
+/// ([untranslatedLocalesByKey]); null until the overview is analyzed and
 /// while it is analyzed again, as a key may have been added or translated
 /// since.
 final untranslatedLocalesProvider = Provider<Map<String, Set<String>>?>((ref) {
   final overview = ref.watch(projectOverviewProvider);
   final metrics = overview.isLoading ? null : overview.value?.code;
-  return metrics == null ? null : QuickFix.translateKeys.localesByKey(metrics);
+  return metrics == null ? null : untranslatedLocalesByKey(metrics);
 });
 
 /// The open project's string findings, flagged on the Localize tab; an
-/// issue without listed findings counts once.
-final stringIssueCountProvider = Provider<int>(
-  (ref) => (ref.watch(stringIssuesProvider) ?? const []).fold(
-    0,
-    (sum, issue) => sum + math.max(issue.findings.length, 1),
-  ),
+/// issue without listed findings counts once. Read through [follow], so
+/// counting them never starts the overview's analysis.
+final stringIssueCountProvider = follow(
+  projectOverviewProvider,
+  (AsyncValue<ProjectOverview?> overview) =>
+      (overview.value?.code.stringIssues ?? const <QualityIssue>[]).fold(
+        0,
+        (sum, issue) => sum + math.max(issue.findings.length, 1),
+      ),
+  none: 0,
 );
 
 /// The distinct words the Spelling check doesn't know, the Spelling sub
-/// tab's count; 0 until checked.
-final spellingCountProvider = Provider<int>(
-  (ref) => ref.watch(spellingProvider).value?.misspelled.length ?? 0,
+/// tab's count; 0 until checked. Read through [follow], so counting them
+/// never starts the check.
+final spellingCountProvider = follow(
+  spellingProvider,
+  (AsyncValue<SpellingReport?> spelling) =>
+      spelling.value?.misspelled.length ?? 0,
+  none: 0,
 );
 
 /// The Strings tab's badge: the counts of its Localization and Spelling

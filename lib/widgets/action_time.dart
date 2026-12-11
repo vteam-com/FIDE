@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_status.dart';
 import 'package:fide/models/clock_time.dart';
@@ -98,7 +99,7 @@ class _ActionTimeState extends State<ActionTime> {
         );
       }
       return (
-        '$ran · ~${left.elapsedLabel} left',
+        '$ran${AppStrings.factSeparator}~${left.elapsedLabel} left',
         'Running for $ran; about ${left.elapsedLabel} left, as $last',
       );
     }

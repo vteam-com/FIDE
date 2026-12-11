@@ -1,0 +1,99 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/tool_version.dart';
+import 'package:fide/services/git_porcelain.dart';
+import 'package:fide/services/process_runner.dart';
+
+part 'git_runner.git_exception.dart';
+
+/// Runs `git` commands for the Git services (`GitStatusReader`,
+/// `GitHistory`, `GitDiffs`, `GitDiffStatsReader`, `GitWorkTree`): a
+/// failing mutation throws a [GitException] with git's stderr, a failing
+/// read answers null, so each caller picks what it falls back to.
+class GitRunner {
+  /// Creates a runner launching git through [_process].
+  const GitRunner(this._process);
+
+  /// The separator of `-z` output records.
+  static const String nul = '\x00';
+
+  final ProcessRunner _process;
+
+  /// The non-empty records of `-z` [output].
+  static Set<String> records(String? output) =>
+      (output ?? '').split(nul).where((record) => record.isNotEmpty).toSet();
+
+  /// Raw stdout bytes of `git` with [args] in [directory]; null when it
+  /// fails or can't run: for binary output such as `git show` of an image.
+  Future<Uint8List?> bytesOf(String directory, List<String> args) =>
+      _process.bytesOf(DataKeys.git, args, workingDirectory: directory);
+
+  /// Runs `git` with [args] in [directory] and returns its result when it
+  /// exits 0.
+  ///
+  /// Throws a [GitException] naming the command with git's stderr when it
+  /// fails, or the error when it can't be started.
+  Future<ProcessResult> checked(String directory, List<String> args) async {
+    final command = '${DataKeys.git} ${args.join(' ')}';
+    try {
+      return await _process.runChecked(
+        DataKeys.git,
+        args,
+        workingDirectory: directory,
+        error: (result) => GitException(command, '${result.stderr}'),
+      );
+    } on IOException catch (e) {
+      throw GitException(command, '$e');
+    }
+  }
+
+  /// Whether [file] is tracked in the repository at [directory].
+  ///
+  /// Deliberately not [succeeds]: when git can't run this throws an
+  /// [IOException], so a caller deleting untracked files never mistakes
+  /// every file for an untracked one.
+  Future<bool> isTracked(String directory, String file) async {
+    final result = await _process.run(DataKeys.git, [
+      'ls-files',
+      '--error-unmatch',
+      file,
+    ], workingDirectory: directory);
+    return result.exitCode == 0;
+  }
+
+  /// Runs a mutating `git` command with [args] in [directory].
+  ///
+  /// Throws a [GitException] when git fails.
+  Future<void> mutate(String directory, List<String> args) async {
+    await checked(directory, args);
+  }
+
+  /// Stdout of `git` with [args] in [directory], with [environment] set on
+  /// top of the inherited one; null when git fails or can't run.
+  Future<String?> outputOf(
+    String directory,
+    List<String> args, {
+    Map<String, String> environment = const {},
+  }) => _process.outputOf(
+    DataKeys.git,
+    args,
+    workingDirectory: directory,
+    environment: environment,
+  );
+
+  /// Whether `git` with [args] in [directory] runs and exits 0.
+  Future<bool> succeeds(String directory, List<String> args) =>
+      _process.succeeds(DataKeys.git, args, workingDirectory: directory);
+
+  /// Installed Git version (e.g. `2.39.3`); null when Git isn't available,
+  /// [unknownVersion] when its version output can't be parsed.
+  Future<String?> version() async {
+    final output = await _process.outputOf(DataKeys.git, [
+      '--version',
+    ], runInShell: true);
+    if (output == null) return null;
+    return GitPorcelain.parseVersion(output) ?? unknownVersion;
+  }
+}

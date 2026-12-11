@@ -6,6 +6,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/l10n_config.dart';
+import 'package:fide/models/loaded_arb_files.dart';
 import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/code_formatter.dart';
@@ -133,9 +134,7 @@ class ArbService {
 
   /// Loads every ARB file under [directoryPath], splitting the ones that
   /// parsed from the paths of the malformed ones.
-  Future<({List<ArbFile> valid, List<String> malformed})> loadArbFiles(
-    String directoryPath,
-  ) async {
+  Future<LoadedArbFiles> loadArbFiles(String directoryPath) async {
     final directory = Directory(directoryPath);
     final valid = <ArbFile>[];
     final malformed = <String>[];
@@ -148,7 +147,9 @@ class ArbService {
         ArbFile? arbFile;
         try {
           arbFile = await parseArbFile(file.path);
-        } catch (e) {
+        } on FileSystemException catch (e) {
+          _logger.severe('Error reading ARB file ${file.path}: $e');
+        } on FormatException catch (e) {
           _logger.severe('Error parsing ARB file ${file.path}: $e');
         }
         if (arbFile == null) {
@@ -162,7 +163,7 @@ class ArbService {
     _logger.info(
       'ARB files: ${valid.length} valid, ${malformed.length} malformed',
     );
-    return (valid: valid, malformed: malformed);
+    return LoadedArbFiles(valid: valid, malformed: malformed);
   }
 
   /// Parses one ARB file into an [ArbFile] model with entries and metadata;

@@ -4,8 +4,8 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_release.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 /// The FIDE release newer than the one running, or null while FIDE is up
@@ -21,7 +21,9 @@ final appUpdateProvider = AsyncNotifierProvider<AppUpdateNotifier, AppRelease?>(
 /// Whether the newer release downloads and unpacks, until FIDE quits to
 /// update. Kept apart from [appUpdateProvider] so watching it, as the
 /// update button's ring does, never checks for updates.
-final appUpdateInstallingProvider = StateProvider<bool>((_ /*ref*/) => false);
+final appUpdateInstallingProvider = settableProvider<bool>(
+  (_ /*ref*/) => false,
+);
 
 /// Checks GitHub for a FIDE release newer than the running one, and
 /// installs it.
@@ -56,15 +58,19 @@ class AppUpdateNotifier extends AsyncNotifier<AppRelease?> {
     final release = state.value;
     final updater = ref.read(appUpdaterProvider);
     final installing = ref.read(appUpdateInstallingProvider.notifier);
-    if (release == null || updater == null || installing.state) return;
+    if (release == null ||
+        updater == null ||
+        ref.read(appUpdateInstallingProvider)) {
+      return;
+    }
 
-    installing.state = true;
+    installing.set(true);
     try {
       await updater.stage(release);
       await ref.read(openDocumentsProvider.notifier).saveAll();
       await ref.read(quitAppProvider)();
     } finally {
-      installing.state = false;
+      installing.set(false);
     }
   }
 }

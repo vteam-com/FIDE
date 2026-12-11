@@ -8,7 +8,7 @@ class AgentTask {
   final String system;
 
   /// The chat history, then the request itself.
-  final List<Map<String, String>> conversation;
+  final List<AgentMessage> conversation;
 
   /// The reply when the run stops before the model finishes.
   final String stoppedMessage;

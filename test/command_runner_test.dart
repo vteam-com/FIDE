@@ -6,25 +6,42 @@ import 'package:fide/models/action_status.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/settable.dart';
+import 'package:fide/providers/task_durations_notifier.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_flutter_daemon.dart';
-import 'notifier_state.dart';
+import 'notifier_container.dart';
+import 'open_project_helper.dart';
 
 const String _log = 'log';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late ProviderContainer container;
   late CommandRunner runner;
-  late List<String> buildErrors;
+
+  /// A runner of a container of its own, telling the time with [clock],
+  /// and that container.
+  (CommandRunner, ProviderContainer) runnerOf({
+    DateTime Function() clock = DateTime.now,
+  }) {
+    final container = prefsContainer(
+      overrides: [
+        commandRunnerProvider.overrideWith(() => CommandRunner(clock: clock)),
+      ],
+    );
+    return (container.read(commandRunnerProvider.notifier), container);
+  }
 
   setUp(() {
-    buildErrors = [];
-    runner = CommandRunner(onBuildErrors: buildErrors.add);
+    SharedPreferences.setMockInitialValues({});
+    (runner, container) = runnerOf();
   });
-
-  tearDown(() => runner.dispose());
 
   /// Runs action [id] with [command] on [runner], or [on], reporting
   /// build errors.
@@ -43,19 +60,28 @@ void main() {
     reportsBuildErrors: true,
   );
 
+  test('a reset, as switching projects, forgets the build errors', () async {
+    await run('build', () async => 1);
+    expect(runner.state.buildErrors, isNotEmpty);
+
+    runner.reset();
+
+    expect(runner.state.buildErrors, isEmpty);
+  });
+
   test('keeps the status and log of a run in the provider', () async {
     final exit = Completer<int>();
     final done = run('build', () => exit.future);
 
-    expect(stateOf(runner).isRunning('build'), isTrue);
+    expect(runner.state.isRunning('build'), isTrue);
 
     exit.complete(1);
     expect(await done, isFalse);
-    final runs = stateOf(runner);
+    final runs = runner.state;
     expect(runs.statusOf('build'), ActionStatus.error);
     expect(runs.logOf(_log).output, 'start\n');
     expect(runs.logOf(_log).errors, '${CommandRunner.failureMark}failed 1\n');
-    expect(buildErrors, ['${CommandRunner.failureMark}failed 1\n']);
+    expect(runs.buildErrors, '${CommandRunner.failureMark}failed 1\n');
   });
 
   test('stop kills the process and the run ends idle', () async {
@@ -78,7 +104,7 @@ void main() {
     runner.stop('run');
 
     expect(await done, isFalse);
-    final runs = stateOf(runner);
+    final runs = runner.state;
     expect(runs.statusOf('run'), ActionStatus.idle);
     expect(runs.logOf(_log).output, contains('Stopped'));
   });
@@ -93,7 +119,7 @@ void main() {
       on: container.read(commandRunnerProvider.notifier),
     );
 
-    container.read(currentProjectPathProvider.notifier).state = '/other';
+    openProjectAt(container, '/other');
     exit.complete(0);
     await done;
 
@@ -104,25 +130,24 @@ void main() {
 
   group('timing', () {
     late DateTime now;
-    late Map<String, Duration> timed;
     late CommandRunner timedRunner;
+    late ProviderContainer timedContainer;
+
+    /// The times the runs took to succeed, once recorded.
+    Future<Map<String, Duration>> timed() async {
+      await pumpEventQueue();
+      return timedContainer.read(taskDurationsProvider);
+    }
 
     setUp(() {
       now = DateTime(2026);
-      timed = {};
-      timedRunner = CommandRunner(
-        onBuildErrors: (_) {},
-        onTimed: (key, took) => timed[key] = took,
-        clock: () => now,
-      );
+      (timedRunner, timedContainer) = runnerOf(clock: () => now);
     });
-
-    tearDown(() => timedRunner.dispose());
 
     test('times an action for the log it writes to', () async {
       await run('clean', () async => 0, on: timedRunner);
 
-      final timings = stateOf(timedRunner).timings;
+      final timings = timedRunner.state.timings;
       expect(timings[CommandRunner.timingKey(_log, 'clean')], isNotNull);
       // The same action of another platform, writing to its own log
       expect(timings[CommandRunner.timingKey('other', 'clean')], isNull);
@@ -132,7 +157,8 @@ void main() {
       final exit = Completer<int>();
       final done = run('build', () => exit.future, on: timedRunner);
       expect(
-        stateOf(timedRunner)
+        timedRunner
+            .state
             .timings[CommandRunner.timingKey(_log, 'build')]!
             .isFinished,
         isFalse,
@@ -144,12 +170,10 @@ void main() {
 
       const took = Duration(seconds: 90);
       expect(
-        stateOf(timedRunner)
-            .timings[CommandRunner.timingKey(_log, 'build')]!
-            .took,
+        timedRunner.state.timings[CommandRunner.timingKey(_log, 'build')]!.took,
         took,
       );
-      expect(timed, {CommandRunner.timingKey(_log, 'build'): took});
+      expect(await timed(), {CommandRunner.timingKey(_log, 'build'): took});
     });
 
     test(
@@ -163,12 +187,13 @@ void main() {
         await done;
 
         expect(
-          stateOf(timedRunner)
+          timedRunner
+              .state
               .timings[CommandRunner.timingKey(_log, 'build')]!
               .took,
           const Duration(seconds: 3),
         );
-        expect(timed, isEmpty);
+        expect(await timed(), isEmpty);
       },
     );
   });
@@ -200,13 +225,13 @@ void main() {
         reportsBuildErrors: true,
       );
       await pumpEventQueue();
-      expect(stateOf(runs).statusOf(id), ActionStatus.running);
+      expect(runs.state.statusOf(id), ActionStatus.running);
       daemon.launch(supportsRestart: isDebug);
       await pumpEventQueue();
       return done;
     }
 
-    ActionStatus status([String id = 'debug']) => stateOf(runner).statusOf(id);
+    ActionStatus status([String id = 'debug']) => runner.state.statusOf(id);
 
     test('is timed to its launch, not to its end', () async {
       // The run starts, then the app launches, then it ends
@@ -216,13 +241,9 @@ void main() {
         start.add(const Duration(seconds: 12)),
         start.add(const Duration(minutes: 30)),
       ];
-      final timed = <String, Duration>{};
-      final timedRunner = CommandRunner(
-        onBuildErrors: (_) {},
-        onTimed: (key, took) => timed[key] = took,
+      final (timedRunner, timedContainer) = runnerOf(
         clock: () => times.length > 1 ? times.removeAt(0) : times.single,
       );
-      addTearDown(timedRunner.dispose);
 
       final done = await runApp(on: timedRunner);
       await daemon.exit(0);
@@ -230,25 +251,26 @@ void main() {
 
       const launch = Duration(seconds: 12);
       expect(
-        stateOf(timedRunner)
-            .timings[CommandRunner.timingKey(_log, 'debug')]!
-            .took,
+        timedRunner.state.timings[CommandRunner.timingKey(_log, 'debug')]!.took,
         launch,
       );
-      expect(timed, {CommandRunner.timingKey(_log, 'debug'): launch});
+      await pumpEventQueue();
+      expect(timedContainer.read(taskDurationsProvider), {
+        CommandRunner.timingKey(_log, 'debug'): launch,
+      });
     });
 
     test('turns live once the app has launched', () async {
       final done = await runApp();
 
       expect(status(), ActionStatus.live);
-      expect(stateOf(runner).isRunning('debug'), isTrue);
-      expect(stateOf(runner).reloadable, {'debug'});
+      expect(runner.state.isRunning('debug'), isTrue);
+      expect(runner.state.reloadable, {'debug'});
 
       await daemon.exit(0);
       await done;
       expect(status(), ActionStatus.success);
-      expect(stateOf(runner).canReload, isFalse);
+      expect(runner.state.canReload, isFalse);
     });
 
     test('hot reloads, ringing meanwhile, and reports the errors', () async {
@@ -257,17 +279,17 @@ void main() {
 
       final reload = runner.reloadApp('debug');
       expect(status(), ActionStatus.reloading);
-      expect(stateOf(runner).isAnyBusy(['debug']), isTrue);
+      expect(runner.state.isAnyBusy(['debug']), isTrue);
       await reload;
 
       expect(status(), ActionStatus.live);
-      expect(buildErrors.last, contains('Error: x'));
-      expect(stateOf(runner).logOf(_log).errors, contains('Error: x'));
+      expect(runner.state.buildErrors, contains('Error: x'));
+      expect(runner.state.logOf(_log).errors, contains('Error: x'));
 
       daemon.answer = (_, _) => {'code': 0, 'message': ''};
       await runner.reloadApp('debug', HotReload.restart);
       expect(daemon.requests.last.params['fullRestart'], isTrue);
-      expect(buildErrors.last, isEmpty);
+      expect(runner.state.buildErrors, isEmpty);
 
       runner.stop('debug');
       await done;
@@ -295,7 +317,7 @@ void main() {
       final done = await runApp(id: 'run', isDebug: false);
 
       expect(status('run'), ActionStatus.live);
-      expect(stateOf(runner).canReload, isFalse);
+      expect(runner.state.canReload, isFalse);
       await runner.reloadApps();
       expect(daemon.requests, isEmpty);
 
@@ -311,7 +333,7 @@ void main() {
       expect(await done, isFalse);
       expect(daemon.methods, ['app.stop']);
       expect(status(), ActionStatus.idle);
-      expect(stateOf(runner).logOf(_log).output, contains('Stopped'));
+      expect(runner.state.logOf(_log).output, contains('Stopped'));
     });
 
     test('a save hot reloads the apps running', () async {
@@ -320,7 +342,7 @@ void main() {
       final runs = container.read(commandRunnerProvider.notifier);
       final done = await runApp(on: runs);
 
-      container.read(savedFilesRevisionProvider.notifier).state++;
+      container.read(savedFilesRevisionProvider.notifier).bump();
       await pumpEventQueue();
 
       expect(daemon.methods, ['app.restart']);
@@ -346,21 +368,25 @@ void main() {
       errorPrefix: 'error: ',
     );
     var publications = 0;
-    final removeListener = runner.addListener(
-      (_) => publications++,
-      fireImmediately: false,
+    final subscription = container.listen(
+      commandRunnerProvider,
+      (_, _) => publications++,
     );
-    addTearDown(removeListener);
+    addTearDown(subscription.close);
 
     for (var i = 0; i < lines; i++) {
       output.onOutput('line $i');
     }
     expect(publications, 0);
-    // Written at once, shown with the next update
-    expect(stateOf(runner).logOf(_log).output, contains('line ${lines - 1}'));
+    // Shown with the next update, as a new log
+    final before = runner.state.logOf(_log);
+    expect(before.output, isNot(contains('line ${lines - 1}')));
 
     await Future<void>.delayed(AppDuration.outputLogPublish * 2);
     expect(publications, 1);
+    final after = runner.state.logOf(_log);
+    expect(after.output, contains('line ${lines - 1}'));
+    expect(identical(after, before), isFalse);
 
     output.onOutput('last line');
     exit.complete(0);
@@ -368,7 +394,7 @@ void main() {
     // The end of the run shows its last lines at once
     expect(publications, 2);
     expect(
-      stateOf(runner).logOf(_log).output,
+      runner.state.logOf(_log).output,
       endsWith('last line\n${CommandRunner.successMark}ok\n'),
     );
   });
@@ -384,7 +410,7 @@ void main() {
       errorPrefix: 'error: ',
     );
 
-    final log = stateOf(runner).logOf(_log);
+    final log = runner.state.logOf(_log);
     expect(
       log.errors,
       '${CommandRunner.failureMark}error: Flutter pub get failed with exit code 1\n',

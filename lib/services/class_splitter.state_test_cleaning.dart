@@ -63,13 +63,7 @@ class _StateTestCleaning {
           ).plan();
           if (removals.isEmpty) continue;
           await _plan.recordBaseline(test.path);
-          _plan.write(
-            test.path,
-            TextOffsets.applyEdits(test.content, {
-              for (final removal in removals)
-                removal.offset: (removal.end - removal.offset, ''),
-            }),
-          );
+          _plan.write(test.path, TextEdit.applyAll(test.content, removals));
           _plan.cleanedTests.update(
             test.path,
             (count) => count + statements,
@@ -98,7 +92,7 @@ class _StateTestCleaning {
     final (:moved, :edits) = _PureMethods(unit, state).plan(called);
     if (moved.isEmpty) return moved;
     await _plan.recordBaseline(unit.path);
-    _plan.write(unit.path, TextOffsets.applyEdits(unit.content, edits));
+    _plan.write(unit.path, TextEdit.applyAll(unit.content, edits));
     _plan.movedOut[name] = [...?_plan.movedOut[name], ...moved];
     await _plan.analysis.applyChanges();
     return moved;

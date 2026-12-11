@@ -2,6 +2,7 @@ import 'package:code_forge/code_forge.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/editor/editor_diagnostics.dart';
 import 'package:fide/services/dart_language_server.dart';
@@ -17,9 +18,9 @@ void main() {
     label: 'Magic numbers: -2% (2 issues)',
     title: 'Magic numbers',
     findings: [
-      QualityFinding(path: path, line: 2, text: '42'),
-      QualityFinding(path: other, line: 1, text: '7'),
-      QualityFinding(path: path, line: 99, text: '3'),
+      QualityFinding(location: SourceLocation(path, 2), text: '42'),
+      QualityFinding(location: SourceLocation(other, 1), text: '7'),
+      QualityFinding(location: SourceLocation(path, 99), text: '3'),
     ],
   );
 
@@ -27,14 +28,18 @@ void main() {
     label: 'Secrets: -5% (1 issues)',
     title: 'Secrets',
     tone: StatusTone.error,
-    findings: [QualityFinding(path: path, line: 2, text: 'api key')],
+    findings: [
+      QualityFinding(location: SourceLocation(path, 2), text: 'api key'),
+    ],
   );
 
   const dartAnalyzer = QualityIssue(
     label: 'Dart analyzer: -1% (1 warning)',
     title: DartAnalysis.title,
     tone: StatusTone.warning,
-    findings: [QualityFinding(path: path, line: 2, text: 'unused x')],
+    findings: [
+      QualityFinding(location: SourceLocation(path, 2), text: 'unused x'),
+    ],
   );
 
   /// The `publishDiagnostics` params of one error on 0-based [line] of
@@ -131,7 +136,9 @@ void main() {
       const yamlIssue = QualityIssue(
         label: 'Dart analyzer: -1% (1 warning)',
         title: DartAnalysis.title,
-        findings: [QualityFinding(path: yaml, line: 1, text: 'bad key')],
+        findings: [
+          QualityFinding(location: SourceLocation(yaml, 1), text: 'bad key'),
+        ],
       );
       EditorDiagnostics(
         controller,

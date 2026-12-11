@@ -1,49 +1,43 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Represents `SearchToggleIcons`.
+/// The Match Case and Match Whole Word toggles of a search field, showing
+/// [options] and passing [onChanged] the options a toggle sets.
 class SearchToggleIcons extends StatelessWidget {
+  /// Creates the toggles of [options].
   const SearchToggleIcons({
     super.key,
-    required this.caseSensitive,
-    required this.wholeWord,
-    required this.onCaseSensitiveChanged,
-    required this.onWholeWordChanged,
-    this.showWholeWord = true,
+    required this.options,
+    required this.onChanged,
   });
 
-  final bool caseSensitive;
+  /// Receives the options once a toggle changes them.
+  final ValueChanged<SearchOptions> onChanged;
 
-  final ValueChanged<bool> onCaseSensitiveChanged;
-
-  final ValueChanged<bool> onWholeWordChanged;
-
-  final bool showWholeWord;
-
-  final bool wholeWord;
+  /// The options shown.
+  final SearchOptions options;
 
   @override
   Widget build(BuildContext context) {
+    final SearchOptions(:matchCase, :wholeWord) = options;
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.medium,
       children: [
         CompactToggleButton(
-          isOn: caseSensitive,
-          icon: caseSensitive ? Icons.text_fields : Icons.text_fields_outlined,
+          isOn: matchCase,
+          icon: matchCase ? Icons.text_fields : Icons.text_fields_outlined,
           tooltip: 'Match Case',
-          onChanged: onCaseSensitiveChanged,
+          onChanged: (value) => onChanged(options.copyWith(matchCase: value)),
         ),
-        if (showWholeWord)
-          CompactToggleButton(
-            isOn: wholeWord,
-            icon: wholeWord ? Icons.format_quote : Icons.format_quote_outlined,
-            tooltip: 'Match Whole Word',
-            onChanged: onWholeWordChanged,
-          ),
+        CompactToggleButton(
+          isOn: wholeWord,
+          icon: wholeWord ? Icons.format_quote : Icons.format_quote_outlined,
+          tooltip: 'Match Whole Word',
+          onChanged: (value) => onChanged(options.copyWith(wholeWord: value)),
+        ),
       ],
     );
   }

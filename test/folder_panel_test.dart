@@ -7,6 +7,7 @@ import 'package:fide/panels/left/folder_panel.dart';
 import 'package:fide/panels/left/folder_layers_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/architecture_providers.dart';
+import 'package:fide/providers/git_file_status_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widgets/filename_widget.dart';
 import 'package:fide/widgets/filter_field.dart';
@@ -67,11 +68,20 @@ final ArchitectureGraph _graph = () {
   );
 }();
 
-/// Shows the Explorer of [_project], returning its provider container.
-Future<ProviderContainer> _pumpExplorer(WidgetTester tester) async {
+/// Shows the Explorer of [_project], returning its provider container;
+/// [modifiedPath] is the one file Git has changed, none by default.
+Future<ProviderContainer> _pumpExplorer(
+  WidgetTester tester, {
+  String? modifiedPath,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        gitFileStatusProvider.overrideWith(
+          (_, file) => file.path == modifiedPath
+              ? GitFileStatus.modified
+              : GitFileStatus.clean,
+        ),
         currentProjectRootProvider.overrideWith((_) => _project()),
         projectLoadedProvider.overrideWith((_) => true),
         architectureGraphProvider.overrideWith((_) => _graph),
@@ -105,12 +115,29 @@ void main() {
     expect(find.text('dir0'), findsOneWidget);
   });
 
+  testWidgets('a file row shows its Git status, which the tree does not '
+      'hold, and opens with it', (tester) async {
+    const path = '/p/dir0/file0_1.dart';
+    final container = await _pumpExplorer(tester, modifiedPath: path);
+    await tester.tap(find.text('dir0'));
+    await tester.pump();
+
+    expect(find.text(GitFileStatus.modified.symbol), findsOneWidget);
+
+    await tester.tap(find.text('file0_1.dart'));
+    expect(
+      container.read(selectedFileProvider)?.gitStatus,
+      GitFileStatus.modified,
+    );
+  });
+
   testWidgets('clicking the selected file again folds its outline, then '
       'unfolds it', (tester) async {
     final container = await _pumpExplorer(tester);
     const path = '/p/dir0/file0_0.dart';
-    container.read(selectedFileProvider.notifier).state =
-        FileSystemItem.fromPath(path);
+    container
+        .read(selectedFileProvider.notifier)
+        .set(FileSystemItem.fromPath(path));
     // Its folder opens once the selection is followed
     await tester.pump();
     await tester.pump();
@@ -138,7 +165,7 @@ void main() {
       await tester.tap(find.text('dir$folder'));
       await tester.pump();
     }
-    container.read(explorerRevealPathProvider.notifier).state = target;
+    container.read(explorerRevealPathProvider.notifier).set(target);
     await tester.pumpAndSettle();
 
     expect(find.text('file15_40.dart'), findsOneWidget);
@@ -159,13 +186,15 @@ void main() {
     expect(find.byIcon(Icons.subdirectory_arrow_right), findsOneWidget);
     expect(find.text('file1_0.dart'), findsNothing);
 
-    container.read(selectedFileProvider.notifier).state =
-        FileSystemItem.fromPath('/p/dir1/file1_0.dart');
+    container
+        .read(selectedFileProvider.notifier)
+        .set(FileSystemItem.fromPath('/p/dir1/file1_0.dart'));
     await tester.pumpAndSettle();
     expect(find.text('file1_0.dart'), findsOneWidget);
 
-    container.read(explorerRevealPathProvider.notifier).state =
-        '/p/dir0/file0_0.dart';
+    container
+        .read(explorerRevealPathProvider.notifier)
+        .set('/p/dir0/file0_0.dart');
     await tester.pumpAndSettle();
     expect(find.byType(FolderLayersPanel), findsNothing);
   });
@@ -179,8 +208,9 @@ void main() {
 
     for (final file in ['file1_0.dart', 'file2_0.dart']) {
       final folder = file.substring('file'.length, file.indexOf('_'));
-      container.read(selectedFileProvider.notifier).state =
-          FileSystemItem.fromPath('/p/dir$folder/$file');
+      container
+          .read(selectedFileProvider.notifier)
+          .set(FileSystemItem.fromPath('/p/dir$folder/$file'));
       await tester.pumpAndSettle();
 
       final box = tester.getRect(

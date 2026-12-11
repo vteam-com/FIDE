@@ -44,19 +44,12 @@ void main() {
     });
   }
 
-  test('only changed folders get an icon', () {
-    expect(GitFileStatus.added.icon, Icons.add_circle);
-    expect(GitFileStatus.clean.icon, isNull);
-    expect(GitFileStatus.ignored.icon, isNull);
-  });
-
   test('copies read as additions and merge conflicts as errors, each with '
-      'its badge and folder icon', () {
+      'its badge', () {
     expect(GitFileStatus.copied.tone, StatusTone.success);
     expect(GitFileStatus.updated.tone, StatusTone.error);
     for (final status in [GitFileStatus.copied, GitFileStatus.updated]) {
       expect(status.symbol, isNotEmpty);
-      expect(status.icon, isNotNull);
     }
   });
 }

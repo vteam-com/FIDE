@@ -3,7 +3,8 @@ import 'package:fide/models/project_node.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('fromNode copies the node\'s type, date, size and Git status', () {
+  test('fromNode copies the node\'s type, date and size, with the Git '
+      'status given', () {
     final modified = DateTime(2026, 1, 2);
     final node = ProjectNode(
       name: 'main.dart',
@@ -11,10 +12,12 @@ void main() {
       type: ProjectNodeType.file,
       modified: modified,
       size: 42,
-      gitStatus: GitFileStatus.modified,
     );
 
-    final item = FileSystemItem.fromNode(node);
+    final item = FileSystemItem.fromNode(
+      node,
+      gitStatus: GitFileStatus.modified,
+    );
 
     expect(item.name, 'main.dart');
     expect(item.path, '/p/lib/main.dart');
@@ -32,6 +35,17 @@ void main() {
     );
 
     expect(FileSystemItem.fromNode(node).isDirectory, true);
+  });
+
+  test('withGitStatus replaces the status alone', () {
+    final item = FileSystemItem.fromPath('/p/a.dart', movedFrom: '/p/b.dart');
+
+    final changed = item.withGitStatus(GitFileStatus.renamed);
+
+    expect(changed.gitStatus, GitFileStatus.renamed);
+    expect(changed.path, item.path);
+    expect(changed.movedFrom, '/p/b.dart');
+    expect(item.withGitStatus(GitFileStatus.clean), same(item));
   });
 
   test('fromPath builds a file or folder without reading the disk', () {

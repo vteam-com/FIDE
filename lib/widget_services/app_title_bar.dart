@@ -1,5 +1,3 @@
-// ignore_for_file:  use_build_context_synchronously
-
 import 'dart:io';
 import 'dart:math';
 
@@ -227,9 +225,9 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
   /// The button leaving the settings screen, as Escape does.
   Widget _buildCloseSettingsButton() {
     return CompactIconButton(
-      icon: Icons.close,
+      icon: AppIcon.close,
       onPressed: () => showSettings(ref.read, visible: false),
-      tooltip: 'Close (Esc)',
+      tooltip: ShortcutHelpEntry.tooltip(AppStrings.close, AppShortcut.dismiss),
     );
   }
 

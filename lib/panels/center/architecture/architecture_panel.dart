@@ -217,7 +217,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
                     graph.edgeCount.count('import'),
                     if (graph.isLayered)
                       graph.layerNumbers.length.count(AppStrings.layer),
-                  ].join(' • '),
+                  ].join(AppStrings.factSeparator),
                   style: AppTextStyle.secondary(context),
                 ),
               ),

@@ -6,12 +6,12 @@ import 'package:fide/models/file_history.dart';
 import 'package:fide/models/open_documents.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/services/editor_commands.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 /// Reloads the files at the given absolute paths in the editor, as
@@ -20,27 +20,18 @@ typedef ReloadWritten = Future<void> Function(Iterable<String> paths);
 
 /// The editor's open documents and active tab.
 final openDocumentsProvider =
-    StateNotifierProvider<OpenDocumentsNotifier, OpenDocuments>(
-      (ref) => OpenDocumentsNotifier(
-        onSaved: (filePaths) {
-          ref.read(savedFilesRevisionProvider.notifier).state++;
-          if (!filePaths.every(FileTypeUtils.isDartFile)) {
-            ref.read(savedAssetsRevisionProvider.notifier).state++;
-          }
-        },
-        activeEditor: ref.read(activeEditorProvider),
-        reader: ref.read(fileContentReaderProvider),
-      ),
+    NotifierProvider<OpenDocumentsNotifier, OpenDocuments>(
+      OpenDocumentsNotifier.new,
     );
 
 /// Bumped each time the editor saves a file, so views derived from file
 /// contents can refresh.
-final savedFilesRevisionProvider = StateProvider<int>((_) => 0);
+final savedFilesRevisionProvider = settableProvider<int>((_) => 0);
 
 /// Bumped like [savedFilesRevisionProvider], but only by saves that wrote
 /// a file other than Dart source, so views derived from assets and
 /// platform files (such as the app icons) don't refresh for code edits.
-final savedAssetsRevisionProvider = StateProvider<int>((_) => 0);
+final savedAssetsRevisionProvider = settableProvider<int>((_) => 0);
 
 /// The absolute path of the document showing in the editor, or null,
 /// selected straight from [openDocumentsProvider]: its listeners hear of a
@@ -58,23 +49,30 @@ final activeDocumentProvider = Provider<DocumentState?>(
 );
 
 /// The only writer of the editor's open documents and active tab.
-class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
-  /// Starts with no documents open; calls [onSaved] after each [save] and
-  /// saves the showing document through [activeEditor]; reads and writes
-  /// files with [reader].
-  OpenDocumentsNotifier({this.onSaved, this.activeEditor, required this.reader})
-    : super(OpenDocuments.empty);
+class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
+  /// Starts with no documents open.
+  @override
+  OpenDocuments build() => OpenDocuments.empty;
+
+  /// Whether the documents are still shown: false once the app (or a
+  /// test's container) disposed them.
+  bool get mounted => ref.mounted;
 
   /// Loads the text of the documents opened and writes their saves.
-  final FileContentReader reader;
-
-  /// Called with the files written after each [save] and
-  /// [reloadWritten].
-  final void Function(Iterable<String> filePaths)? onSaved;
+  FileContentReader get _reader => ref.read(fileContentReaderProvider);
 
   /// The mounted editor, which saves the showing document so it knows
-  /// the document is saved; without it, that document saves as the others.
-  final EditorDocument? activeEditor;
+  /// the document is saved.
+  EditorDocument get _activeEditor => ref.read(activeEditorProvider);
+
+  /// Tells the views derived from file contents that [filePaths] were
+  /// written, after each [save] and [reloadWritten].
+  void _onSaved(Iterable<String> filePaths) {
+    ref.read(savedFilesRevisionProvider.notifier).bump();
+    if (!filePaths.every(FileTypeUtils.isDartFile)) {
+      ref.read(savedAssetsRevisionProvider.notifier).bump();
+    }
+  }
 
   /// Shows the tab at [index].
   void activate(int index) => _show(state.documents, index);
@@ -125,12 +123,7 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
     final closing = state.active;
     if (closing == null) return;
     if (closing.isDirty) {
-      final editor = activeEditor;
-      if (editor == null) {
-        await save(closing.filePath, closing.content);
-      } else {
-        await editor.save();
-      }
+      await _activeEditor.save();
     }
     // Looked up again: the tabs may have changed while saving
     final index = state.indexOf(closing.filePath);
@@ -168,16 +161,16 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
     );
     if (activePath != null &&
         paths.contains(activePath) &&
-        await reader.exists(activePath)) {
+        await _reader.exists(activePath)) {
       await open(activePath);
     }
   }
 
   /// [reload]s [filePaths] after something other than the editor wrote
-  /// them, then calls [onSaved] so views derived from them refresh.
+  /// them, then tells the views derived from them, so they refresh.
   Future<void> reloadWritten(Iterable<String> filePaths) async {
     await reload(filePaths);
-    onSaved?.call(filePaths);
+    _onSaved(filePaths);
   }
 
   /// Shows [filePath], loading it into a new tab unless it is already open.
@@ -204,7 +197,7 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
     final index = state.indexOf(filePath);
     if (index == OpenDocuments.noActiveDocument) return false;
     try {
-      if (await reader.tryRead(filePath) == null) return false;
+      if (await _reader.tryRead(filePath) == null) return false;
     } on FileSystemException {
       return false;
     }
@@ -218,15 +211,15 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
   /// Writes [content] to [filePath] and records it as the clean, saved
   /// content of its document.
   Future<void> save(String filePath, String content) async {
-    await reader.write(filePath, content);
+    await _reader.write(filePath, content);
     update(filePath, content: content, isDirty: false);
-    onSaved?.call([filePath]);
+    _onSaved([filePath]);
   }
 
   /// Writes [content] to [filePath] immediately without changing state,
   /// for an editor that is closing and can neither wait nor notify.
   void saveOnClose(String filePath, String content) {
-    reader.writeSync(filePath, content);
+    _reader.writeSync(filePath, content);
   }
 
   /// Records the editor's latest [content], [selection] and [isDirty] for
@@ -275,10 +268,10 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
   }
 
   /// Saves every document with unsaved edits: the showing one through
-  /// [activeEditor], the others (and that one without an editor) from
+  /// the active editor, the others (and that one without an editor) from
   /// their recorded content.
   Future<void> saveAll() async {
-    if (state.active?.isDirty ?? false) await activeEditor?.save();
+    if (state.active?.isDirty ?? false) await _activeEditor.save();
     for (final document in state.documents.where((d) => d.isDirty).toList()) {
       await save(document.filePath, document.content);
     }
@@ -289,8 +282,8 @@ class OpenDocumentsNotifier extends StateNotifier<OpenDocuments> {
   Future<String> _readContent(String filePath) async {
     if (FileTypeUtils.viewKindOf(filePath).isMedia) return '';
     try {
-      if (!await reader.exists(filePath)) return '';
-      return await reader.read(filePath);
+      if (!await _reader.exists(filePath)) return '';
+      return await _reader.read(filePath);
     } catch (_) {
       return '// Error loading file\n';
     }

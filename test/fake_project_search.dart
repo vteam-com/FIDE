@@ -1,4 +1,6 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/project_search_hits.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/services/project_search_service.dart';
 
 import 'disk_services.dart';
@@ -16,8 +18,7 @@ class FakeProjectSearch extends ProjectSearchService {
   Future<ProjectSearchHits> search(
     String directoryPath,
     String query, {
-    bool caseSensitive = false,
-    bool wholeWord = false,
+    SearchOptions options = SearchOptions.none,
     int limit = AppMetric.projectSearchMaxResults,
   }) => answer(query);
 
@@ -25,8 +26,7 @@ class FakeProjectSearch extends ProjectSearchService {
   Future<ProjectSearchHits> searchFolders(
     List<String> directories,
     String query, {
-    bool caseSensitive = false,
-    bool wholeWord = false,
+    SearchOptions options = SearchOptions.none,
     int limit = AppMetric.projectSearchMaxResults,
   }) => answer(query);
 }

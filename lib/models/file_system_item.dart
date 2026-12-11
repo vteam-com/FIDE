@@ -59,16 +59,33 @@ class FileSystemItem {
     );
   }
 
-  /// The item for a project-tree [node]: its type, date, size and Git
-  /// status.
-  factory FileSystemItem.fromNode(ProjectNode node) {
+  /// The item for a project-tree [node]: its type, date and size, with
+  /// [gitStatus], which the tree doesn't hold.
+  factory FileSystemItem.fromNode(
+    ProjectNode node, {
+    GitFileStatus gitStatus = GitFileStatus.clean,
+  }) {
     return FileSystemItem(
       name: node.name,
       path: node.path,
       type: node.type,
       modified: node.modified,
       size: node.size,
-      gitStatus: node.gitStatus,
+      gitStatus: gitStatus,
+    );
+  }
+
+  /// This item with [status] as its Git status.
+  FileSystemItem withGitStatus(GitFileStatus status) {
+    if (status == gitStatus) return this;
+    return FileSystemItem(
+      name: name,
+      path: path,
+      type: type,
+      modified: modified,
+      size: size,
+      gitStatus: status,
+      movedFrom: movedFrom,
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/models/editor_search.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:flutter/widgets.dart';
 
 /// Find and replace in an editor's text: the find bar's fields and
@@ -34,11 +35,8 @@ class EditorSearchController extends ChangeNotifier {
   /// Whether the find bar shows.
   bool get isOpen => _isOpen;
 
-  /// Whether letter case must match.
-  bool get caseSensitive => _search.caseSensitive;
-
-  /// Whether matches must be whole words.
-  bool get wholeWord => _search.wholeWord;
+  /// How the query matches.
+  SearchOptions get options => _search.options;
 
   /// Index of the selected match, or [EditorSearch.noMatch].
   int get currentIndex => _search.currentIndex;
@@ -96,15 +94,9 @@ class EditorSearchController extends ChangeNotifier {
     if (_search.hasMatches) _select(_search.currentIndex);
   }
 
-  /// Sets whether letter case must match and searches again.
-  void setCaseSensitive(bool value) {
-    _search.caseSensitive = value;
-    search(_search.query);
-  }
-
-  /// Sets whether matches must be whole words and searches again.
-  void setWholeWord(bool value) {
-    _search.wholeWord = value;
+  /// Sets how the query matches to [options] and searches again.
+  void setOptions(SearchOptions options) {
+    _search.options = options;
     search(_search.query);
   }
 
@@ -141,8 +133,7 @@ class EditorSearchController extends ChangeNotifier {
       text,
       _search.query,
       replaceController.text,
-      caseSensitive: _search.caseSensitive,
-      wholeWord: _search.wholeWord,
+      options: _search.options,
     );
     if (replaced.count == 0) return 0;
     _code.replaceRange(0, text.length, replaced.text);

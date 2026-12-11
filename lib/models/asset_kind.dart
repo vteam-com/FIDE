@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_extension.dart';
 
 /// What an asset is for, which groups it in the Organized view's Assets
@@ -37,7 +38,7 @@ enum AssetKind {
 
   /// Data and text the app loads.
   data(AppStrings.data, {
-    AppStrings.json,
+    DataKeys.json,
     'yaml',
     'yml',
     'csv',

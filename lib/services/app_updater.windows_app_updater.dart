@@ -30,7 +30,7 @@ class WindowsAppUpdater extends AppUpdater {
   Future<void> startReplacer(String newApp, String staging) async {
     final quoted = ProcessRunner.powerShellLiteral;
     await runner.start(
-      AppStrings.powershell,
+      DataKeys.powershell,
       ProcessRunner.powerShellArguments(
         [
           'Wait-Process -Id $processId -ErrorAction SilentlyContinue',
@@ -46,7 +46,7 @@ class WindowsAppUpdater extends AppUpdater {
 
   @override
   Future<void> unpack(String archive, String into) => runner.runChecked(
-    AppStrings.powershell,
+    DataKeys.powershell,
     ProcessRunner.powerShellArguments(
       'Expand-Archive -LiteralPath ${ProcessRunner.powerShellLiteral(archive)} '
       '-DestinationPath ${ProcessRunner.powerShellLiteral(into)} -Force',

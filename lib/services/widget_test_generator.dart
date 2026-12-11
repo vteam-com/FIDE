@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/preview_generator.dart';
 import 'package:fide/services/preview_sampler.dart';
@@ -71,31 +72,9 @@ class WidgetTestGenerator {
     String path,
     PreviewTypeResolver resolver,
   ) {
-    var testPath = ProjectPaths(projectPath).mirrorTestOf(path);
-    var existing = _read(testPath);
-    if (existing != null && _mainBodyEnd(existing) == null) {
-      testPath = testPath.replaceFirst(
-        RegExp('${ProjectPaths.testSuffix}\$'),
-        _besideSuffix,
-      );
-      existing = _read(testPath);
-    }
+    final (:testPath, :existing) = _testFileOf(projectPath, path);
     final content = existing ?? _emptyTest;
-    final package = ProjectConfigReader.packageNameIn(projectPath) ?? '';
-    String uriFor(String uri, {String declaredIn = ''}) => movedImportUri(
-      uri,
-      declaredIn: declaredIn.isEmpty ? path : declaredIn,
-      from: testPath,
-      projectPath: projectPath,
-      packageName: package,
-    );
     final scan = resolver.scanOf(path);
-    final library = switch (scan.partOf) {
-      final uri? when !Uri.parse(uri).hasScheme => p.normalize(
-        p.join(p.dirname(path), uri),
-      ),
-      _ => path,
-    };
     final sampled = <String>{};
     final hasScopes = content.contains('Widget $_scopesName(');
     final wrapper = hasScopes
@@ -115,28 +94,23 @@ class WidgetTestGenerator {
       }
       sampled.addAll(sampler.imports);
       added.add(widget.name);
-      final pumped = scoped ? '$_scopesName($call)' : call;
-      tests.add(
-        "  testWidgets('${_testName(widget.name)}', (tester) async {\n"
-        '    await tester.pumpWidget(\n'
-        '      MaterialApp(home: Scaffold(body: $pumped)),\n'
-        '    );\n'
-        '    ${widget.typeParameters.isEmpty ? 'expect(find.byType(${widget.name}), findsOneWidget);' : 'expect(tester.takeException(), isNull);'}\n'
-        '  });\n',
-      );
+      tests.add(_testOf(widget, scoped ? '$_scopesName($call)' : call));
     }
     if (tests.isEmpty) {
       return (path: testPath, content: content, added: added, skipped: skipped);
     }
     final end = _mainBodyEnd(content)!;
     var written = content.replaceRange(end, end, tests.join('\n'));
-    if (wrapper != null) {
-      written =
-          '${written.trimRight()}\n\n'
-          '/// Provides the scopes the app provides to its widgets, which the\n'
-          '/// widgets tested here read.\n'
-          'Widget $_scopesName(Widget child) =>$wrapper;\n';
-    }
+    if (wrapper != null) written = _withScopes(written, wrapper);
+    final package = ProjectConfigReader.packageNameIn(projectPath) ?? '';
+    String uriFor(String uri, {String declaredIn = ''}) => movedImportUri(
+      uri,
+      declaredIn: declaredIn.isEmpty ? path : declaredIn,
+      from: testPath,
+      projectPath: projectPath,
+      packageName: package,
+    );
+    final library = _libraryOf(scan, path);
     final directives = [
       ..._testImports,
       "import '${uriFor(library)}';",
@@ -151,6 +125,54 @@ class WidgetTestGenerator {
     }
     return (path: testPath, content: written, added: added, skipped: skipped);
   }
+
+  /// The test file the widgets of the file at [path] of the project at
+  /// [projectPath] go to, with its content (null when there is none yet):
+  /// its mirror under `test/`, or a file beside it when the mirror's
+  /// `main` is no block.
+  static ({String testPath, String? existing}) _testFileOf(
+    String projectPath,
+    String path,
+  ) {
+    var testPath = ProjectPaths(projectPath).mirrorTestOf(path);
+    var existing = _read(testPath);
+    if (existing != null && _mainBodyEnd(existing) == null) {
+      testPath = testPath.replaceFirst(
+        RegExp('${ProjectPaths.testSuffix}\$'),
+        _besideSuffix,
+      );
+      existing = _read(testPath);
+    }
+    return (testPath: testPath, existing: existing);
+  }
+
+  /// The library the file at [path], scanned as [scan], belongs to: the
+  /// file itself, or the library a part file names by a relative URI.
+  static String _libraryOf(PreviewScan scan, String path) =>
+      switch (scan.partOf) {
+        final uri? when !Uri.parse(uri).hasScheme => p.normalize(
+          p.join(p.dirname(path), uri),
+        ),
+        _ => path,
+      };
+
+  /// The test pumping [pumped], the code building [widget], and checking
+  /// it builds.
+  static String _testOf(PreviewClass widget, String pumped) =>
+      "  testWidgets('${_testName(widget.name)}', (tester) async {\n"
+      '    await tester.pumpWidget(\n'
+      '      MaterialApp(home: Scaffold(body: $pumped)),\n'
+      '    );\n'
+      '    ${widget.typeParameters.isEmpty ? 'expect(find.byType(${widget.name}), findsOneWidget);' : 'expect(tester.takeException(), isNull);'}\n'
+      '  });\n';
+
+  /// [written] ending with the function providing the app's scopes, whose
+  /// body is [wrapper].
+  static String _withScopes(String written, String wrapper) =>
+      '${written.trimRight()}\n\n'
+      '/// Provides the scopes the app provides to its widgets, which the\n'
+      '/// widgets tested here read.\n'
+      'Widget $_scopesName(Widget child) =>$wrapper;\n';
 
   /// The name of the test pumping the widget [widget].
   static String _testName(String widget) => '$widget builds';

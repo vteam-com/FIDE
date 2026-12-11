@@ -5,7 +5,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/app_view_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_system_watcher.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/loading_progress.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_service.dart';
@@ -35,7 +35,7 @@ void main() {
 
     setUp(() {
       published = [];
-      progress = LoadingProgress(published.add, pace: Duration.zero);
+      progress = LoadingProgress(published.add);
     });
 
     List<(int, String, LoadingStatus)> log() => [
@@ -97,14 +97,7 @@ void main() {
           fileSystemWatcherProvider.overrideWith(
             (_) => FileSystemWatcher(watchEnabled: false),
           ),
-          gitServiceProvider.overrideWithValue(GitService(_NoGitRunner())),
-          projectLoadProgressProvider.overrideWith(
-            (ref) => LoadingProgress(
-              (actions) =>
-                  ref.read(loadingActionsProvider.notifier).state = actions,
-              pace: Duration.zero,
-            ),
-          ),
+          gitRunnerProvider.overrideWithValue(GitRunner(_NoGitRunner())),
         ],
       );
     });
@@ -125,23 +118,23 @@ void main() {
       return path;
     }
 
-    test('loads a project, logging its steps and remembering it', () async {
-      final path = flutterProject('one');
+    test(
+      'loads a project and remembers it, leaving the creation steps alone',
+      () async {
+        final path = flutterProject('one');
 
-      expect(
-        await container.read(projectManagerProvider).loadProject(path),
-        true,
-      );
+        expect(
+          await container.read(projectManagerProvider).loadProject(path),
+          true,
+        );
 
-      expect(container.read(currentProjectPathProvider), path);
-      expect(container.read(projectLoadedProvider), true);
-      expect(container.read(projectLoadingProvider), false);
-      expect(container.read(mruFoldersProvider), [path]);
-      expect(
-        container.read(loadingActionsProvider).map((a) => a.status),
-        everyElement(LoadingStatus.success),
-      );
-    });
+        expect(container.read(currentProjectPathProvider), path);
+        expect(container.read(projectLoadedProvider), true);
+        expect(container.read(projectLoadingProvider), false);
+        expect(container.read(mruFoldersProvider), [path]);
+        expect(container.read(loadingActionsProvider), isEmpty);
+      },
+    );
 
     test(
       'opens a path given with a trailing slash as the plain path',
@@ -181,10 +174,7 @@ void main() {
 
       expect(container.read(projectLoadedProvider), false);
       expect(container.read(mruFoldersProvider), isEmpty);
-      expect(
-        container.read(loadingActionsProvider).single.status,
-        LoadingStatus.failed,
-      );
+      expect(container.read(loadingActionsProvider), isEmpty);
     });
 
     test('the app view goes straight to the IDE', () async {

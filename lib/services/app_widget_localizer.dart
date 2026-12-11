@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/l10n_config.dart';
@@ -17,16 +18,6 @@ class AppWidgetLocalizer {
 
   /// ARB key of the app's title, which the title lookup reads.
   static const String titleKey = 'appTitle';
-
-  /// The widgets building an app, which take the localization arguments.
-  static const Set<String> _appWidgets = {
-    'MaterialApp',
-    'CupertinoApp',
-    'WidgetsApp',
-  };
-
-  /// The named constructor of an app widget driven by a router.
-  static const String _routerConstructor = 'router';
 
   /// The app widget parameter taking the localization delegates.
   static const String _delegatesParameter = 'localizationsDelegates';
@@ -128,7 +119,7 @@ class AppWidgetLocalizer {
   /// The app widgets [content] builds, in source order; parsed only when
   /// it names one.
   static List<_AppWidget> _apps(String content) {
-    if (!_appWidgets.any(content.contains)) return const [];
+    if (!CodeTaxonomy.appWidgets.any(content.contains)) return const [];
     final visitor = _AppWidgetVisitor();
     parseDart(content).unit.accept(visitor);
     return visitor.apps;

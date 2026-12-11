@@ -48,7 +48,6 @@ class AppDuration {
   /// How long after the login shell's `PATH` failed to read it is read
   /// again, in the background.
   static const Duration loginShellRetryInterval = Duration(minutes: 1);
-  static const Duration projectLoadDelay = Duration(milliseconds: 150);
 
   /// How long a burst of edits or file system events must pause before
   /// the views depending on them update.

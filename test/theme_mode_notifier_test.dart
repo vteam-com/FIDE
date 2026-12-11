@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -16,59 +16,63 @@ void main() {
   test(
     'load restores the saved mode and keeps the default without one',
     () async {
-      final notifier = ThemeModeNotifier(SharedPreferences.getInstance());
+      final (notifier, notifierState) = notifierOf(themeModeProvider);
       await notifier.load();
-      expect(stateOf(notifier), ThemeMode.system);
+      expect(notifierState(), ThemeMode.system);
 
       SharedPreferences.setMockInitialValues({PrefKeys.themeMode: 'dark'});
-      final restored = ThemeModeNotifier(SharedPreferences.getInstance());
+      final (restored, restoredState) = notifierOf(themeModeProvider);
       await restored.load();
-      expect(stateOf(restored), ThemeMode.dark);
+      expect(restoredState(), ThemeMode.dark);
     },
   );
 
   test('select applies the mode and saves it', () async {
-    final notifier = ThemeModeNotifier(SharedPreferences.getInstance());
+    final (notifier, notifierState) = notifierOf(themeModeProvider);
 
     await notifier.select(ThemeMode.light);
 
-    expect(stateOf(notifier), ThemeMode.light);
+    expect(notifierState(), ThemeMode.light);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(PrefKeys.themeMode), 'light');
   });
 
   group('PersistedNotifier', () {
     test('keeps the value shown when the preferences fail', () async {
-      final notifier = ThemeModeNotifier(
-        Future.error(StateError('no preferences')),
+      final (notifier, notifierState) = notifierOf(
+        themeModeProvider,
+        prefs: Future.error(StateError('no preferences')),
       );
 
       await notifier.load();
       await notifier.select(ThemeMode.dark);
 
-      expect(stateOf(notifier), ThemeMode.dark);
+      expect(notifierState(), ThemeMode.dark);
     });
 
     test('a load ending after a new value keeps the new value', () async {
       SharedPreferences.setMockInitialValues({PrefKeys.themeMode: 'dark'});
       final prefs = Completer<SharedPreferences>();
-      final notifier = ThemeModeNotifier(prefs.future);
+      final (notifier, notifierState) = notifierOf(
+        themeModeProvider,
+        prefs: prefs.future,
+      );
 
       final load = notifier.load();
       final select = notifier.select(ThemeMode.light);
       prefs.complete(await SharedPreferences.getInstance());
       await (load, select).wait;
 
-      expect(stateOf(notifier), ThemeMode.light);
+      expect(notifierState(), ThemeMode.light);
     });
 
     test('ignores a saved value it cannot decode', () async {
       SharedPreferences.setMockInitialValues({PrefKeys.themeMode: 'sepia'});
-      final notifier = ThemeModeNotifier(SharedPreferences.getInstance());
+      final (notifier, notifierState) = notifierOf(themeModeProvider);
 
       await notifier.load();
 
-      expect(stateOf(notifier), ThemeMode.system);
+      expect(notifierState(), ThemeMode.system);
     });
   });
 }

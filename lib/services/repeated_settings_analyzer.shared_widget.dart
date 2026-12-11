@@ -129,7 +129,7 @@ class _SharedWidget {
       for (final MapEntry(:key, :value) in named.entries) '$key: $value',
     ];
     return SourceEdit(
-      call.location.path,
+      call.location.location.path,
       call.offset,
       call.source,
       '${call.isConst ? 'const ' : ''}$name(${arguments.join(', ')})',

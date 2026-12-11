@@ -42,8 +42,9 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
   /// The values the dialog reads from the view, by field name.
   final Map<String, _Capture> captures = {};
 
-  /// Replacements in the dialog's code, by offset in its unit.
-  final Map<int, (int, String)> replacements = {};
+  /// Replacements in the dialog's code, by offset in its unit: the last
+  /// one made at an offset wins.
+  final Map<int, TextEdit> replacements = {};
 
   /// The types the fields name, which the new file imports.
   final List<Element> typeElements = [];
@@ -295,7 +296,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
 
   /// Replaces [node]'s code in the dialog by [text].
   void _replace(AstNode node, String text) =>
-      replacements[node.offset] = (node.length, text);
+      replacements[node.offset] = TextEdit(node.offset, node.length, text);
 
   /// Records the use of the view's widget's field written `widget.x`, or
   /// its method called `widget.x()`; refuses any other use of `widget`.
@@ -325,7 +326,11 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
         final argument = '$_widgetGetter.${methodName.name}';
         // `widget.x(…)` calls the field `x(…)`
         if (_capture(methodName.name, type, argument, node) case final field?) {
-          replacements[node.offset] = (methodName.end - node.offset, field);
+          replacements[node.offset] = TextEdit.range(
+            node.offset,
+            methodName.end,
+            field,
+          );
         }
       default:
         refuse('No automatic fix: it passes the view\'s widget on.');

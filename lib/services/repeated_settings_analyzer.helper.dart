@@ -107,7 +107,7 @@ class _Helper {
       for (final MapEntry(:key, :value) in named.entries) '$key: $value',
     ];
     return SourceEdit(
-      call.location.path,
+      call.location.location.path,
       call.offset,
       call.source,
       '$name(${arguments.join(', ')})',

@@ -1,19 +1,17 @@
+import 'package:fide/models/source_location.dart';
+
 /// A word of the project's text that no known word matches, where it is,
 /// and the closest known word, if one is near.
 class SpellingFinding {
-  /// Creates the finding of [word] at [line] of the file at [path].
+  /// Creates the finding of [word] at [location], its file's path absolute.
   const SpellingFinding({
-    required this.path,
-    required this.line,
+    required this.location,
     required this.word,
     this.suggestion,
   });
 
-  /// Absolute path of the file.
-  final String path;
-
-  /// Line the word is on, from 1.
-  final int line;
+  /// Where the word is: the file's absolute path and 1-based line.
+  final SourceLocation location;
 
   /// The unknown word, lowercase.
   final String word;

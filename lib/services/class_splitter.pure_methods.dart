@@ -24,7 +24,7 @@ class _PureMethods {
 
   /// The methods among [names] that move, with the text edits of [_unit]
   /// moving them; none when none can.
-  ({Set<String> moved, Map<int, (int, String)> edits}) plan(Set<String> names) {
+  ({Set<String> moved, List<TextEdit> edits}) plan(Set<String> names) {
     final element = _state.declaredFragment!.element;
     final scope = _unit.unit.declaredFragment!.scope;
     final methods = [
@@ -42,28 +42,27 @@ class _PureMethods {
             !_InstanceUses.anyIn(member, element))
           member,
     ];
-    if (methods.isEmpty) return (moved: const {}, edits: const {});
+    if (methods.isEmpty) return (moved: const {}, edits: const []);
 
     final content = _unit.content;
-    final edits = <int, (int, String)>{};
+    final edits = <TextEdit>[];
     final functions = <String>[];
     for (final method in methods) {
       final start = TextOffsets.lineStartOf(content, method.offset);
       final end = TextOffsets.lineEndAfter(content, method.end);
-      final text = TextOffsets.applyEdits(content.substring(start, end), {
+      final text = TextEdit.applyAll(content.substring(start, end), [
         for (final name in _InstanceUses.unqualifiedStatics(method, element))
           // `$_suffix` in a string takes braces: `${Foo._suffix}`
-          if (name.parent case InterpolationExpression(rightBracket: null)) ...{
-            name.offset - start: (0, '{${element.name}.'),
-            name.end - start: (0, '}'),
-          } else
-            name.offset - start: (0, '${element.name}.'),
-      });
+          if (name.parent case InterpolationExpression(rightBracket: null)) ...[
+            TextEdit.insert(name.offset - start, '{${element.name}.'),
+            TextEdit.insert(name.end - start, '}'),
+          ] else
+            TextEdit.insert(name.offset - start, '${element.name}.'),
+      ]);
       functions.add(_dedented(text).trimRight());
-      final removed = _SourceRanges.tidied(content, (offset: start, end: end));
-      edits[removed.offset] = (removed.end - removed.offset, '');
+      edits.add(_SourceRanges.tidied(content, TextEdit.remove(start, end)));
     }
-    edits[_state.end] = (0, '\n\n${functions.join('\n\n')}');
+    edits.add(TextEdit.insert(_state.end, '\n\n${functions.join('\n\n')}'));
     return (
       moved: {for (final method in methods) method.name.lexeme},
       edits: edits,

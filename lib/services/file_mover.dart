@@ -2,6 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:path/path.dart' as p;
@@ -123,7 +124,7 @@ class _Repointer {
   /// place.
   String rewrite(String content) {
     final unit = parseDart(content).unit;
-    final edits = <int, (int, String)>{};
+    final edits = <TextEdit>[];
     final placed = <String>[];
     for (final directive in unit.directives) {
       final literals = [
@@ -161,18 +162,21 @@ class _Repointer {
                 _quoted(content, literal, uri),
               ),
         );
-        edits[line.start] = (line.end - line.start, '');
+        edits.add(TextEdit.remove(line.start, line.end));
       } else {
         for (final MapEntry(key: literal, value: uri) in uris.entries) {
-          edits[literal.offset] = (
-            literal.length,
-            _quoted(content, literal, uri),
+          edits.add(
+            TextEdit(
+              literal.offset,
+              literal.length,
+              _quoted(content, literal, uri),
+            ),
           );
         }
       }
     }
     if (edits.isEmpty) return content;
-    var result = TextOffsets.applyEdits(content, edits);
+    var result = TextEdit.applyAll(content, edits);
     for (final line in placed) {
       result = withDirective(result, line);
     }

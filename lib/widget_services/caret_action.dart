@@ -155,8 +155,8 @@ enum CaretAction {
     final name = caret.name.toLowerCase();
     final findings = ref.read(spellingProvider).value?.findings ?? const [];
     for (final finding in findings) {
-      if (finding.path == caret.filePath &&
-          finding.line == caret.line &&
+      if (finding.location.path == caret.filePath &&
+          finding.location.line == caret.line &&
           name.contains(finding.word)) {
         return finding.word;
       }
@@ -198,7 +198,7 @@ enum CaretAction {
 
   /// Shows the Search tab searching the project for [caret]'s name.
   static Future<void> _search(WidgetRef ref, EditorCaret caret) async {
-    ref.read(projectSearchRequestProvider.notifier).state = caret.name;
+    ref.read(projectSearchRequestProvider.notifier).set(caret.name);
     showLeftPanelTab(ref.read, LeftPanelTab.search);
   }
 }

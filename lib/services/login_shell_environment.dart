@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:logging/logging.dart';
 
 /// Reads the environment variables to set on launched processes, as
 /// [LoginShellEnvironment.load] does.
@@ -25,6 +26,7 @@ typedef EnvironmentLoader = Future<Map<String, String>> Function();
 ///
 /// Each instance keeps its own read, so a test makes a fresh one.
 class LoginShellEnvironment {
+  static final Logger _logger = Logger('LoginShellEnvironment');
   static const String _pathKey = 'PATH';
   static const String _marker = '__FIDE_PATH__';
 
@@ -124,6 +126,13 @@ class LoginShellEnvironment {
     return named ? const {} : const {_langKey: utf8Locale};
   }
 
+  /// Logs that the login shell's `PATH` could not be read, for [error];
+  /// returns null, the `PATH` read.
+  static Null _unread(Exception error) {
+    _logger.warning('Could not read the login shell PATH: $error');
+    return null;
+  }
+
   /// Runs the user's shell as an interactive login shell, so every profile
   /// file that edits `PATH` is sourced, and prints `PATH` between markers to
   /// skip any banner the profile prints.
@@ -149,8 +158,10 @@ class LoginShellEnvironment {
       final match = RegExp('$_marker(.*)$_marker').firstMatch(await output);
       final path = match?.group(1)?.trim() ?? '';
       return path.isEmpty ? null : path;
-    } catch (_) {
-      return null;
+    } on IOException catch (error) {
+      return _unread(error);
+    } on FormatException catch (error) {
+      return _unread(error);
     }
   }
 }

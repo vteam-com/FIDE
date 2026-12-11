@@ -5,6 +5,7 @@ import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/sdk_floor.dart';
+import 'package:fide/models/source_location.dart';
 
 /// Project health checks: the lock file, the SDK constraints against what
 /// the locked packages need, and large files. A failed check
@@ -42,8 +43,10 @@ class HealthIndicators {
           if (rootPath != null)
             for (final gap in sdkGaps)
               QualityFinding(
-                path: ProjectPaths(rootPath).pubspec,
-                line: gap.line,
+                location: SourceLocation(
+                  ProjectPaths(rootPath).pubspec,
+                  gap.line,
+                ),
                 text:
                     '${gap.name}: pubspec.yaml allows '
                     '${gap.declared ?? 'any version'}, the packages need '

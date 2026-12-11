@@ -4,6 +4,7 @@ import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/file_coverage.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/widget_services/caret_action.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
@@ -46,9 +47,8 @@ void main() {
         lineHits: const {gapLine: 0, coveredLine: 1},
         gaps: [
           CoverageGap(
-            path: cart,
+            location: SourceLocation(cart, gapLine),
             name: 'Cart.total',
-            line: gapLine,
             lines: const [gapLine],
             kind: kind,
           ),

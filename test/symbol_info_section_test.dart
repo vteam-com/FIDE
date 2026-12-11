@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/panels/right/symbol_info_section.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_controller.dart';
@@ -41,8 +42,7 @@ class _FakeFinder extends ReferenceFinder {
 SearchResult _place(String path, String content, String name) {
   final start = content.indexOf(name);
   return SearchResult(
-    filePath: path,
-    lineNumber: 1,
+    location: SourceLocation(path, 1),
     lineContent: content,
     matchStart: start,
     matchEnd: start + name.length,
@@ -100,7 +100,7 @@ void main() {
       ),
     );
     await tester.pump();
-    container.read(editorCursorLineProvider.notifier).state = line;
+    container.read(editorCursorLineProvider.notifier).set(line);
     // Past the debounce of the callers lookup
     await tester.pumpAndSettle(AppDuration.updateDebounce * 2);
     return container;

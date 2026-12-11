@@ -16,7 +16,7 @@ class WindowsDesktopShell extends DesktopShell {
 
   @override
   Future<Process> playSound(String file) => runner.start(
-    AppStrings.powershell,
+    DataKeys.powershell,
     ProcessRunner.powerShellArguments(
       '(New-Object Media.SoundPlayer ${ProcessRunner.powerShellLiteral(file)})'
       '.PlaySync()',
@@ -25,9 +25,9 @@ class WindowsDesktopShell extends DesktopShell {
 
   @override
   Future<void> revealFile(String file) =>
-      runner.run(AppStrings.explorer2, ['/select,$file']);
+      runner.run(DataKeys.explorer, ['/select,$file']);
 
   @override
   Future<void> revealInFileManager(String directory) =>
-      runner.run(AppStrings.explorer2, [directory]);
+      runner.run(DataKeys.explorer, [directory]);
 }

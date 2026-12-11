@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/sound_player.dart';

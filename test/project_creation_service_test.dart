@@ -1,13 +1,14 @@
 import 'dart:io';
 
-import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/creation_outcome.dart';
 import 'package:fide/models/creation_report.dart';
 import 'package:fide/models/creation_step.dart';
+import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/loading_action.dart';
 import 'package:fide/models/project_creation_request.dart';
-import 'package:fide/services/git_service.dart';
 import 'package:fide/services/arb_service.dart';
+import 'package:fide/services/git_runner.dart';
+import 'package:fide/services/git_work_tree.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
@@ -71,7 +72,7 @@ void main() {
     FakeChatModel? model,
   ]) => ProjectCreationService(
     runner,
-    GitService(runner),
+    GitWorkTree(GitRunner(runner)),
     LocalizationSetup(
       runner,
       const ProjectConfigReader(),

@@ -1,5 +1,6 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/models/editor_search.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/panels/center/editor/editor_search_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,12 +77,15 @@ void main() {
       search.search('foo');
       expect(search.matchCount, 3);
 
-      search.setCaseSensitive(true);
+      search.setOptions(const SearchOptions(matchCase: true));
       expect(search.matchCount, 2);
 
-      search.setWholeWord(true);
+      search.setOptions(search.options.copyWith(wholeWord: true));
       expect(search.matchCount, 1);
-      expect((search.caseSensitive, search.wholeWord), (true, true));
+      expect(
+        search.options,
+        const SearchOptions(matchCase: true, wholeWord: true),
+      );
     });
 
     test('replace swaps the current match and moves on', () {

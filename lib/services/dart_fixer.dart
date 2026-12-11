@@ -1,5 +1,10 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
+import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/text_edit.dart';
+import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:path/path.dart' as p;
@@ -25,12 +30,9 @@ class DartFixer {
     multiLine: true,
   );
 
-  /// An import `dart fix` adds under a generated prefix, such as
-  /// `import 'package:app/a.dart' as prefix0;`.
-  static final RegExp _prefixedImport = RegExp(
-    r'''^import\s+(['"])(?<uri>[^'"]+)\1\s+as\s+(?<prefix>prefix\d+)\s*;[ \t]*\r?\n?''',
-    multiLine: true,
-  );
+  /// The name `dart fix` gives the prefix of an import it adds, such as
+  /// `prefix0` in `import 'package:app/a.dart' as prefix0;`.
+  static final RegExp _generatedPrefix = RegExp(r'^prefix\d+$');
 
   /// Applies `dart fix` for [codes] to the project at [projectPath];
   /// returns the absolute paths of the files it changed. Throws with the
@@ -62,14 +64,38 @@ class DartFixer {
   /// file under a generated prefix, nor that prefix where it is used:
   /// names the file declares need no import.
   static String withoutSelfImports(String content, String path) {
-    var cleaned = content;
-    for (final match in _prefixedImport.allMatches(content)) {
-      if (!_namesFile(match.namedGroup('uri')!, path)) continue;
-      cleaned = cleaned
-          .replaceFirst(match.group(0)!, '')
-          .replaceAll(RegExp('\\b${match.namedGroup('prefix')}\\.'), '');
+    final unit = parseDart(content).unit;
+    final edits = <TextEdit>[];
+    for (final directive in unit.directives.whereType<ImportDirective>()) {
+      final prefix = directive.prefix?.name;
+      final uri = directive.uri.stringValue;
+      if (prefix == null ||
+          uri == null ||
+          !_generatedPrefix.hasMatch(prefix) ||
+          !_namesFile(uri, path)) {
+        continue;
+      }
+      final start = TextOffsets.lineStartOf(content, directive.offset);
+      edits.add(
+        TextEdit.remove(
+          start,
+          TextOffsets.lineEndAfter(content, directive.end),
+        ),
+      );
+      // Each `prefix0.` naming what the file declares
+      for (
+        Token? token = directive.endToken.next;
+        token != null && !token.isEof;
+        token = token.next
+      ) {
+        if (token.type == TokenType.IDENTIFIER &&
+            token.lexeme == prefix &&
+            token.next?.type == TokenType.PERIOD) {
+          edits.add(TextEdit.remove(token.offset, token.next!.end));
+        }
+      }
     }
-    return cleaned;
+    return TextEdit.applyAll(content, edits);
   }
 
   /// Whether the import [uri] written in the file at [path] names that

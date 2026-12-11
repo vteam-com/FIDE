@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/services/login_shell_environment.dart';
+import 'package:logging/logging.dart';
 
 /// Receives the output of a streamed process, one trimmed non-empty chunk at a time.
 typedef ProcessOutputCallback = void Function(String text);
@@ -14,6 +15,8 @@ typedef ProcessOutputCallback = void Function(String text);
 /// tests can substitute a fake that records commands and returns canned
 /// results.
 class ProcessRunner {
+  static final Logger _logger = Logger('ProcessRunner');
+
   /// The command running the Flutter tool, found on the login shell's
   /// `PATH`; always launched in a shell, as it is a shell script.
   static const String flutterExecutable = 'flutter';
@@ -33,6 +36,13 @@ class ProcessRunner {
 
   /// The [EnvironmentLoader] adding no variable.
   static Future<Map<String, String>> _noVariables() async => const {};
+
+  /// Logs that [executable] failed to start or gave unreadable output
+  /// with [error], which the caller turns into no result; returns null.
+  static Null _dropped(String executable, Exception error) {
+    _logger.fine('$executable gave no result: $error');
+    return null;
+  }
 
   /// Whether [executable] launches in a shell: when asked, and always for
   /// [flutterExecutable], so no caller has to remember it.
@@ -158,8 +168,8 @@ class ProcessRunner {
       );
       if (result.exitCode != 0) return null;
       return Uint8List.fromList(result.stdout as List<int>);
-    } catch (_) {
-      return null;
+    } on IOException catch (error) {
+      return _dropped(executable, error);
     }
   }
 
@@ -182,8 +192,10 @@ class ProcessRunner {
         environment: environment,
       );
       return result.exitCode == 0 ? result.stdout.toString() : null;
-    } catch (_) {
-      return null;
+    } on IOException catch (error) {
+      return _dropped(executable, error);
+    } on FormatException catch (error) {
+      return _dropped(executable, error);
     }
   }
 

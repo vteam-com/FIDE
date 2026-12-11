@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:fide/models/project_search_hits.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -99,11 +101,10 @@ void main() {
     final searching = ProjectFileStore(
       project.path,
       searcher: FakeProjectSearch(
-        (query) async => (
+        (query) async => ProjectSearchHits(
           results: [
             SearchResult(
-              filePath: gone,
-              lineNumber: 1,
+              location: SourceLocation(gone, 1),
               lineContent: query,
               matchStart: 0,
               matchEnd: query.length,

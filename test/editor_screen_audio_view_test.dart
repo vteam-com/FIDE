@@ -65,7 +65,7 @@ void main() {
     final path = p.join(folder.path, 'jump.wav');
     File(path).writeAsBytesSync(WavCodec.encode(tone(seconds: 1)));
     await open(tester, path);
-    expect(find.textContaining('8 kHz • Mono'), findsOneWidget);
+    expect(find.textContaining('8 kHz · Mono'), findsOneWidget);
     expect(find.text('0:01.000'), findsOneWidget);
     expect(pendingSave, isNull);
     expect(button(tester, 'Discard').onPressed, isNull);

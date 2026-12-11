@@ -65,7 +65,7 @@ void main() {
       "    return Center(child: Text('a'));\n  }\n}\n",
     );
     await pump(tester, FileOutline(path: path));
-    container.read(editorCursorLineProvider.notifier).state = 3;
+    container.read(editorCursorLineProvider.notifier).set(3);
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
     // The widget under the cursor shows its menu button
@@ -87,11 +87,11 @@ void main() {
   testWidgets('shows nothing while its file row folds it', (tester) async {
     await pump(tester, FileOutline(path: path));
 
-    container.read(foldedOutlinePathProvider.notifier).state = path;
+    container.read(foldedOutlinePathProvider.notifier).set(path);
     await tester.pump();
     expect(find.text('First'), findsNothing);
 
-    container.read(foldedOutlinePathProvider.notifier).state = null;
+    container.read(foldedOutlinePathProvider.notifier).set(null);
     await tester.pumpAndSettle();
     expect(find.text('First'), findsOneWidget);
   });
@@ -103,8 +103,9 @@ void main() {
     expect(find.text('notes.md'), findsOneWidget);
     expect(find.text('First'), findsNothing);
 
-    container.read(selectedFileProvider.notifier).state =
-        FileSystemItem.fromPath(path);
+    container
+        .read(selectedFileProvider.notifier)
+        .set(FileSystemItem.fromPath(path));
     await tester.pumpAndSettle();
 
     expect(find.text('First'), findsOneWidget);

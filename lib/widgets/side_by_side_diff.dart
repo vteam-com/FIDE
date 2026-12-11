@@ -1,12 +1,10 @@
-// ignore_for_file: deprecated_member_use
-
-import 'dart:isolate';
-
-import 'package:diff_match_patch/diff_match_patch.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/diff_row.dart';
+import 'package:fide/models/diff_type.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/services/line_diff.dart';
 import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/loading_indicator.dart';
@@ -18,9 +16,9 @@ import 'package:fide/widgets/surface_header_band.dart';
 import 'package:fide/widgets/surface_padding.dart';
 import 'package:material_ui/material_ui.dart';
 
-part 'side_by_side_diff.diff_line.dart';
 part 'side_by_side_diff.filler.dart';
 part 'side_by_side_diff.geometry.dart';
+part 'side_by_side_diff.measure.dart';
 part 'side_by_side_diff.minimap.dart';
 
 /// Shows two versions of a text side by side, deleted lines in red,
@@ -36,135 +34,14 @@ class SideBySideDiff extends StatefulWidget {
     required this.newText,
   });
 
-  /// Character code of the first encoded line; 0 is skipped because some
-  /// tools treat the null character as a string terminator.
-  static const int _firstLineCode = 1;
-
-  /// Highest character code a line is encoded as: one UTF-16 code unit.
-  static const int _lastLineCode = 0xFFFF;
-
-  /// How many distinct lines can be encoded, one character each.
-  static const int _maxDistinctLines =
-      _lastLineCode - _firstLineCode + 1 - _surrogateCount;
-
-  /// How many UTF-16 surrogate codes there are, from [_surrogatesStart].
-  static const int _surrogateCount = 0x800;
-
-  /// First UTF-16 surrogate code, skipped when encoding lines since a lone
-  /// surrogate isn't a character.
-  static const int _surrogatesStart = 0xD800;
-
-  /// Combined length, in characters, of texts diffed right away; longer
-  /// ones are diffed in a background isolate, so the UI never waits.
-  static const int maxInlineDiffLength = 20000;
-
   /// The modified version, shown on the right.
   final String newText;
 
   /// The original version, shown on the left.
   final String oldText;
 
-  /// Indexes in [lines] where each change starts: a deleted or added line
-  /// that follows an unchanged line or the start of the text.
-  static List<int> changeStarts(List<DiffLine> lines) => [
-    for (var i = 0; i < lines.length; i++)
-      if (lines[i].type != DiffType.equal &&
-          (i == 0 || lines[i - 1].type == DiffType.equal))
-        i,
-  ];
-
-  /// Compares [oldText] and [newText] line by line and returns one row per
-  /// unchanged, deleted, added or modified line, numbered on each side: a
-  /// line edited in place stays one row, its changed characters marked.
-  ///
-  /// Runs on the calling isolate; [computeLinesInBackground] doesn't.
-  static List<DiffLine> computeLines(String oldText, String newText) {
-    final oldLines = oldText.isEmpty ? <String>[] : oldText.split('\n');
-    final newLines = newText.split('\n');
-
-    final diffLines = <DiffLine>[];
-    int oldLineNum = 1;
-    int newLineNum = 1;
-    void add(int operation, String line) {
-      if (operation == DIFF_DELETE) {
-        diffLines.add(
-          DiffLine(
-            oldLine: '${oldLineNum++}',
-            oldContent: line,
-            newLine: '',
-            newContent: '',
-            type: DiffType.deletion,
-          ),
-        );
-      } else if (operation == DIFF_INSERT) {
-        diffLines.add(
-          DiffLine(
-            oldLine: '',
-            oldContent: '',
-            newLine: '${newLineNum++}',
-            newContent: line,
-            type: DiffType.addition,
-          ),
-        );
-      } else {
-        diffLines.add(
-          DiffLine(
-            oldLine: '${oldLineNum++}',
-            oldContent: line,
-            newLine: '${newLineNum++}',
-            newContent: line,
-            type: DiffType.equal,
-          ),
-        );
-      }
-    }
-
-    if ({...oldLines, ...newLines}.length > _maxDistinctLines) {
-      // Too many distinct lines to encode: shown as all replaced
-      for (final line in oldLines) {
-        add(DIFF_DELETE, line);
-      }
-      for (final line in newLines) {
-        add(DIFF_INSERT, line);
-      }
-      return diffLines;
-    }
-
-    // Encode each distinct line as one character so diff_match_patch
-    // compares whole lines instead of the characters inside them.
-    final codes = <String, int>{};
-    String encode(List<String> lines) => String.fromCharCodes(
-      lines.map(
-        (line) => codes.putIfAbsent(line, () => _lineCode(codes.length)),
-      ),
-    );
-    final encodedOld = encode(oldLines);
-    final encodedNew = encode(newLines);
-    final linesByCode = {for (final e in codes.entries) e.value: e.key};
-    for (final diff in DiffMatchPatch().diff(encodedOld, encodedNew)) {
-      for (final code in diff.text.codeUnits) {
-        add(diff.operation, linesByCode[code]!);
-      }
-    }
-    return DiffLine.pairModified(diffLines);
-  }
-
-  /// [computeLines] run in a background isolate, so diffing long texts
-  /// doesn't hold up the UI.
-  static Future<List<DiffLine>> computeLinesInBackground(
-    String oldText,
-    String newText,
-  ) => Isolate.run(() => computeLines(oldText, newText));
-
   @override
   State<SideBySideDiff> createState() => _SideBySideDiffState();
-
-  /// The character encoding the line first seen at [index]: one UTF-16
-  /// code unit, skipping the surrogates.
-  static int _lineCode(int index) {
-    final code = index + _firstLineCode;
-    return code < _surrogatesStart ? code : code + _surrogateCount;
-  }
 }
 
 class _SideBySideDiffState extends State<SideBySideDiff> {
@@ -186,29 +63,24 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
 
   /// The rows, text style, side width and wrapping [_geometry] was laid
   /// out for, so it is measured again only when one changes.
-  (List<DiffLine>, TextStyle, double, bool)? _geometryKey;
+  (List<DiffRow>, TextStyle, double, bool)? _geometryKey;
 
   /// The horizontal scroller shared by both sides, so their columns stay
   /// in line.
   final ScrollController _horizontalController = ScrollController();
 
   /// The diff rows; null until the first diff is done.
-  List<DiffLine>? _lines;
+  List<DiffRow>? _lines;
   final ScrollController _scrollController = ScrollController();
 
   /// The original and modified sides sharing a row's width.
   static const int _sides = 2;
 
-  /// How many times wider than a monospace character a glyph can be
-  /// (wide East Asian characters, emoji): a line of fewer characters than
-  /// half what fits can neither wrap nor be the widest.
-  static const int _widestGlyphRatio = 2;
-
   /// Width of the widest line on either side, unwrapped.
   double _widestLine = 0;
 
   /// The rows and text style [_widestLine] was measured for.
-  (List<DiffLine>, TextStyle)? _widestLineKey;
+  (List<DiffRow>, TextStyle)? _widestLineKey;
 
   /// Whether long lines wrap instead of scrolling sideways.
   bool _wrapLines = false;
@@ -290,7 +162,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   /// The rows of [lines] across [width], then the minimap: lines too wide
   /// for their side scroll sideways together, pinning the line numbers,
   /// tints and the vertical scroller, unless [_wrapLines] wraps them.
-  Widget _buildBody(BuildContext context, List<DiffLine> lines, double width) {
+  Widget _buildBody(BuildContext context, List<DiffRow> lines, double width) {
     final rowsWidth = width - AppSize.diffMinimapWidth;
     final textWidth = _sideTextWidth(rowsWidth);
     final style = DefaultTextStyle.of(context).style.merge(AppTextStyle.code);
@@ -380,7 +252,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   /// side, the deleted side tinted red and the added one green, the side
   /// missing the line hatched; a modified line marks its changed
   /// characters more.
-  Widget _buildRow(DiffLine line, int index) {
+  Widget _buildRow(DiffRow line, int index) {
     final modified = line.type == DiffType.modification;
     final top = _geometry.topOf(index);
     return Row(
@@ -499,13 +371,13 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     final generation = ++_generation;
     final oldText = widget.oldText;
     final newText = widget.newText;
-    if (oldText.length + newText.length <= SideBySideDiff.maxInlineDiffLength) {
+    if (oldText.length + newText.length <= LineDiff.maxInlineDiffLength) {
       _computing = false;
-      _show(SideBySideDiff.computeLines(oldText, newText));
+      _show(LineDiff.computeLines(oldText, newText));
       return;
     }
     _computing = true;
-    SideBySideDiff.computeLinesInBackground(oldText, newText).then((lines) {
+    LineDiff.computeLinesInBackground(oldText, newText).then((lines) {
       if (!mounted || generation != _generation) return;
       setState(() {
         _computing = false;
@@ -542,56 +414,22 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   /// as far, and while [_wrapLines] is on, each row's height, as tall as
   /// its side wrapping to the most lines.
   void _layOut(
-    List<DiffLine> lines,
+    List<DiffRow> lines,
     TextStyle style,
     TextScaler scaler,
     double textWidth,
   ) {
-    final narrowest = _textSize('M', style, scaler, null).width;
-    // Lines short enough that they can't wrap nor be the widest, at any
-    // glyph width, are never measured
-    final fits = narrowest <= 0
-        ? 0
-        : textWidth ~/ (narrowest * _widestGlyphRatio);
+    final measure = _DiffMeasure(style, scaler, Directionality.of(context));
     if (_widestLineKey != (lines, style)) {
       _widestLineKey = (lines, style);
-      final longest = lines.fold(
-        0,
-        (most, line) => [
-          most,
-          line.oldContent.length,
-          line.newContent.length,
-        ].reduce((a, b) => a > b ? a : b),
-      );
-      var widest = 0.0;
-      for (final line in lines) {
-        for (final content in [line.oldContent, line.newContent]) {
-          if (content.length * _widestGlyphRatio < longest) continue;
-          final width = _textSize(content, style, scaler, null).width;
-          if (width > widest) widest = width;
-        }
-      }
-      _widestLine = widest;
+      _widestLine = _DiffGeometry.widestLineOf(lines, measure);
     }
     final key = (lines, style, textWidth, _wrapLines);
     if (_geometryKey == key) return;
     _geometryKey = key;
-    if (!_wrapLines) {
-      _geometry = _DiffGeometry.uniform(lines.length);
-      return;
-    }
-    final padding = AppPadding.listItem.vertical;
-    double heightOf(String content) => content.length <= fits
-        ? AppSize.diffRowHeight
-        : _textSize(content, style, scaler, textWidth).height + padding;
-    _geometry = _DiffGeometry.of([
-      for (final line in lines)
-        [
-          AppSize.diffRowHeight,
-          heightOf(line.oldContent),
-          heightOf(line.newContent),
-        ].reduce((a, b) => a > b ? a : b),
-    ]);
+    _geometry = _wrapLines
+        ? _DiffGeometry.wrapped(lines, measure, textWidth)
+        : _DiffGeometry.uniform(lines.length);
   }
 
   /// [content] split so each range of [changes] shows on a stronger tint
@@ -658,10 +496,10 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   /// Shows [lines] as the diff; the first diff shown opens on its first
   /// change, so the user needn't press Next to reach it, while a later one
   /// keeps the place the user scrolled to.
-  void _show(List<DiffLine> lines) {
+  void _show(List<DiffRow> lines) {
     final isFirst = _lines == null;
     _lines = lines;
-    _changeStarts = SideBySideDiff.changeStarts(lines);
+    _changeStarts = LineDiff.changeStarts(lines);
     if (!isFirst || _changeStarts.isEmpty) return;
     final first = _changeStarts.first;
     WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
@@ -677,24 +515,6 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       AppSize.diffLineNumberWidth -
       AppSize.diffMarkWidth;
 
-  /// The size of [content] in [style], wrapped at [maxWidth] when given,
-  /// as a [Text] showing it lays it out.
-  Size _textSize(
-    String content,
-    TextStyle style,
-    TextScaler scaler,
-    double? maxWidth,
-  ) {
-    final painter = TextPainter(
-      text: TextSpan(text: content, style: style),
-      textDirection: Directionality.of(context),
-      textScaler: scaler,
-    )..layout(maxWidth: maxWidth ?? double.infinity);
-    final size = painter.size;
-    painter.dispose();
-    return size;
-  }
-
   /// The background of a line changed with [tone], none when null: a
   /// tint of the tone's readable shade, bright enough to show in the dark
   /// theme, where the status colors themselves are dark.
@@ -703,28 +523,4 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
           ?.readableIn(Theme.of(context).colorScheme)
           .withValues(alpha: AppOpacity.diffLine) ??
       Colors.transparent;
-}
-
-/// Whether a diff line is unchanged, added or deleted.
-enum DiffType {
-  /// The line is the same in both versions.
-  equal,
-
-  /// The line is only in the modified version.
-  addition,
-
-  /// The line is only in the original version.
-  deletion,
-
-  /// The line is in both versions, a few of its characters changed.
-  modification;
-
-  /// The tone coloring the line, as Git's `+`/`-` badges do: success when
-  /// added, error when deleted, null when unchanged.
-  StatusTone? get tone => switch (this) {
-    DiffType.equal => null,
-    DiffType.addition => StatusTone.success,
-    DiffType.deletion => StatusTone.error,
-    DiffType.modification => StatusTone.warning,
-  };
 }

@@ -6,17 +6,20 @@ import 'package:fide/models/open_documents.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_diffs.dart';
+import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_code_formatter.dart';
 import 'fake_file_content_reader.dart';
+import 'notifier_container.dart';
 
 /// A git whose HEAD content is set by the test.
-class _FakeGit extends GitService {
-  _FakeGit() : super(const ProcessRunner());
+class _FakeGit extends GitDiffs {
+  _FakeGit() : super(const GitRunner(ProcessRunner()));
 
   String? headText;
 
@@ -38,13 +41,14 @@ void main() {
   late FakeFileContentReader reader;
   late _FakeGit git;
   late OpenDocumentsNotifier documents;
+  late ProviderContainer container;
   late EditorSession session;
   late int changes;
 
   setUp(() async {
     reader = FakeFileContentReader()..files[path] = 'void main() {}\n';
     git = _FakeGit();
-    documents = OpenDocumentsNotifier(reader: reader);
+    (documents, container) = openDocumentsOf(reader: reader);
     await documents.open(path);
     changes = 0;
     session = EditorSession(
@@ -79,7 +83,7 @@ void main() {
 
   test('a caret move tells listeners but publishes no document', () {
     final published = <OpenDocuments>[];
-    documents.addListener(published.add, fireImmediately: false);
+    container.listen(openDocumentsProvider, (_, next) => published.add(next));
 
     session.code.selection = const TextSelection.collapsed(offset: 5);
 
@@ -90,7 +94,7 @@ void main() {
 
   test('an edit publishes the text and the selection once', () {
     final published = <OpenDocuments>[];
-    documents.addListener(published.add, fireImmediately: false);
+    container.listen(openDocumentsProvider, (_, next) => published.add(next));
 
     session.code.insertAtCurrentCursor('// ');
 

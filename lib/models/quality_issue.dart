@@ -74,7 +74,7 @@ class QualityIssue {
     request.writeln();
     for (final finding in findings) {
       request.writeln(
-        '- ${shownPath(finding)}:${finding.line}: ${finding.text}',
+        '- ${shownPath(finding)}:${finding.location.line}: ${finding.text}',
       );
     }
     return request.toString().truncated(AppMetric.aiReviewContextChars);
@@ -97,6 +97,8 @@ class QualityIssue {
   /// The path of [finding], relative to [rootPath] when given.
   String shownPath(QualityFinding finding) {
     final root = rootPath;
-    return root == null ? finding.path : p.relative(finding.path, from: root);
+    return root == null
+        ? finding.location.path
+        : p.relative(finding.location.path, from: root);
   }
 }

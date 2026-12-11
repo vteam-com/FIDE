@@ -11,12 +11,13 @@ void main() {
     addTearDown(container.dispose);
     expect(container.read(detailedFilePathProvider), isNull);
 
-    container.read(selectedFileProvider.notifier).state =
-        FileSystemItem.fromPath('/p/lib/main.dart');
-    container.read(appIconSelectionProvider.notifier).state = '/p/icon.png';
+    container
+        .read(selectedFileProvider.notifier)
+        .set(FileSystemItem.fromPath('/p/lib/main.dart'));
+    container.read(appIconSelectionProvider.notifier).set('/p/icon.png');
     expect(container.read(detailedFilePathProvider), '/p/lib/main.dart');
 
-    container.read(centerViewProvider.notifier).state = CenterView.appIcons;
+    container.read(centerViewProvider.notifier).set(CenterView.appIcons);
     expect(container.read(detailedFilePathProvider), '/p/icon.png');
   });
 }

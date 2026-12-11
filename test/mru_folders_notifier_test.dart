@@ -6,19 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory root;
   late MruFoldersNotifier notifier;
+  late List<String> Function() notifierState;
 
   // The notifier reads the preferences mocked when it is made
-  MruFoldersNotifier make() => MruFoldersNotifier(
-    SharedPreferences.getInstance(),
-    folderExists: (path) => Directory(path).existsSync(),
-  );
+  (MruFoldersNotifier, List<String> Function()) make() =>
+      notifierOf(mruFoldersProvider);
 
   // Creates [count] real folders so load() keeps them
   List<String> makeFolders(int count) => [
@@ -28,7 +27,7 @@ void main() {
   setUp(() {
     root = Directory.systemTemp.createTempSync('fide_mru_');
     SharedPreferences.setMockInitialValues({});
-    notifier = make();
+    (notifier, notifierState) = make();
   });
 
   tearDown(() => root.deleteSync(recursive: true));
@@ -38,11 +37,11 @@ void main() {
     SharedPreferences.setMockInitialValues({
       PrefKeys.mruFolders: [...folders, '${root.path}/gone'],
     });
-    notifier = make();
+    (notifier, notifierState) = make();
 
     await notifier.load();
 
-    expect(stateOf(notifier), folders);
+    expect(notifierState(), folders);
   });
 
   test('load lists a folder saved with a trailing slash once', () async {
@@ -51,10 +50,10 @@ void main() {
       PrefKeys.mruFolders: ['$folder/', folder],
     });
 
-    final restored = make();
+    final (restored, restoredState) = make();
     await restored.load();
 
-    expect(stateOf(restored), [folder]);
+    expect(restoredState(), [folder]);
   });
 
   test('touch moves a folder to the front and caps the list', () async {
@@ -65,7 +64,7 @@ void main() {
     }
     await notifier.touch(folders[2]);
 
-    final mru = stateOf(notifier);
+    final mru = notifierState();
     expect(mru.first, folders[2]);
     expect(mru, hasLength(AppMetric.mruFolderLimit));
     expect(mru.where((f) => f == folders[2]), hasLength(1));

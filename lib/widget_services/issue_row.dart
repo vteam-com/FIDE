@@ -1,7 +1,7 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/issue_details_dialog.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/theme/app_theme.dart';
-import 'package:fide/widget_services/issue_details_dialog.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';

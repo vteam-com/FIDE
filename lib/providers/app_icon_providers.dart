@@ -1,9 +1,9 @@
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/services/app_icon_inspector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 /// The app icon of the project at the given folder, or null without one;
 /// looked up once per folder and kept, so the title bar and the recent
@@ -21,7 +21,7 @@ final appIconInspectorProvider = Provider<AppIconInspector>(
 
 /// The image the user picked to generate the open project's icons from;
 /// null for the default. Forgotten when the project changes.
-final appIconMasterChoiceProvider = StateProvider<String?>((ref) {
+final appIconMasterChoiceProvider = settableProvider<String?>((ref) {
   ref.watch(currentProjectPathProvider);
   return null;
 });
@@ -29,7 +29,7 @@ final appIconMasterChoiceProvider = StateProvider<String?>((ref) {
 /// The app icon file picked in the App Icons view, as an absolute path,
 /// whose details the Info tab shows while the view is open; null when
 /// none is. Forgotten when the project changes.
-final appIconSelectionProvider = StateProvider<String?>((ref) {
+final appIconSelectionProvider = settableProvider<String?>((ref) {
   ref.watch(currentProjectPathProvider);
   return null;
 });

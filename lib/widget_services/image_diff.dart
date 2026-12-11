@@ -282,7 +282,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
             label,
             if (size != null) '${size.width} × ${size.height} px',
             if (bytes != null) bytes.length.readableSize,
-          ].join(' • '),
+          ].join(AppStrings.factSeparator),
         ),
       ],
     );

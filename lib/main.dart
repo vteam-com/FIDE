@@ -14,6 +14,7 @@ import 'package:fide/providers/local_model_notifier.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/screens/create_project_screen.dart';
 import 'package:fide/screens/main_layout.dart';
@@ -26,7 +27,6 @@ import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/zoomed_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -220,14 +220,14 @@ class _FIDEState extends ConsumerState<FIDE> {
   /// Shows each message [errors] receives with [show], then clears it, so
   /// the next one shows even when it reads the same.
   void _showErrors(
-    StateProvider<String?> errors,
+    SettableProvider<String?> errors,
     void Function(BuildContext context, String error) show,
   ) {
     ref.listen(errors, (_, error) {
       final context = _navigatorKey.currentContext;
       if (error == null || context == null) return;
       show(context, error);
-      ref.read(errors.notifier).state = null;
+      ref.read(errors.notifier).set(null);
     });
   }
 }

@@ -6,15 +6,19 @@ import 'package:fide/models/localization_checks.dart';
 import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/localization_state.dart';
 import 'package:fide/models/localization_status.dart';
+import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
+import 'notifier_container.dart';
 
 /// Checks for a fully set up project.
 const LocalizationChecks _complete = LocalizationChecks(
@@ -110,9 +114,31 @@ void main() {
   late FakeActions actions;
   late FakeLocalizationSetup service;
   late LocalizationController controller;
-  late List<String> reloaded;
+  late ReloadRecordingDocuments documents;
 
-  setUp(() {
+  /// A controller for [projectPath], kept until the test ends, through the
+  /// fakes; its first inspection done and not counted.
+  Future<LocalizationController> controllerFor(String? projectPath) async {
+    final container = ProviderContainer(
+      overrides: [
+        currentProjectPathProvider.overrideWithValue(projectPath),
+        localizationSetupProvider.overrideWithValue(service),
+        l10nGeneratorProvider.overrideWithValue(FakeL10nGenerator(actions)),
+        arbServiceProvider.overrideWithValue(diskArb),
+        openDocumentsProvider.overrideWith(
+          () => documents = ReloadRecordingDocuments(),
+        ),
+        stringIssuesProvider.overrideWithValue(null),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(localizationControllerProvider, (_, _) {});
+    await pumpEventQueue();
+    service.inspections = 0;
+    return container.read(localizationControllerProvider.notifier);
+  }
+
+  setUp(() async {
     project = Directory.systemTemp.createTempSync('fide_l10n_ctrl_');
     Directory('${project.path}/lib/l10n').createSync(recursive: true);
     File('${project.path}/lib/l10n/app_en.arb').writeAsStringSync(
@@ -123,20 +149,10 @@ void main() {
         .writeAsStringSync('{"hello": "Bonjour"}');
     actions = FakeActions();
     service = FakeLocalizationSetup(actions);
-    reloaded = [];
-    controller = LocalizationController(
-      project.path,
-      setup: service,
-      generator: FakeL10nGenerator(actions),
-      arb: diskArb,
-      reloadWritten: (paths) async => reloaded.addAll(paths),
-    );
+    controller = await controllerFor(project.path);
   });
 
-  tearDown(() {
-    controller.dispose();
-    project.deleteSync(recursive: true);
-  });
+  tearDown(() => project.deleteSync(recursive: true));
 
   test('reload inspects once and loads the ARB files', () async {
     await controller.reload();
@@ -218,7 +234,7 @@ void main() {
     final outcome = await controller.addLocale('de');
 
     expect(outcome!.succeeded, true);
-    expect(reloaded.single, endsWith('app_de.arb'));
+    expect(documents.reloaded.single.single, endsWith('app_de.arb'));
     expect(controller.state.locales, ['de', 'en', 'fr']);
     expect(controller.state.templateLocale, 'en');
     expect(controller.state.isBusy, false);
@@ -234,14 +250,7 @@ void main() {
   });
 
   test('without a project, actions do nothing', () async {
-    final idle = LocalizationController(
-      null,
-      setup: service,
-      generator: FakeL10nGenerator(actions),
-      arb: diskArb,
-      reloadWritten: (_) async {},
-    );
-    addTearDown(idle.dispose);
+    final idle = await controllerFor(null);
 
     expect(await idle.wireApp(), isNull);
     expect(idle.state.status, LocalizationStatus.checking);

@@ -21,7 +21,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
   );
 
   /// Follows the loaded project, rebuilding when its tree changes in
-  /// place (e.g. Git status arriving), and shows [buildProjectTree] once
+  /// place (file system events), and shows [buildProjectTree] once
   /// there is one, the placeholder until then. Call it from `build`.
   Widget buildPanelContent() {
     final root = ref.watch(currentProjectRootProvider);
@@ -44,23 +44,26 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
     return ref.read(projectTreeReaderProvider).loadChildren(node);
   }
 
-  /// Opens [node] as the selected file, seeding its Git status first; the
-  /// selected file, clicked again, folds or unfolds its outline instead.
+  /// Opens [node] as the selected file, with the Git status its row shows;
+  /// the selected file, clicked again, folds or unfolds its outline
+  /// instead.
   void handleFileTap(ProjectNode node) {
     if (ref.read(selectedFileProvider)?.path == node.path) {
       final folded = ref.read(foldedOutlinePathProvider.notifier);
-      folded.state = folded.state == node.path ? null : node.path;
+      folded.set(
+        ref.read(foldedOutlinePathProvider) == node.path ? null : node.path,
+      );
       return;
     }
 
     final root = projectRoot;
-    if (node.gitStatus == GitFileStatus.clean && root != null) {
-      // The status the Git badge already loaded; no Git process per tap
-      final status = ref.read(gitRepoControllerProvider(root.path)).value;
-      setState(() => _seedGitStatusForFile(node, root, status?.status));
-    }
-
-    openItem(ref.read, FileSystemItem.fromNode(node));
+    // The status the Git badge already loaded; no Git process per tap
+    final gitStatus = root == null
+        ? GitFileStatus.clean
+        : ref.read(
+            gitFileStatusProvider((projectPath: root.path, path: node.path)),
+          );
+    openItem(ref.read, FileSystemItem.fromNode(node, gitStatus: gitStatus));
   }
 
   /// Called after the tree is replaced or reloaded; panels clear caches
@@ -75,7 +78,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
     try {
       await ref.read(projectTreeReaderProvider).loadTree(root);
       if (!mounted) return;
-      ref.read(projectTreeRevisionProvider.notifier).state++;
+      ref.read(projectTreeRevisionProvider.notifier).bump();
       onProjectTreeChanged();
       if (mounted) {
         setState(() {});
@@ -138,17 +141,6 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
             isError: action.isDestructive,
           ),
     ]);
-  }
-
-  /// Tags [node], under [root], with its change in [status], the
-  /// project's Git status; leaves it as is while the status is unknown.
-  static void _seedGitStatusForFile(
-    ProjectNode node,
-    ProjectNode root,
-    GitStatus? status,
-  ) {
-    if (status == null) return;
-    node.gitStatus = status.statusOf(p.relative(node.path, from: root.path));
   }
 
   /// Collapses or expands a directory (loading its children on first

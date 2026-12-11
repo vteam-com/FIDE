@@ -41,20 +41,26 @@ class CoverageHarness {
   static String pathIn(String projectPath) =>
       p.join(projectPath, '.dart_tool', 'fide', 'every_library_test.dart');
 
-  /// What a line of the test file importing a library of the package
-  /// says, the library's path in `lib` in group 1.
-  static final RegExp _importLine = RegExp(r"^import 'package:[^/]+/(.+)';$");
-
-  /// The libraries the test file in the project at [projectPath] imports,
-  /// by absolute path; none without the file.
+  /// The libraries of the project's package the test file in the
+  /// project at [projectPath] imports, by absolute path; none without the
+  /// file.
   static Set<String> loadedIn(String projectPath) {
     final file = File(pathIn(projectPath));
     if (!file.existsSync()) return const {};
-    final lib = ProjectPaths(projectPath).libDir;
+    final package = ProjectConfigReader.packageNameIn(projectPath);
     return {
-      for (final line in file.readAsLinesSync())
-        if (_importLine.firstMatch(line)?.group(1) case final inLib?)
-          p.normalize(p.joinAll([lib, ...inLib.split('/')])),
+      for (final directive in parseDart(
+        file.readAsStringSync(),
+      ).unit.directives.whereType<ImportDirective>())
+        if (directive.uri.stringValue case final uri?)
+          if (projectFileOfUri(
+                uri,
+                from: file.path,
+                projectPath: projectPath,
+                packageName: package,
+              )
+              case final library?)
+            p.normalize(library),
     };
   }
 
@@ -97,9 +103,7 @@ class CoverageHarness {
       ProjectPaths.libFolder,
     ])) {
       final unit = parseDart(File(path).readAsStringSync()).unit;
-      if (unit.directives.any((directive) => directive is PartOfDirective)) {
-        continue;
-      }
+      if (isPartFile(unit)) continue;
       libraries.add(path);
       for (final directive in unit.directives.whereType<NamespaceDirective>()) {
         final uri = directive.uri.stringValue;

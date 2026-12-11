@@ -7,11 +7,14 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_fix.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/models/view_dialog_review.dart';
@@ -21,6 +24,7 @@ import 'package:fide/services/import_scope.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/widget_creation.dart';
+import 'package:fide/services/widget_extraction.dart';
 import 'package:fide/services/widget_states.dart';
 import 'package:path/path.dart' as p;
 
@@ -53,14 +57,6 @@ class ViewDialogAnalyzer {
   /// fCheck's naming.
   static const String ignoreName = 'fcheck_view_dialog';
 
-  /// The functions opening a dialog.
-  static const Set<String> showFunctions = {
-    'showAdaptiveDialog',
-    'showCupertinoDialog',
-    'showDialog',
-    'showGeneralDialog',
-  };
-
   /// The arguments building the dialog's widget.
   static const Set<String> builderArguments = {'builder', 'pageBuilder'};
 
@@ -78,14 +74,15 @@ class ViewDialogAnalyzer {
   ) async {
     final paths = ProjectPaths(projectPath);
     final packageName = ProjectConfigReader.packageNameIn(projectPath);
-    final views = const FileLayoutAnalyzer().viewsOf(projectPath);
-    final files = {
-      for (final file in ParsedSourceFile.readAll(
-        paths.libDir,
-        ignoreName: ignoreName,
-      ))
-        file.path: file,
-    };
+    final parsed = ParsedSourceFile.readAll(
+      paths.libDir,
+      ignoreName: ignoreName,
+    );
+    final views = const FileLayoutAnalyzer().viewsOf(
+      projectPath,
+      files: parsed,
+    );
+    final files = {for (final file in parsed) file.path: file};
     final declared = <String>{};
     // A dialog widget declared outside the views is already apart
     final apart = <String>{};
@@ -102,7 +99,7 @@ class ViewDialogAnalyzer {
     final libraries = [
       for (final file in files.values)
         if (views.contains(paths.relativeOf(file.path)) &&
-            !file.unit.directives.any((d) => d is PartOfDirective))
+            !isPartFile(file.unit))
           file.path,
     ];
     final collection = AnalysisContextCollection(

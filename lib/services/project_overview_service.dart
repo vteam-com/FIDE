@@ -25,6 +25,7 @@ class ProjectOverviewService {
   /// Reads the overview of the project at [projectPath], analyzing it
   /// with fCheck on a background isolate.
   Future<ProjectOverview> load(String projectPath) async {
+    final started = DateTime.now();
     final (code, arbFiles) = await (
       _codeReview.analyze(projectPath),
       _arbService.loadProject(projectPath),
@@ -41,6 +42,7 @@ class ProjectOverviewService {
         code.packagePlatformWarnings,
       ),
       translations: arbFiles.comparisons,
+      analyzedFrom: started,
     );
   }
 }

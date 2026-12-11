@@ -89,7 +89,7 @@ class CoverageReport {
         (sum, gap) =>
             sum +
             gap.lines
-                .where((line) => byPath[gap.path]?.lineHits[line] == 0)
+                .where((line) => byPath[gap.location.path]?.lineHits[line] == 0)
                 .length,
       );
       if (kind.removesLines) {

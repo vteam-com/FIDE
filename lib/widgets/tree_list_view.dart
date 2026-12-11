@@ -1,4 +1,4 @@
-import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/tree_depth.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One shown line of a [TreeListView]: its tree [node] and how deep in the
@@ -10,8 +10,9 @@ typedef TreeListRow<T> = ({T node, int depth});
 /// built, so a tree of thousands of rows costs no more than one screenful.
 ///
 /// The tree comes flattened into [rows], its shown nodes in order (see
-/// [flatten]); [rowBuilder] builds a node's own row, and each level
-/// indents it by one step, as `TreeBranch` indents its children.
+/// [flatten]); [rowBuilder] builds a node's own row, at its [TreeDepth],
+/// which the row indents its content by, as `TreeBranch` sets it for its
+/// children.
 class TreeListView<T> extends StatelessWidget {
   /// Creates the scrolling list of [rows].
   const TreeListView({
@@ -38,8 +39,8 @@ class TreeListView<T> extends StatelessWidget {
       itemCount: rows.length,
       itemBuilder: (context, index) {
         final row = rows[index];
-        return Padding(
-          padding: EdgeInsets.only(left: AppSpacing.xLarge * row.depth),
+        return TreeDepth(
+          depth: row.depth,
           child: rowBuilder(context, row.node),
         );
       },

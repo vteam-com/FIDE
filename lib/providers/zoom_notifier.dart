@@ -1,20 +1,17 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/persisted_notifier.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Zoom of the whole UI, [AppZoom.actualSize] for unscaled; see
 /// [ZoomNotifier].
-final zoomProvider = StateNotifierProvider<ZoomNotifier, double>(
-  (ref) => ZoomNotifier(ref.watch(sharedPreferencesProvider.future)),
-);
+final zoomProvider = NotifierProvider<ZoomNotifier, double>(ZoomNotifier.new);
 
 /// The zoom of the whole UI, stepped through [AppZoom.levels] by the View
 /// menu and persisted to preferences.
 class ZoomNotifier extends PersistedNotifier<double> {
   /// Starts at [AppZoom.actualSize]; call [load] to restore the saved zoom.
-  ZoomNotifier(Future<SharedPreferences> prefs)
-    : super(prefs, AppZoom.actualSize);
+  ZoomNotifier() : super(AppZoom.actualSize);
 
   @override
   double? read(SharedPreferences prefs) => prefs.getDouble(PrefKeys.zoom);

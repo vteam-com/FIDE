@@ -62,9 +62,9 @@ class InfoPanel extends ConsumerWidget {
                 OutputPanel(
                   title: 'dart analyze',
                   text: analysis.output,
-                  onClear: () =>
-                      ref.read(clearedDartAnalysisProvider.notifier).state =
-                          analysis,
+                  onClear: () => ref
+                      .read(clearedDartAnalysisProvider.notifier)
+                      .set(analysis),
                 ),
             ],
           ),

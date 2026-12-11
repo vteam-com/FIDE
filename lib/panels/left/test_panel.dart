@@ -40,8 +40,7 @@ class TestPanel extends ConsumerWidget {
             TestView.coverage =>
               ref.watch(coverageProvider).value?.gaps.length ?? 0,
           },
-          onSelected: (view) =>
-              ref.read(testViewProvider.notifier).state = view,
+          onSelected: (view) => ref.read(testViewProvider.notifier).set(view),
           actions: [
             if (shown == TestView.coverage) const CoverageRefreshButton(),
           ],

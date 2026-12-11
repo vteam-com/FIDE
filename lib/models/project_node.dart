@@ -1,4 +1,3 @@
-import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/tree_order.dart';
 import 'package:path/path.dart' as p;
 
@@ -7,7 +6,8 @@ enum ProjectNodeType { file, directory }
 enum LoadChildrenResult { success, accessDenied, fileSystemError, unknownError }
 
 /// A node in the project file-tree, representing a file or directory with
-/// optional Git status and lazy-loaded children.
+/// lazy-loaded children; its Git status is looked up when shown
+/// (`gitFileStatusProvider`), never stored on the node.
 ///
 /// Plain data; `ProjectTreeReader` fills in children from the file system.
 class ProjectNode {
@@ -27,7 +27,6 @@ class ProjectNode {
 
   /// Whether the entry is hidden, its name starting with a dot.
   final bool isHidden;
-  GitFileStatus gitStatus;
 
   ProjectNode({
     required this.name,
@@ -36,7 +35,6 @@ class ProjectNode {
     this.modified,
     this.size,
     List<ProjectNode>? children,
-    this.gitStatus = GitFileStatus.clean,
   }) : children = children ?? [],
        isHidden = isHiddenName(name);
 

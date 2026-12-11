@@ -1,3 +1,4 @@
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/theme/app_theme.dart';
@@ -15,8 +16,14 @@ void main() {
     wordsChecked: 10,
     distinctWords: 5,
     findings: [
-      SpellingFinding(path: '$root/lib/a.dart', line: 3, word: 'landsacpe'),
-      SpellingFinding(path: '$root/lib/b.dart', line: 7, word: 'landsacpe'),
+      SpellingFinding(
+        location: SourceLocation('$root/lib/a.dart', 3),
+        word: 'landsacpe',
+      ),
+      SpellingFinding(
+        location: SourceLocation('$root/lib/b.dart', 7),
+        word: 'landsacpe',
+      ),
     ],
   );
 
@@ -48,15 +55,15 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(find.text('landsacpe (2)'), findsOneWidget);
+    expect(find.text('landsacpe'), findsOneWidget);
     expect(find.text('lib/a.dart'), findsNothing);
 
-    await tester.tap(find.text('landsacpe (2)'));
+    await tester.tap(find.text('landsacpe'));
     await tester.pumpAndSettle();
     expect(find.text('lib/a.dart'), findsOneWidget);
     expect(find.text('lib/b.dart'), findsOneWidget);
 
-    await tester.tap(find.text('landsacpe (2)'));
+    await tester.tap(find.text('landsacpe'));
     await tester.pumpAndSettle();
     expect(find.text('lib/a.dart'), findsNothing);
   });
@@ -65,21 +72,21 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    final hover = AppTheme.hoverFill(
-      tester.element(find.text('landsacpe (2)')),
-    );
-    expect(fillOf(tester, 'landsacpe (2)'), isNull);
+    final hover = AppTheme.hoverFill(tester.element(find.text('landsacpe')));
+    expect(fillOf(tester, 'landsacpe'), isNull);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     // Over the row's Accept button, at its far end
-    await mouse.moveTo(tester.getCenter(find.byIcon(Icons.check)));
+    await mouse.moveTo(
+      tester.getCenter(find.byIcon(Icons.check).hitTestable().first),
+    );
     await tester.pump();
-    expect(fillOf(tester, 'landsacpe (2)'), hover);
+    expect(fillOf(tester, 'landsacpe'), hover);
 
     await mouse.moveTo(Offset.zero);
     await tester.pump();
-    expect(fillOf(tester, 'landsacpe (2)'), isNull);
+    expect(fillOf(tester, 'landsacpe'), isNull);
   });
 }

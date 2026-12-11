@@ -13,8 +13,8 @@ void main() {
 
     final location = find(text).single;
 
-    expect(location.path, '/work/app/lib/services/image_service.dart');
-    expect(location.line, 20);
+    expect(location.location.path, '/work/app/lib/services/image_service.dart');
+    expect(location.location.line, 20);
     expect(location.column, 13);
     expect(
       text.substring(location.start, location.end),
@@ -25,15 +25,18 @@ void main() {
   test('resolves parent-relative paths and defaults the column', () {
     final location = find('../pkg/lib/a.dart:46 Context').single;
 
-    expect(location.path, '/work/pkg/lib/a.dart');
-    expect(location.line, 46);
+    expect(location.location.path, '/work/pkg/lib/a.dart');
+    expect(location.location.line, 46);
     expect(location.column, 1);
   });
 
   test('keeps absolute and file:// paths', () {
     final locations = find('/tmp/a.dart:1:2 and file:///tmp/b.dart:3');
 
-    expect(locations.map((l) => l.path), ['/tmp/a.dart', '/tmp/b.dart']);
+    expect(locations.map((l) => l.location.path), [
+      '/tmp/a.dart',
+      '/tmp/b.dart',
+    ]);
   });
 
   test('ignores hosts, durations and missing files', () {
@@ -52,7 +55,7 @@ void main() {
     final location = find('see package:app/main.dart:4').single;
 
     // Not `e:app/main.dart`, a drive letter taken from `package`
-    expect(location.path, '/work/app/app/main.dart');
+    expect(location.location.path, '/work/app/app/main.dart');
   });
 
   test('skips relative paths when there is no project', () {

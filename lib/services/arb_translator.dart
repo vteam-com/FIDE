@@ -23,6 +23,15 @@ import 'package:fide/services/project_config_reader.dart';
 /// where it appears.
 typedef _Request = ({String key, String text, String? description});
 
+/// What a translation run keeps: the texts to write by ARB file, key by
+/// key, the keys identical to the template by file, and the count of
+/// translations left out by reason.
+typedef _Translated = ({
+  Map<String, Map<String, String>> byFile,
+  Map<String, Set<String>> reviewedByFile,
+  Map<String, int> skipped,
+});
+
 /// Translates ARB keys with the local model in short batches, FIDE writing
 /// the ARB files itself: the model only ever sees a list of texts to
 /// translate and returns the list translated, never the files, so it stays
@@ -125,65 +134,113 @@ class ArbTranslator {
     void Function(String)? onProgress,
     AiCancelToken? cancel,
   }) async {
-    final byFile = <String, Map<String, String>>{};
-    final reviewedByFile = <String, Set<String>>{};
-    final skipped = <String, int>{};
+    final _Translated done = (byFile: {}, reviewedByFile: {}, skipped: {});
     final byLanguage = <String, List<ArbTranslation>>{};
     for (final translation in translations) {
       (byLanguage[translation.language] ??= []).add(translation);
     }
     Object? failure;
-    batches:
     for (final MapEntry(key: language, value: pending) in byLanguage.entries) {
-      for (var start = 0; start < pending.length; start += _batchSize) {
-        final batch = pending.sublist(
-          start,
-          math.min(start + _batchSize, pending.length),
+      failure = await _translateLanguage(
+        language,
+        pending,
+        done,
+        onProgress: onProgress,
+        cancel: cancel,
+      );
+      if (failure != null) break;
+    }
+    await _writeArbs(done);
+    final byFile = done.byFile;
+    final written = byFile.values.fold(0, (sum, keys) => sum + keys.length);
+    if (written > 0) await _generator.generateClasses(projectPath);
+    final result = StringRewrite(
+      action: 'Translated',
+      // A text the same in both languages, such as a name, is translated
+      rewritten: written,
+      changedFiles: byFile.keys.toList(),
+      skipped: done.skipped,
+    );
+    if (failure != null) {
+      throw Exception('${result.summary}, then the model failed: $failure');
+    }
+    return result;
+  }
+
+  /// Asks the model for the [pending] translations into [language] in
+  /// batches, telling [onProgress] about each, adding them to [done]; the
+  /// model's error, which stops the run, else null.
+  Future<Object?> _translateLanguage(
+    String language,
+    List<ArbTranslation> pending,
+    _Translated done, {
+    void Function(String)? onProgress,
+    AiCancelToken? cancel,
+  }) async {
+    for (var start = 0; start < pending.length; start += _batchSize) {
+      final batch = pending.sublist(
+        start,
+        math.min(start + _batchSize, pending.length),
+      );
+      onProgress?.call(
+        'Translating ${start + 1}–${start + batch.length} of '
+        '${pending.length.count('key')} into $language…',
+      );
+      final messages = [
+        for (final translation in batch) IcuMessage.parse(translation.source),
+      ];
+      final List<String> texts;
+      try {
+        texts = await _translate(
+          _requestsOf(batch, messages),
+          language,
+          cancel,
         );
-        onProgress?.call(
-          'Translating ${start + 1}–${start + batch.length} of '
-          '${pending.length.count('key')} into $language…',
-        );
-        final messages = [
-          for (final translation in batch) IcuMessage.parse(translation.source),
-        ];
-        final List<String> texts;
-        try {
-          texts = await _translate(
-            _requestsOf(batch, messages),
-            language,
-            cancel,
-          );
-        } catch (e) {
-          failure = e;
-          break batches;
-        }
-        var next = 0;
-        for (final (index, translation) in batch.indexed) {
-          final message = messages[index];
-          final sources = message.texts;
-          final translated = texts.sublist(next, next += sources.length);
-          final problem = [
-            for (final (index, source) in sources.indexed)
-              _problemOf(source, translated[index]),
-          ].nonNulls.firstOrNull;
-          if (problem != null) {
-            HardcodedStringFinder.count(skipped, problem);
-            continue;
-          }
-          final text = message.withTexts(translated);
-          (byFile[translation.arbPath] ??= {})[translation.key] = text;
-          if (text == translation.source) {
-            (reviewedByFile[translation.arbPath] ??= {}).add(translation.key);
-          }
-        }
+      } catch (e) {
+        return e;
+      }
+      _keep(batch, messages, texts, done);
+    }
+    return null;
+  }
+
+  /// Adds to [done] the [texts] translated for [batch], whose sources
+  /// parse as [messages], in order; a translation with a problem is
+  /// counted as skipped.
+  static void _keep(
+    List<ArbTranslation> batch,
+    List<IcuMessage> messages,
+    List<String> texts,
+    _Translated done,
+  ) {
+    var next = 0;
+    for (final (index, translation) in batch.indexed) {
+      final message = messages[index];
+      final sources = message.texts;
+      final translated = texts.sublist(next, next += sources.length);
+      final problem = [
+        for (final (index, source) in sources.indexed)
+          _problemOf(source, translated[index]),
+      ].nonNulls.firstOrNull;
+      if (problem != null) {
+        HardcodedStringFinder.count(done.skipped, problem);
+        continue;
+      }
+      final text = message.withTexts(translated);
+      (done.byFile[translation.arbPath] ??= {})[translation.key] = text;
+      if (text == translation.source) {
+        (done.reviewedByFile[translation.arbPath] ??= {}).add(translation.key);
       }
     }
+  }
 
-    for (final MapEntry(key: path, value: entries) in byFile.entries) {
+  /// Writes [done]'s translations to their ARB files, marking those
+  /// identical to the template [reviewedDescription].
+  Future<void> _writeArbs(_Translated done) async {
+    for (final MapEntry(key: path, value: entries) in done.byFile.entries) {
       await _arb.update(path, (arb) {
         arb.addAll(entries);
-        for (final key in reviewedByFile[path] ?? const <String>{}) {
+        for (final key in done.reviewedByFile[path] ?? const <String>{}) {
           final metadataKey = ArbKeys.metadataKeyOf(key);
           final metadata = arb[metadataKey];
           arb[metadataKey] = {
@@ -193,19 +250,6 @@ class ArbTranslator {
         }
       });
     }
-    final written = byFile.values.fold(0, (sum, keys) => sum + keys.length);
-    if (written > 0) await _generator.generateClasses(projectPath);
-    final result = StringRewrite(
-      action: 'Translated',
-      // A text the same in both languages, such as a name, is translated
-      rewritten: written,
-      changedFiles: byFile.keys.toList(),
-      skipped: skipped,
-    );
-    if (failure != null) {
-      throw Exception('${result.summary}, then the model failed: $failure');
-    }
-    return result;
   }
 
   /// The requests for the texts of [messages], those of [translations]'

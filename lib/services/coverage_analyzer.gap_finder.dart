@@ -4,36 +4,38 @@ import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_hints.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/source_location.dart';
+import 'package:fide/services/widget_kinds.dart';
 import 'package:path/path.dart' as p;
 
 /// Groups the lines of a file the tests never ran into the declarations
 /// holding them, a [CoverageGap] each, sorted by what closes them with
 /// what [CoverageHints] tell of the project.
 class CoverageGapFinder {
-  /// Creates the finder sorting gaps with [_hints].
-  const CoverageGapFinder(this._hints);
+  /// Creates the finder sorting gaps with [_hints], telling widgets and
+  /// their states with [kinds], those of the project's classes; with
+  /// those of each file's own classes when not given.
+  const CoverageGapFinder(this._hints, {this._kinds});
 
   /// The name of the app's entry point.
   static const String _entryPoint = 'main';
 
-  /// What a widget's class name ends with, as the class it extends does,
-  /// such as `StatelessWidget`.
-  static const String _widgetSuffix = 'Widget';
-
-  /// What the class a widget's state extends ends with, such as `State`
-  /// and Riverpod's `ConsumerState`.
-  static const String _stateSuffix = 'State';
-
   final CoverageHints _hints;
 
-  /// The gaps of [content], the file at [path], whose [uncovered] lines,
-  /// in order, the tests never ran; in the order of the file.
-  List<CoverageGap> gapsOf(String path, String content, List<int> uncovered) {
+  final WidgetKinds? _kinds;
+
+  /// The gaps of [unit], the parsed file at [path], whose [uncovered]
+  /// lines, in order, the tests never ran; in the order of the file.
+  List<CoverageGap> gapsOf(
+    String path,
+    CompilationUnit unit,
+    List<int> uncovered,
+  ) {
     if (uncovered.isEmpty) return const [];
-    final unit = parseDart(content).unit;
+    final kinds = _kinds ?? WidgetKinds.ofUnits([unit]);
     final declarations = [
       for (final declaration in unit.declarations)
-        ..._declared(declaration, unit.lineInfo),
+        ..._declared(declaration, unit.lineInfo, kinds),
     ];
     final byDeclaration = <_Declaration?, List<int>>{};
     for (final line in uncovered) {
@@ -46,9 +48,8 @@ class CoverageGapFinder {
       for (final MapEntry(key: declaration, value: lines)
           in byDeclaration.entries)
         CoverageGap(
-          path: path,
+          location: SourceLocation(path, declaration?.first ?? lines.first),
           name: declaration?.name ?? p.basename(path),
-          line: declaration?.first ?? lines.first,
           lines: lines,
           kind: _kindOf(path, declaration),
         ),
@@ -76,10 +77,12 @@ class CoverageGapFinder {
   }
 
   /// The declarations [node] makes: a function or variable, or the
-  /// members of a class, mixin, enum or extension, named after it.
+  /// members of a class, mixin, enum or extension, named after it, a
+  /// widget's or a `State`'s as [kinds] tells.
   static List<_Declaration> _declared(
     CompilationUnitMember node,
     LineInfo lines,
+    WidgetKinds kinds,
   ) {
     int lineAt(int offset) => lines.getLocation(offset).lineNumber;
     _Declaration declaration(
@@ -95,14 +98,15 @@ class CoverageGapFinder {
       isWidget: isWidget,
     );
     final owner = switch (node) {
-      ClassDeclaration() => _ownerName(node),
+      ClassDeclaration() => _ownerName(node, kinds),
       MixinDeclaration(:final name) => name.lexeme,
       EnumDeclaration(:final namePart) => namePart.typeName.lexeme,
       ExtensionDeclaration(:final name) => name?.lexeme ?? 'extension',
       _ => null,
     };
     final members = membersOf(node);
-    final isWidget = node is ClassDeclaration && _isWidgetClass(node);
+    final isWidget =
+        node is ClassDeclaration && kinds.declaresWidgetOrState(node);
     if (owner != null) {
       final first = lineAt(node.firstTokenAfterCommentAndMetadata.offset);
       final last = members.isEmpty
@@ -141,24 +145,9 @@ class CoverageGapFinder {
 
   /// The name the members of [node] are listed under: a `State`'s
   /// widget's, as it is part of its widget, else its own.
-  static String _ownerName(ClassDeclaration node) {
-    final superclass = node.extendsClause?.superclass;
-    final widget = superclass?.typeArguments?.arguments.firstOrNull;
-    if ((superclass?.name.lexeme.endsWith(_stateSuffix) ?? false) &&
-        widget is NamedType) {
-      return widget.name.lexeme;
-    }
-    return node.namePart.typeName.lexeme;
-  }
-
-  /// Whether [node] is a widget or a widget's `State`, which a test
-  /// pumping the widget runs.
-  static bool _isWidgetClass(ClassDeclaration node) {
-    final superclass = node.extendsClause?.superclass;
-    final name = superclass?.name.lexeme ?? '';
-    return name.endsWith(_widgetSuffix) ||
-        (name.endsWith(_stateSuffix) &&
-            (superclass?.typeArguments?.arguments.isNotEmpty ?? false));
+  static String _ownerName(ClassDeclaration node, WidgetKinds kinds) {
+    final name = node.namePart.typeName.lexeme;
+    return kinds.widgetOf(name) ?? name;
   }
 }
 

@@ -1,13 +1,14 @@
-import 'package:fide/widgets/side_by_side_diff.dart';
+import 'package:fide/models/diff_type.dart';
+import 'package:fide/services/line_diff.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('SideBySideDiff.computeLines', () {
+  group('LineDiff.computeLines', () {
     test('a line edited in place shows as one modified row', () {
       const oldText = 'dependencies:\n  cloud_firestore: ^6.2.0\n\n  intl: any';
       const newText = 'dependencies:\n  cloud_firestore: ^7.1.0\n\n  intl: any';
 
-      final lines = SideBySideDiff.computeLines(oldText, newText);
+      final lines = LineDiff.computeLines(oldText, newText);
 
       expect(lines.map((l) => l.type).toList(), [
         DiffType.equal,
@@ -23,7 +24,7 @@ void main() {
     });
 
     test('marks only the characters changed in a modified line', () {
-      final lines = SideBySideDiff.computeLines(
+      final lines = LineDiff.computeLines(
         'await loadFomBackend();',
         'await loadFromBackend();',
       );
@@ -35,7 +36,7 @@ void main() {
     });
 
     test('lines with little in common stay a deletion and an addition', () {
-      final lines = SideBySideDiff.computeLines('alpha beta', 'xyz 123 q');
+      final lines = LineDiff.computeLines('alpha beta', 'xyz 123 q');
 
       expect(lines.map((l) => l.type).toList(), [
         DiffType.deletion,
@@ -44,28 +45,28 @@ void main() {
     });
 
     test('new file shows every line as an addition', () {
-      final lines = SideBySideDiff.computeLines('', 'a\nb');
+      final lines = LineDiff.computeLines('', 'a\nb');
 
       expect(lines.every((l) => l.type == DiffType.addition), isTrue);
       expect(lines.map((l) => l.newLine).toList(), ['1', '2']);
     });
   });
 
-  group('SideBySideDiff.changeStarts', () {
+  group('LineDiff.changeStarts', () {
     test('marks the first line of each run of changes', () {
       const oldText = 'a\nb\nc\nd\ne';
       const newText = 'a\nB\nc\nd\nE\nF';
 
-      final lines = SideBySideDiff.computeLines(oldText, newText);
+      final lines = LineDiff.computeLines(oldText, newText);
 
       // Lines: a, -b, +B, c, d, -e, +E, +F.
-      expect(SideBySideDiff.changeStarts(lines), [1, 5]);
+      expect(LineDiff.changeStarts(lines), [1, 5]);
     });
 
     test('no changes gives no starts', () {
-      final lines = SideBySideDiff.computeLines('a\nb', 'a\nb');
+      final lines = LineDiff.computeLines('a\nb', 'a\nb');
 
-      expect(SideBySideDiff.changeStarts(lines), isEmpty);
+      expect(LineDiff.changeStarts(lines), isEmpty);
     });
   });
 }

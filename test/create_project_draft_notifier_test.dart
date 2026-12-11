@@ -13,7 +13,8 @@ import 'package:fide/providers/create_project_draft_notifier.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/tool_availability_provider.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_runner.dart';
+import 'package:fide/services/git_work_tree.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
@@ -32,7 +33,7 @@ class _RecordingService extends ProjectCreationService {
   _RecordingService()
     : super(
         const ProcessRunner(),
-        GitService(ProcessRunner()),
+        GitWorkTree(GitRunner(ProcessRunner())),
         const LocalizationSetup(
           ProcessRunner(),
           ProjectConfigReader(),

@@ -3,6 +3,7 @@ import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/file_coverage.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/widget_services/coverage_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,16 +50,14 @@ void main() {
             lineHits: {3: 1, 4: 0, 9: 0},
             gaps: [
               CoverageGap(
-                path: cart,
+                location: SourceLocation(cart, 2),
                 name: 'main',
-                line: 2,
                 lines: [4],
                 kind: CoverageGapKind.entryPoint,
               ),
               CoverageGap(
-                path: cart,
+                location: SourceLocation(cart, 8),
                 name: 'Cart.total',
-                line: 8,
                 lines: [9],
                 kind: CoverageGapKind.untested,
               ),
@@ -74,7 +73,7 @@ void main() {
     expect(find.text('Ignore in Coverage'), findsWidgets);
     expect(find.text('Code no test runs'), findsOneWidget);
     expect(find.text('1 line → 100%'), findsOneWidget);
-    expect(find.text('Changed since measured (1)'), findsOneWidget);
+    expect(find.text('Changed since measured'), findsOneWidget);
     expect(find.text('Cart.total'), findsNothing);
 
     await tester.tap(find.text('Code no test runs'));

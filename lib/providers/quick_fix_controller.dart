@@ -58,6 +58,9 @@ class QuickFixController {
   /// Label of the action reviewing hardcoded strings.
   static const String reviewStringsLabel = 'Review strings';
 
+  /// Tells a fix asking the model that the AI is busy.
+  static const String _aiBusy = 'The AI is busy: wait for it or stop it';
+
   final AiChatNotifier _chat;
 
   final OpenDocumentsNotifier _documents;
@@ -137,7 +140,7 @@ class QuickFixController {
       final result = await _translator.apply(
         projectPath,
         translations,
-        onProgress: (step) => _chat.addReply(step, isProgress: true),
+        onProgress: (step) => _showStep(step, cancel),
         cancel: cancel,
       );
       return (summary: result.summary, changedFiles: result.changedFiles);
@@ -157,19 +160,26 @@ class QuickFixController {
     final projectPath = _projectPath();
     if (projectPath == null) return;
     if (fix.usesAi && _chat.isBusy) {
-      notify('The AI is busy: wait for it or stop it', StatusTone.error);
+      notify(_aiBusy, StatusTone.error);
       return;
     }
 
     // A fix asking the model runs as a task in the AI panel once confirmed,
     // which the panel's Stop button cancels
     final cancel = AiCancelToken();
-    var inChat = false;
-    void showInChat() {
-      if (!fix.usesAi || inChat) return;
-      inChat = true;
+    // The id of the task holding the AI panel's chat, once it does
+    int? task;
+    // Has the fix hold the chat, unless it needs none; false when another
+    // reply or task took it meanwhile, such as while the user confirmed
+    bool showInChat() {
+      if (!fix.usesAi || task != null) return true;
+      task = _chat.beginTask(fix.label, cancel: cancel);
+      if (task == null) {
+        notify(_aiBusy, StatusTone.error);
+        return false;
+      }
       _requests.showPanel();
-      _chat.beginTask(fix.label, cancel: cancel);
+      return true;
     }
 
     // A fix without the model changes files at once: the app blocks
@@ -178,7 +188,7 @@ class QuickFixController {
       notify('${fix.label}…', StatusTone.info);
     }
     // A rewrite runs unasked: the user picked what it rewrites
-    if (rewrite != null) showInChat();
+    if (rewrite != null && !showInChat()) return;
     Future<QuickFixOutcome?> runFix(
       void Function(String) onProgress,
       AiCancelToken cancel, {
@@ -190,9 +200,8 @@ class QuickFixController {
           projectPath,
           fix,
           confirm: (fix, message) async {
-            final confirmed = await (ask ?? confirm)(fix, message);
-            if (confirmed) showInChat();
-            return confirmed;
+            // Claimed once confirmed: the AI may have started meanwhile
+            return await (ask ?? confirm)(fix, message) && showInChat();
           },
           onProgress: onProgress,
           cancel: cancel,
@@ -203,10 +212,7 @@ class QuickFixController {
     var cancelled = false;
     try {
       final outcome = blocker == null
-          ? await runFix(
-              (step) => _chat.addReply(step, isProgress: true),
-              cancel,
-            )
+          ? await runFix((step) => _showStep(step, cancel), cancel)
           : await blocker(fix.label, (task) async {
               // Confirmed in the blocking dialog itself, not one over it
               final outcome = await runFix(
@@ -221,8 +227,9 @@ class QuickFixController {
             });
       if (outcome == null) return;
       await _documents.reloadWritten(outcome.changedFiles);
-      if (inChat) {
-        _chat.endTask(outcome.summary);
+      final inChat = task;
+      if (inChat != null) {
+        _chat.endTask(inChat, outcome.summary);
       } else {
         // A fix that wrote nothing found nothing to do: no success
         notify(
@@ -233,11 +240,18 @@ class QuickFixController {
         );
       }
     } catch (e) {
-      if (inChat) {
-        _chat.endTask('Error: ${ReadableError.describe(e)}');
+      final inChat = task;
+      if (inChat != null) {
+        _chat.endTask(inChat, 'Error: ${ReadableError.describe(e)}');
       } else {
         notify('${fix.label}: ${ReadableError.describe(e)}', StatusTone.error);
       }
     }
+  }
+
+  /// Shows [step] of a task in the AI panel's chat, unless the task was
+  /// stopped through [cancel], as Stop and switching projects do.
+  void _showStep(String step, AiCancelToken cancel) {
+    if (!cancel.isCancelled) _chat.addReply(step, isProgress: true);
   }
 }

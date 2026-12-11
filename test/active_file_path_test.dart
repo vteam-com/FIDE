@@ -28,17 +28,18 @@ void main() {
     );
     // As the center panel does: closing the last file shows the overview
     container.listen(activeFilePathProvider, (_, path) {
-      container.read(centerViewProvider.notifier).state = path == null
-          ? CenterView.overview
-          : null;
+      container
+          .read(centerViewProvider.notifier)
+          .set(path == null ? CenterView.overview : null);
     });
     await container.read(openDocumentsProvider.notifier).open(file.path);
-    container.read(selectedFileProvider.notifier).state =
-        FileSystemItem.fromPath(file.path);
+    container
+        .read(selectedFileProvider.notifier)
+        .set(FileSystemItem.fromPath(file.path));
     await Future<void>.delayed(Duration.zero);
 
     // As unloading the project does, in one frame
-    container.read(selectedFileProvider.notifier).state = null;
+    container.read(selectedFileProvider.notifier).set(null);
     container.read(openDocumentsProvider.notifier).closeAll();
     await Future<void>.delayed(Duration.zero);
 

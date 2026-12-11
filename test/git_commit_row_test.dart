@@ -1,8 +1,10 @@
+import 'package:fide/models/git_commit.dart';
+import 'package:fide/models/git_commit_file.dart';
+import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/git_remote.dart';
-import 'package:fide/providers/git_commit_providers.dart';
-import 'package:fide/services/git_service.dart';
 import 'package:fide/panels/left/git_commit_row.dart';
+import 'package:fide/providers/git_commit_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

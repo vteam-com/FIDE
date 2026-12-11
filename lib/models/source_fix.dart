@@ -1,6 +1,6 @@
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/project_name.dart';
-import 'package:fide/models/text_offsets.dart';
+import 'package:fide/models/text_edit.dart';
 
 part 'source_fix.source_edit.dart';
 
@@ -130,10 +130,7 @@ class SourceFix {
         }
         kept.add(edit);
       }
-      var result = TextOffsets.applyEdits(content, {
-        for (final edit in kept)
-          edit.offset: (edit.original.length, edit.replacement),
-      });
+      var result = TextEdit.applyAll(content, kept);
       for (final uri in {for (final edit in kept) ?edit.importUri}) {
         result = withImport(result, uri, isImported: (other) => other == uri);
       }

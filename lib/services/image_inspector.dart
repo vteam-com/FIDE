@@ -3,8 +3,8 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:fcheck/fcheck.dart' show AppIconFileInfo;
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/image_details.dart';
 import 'package:fide/services/file_type_utils.dart';
@@ -299,10 +299,10 @@ class ImageInspector {
       fileBytes: length,
       modified: modified,
       width:
-          pixels(attribute(AppStrings.width)) ??
+          pixels(attribute(DataKeys.width)) ??
           (box?.length == _viewBoxValues ? pixels(box![_viewBoxWidth]) : null),
       height:
-          pixels(attribute(AppStrings.height)) ??
+          pixels(attribute(DataKeys.height)) ??
           (box?.length == _viewBoxValues ? pixels(box![_viewBoxHeight]) : null),
       dominantColors: [
         for (final argb in colors.take(maxDominantColors))

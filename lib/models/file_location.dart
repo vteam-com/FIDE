@@ -1,17 +1,16 @@
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:path/path.dart' as p;
 
 /// A `path:line[:column]` reference found in command output, such as the
 /// location of a compile error.
 class FileLocation {
-  /// A reference spanning [start] to [end] in its text, to [line] and
-  /// [column] of the file at [path].
+  /// A reference spanning [start] to [end] in its text, to [location] and
+  /// [column] of its file.
   const FileLocation({
     required this.start,
     required this.end,
-    required this.path,
-    required this.line,
+    required this.location,
     required this.column,
   });
 
@@ -34,11 +33,8 @@ class FileLocation {
   /// Offset just past the reference in its text.
   final int end;
 
-  /// Absolute, normalized path of the referenced file.
-  final String path;
-
-  /// 1-based line in the file.
-  final int line;
+  /// The referenced file's absolute, normalized path and 1-based line.
+  final SourceLocation location;
 
   /// 1-based column in the file; 1 when the reference has none.
   final int column;
@@ -53,7 +49,7 @@ class FileLocation {
     final locations = <FileLocation>[];
     for (final match in _pattern.allMatches(text)) {
       final reference = match.namedGroup(DataKeys.path)!;
-      final line = int.tryParse(match.namedGroup(AppStrings.line)!);
+      final line = int.tryParse(match.namedGroup(DataKeys.line)!);
       final column = int.tryParse(match.namedGroup('column') ?? '1');
       if (line == null || column == null) continue;
       final String path;
@@ -69,8 +65,7 @@ class FileLocation {
         FileLocation(
           start: match.start,
           end: match.end,
-          path: path,
-          line: line,
+          location: SourceLocation(path, line),
           column: column,
         ),
       );

@@ -10,17 +10,20 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/scope.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/dart/element/type_system.dart';
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/code_category.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/models/source_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/dart_references.dart';
 import 'package:fide/services/file_layout_analyzer.dart';
 import 'package:fide/services/parsed_source_file.dart';
+import 'package:fide/services/widget_extraction.dart';
+import 'package:fide/services/widget_kinds.dart';
 import 'package:fide/services/widget_states.dart';
 import 'package:path/path.dart' as p;
 
@@ -159,7 +162,7 @@ class RepeatedSettingsAnalyzer {
 
   /// How many files [calls] are in.
   static int _fileCount(Iterable<_WidgetCall> calls) =>
-      {for (final call in calls) call.location.path}.length;
+      {for (final call in calls) call.location.location.path}.length;
 
   /// [items] grouped by [keyOf], in first-seen order.
   static Map<String, List<T>> _groupBy<T>(

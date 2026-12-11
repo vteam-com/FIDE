@@ -12,18 +12,19 @@ import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/services/app_icon_inspector.dart';
 import 'package:fide/services/repeated_settings_analyzer.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_overview_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_file_content_reader.dart';
+import 'open_project_helper.dart';
 
 /// A DRY review counting its runs.
 class _CountingRepeatedSettingsAnalyzer implements RepeatedSettingsAnalyzer {
@@ -110,7 +111,7 @@ void main() {
   ProviderContainer open(List<Override> overrides) {
     final container = ProviderContainer(overrides: overrides);
     addTearDown(container.dispose);
-    container.read(currentProjectPathProvider.notifier).state = project.path;
+    openProjectAt(container, project.path);
     return container;
   }
 
@@ -118,10 +119,10 @@ void main() {
   /// pause.
   Future<void> saveBurst(
     ProviderContainer container, {
-    StateProvider<int>? revision,
+    SettableProvider<int>? revision,
   }) async {
     for (var i = 0; i < burst; i++) {
-      container.read((revision ?? savedFilesRevisionProvider).notifier).state++;
+      container.read((revision ?? savedFilesRevisionProvider).notifier).bump();
       await Future<void>.delayed(Duration.zero);
     }
     await Future<void>.delayed(pause);

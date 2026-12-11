@@ -4,37 +4,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late ZoomNotifier notifier;
+  late double Function() notifierState;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    notifier = ZoomNotifier(SharedPreferences.getInstance());
+    (notifier, notifierState) = notifierOf(zoomProvider);
   });
 
   test('load restores the saved zoom', () async {
     SharedPreferences.setMockInitialValues({PrefKeys.zoom: 1.5});
-    final restored = ZoomNotifier(SharedPreferences.getInstance());
+    final (restored, restoredState) = notifierOf(zoomProvider);
 
     await restored.load();
 
-    expect(stateOf(restored), 1.5);
+    expect(restoredState(), 1.5);
   });
 
   test('zooms in and out one level and saves the zoom', () async {
     await notifier.zoomIn();
-    expect(stateOf(notifier), AppZoom.larger(AppZoom.actualSize));
+    expect(notifierState(), AppZoom.larger(AppZoom.actualSize));
 
     await notifier.zoomOut();
     await notifier.zoomOut();
-    expect(stateOf(notifier), AppZoom.smaller(AppZoom.actualSize));
+    expect(notifierState(), AppZoom.smaller(AppZoom.actualSize));
 
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getDouble(PrefKeys.zoom), stateOf(notifier));
+    expect(prefs.getDouble(PrefKeys.zoom), notifierState());
   });
 
   test('resetZoom returns to the actual size', () async {
@@ -42,7 +43,7 @@ void main() {
 
     await notifier.resetZoom();
 
-    expect(stateOf(notifier), AppZoom.actualSize);
+    expect(notifierState(), AppZoom.actualSize);
   });
 
   test('the provider starts unscaled', () {

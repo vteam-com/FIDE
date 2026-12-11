@@ -3,6 +3,12 @@ part of 'constants.dart';
 /// Keyboard shortcuts bound in more than one place, such as a menu item
 /// and an app-wide alias.
 class AppShortcut {
+  /// Escape: close the bar, screen or dialog in front, or stop the task
+  /// running.
+  static const SingleActivator dismiss = SingleActivator(
+    LogicalKeyboardKey.escape,
+  );
+
   /// Go to File: fuzzy-find a project file by name (as in VS Code).
   static const SingleActivator quickOpen = SingleActivator(
     LogicalKeyboardKey.keyP,

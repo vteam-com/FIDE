@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:fide/services/flutter_sdk.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_runner.dart';
+import 'package:fide/services/git_work_tree.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -88,28 +89,31 @@ void main() {
     );
   });
 
-  test('GitService.version distinguishes missing from unparseable', () async {
+  test('GitRunner.version distinguishes missing from unparseable', () async {
     expect(
-      await GitService(
+      await const GitRunner(
         ScriptedRunner(stdout: 'git version 2.39.3 (Apple Git-145)'),
       ).version(),
       '2.39.3',
     );
     expect(
-      await GitService(ScriptedRunner(stdout: 'weird')).version(),
+      await const GitRunner(ScriptedRunner(stdout: 'weird')).version(),
       'Unknown',
     );
-    expect(await GitService(ScriptedRunner(missing: true)).version(), isNull);
+    expect(
+      await const GitRunner(ScriptedRunner(missing: true)).version(),
+      isNull,
+    );
   });
 
-  test('discardChanges never deletes files when git cannot run', () async {
+  test('discard never deletes files when git cannot run', () async {
     final repo = Directory.systemTemp.createTempSync('fide_discard_');
     addTearDown(() => repo.deleteSync(recursive: true));
     final file = File('${repo.path}/keep.dart')..writeAsStringSync('x');
 
     await expectLater(
-      GitService(ScriptedRunner(missing: true))
-          .discardChanges(repo.path, ['keep.dart']),
+      const GitWorkTree(GitRunner(ScriptedRunner(missing: true)))
+          .discard(repo.path, ['keep.dart']),
       throwsA(isA<GitException>()),
     );
     expect(file.existsSync(), true);

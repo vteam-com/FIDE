@@ -1,8 +1,10 @@
+import 'package:fide/models/localization_status.dart';
 import 'package:fide/models/strings_view.dart';
 import 'package:fide/panels/right/localization/localization_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/strings_view_notifier.dart';
+import 'package:fide/widget_services/analysis_refresh_button.dart';
 import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
@@ -37,7 +39,10 @@ class _StringsPanelState extends ConsumerState<StringsPanel> {
     }
     final shown = ref.watch(stringsViewProvider);
     final spelling = ref.watch(spellingProvider);
-    final localizing = ref.watch(localizationControllerProvider).isBusy;
+    final localization = ref.watch(localizationControllerProvider);
+    // Its tasks show in their own dialog: Refresh only waits for them
+    final checking = localization.status == LocalizationStatus.checking;
+    final localizing = checking || localization.isBusy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -53,17 +58,12 @@ class _StringsPanelState extends ConsumerState<StringsPanel> {
             // The ring around Refresh shows the view's check running
             switch (shown) {
               StringsView.localization => RefreshButton(
-                busy: localizing,
+                busy: checking,
                 onPressed: localizing
                     ? null
                     : ref.read(localizationControllerProvider.notifier).reload,
               ),
-              StringsView.spelling => RefreshButton(
-                busy: spelling.isLoading,
-                onPressed: spelling.isLoading
-                    ? null
-                    : () => ref.invalidate(spellingProvider),
-              ),
+              StringsView.spelling => AnalysisRefreshButton(spellingProvider),
             },
           ],
         ),

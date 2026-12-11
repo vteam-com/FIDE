@@ -18,13 +18,19 @@ class CommandRuns {
   /// action of the same id runs for each platform, into its own log.
   final Map<String, RunTiming> timings;
 
-  /// Creates a snapshot of [statuses], [logs], the [reloadable] apps and
-  /// the runs' [timings].
+  /// Errors of the last failed build, run or hot reload, or of the build
+  /// the AI agent checked its work with; empty once one succeeds. The AI
+  /// panel's Fix Build sends them to the model.
+  final String buildErrors;
+
+  /// Creates a snapshot of [statuses], [logs], the [reloadable] apps, the
+  /// runs' [timings] and the last [buildErrors].
   const CommandRuns({
     this.statuses = const {},
     this.logs = const {},
     this.reloadable = const {},
     this.timings = const {},
+    this.buildErrors = '',
   });
 
   /// Whether any app runs that a hot reload or restart applies to.
@@ -41,7 +47,7 @@ class CommandRuns {
   bool isRunning(String id) => statusOf(id).isInProgress;
 
   /// The log kept under [key]; an empty one when nothing wrote to it yet.
-  OutputLog logOf(String key) => logs[key] ?? OutputLog();
+  OutputLog logOf(String key) => logs[key] ?? OutputLog.empty;
 
   /// Current status of action [id].
   ActionStatus statusOf(String id) => statuses[id] ?? ActionStatus.idle;

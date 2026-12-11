@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
+import 'open_project_helper.dart';
 
 /// A handler confirming once, then reporting [summary].
 class _ConfirmingHandler implements QuickFixHandler {
@@ -102,7 +103,7 @@ void main() {
         ),
       ],
     );
-    container.read(currentProjectPathProvider.notifier).state = project.path;
+    openProjectAt(container, project.path);
   });
 
   tearDown(() {
@@ -202,5 +203,26 @@ void main() {
     await apply(QuickFix.translateKeys);
 
     expect(notices.single.$2, StatusTone.error);
+  });
+
+  test('a fix asking the model is refused when the AI starts while the '
+      'user confirms', () async {
+    final chat = container.read(aiChatProvider.notifier);
+
+    await container
+        .read(quickFixControllerProvider)
+        .apply(
+          QuickFix.translateKeys,
+          confirm: (_, _) async {
+            chat.beginTask('Explain');
+            return true;
+          },
+          notify: (message, tone) => notices.add((message, tone)),
+        );
+
+    expect(notices.single.$2, StatusTone.error);
+    expect(container.read(aiChatProvider).messages.map((m) => m.content), [
+      'Explain',
+    ]);
   });
 }

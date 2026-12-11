@@ -12,7 +12,7 @@ import 'package:fide/panels/center/editor/editor_shortcuts.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_language_server.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_diffs.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The collaborators of one code editor, all working on its [session]'s
@@ -27,7 +27,7 @@ class EditorControllers {
   EditorControllers({
     required OpenDocumentsNotifier documents,
     required CodeFormatter formatter,
-    required GitService git,
+    required GitDiffs git,
     required DartLanguageServer? languageServer,
     required bool Function() isActive,
   }) : session = EditorSession(

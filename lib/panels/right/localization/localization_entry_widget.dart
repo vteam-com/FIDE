@@ -1,5 +1,3 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/localization_data.dart';
@@ -123,11 +121,7 @@ class LocalizationEntryWidget extends StatelessWidget {
           children: [
             Text(
               value == null ? 'Missing' : 'Needs translation',
-              style: AppTextStyle.caption.copyWith(
-                color: StatusTone.error.readableIn(
-                  Theme.of(context).colorScheme,
-                ),
-              ),
+              style: StatusTone.error.toned(context),
             ),
             if (translate != null)
               // One key of Translate with AI

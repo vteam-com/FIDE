@@ -1,5 +1,3 @@
-// ignore_for_file:  use_build_context_synchronously, avoid_print
-
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_search.dart';
@@ -64,7 +62,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   late final EditorControllers _controllers = EditorControllers(
     documents: ref.read(openDocumentsProvider.notifier),
     formatter: ref.read(codeFormatterProvider),
-    git: ref.read(gitServiceProvider),
+    git: ref.read(gitDiffsProvider),
     languageServer: widget.languageServer,
     isActive: _isActive,
   );
@@ -414,7 +412,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     }
 
     // Notify cursor position changes
-    ref.read(editorCursorLineProvider.notifier).state = _session.cursor.line;
+    ref.read(editorCursorLineProvider.notifier).set(_session.cursor.line);
     _publishCaret();
   }
 

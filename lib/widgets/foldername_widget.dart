@@ -1,11 +1,9 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/container_counter.dart';
-import 'package:fide/widgets/git_file_status_style.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,19 +86,7 @@ class FolderNameWidget extends StatelessWidget {
             color: StatusTone.error.readableIn(colorScheme),
             size: AppIconSize.small,
           ),
-        if (node.gitStatus != GitFileStatus.clean) _buildGitStatusIcon(context),
       ],
-    );
-  }
-
-  /// Small icon marking the folder's Git status; empty when unmarked.
-  Widget _buildGitStatusIcon(BuildContext context) {
-    final icon = node.gitStatus.icon;
-    if (icon == null) return const SizedBox();
-    return Icon(
-      icon,
-      color: node.gitStatus.foreground(Theme.of(context).colorScheme),
-      size: AppIconSize.small,
     );
   }
 }

@@ -3,7 +3,7 @@ import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/lookup_field.dart';
-import 'package:fide/models/text_offsets.dart';
+import 'package:fide/models/text_edit.dart';
 
 /// Parameter name of the lookup functions passed to a [LookupField].
 const String _l10n = 'l10n';
@@ -12,16 +12,13 @@ const String _l10n = 'l10n';
 final RegExp _constKeyword = RegExp(r'const\s+');
 
 /// The edits deleting the `const` keyword at each of [offsets] in
-/// [content], with the spaces after it, as offset → (length, replacement);
-/// an offset no longer holding one is left out. fCheck gives the offsets
-/// of the keywords that would make a localized string's lookup constant.
-Map<int, (int, String)> constKeywordRemovals(
-  String content,
-  Iterable<int> offsets,
-) => {
+/// [content], with the spaces after it; an offset no longer holding one
+/// is left out. fCheck gives the offsets of the keywords that would make
+/// a localized string's lookup constant.
+Set<TextEdit> constKeywordRemovals(String content, Iterable<int> offsets) => {
   for (final offset in offsets)
     if (_constKeyword.matchAsPrefix(content, offset) case final match?)
-      offset: (match.end - offset, ''),
+      TextEdit.remove(offset, match.end),
 };
 
 /// Turns [LookupField]s into lookup functions: each field's `String` type
@@ -79,10 +76,13 @@ class LookupRewrite {
     final byLocation = {
       for (final string in strings) (string.path, string.site.offset): string,
     };
-    // Path → offset → (length, replacement), applied from the end
-    final edits = <String, Map<int, (int, String)>>{};
+    // Path → its edits; the same keyword removed for two strings is one
+    final edits = <String, Set<TextEdit>>{};
+    // Arguments passed on as they are, wrapped once the edits inside
+    // them are known
+    final wrapped = <LookupFieldArgument>[];
     void edit(String path, int offset, int length, String text) =>
-        (edits[path] ??= {})[offset] = (length, text);
+        (edits[path] ??= {}).add(TextEdit(offset, length, text));
 
     var localized = 0;
     for (final field in {for (final f in fields) f.id: f}.values) {
@@ -96,12 +96,7 @@ class LookupRewrite {
         if (_isForwarding(argument)) continue;
         final string = byLocation[(argument.path, argument.offset)];
         if (string == null) {
-          edit(
-            argument.path,
-            argument.offset,
-            argument.length,
-            '(_) => ${argument.source}',
-          );
+          wrapped.add(argument);
           continue;
         }
         final key = keys.keyFor(string.message);
@@ -126,14 +121,37 @@ class LookupRewrite {
       }
     }
 
+    for (final argument in wrapped) {
+      _wrap(edits[argument.path] ??= {}, argument);
+    }
+
     final changed = <String, String>{};
     for (final MapEntry(key: path, value: fileEdits) in edits.entries) {
-      final result = TextOffsets.applyEdits(contents[path]!, fileEdits);
+      final result = TextEdit.applyAll(contents[path]!, fileEdits);
       final declares = fields.any((field) => field.path == path);
       changed[path] = declares
           ? withImport(result, importUri, isImported: config.isOutputImport)
           : result;
     }
     return (contents: changed, localized: localized);
+  }
+
+  /// Adds to [fileEdits] the wrapping of [argument] in a function,
+  /// `(_) => …`, moving into the wrapped text the edits [fileEdits] makes
+  /// inside it, such as the `const` a nested localized string drops, so no
+  /// two edits overlap.
+  static void _wrap(Set<TextEdit> fileEdits, LookupFieldArgument argument) {
+    final start = argument.offset;
+    final end = start + argument.length;
+    final inside = [
+      for (final edit in fileEdits)
+        if (edit.offset >= start && edit.end <= end && edit.offset < end) edit,
+    ];
+    fileEdits.removeAll(inside);
+    final source = TextEdit.applyAll(argument.source, [
+      for (final edit in inside)
+        TextEdit(edit.offset - start, edit.length, edit.replacement),
+    ]);
+    fileEdits.add(TextEdit(start, argument.length, '(_) => $source'));
   }
 }

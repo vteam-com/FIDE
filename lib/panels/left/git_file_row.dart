@@ -1,5 +1,5 @@
 import 'package:fide/models/file_system_item.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/widget_services/selected_file_builder.dart';
 import 'package:fide/widgets/diff_counter.dart';
 import 'package:fide/widgets/filename_widget.dart';

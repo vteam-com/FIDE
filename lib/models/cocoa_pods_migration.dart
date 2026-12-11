@@ -5,6 +5,7 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 
 part 'cocoa_pods_migration.cocoa_pods_blocker.dart';
@@ -112,8 +113,7 @@ class CocoaPodsMigration {
         guidance: _swiftPackageManagerOffGuidance,
         findings: [
           QualityFinding(
-            path: _pubspec,
-            line: line,
+            location: SourceLocation(_pubspec, line),
             text: 'enable-swift-package-manager: false',
           ),
         ],
@@ -128,8 +128,7 @@ class CocoaPodsMigration {
         findings: [
           for (final blocker in blockers)
             QualityFinding(
-              path: _pubspec,
-              line: blocker.line,
+              location: SourceLocation(_pubspec, blocker.line),
               text: blocker.description,
             ),
         ],
@@ -144,7 +143,10 @@ class CocoaPodsMigration {
         guidance: _handAddedGuidance,
         findings: [
           for (final pod in handAddedPods)
-            QualityFinding(path: pod.podfile, line: pod.line, text: pod.name),
+            QualityFinding(
+              location: SourceLocation(pod.podfile, pod.line),
+              text: pod.name,
+            ),
         ],
         rootPath: projectPath,
         aiVerb: null,

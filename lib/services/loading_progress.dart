@@ -1,20 +1,15 @@
 import 'dart:async';
 
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/loading_action.dart';
 
 /// Reports a multi-step job, such as loading a project, as a numbered log
-/// of [LoadingAction]s, pausing after each finished step so the loading
-/// screen shows it before the next replaces the focus.
+/// of [LoadingAction]s, published as each step starts and ends, never
+/// pausing between steps.
 class LoadingProgress {
-  /// Creates a reporter publishing each new log to [_publish], pausing
-  /// [pace] after each finished step.
-  LoadingProgress(this._publish, {this.pace = AppDuration.projectLoadDelay});
+  /// Creates a reporter publishing each new log to [_publish].
+  LoadingProgress(this._publish);
 
   final void Function(List<LoadingAction> actions) _publish;
-
-  /// How long each finished step stays in focus.
-  final Duration pace;
 
   List<LoadingAction> _actions = const [];
 
@@ -32,11 +27,9 @@ class LoadingProgress {
       succeeded = await action();
     } catch (_) {
       _mark(number, LoadingStatus.failed);
-      await Future<void>.delayed(pace);
       rethrow;
     }
     _mark(number, succeeded ? LoadingStatus.success : LoadingStatus.failed);
-    if (succeeded) await Future<void>.delayed(pace);
     return succeeded;
   }
 

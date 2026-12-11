@@ -16,7 +16,6 @@ class PanelTabs extends StatelessWidget {
     required this.children,
     this.onTap,
     this.onReselect,
-    this.showTabBar = true,
   });
 
   /// The content shown under each tab, in [tabs] order.
@@ -32,26 +31,22 @@ class PanelTabs extends StatelessWidget {
   /// Called with the tapped tab's index.
   final ValueChanged<int>? onTap;
 
-  /// Whether the tab bar is drawn above the content.
-  final bool showTabBar;
-
   /// The tab headers, one per entry in [children].
   final List<Widget> tabs;
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        if (showTabBar)
-          PanelSurface(
-            child: HeaderBar.top(
-              child: TabBar(
-                controller: controller,
-                onTap: _handleTap,
-                tabs: tabs,
-                labelPadding: EdgeInsets.zero,
-              ),
+        PanelSurface(
+          child: HeaderBar.top(
+            child: TabBar(
+              controller: controller,
+              onTap: _handleTap,
+              tabs: tabs,
+              labelPadding: EdgeInsets.zero,
             ),
           ),
+        ),
         Expanded(
           child: TabBarView(
             controller: controller,

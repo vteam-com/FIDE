@@ -1,8 +1,8 @@
 import 'package:fide/models/app_view_state.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 /// What the window shows below the title bar; see [AppViewNotifier].
 final appViewProvider = NotifierProvider<AppViewNotifier, AppViewState>(
@@ -11,7 +11,7 @@ final appViewProvider = NotifierProvider<AppViewNotifier, AppViewState>(
 
 /// Why the last project the user asked for did not open, waiting to be
 /// shown; the app clears it once shown.
-final projectOpenErrorProvider = StateProvider<String?>((_ /*ref*/) => null);
+final projectOpenErrorProvider = settableProvider<String?>((_ /*ref*/) => null);
 
 /// Moves the app between its views: opening a project shows the IDE or,
 /// when it fails, the welcome screen; closing it returns to the welcome
@@ -24,7 +24,7 @@ class AppViewNotifier extends Notifier<AppViewState> {
   @override
   AppViewState build() {
     // Closing the project, from any menu, leaves the IDE
-    ref.listen(projectLoadedProvider, (_, loaded) {
+    ref.listen(openProjectLoaded, (_, loaded) {
       final loading = ref.read(projectLoadingProvider);
       if (!loaded && !loading && state == AppViewState.mainLayout) {
         state = AppViewState.welcome;
@@ -80,7 +80,7 @@ class AppViewNotifier extends Notifier<AppViewState> {
   /// Hands [message] to the app to show, when the notifier is still alive.
   void _reportOpenError(String message) {
     if (ref.mounted) {
-      ref.read(projectOpenErrorProvider.notifier).state = message;
+      ref.read(projectOpenErrorProvider.notifier).set(message);
     }
   }
 }

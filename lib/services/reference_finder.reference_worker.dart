@@ -110,10 +110,10 @@ class _ReferenceWorker {
       for (final fileUses in uses.values)
         for (final use in fileUses.uses) use.result,
     ]..sort(
-      (a, b) => a.filePath != b.filePath
-          ? a.filePath.compareTo(b.filePath)
-          : a.lineNumber != b.lineNumber
-          ? a.lineNumber.compareTo(b.lineNumber)
+      (a, b) => a.location.path != b.location.path
+          ? a.location.path.compareTo(b.location.path)
+          : a.location.line != b.location.line
+          ? a.location.line.compareTo(b.location.line)
           : a.matchStart.compareTo(b.matchStart),
     );
   }
@@ -288,9 +288,9 @@ class _ReferenceWorker {
     int length,
     String replacement,
   ) {
-    return TextOffsets.applyEdits(content, {
-      for (final offset in offsets) offset: (length, replacement),
-    });
+    return TextEdit.applyAll(content, [
+      for (final offset in offsets) TextEdit(offset, length, replacement),
+    ]);
   }
 
   /// Where [declaration]'s name starts.
@@ -367,7 +367,7 @@ class _ReferenceWorker {
         unit,
         renaming: renaming,
         skip: !renaming && path == target.unit.path
-            ? (offset: declaration.offset, end: declaration.end)
+            ? SourceRange(declaration.offset, declaration.length)
             : null,
       );
       if (fileUses.isNotEmpty) {

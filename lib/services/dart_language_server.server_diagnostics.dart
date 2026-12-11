@@ -31,7 +31,7 @@ class ServerDiagnostics extends ChangeNotifier {
   /// file's URI and its diagnostics, which replace those it had.
   void publish(Map<String, dynamic> params) {
     final uri = Uri.tryParse('${params['uri']}');
-    if (uri == null || !uri.isScheme(AppStrings.file2)) return;
+    if (uri == null || !uri.isScheme(DataKeys.fileScheme)) return;
     final path = p.normalize(uri.toFilePath());
     final items = params['diagnostics'];
     final diagnostics = [

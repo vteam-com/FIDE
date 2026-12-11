@@ -309,7 +309,7 @@ class $name extends StatelessWidget {
     expect(
       {
         for (final location in places.locations)
-          location.path: location.isInView,
+          location.location.path: location.isInView,
       },
       {'lib/home_screen.dart': true, 'lib/widgets/score_card.dart': false},
     );

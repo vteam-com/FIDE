@@ -18,7 +18,6 @@ import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/theme_mode_buttons.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:fide/widgets/zoom_label.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,9 +75,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
 
     return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
-      },
+      bindings: {AppShortcut.dismiss: widget.onClose},
       child: Focus(
         focusNode: _focusNode,
         child: PageScrollView(

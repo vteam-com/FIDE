@@ -1,4 +1,5 @@
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/spelling_finding.dart';
 
 /// Finds the words of Dart text that no known word matches, splitting
@@ -266,8 +267,7 @@ class SpellingChecker {
           }
           findings.add(
             SpellingFinding(
-              path: path,
-              line: index + 1,
+              location: SourceLocation(path, index + 1),
               word: lower,
               suggestion: nearest(lower),
             ),

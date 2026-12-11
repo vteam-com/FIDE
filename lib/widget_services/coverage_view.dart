@@ -146,13 +146,9 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
             children: [for (final gap in file.gaps) _gapRow(report, gap)],
           ),
         if (stale.isNotEmpty)
-          _fileList(report, 'Changed since measured (${stale.length})', stale),
+          _fileList(report, 'Changed since measured', stale),
         if (notMeasured.isNotEmpty)
-          _fileList(
-            report,
-            'Not loaded by any test run (${notMeasured.length})',
-            notMeasured,
-          ),
+          _fileList(report, 'Not loaded by any test run', notMeasured),
       ]),
     );
   }
@@ -165,6 +161,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
   ) => _branch(
     name,
     name: name,
+    count: files.length,
     children: [
       for (final file in files)
         TreeRow.filePath(
@@ -176,17 +173,19 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
   );
 
   /// A branch keyed [key] in [_expanded], named [name], in code style
-  /// when [isCode], with [trailing] and [actions] on its row, opening and
-  /// closing [children].
+  /// when [isCode], with [count], [trailing] and [actions] on its row,
+  /// opening and closing [children].
   Widget _branch(
     String key, {
     required String name,
     required List<Widget> children,
+    int? count,
     Widget? trailing,
     List<Widget> actions = const [],
     bool isCode = false,
   }) => TreeBranch.toggled(
     name: name,
+    count: count,
     isCode: isCode,
     isExpanded: _expanded.contains(key),
     onToggle: () => setState(() => _expanded.toggle(key)),
@@ -199,8 +198,8 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
   /// AI is what closes it.
   Widget _gapRow(CoverageReport report, CoverageGap gap) => FileLocationRow(
     name: gap.name,
-    path: gap.path,
-    line: gap.line,
+    path: gap.location.path,
+    line: gap.location.line,
     rootPath: report.rootPath,
     icon: Icons.track_changes,
     note: 'Never run: lines ${gap.ranges}',

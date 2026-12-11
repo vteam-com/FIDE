@@ -6,56 +6,52 @@ import 'package:fide/providers/project_actions.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/project_analyzer.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The measure of the open project its header refreshes; a new controller
-/// per project, which measures it at once, dropped with the header.
+/// The measure of the open project its header refreshes; built again per
+/// project, which it measures at once, dropped with the header.
 final projectInfoControllerProvider =
-    StateNotifierProvider.autoDispose<ProjectInfoController, ProjectInfoState>((
-      ref,
-    ) {
-      final controller = ProjectInfoController(
-        ref.watch(currentProjectPathProvider),
-        analyzer: ref.read(projectAnalyzerProvider),
-        metrics: ref.read(projectMetricsProvider.notifier),
-      );
-      // Marking it busy must wait for the build creating it; a failure
-      // leaves the cached metrics shown
-      unawaited(Future.microtask(controller.analyze));
-      return controller;
-    });
+    NotifierProvider.autoDispose<ProjectInfoController, ProjectInfoState>(
+      ProjectInfoController.new,
+    );
 
 /// Measures the open project, writing the metrics it measures; marks the
 /// state busy until it ends, whether it succeeds or fails.
-class ProjectInfoController extends StateNotifier<ProjectInfoState>
+class ProjectInfoController extends Notifier<ProjectInfoState>
     with ProjectActions<ProjectInfoState> {
-  final ProjectAnalyzer _analyzer;
-
-  final ProjectMetricsNotifier _metrics;
+  /// The project measured; null without one.
+  String? _projectPath;
 
   @override
-  final String? projectPath;
+  String? get projectPath => _projectPath;
 
-  /// Creates a controller for the project at [projectPath], measuring it
-  /// with [analyzer] and showing what it measures through [metrics].
-  ProjectInfoController(
-    String? projectPath, {
-    required ProjectAnalyzer analyzer,
-    required ProjectMetricsNotifier metrics,
-  }) : this._(projectPath, analyzer, metrics);
-
-  ProjectInfoController._(this.projectPath, this._analyzer, this._metrics)
-    : super(ProjectInfoState.initial);
+  /// Starts measuring the open project, as soon as this build ends: marking
+  /// it busy must wait for it; a failure leaves the cached metrics shown.
+  @override
+  ProjectInfoState build() {
+    _projectPath = ref.watch(currentProjectPathProvider);
+    // The ref of this build: unmounted once disposed or built again
+    final built = ref;
+    unawaited(
+      Future.microtask(() async {
+        if (built.mounted) await analyze();
+      }),
+    );
+    return ProjectInfoState.initial;
+  }
 
   /// Measures the project again and shows the result; null when it
   /// worked, as there is nothing to tell.
   Future<ActionOutcome?> analyze() {
+    final analyzer = ref.read(projectAnalyzerProvider);
+    final metrics = ref.read(projectMetricsProvider.notifier);
     return runAction('Failed to analyze project', _analyzing, (
       projectPath,
     ) async {
-      final metrics = await _analyzer.analyze(projectPath);
-      await _metrics.updateMetrics(projectPath, metrics);
+      await metrics.updateMetrics(
+        projectPath,
+        await analyzer.analyze(projectPath),
+      );
       return null;
     });
   }

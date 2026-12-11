@@ -6,7 +6,10 @@ import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/panels/center/project_overview_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
+import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
+import 'package:fide/providers/settable.dart';
+import 'package:fide/widgets/inline_spinner.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +33,7 @@ Future<void> _pump(
     platforms: platforms,
     cocoaPods: cocoaPods,
     translations: const [],
+    analyzedFrom: DateTime.now(),
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -103,5 +107,27 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('CocoaPods'), findsNothing);
     expect(find.textContaining('Swift Package Manager'), findsNothing);
+  });
+
+  testWidgets('shows a project loading centered, as the side panels do', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          loadingProjectPathProvider.overrideWith(
+            () => Settable((_) => '/work/app'),
+          ),
+          colorContrastProvider.overrideWith((_) async => null),
+          appIconReviewProvider.overrideWith((_) async => null),
+        ],
+        child: const MaterialApp(home: Scaffold(body: ProjectOverviewPanel())),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Loading app…'), findsOneWidget);
+    expect(find.byType(InlineSpinner), findsOneWidget);
   });
 }

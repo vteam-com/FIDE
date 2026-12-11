@@ -22,13 +22,17 @@ class _StateGatherer {
           in unit.unit.declarations.whereType<ClassDeclaration>())
         declaration.declaredFragment!.element: declaration,
     };
-    // Text edits by path: what replaces how many characters at an offset
-    final edits = <String, Map<int, (int, String)>>{};
+    // Text edits by path and offset: two at one offset make one edit
+    final edits = <String, Map<int, TextEdit>>{};
     void edit(String path, int offset, int length, String text) =>
         (edits[path] ??= {}).update(
           offset,
-          (earlier) => (earlier.$1 + length, earlier.$2 + text),
-          ifAbsent: () => (length, text),
+          (earlier) => TextEdit(
+            offset,
+            earlier.length + length,
+            earlier.replacement + text,
+          ),
+          ifAbsent: () => TextEdit(offset, length, text),
         );
     for (final other in library.units) {
       if (other.path == filePath) continue;
@@ -65,9 +69,9 @@ class _StateGatherer {
       await _plan.recordBaseline(path);
       _plan.write(
         path,
-        TextOffsets.applyEdits(
+        TextEdit.applyAll(
           _SplitPlan.unitAt(library, path).content,
-          changes,
+          changes.values,
         ),
       );
     }

@@ -1,9 +1,8 @@
 import 'dart:io';
 
 import 'package:fide/models/local_model.dart';
-import 'package:fide/models/model_message.dart';
+import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_rename.dart';
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/dart_analyzer.dart';
@@ -16,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'open_project_helper.dart';
 
 /// Runs of each task, from `FIDE_AI_BENCH`; null skips the benchmark,
 /// which needs the local Ollama model and takes minutes.
@@ -268,11 +268,12 @@ final List<_Task> _tasks = [
       );
       // As the user asked after the agent found the typo
       return agent.edit('fix it', [
-        ModelMessage.user('find one typo in a file name'),
-        ModelMessage.of(
-          ModelMessage.assistantRole,
-          'The file $_misspeltTilePath is misspelled: it should be '
-          '$_tilePath.',
+        ChatMessage(content: 'find one typo in a file name', isUser: true),
+        ChatMessage(
+          content:
+              'The file $_misspeltTilePath is misspelled: it should be '
+              '$_tilePath.',
+          isUser: false,
         ),
       ]);
     },
@@ -409,7 +410,7 @@ void main() {
           var steps = 0;
           // The AI panel's rename, the project tree's
           final container = ProviderContainer();
-          container.read(currentProjectPathProvider.notifier).state = root.path;
+          openProjectAt(container, root.path);
           final agent = CodeEditAgent(
             model,
             files: ProjectFileStore(

@@ -7,6 +7,7 @@ import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/preview_scanner.dart';
 import 'package:fide/services/project_file_walker.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 /// A type a library sees: its [name], the file declaring it ([path]) and
@@ -44,6 +45,8 @@ typedef _Scope = ({
 /// It reads files synchronously and keeps what it parsed, so it runs in a
 /// background isolate, for one task.
 class PreviewTypeResolver {
+  static final Logger _logger = Logger('PreviewTypeResolver');
+
   /// Creates the resolver of a project whose packages are [packages] and
   /// whose own Dart files are [projectFiles]; it reads a file from
   /// [contents] when listed there, else from disk.
@@ -278,7 +281,8 @@ class PreviewTypeResolver {
   static String _read(String path) {
     try {
       return File(path).readAsStringSync();
-    } on FileSystemException {
+    } on FileSystemException catch (error) {
+      _logger.fine('Could not read $path: $error');
       return '';
     }
   }

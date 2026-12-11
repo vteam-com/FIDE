@@ -2,9 +2,9 @@ import 'package:fide/models/local_model.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/providers/local_model_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/services/ollama_installer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 /// The local Ollama setup, checked once for the app and kept, so an
 /// install in progress survives hiding the AI panel or switching tabs;
@@ -17,7 +17,7 @@ final ollamaStatusProvider =
 /// Whether an Ollama install, start or model download is running, until
 /// the setup is checked again. Kept apart from [ollamaStatusProvider] so
 /// watching it, as the AI tab's ring does, never runs the setup check.
-final ollamaSetupRunningProvider = StateProvider<bool>((_ /*ref*/) => false);
+final ollamaSetupRunningProvider = settableProvider<bool>((_ /*ref*/) => false);
 
 /// Checks the Ollama setup, with the model picked in [localModelProvider],
 /// and runs the step that completes it: install, start or model download.
@@ -83,13 +83,13 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
   /// it while another action runs. Throws when [action] fails.
   Future<String?> _run(Future<void> Function() action, String done) async {
     final running = ref.read(ollamaSetupRunningProvider.notifier);
-    if (running.state) return null;
-    running.state = true;
+    if (ref.read(ollamaSetupRunningProvider)) return null;
+    running.set(true);
     try {
       await action();
     } finally {
       state = AsyncData(await _check());
-      running.state = false;
+      running.set(false);
     }
     return done;
   }

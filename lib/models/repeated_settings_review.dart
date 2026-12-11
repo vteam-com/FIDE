@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/source_fix.dart';
+import 'package:fide/models/source_location.dart';
 
 part 'repeated_settings_review.repeated_settings_finding.dart';
 part 'repeated_settings_review.repeated_settings_finding_kind.dart';

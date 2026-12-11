@@ -1,28 +1,28 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 /// The panel the user last clicked or moved the focus into; null for the
 /// editor area between them.
-final activePanelProvider = StateProvider<SidePanel?>((_) => null);
+final activePanelProvider = settableProvider<SidePanel?>((_) => null);
 
 /// Whether each [SidePanel] is shown; the left and right ones are at
 /// start.
-final sidePanelVisibleProvider = StateProvider.family<bool, SidePanel>(
+final sidePanelVisibleProvider = settableFamily<bool, SidePanel>(
   (_, panel) => panel.shownAtStart,
 );
 
 /// Whether each [SidePanel] is expanded to its largest size; restoring it
 /// brings back the size it had.
-final sidePanelExpandedProvider = StateProvider.family<bool, SidePanel>(
+final sidePanelExpandedProvider = settableFamily<bool, SidePanel>(
   (_, _) => false,
 );
 
 /// Where each panel's island, or the editor area's for null, sits in the
 /// window, as fractions of its width and height, reported by the island as
 /// the layout moves it; null until the island first shows.
-final islandWindowRectProvider = StateProvider.family<Rect?, SidePanel?>(
+final islandWindowRectProvider = settableFamily<Rect?, SidePanel?>(
   (_, _) => null,
 );
 
@@ -63,7 +63,8 @@ enum SidePanel {
 
   /// Whether the panel is expanded to its largest size; restoring it
   /// brings back the size it had.
-  StateProvider<bool> get expandedProvider => sidePanelExpandedProvider(this);
+  SettableProvider<bool> get expandedProvider =>
+      sidePanelExpandedProvider(this);
 
   /// Key the integration tests find the title-bar button by.
   Key get toggleKey => Key('togglePanel$label');
@@ -75,5 +76,5 @@ enum SidePanel {
       '${ShortcutHelpEntry.alt}-click: Large';
 
   /// Whether the panel is shown.
-  StateProvider<bool> get visibleProvider => sidePanelVisibleProvider(this);
+  SettableProvider<bool> get visibleProvider => sidePanelVisibleProvider(this);
 }

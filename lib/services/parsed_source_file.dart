@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/project_files.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// A Dart file of a project, parsed without resolving it, as fCheck's
@@ -129,19 +130,14 @@ class ParsedSourceFile {
 
   /// The hand-written Dart files of the [folders] of the project at
   /// [projectPath], normalized and in order: generated code and the
-  /// folders [ProjectFiles] skips left out; none for a missing folder.
+  /// folders [ProjectFiles] skips left out, as [ProjectFileWalker] lists
+  /// them; none for a missing folder.
   static List<String> handWritten(String projectPath, List<String> folders) => [
     for (final folder in folders)
-      if (Directory(p.join(projectPath, folder)).existsSync())
-        for (final entity in Directory(
-          p.join(projectPath, folder),
-        ).listSync(recursive: true, followLinks: false))
-          if (entity is File &&
-              !p
-                  .split(p.relative(entity.path, from: projectPath))
-                  .any(ProjectFiles.isSkipped) &&
-              isHandWrittenDart(entity.path))
-            p.normalize(entity.path),
+      for (final path in const ProjectFileWalker().dartFilesSync(
+        p.join(projectPath, folder),
+      ))
+        if (isHandWrittenDart(path)) path,
   ]..sort();
 
   /// Whether the file at [path] is localizations `flutter gen-l10n`
@@ -161,24 +157,18 @@ class ParsedSourceFile {
       .takeWhile((line) => line.isEmpty || line.startsWith('//'));
 
   /// The hand-written Dart files under [libPath], by path, for the
-  /// analyzer named [ignoreName]; none when there is no such folder.
+  /// analyzer named [ignoreName], listed as [handWritten] lists them; none
+  /// when there is no such folder.
   static List<ParsedSourceFile> readAll(
     String libPath, {
     required String ignoreName,
-  }) {
-    final folder = Directory(libPath);
-    if (!folder.existsSync()) return const [];
-    final paths = [
-      for (final entity in folder.listSync(recursive: true))
-        if (entity is File && isHandWrittenDart(entity.path)) entity.path,
-    ]..sort();
-    return [
-      for (final path in paths)
+  }) => [
+    for (final path in const ProjectFileWalker().dartFilesSync(libPath))
+      if (isHandWrittenDart(path))
         ParsedSourceFile(
           path,
           File(path).readAsStringSync(),
           ignoreName: ignoreName,
         ),
-    ];
-  }
+  ];
 }

@@ -47,7 +47,7 @@ class _CloneFinder {
                   ? 'Extract a shared widget'
                   : useHelper(helper)
             : 'Use ${suggested.location.className} '
-                  '(${suggested.location.path})${suggested.shared!.addition}',
+                  '(${suggested.location.location.path})${suggested.shared!.addition}',
         fixes: [
           ?use?.fix ??
               (helper == null
@@ -92,7 +92,7 @@ class _CloneFinder {
 
   /// The suggestion to call [helper]'s function instead.
   static String useHelper(_WidgetCall helper) =>
-      'Call ${helper.helper!.name}() (${helper.location.path}), which builds it';
+      'Call ${helper.helper!.name}() (${helper.location.location.path}), which builds it';
 
   /// The fix rewriting the clones of [group] as calls to a shared widget,
   /// with the call its `build` returns: one of [builds] building the same

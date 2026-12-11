@@ -31,7 +31,7 @@ class _ProjectScan {
   /// against the Dart SDK at [sdkPath].
   static Future<_ProjectScan> of(String projectPath, String sdkPath) async {
     final collection = AnalysisContextCollection(
-      includedPaths: [p.join(projectPath, AppStrings.lib)],
+      includedPaths: [p.join(projectPath, DataKeys.lib)],
       sdkPath: sdkPath,
     );
     final scan = _ProjectScan._(

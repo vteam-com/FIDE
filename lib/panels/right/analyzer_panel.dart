@@ -11,10 +11,10 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
 import 'package:fide/providers/view_dialog_review_provider.dart';
+import 'package:fide/widget_services/analysis_refresh_button.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
-import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -111,11 +111,7 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
                 confirmation: copiedConfirmation,
               ),
             // The Analyzer tab's ring shows the review running
-            RefreshButton(
-              onPressed: analysis.isLoading
-                  ? null
-                  : () => ref.invalidate(provider),
-            ),
+            AnalysisRefreshButton(provider, isRinged: true),
           ],
         ),
         Expanded(

@@ -1,12 +1,12 @@
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Runs a panel's actions on the open project: each marks the state busy
 /// until it ends, whether it succeeds or fails, and a thrown error becomes
 /// a failure to show.
-mixin ProjectActions<T> on StateNotifier<T> {
+mixin ProjectActions<T> on Notifier<T> {
   /// The open project, or null.
   String? get projectPath;
 
@@ -21,6 +21,9 @@ mixin ProjectActions<T> on StateNotifier<T> {
   ) async {
     final path = projectPath;
     if (path == null) return null;
+    // The ref of this build: unmounted once disposed or built again, for
+    // another project
+    final built = ref;
     updateState((state) => busy(state, true));
     try {
       return await action(path);
@@ -29,7 +32,7 @@ mixin ProjectActions<T> on StateNotifier<T> {
         '$failurePrefix: ${ReadableError.describe(e)}',
       );
     } finally {
-      updateState((state) => busy(state, false));
+      if (built.mounted) updateState((state) => busy(state, false));
     }
   }
 
@@ -37,6 +40,6 @@ mixin ProjectActions<T> on StateNotifier<T> {
   /// an action was pending.
   @protected
   void updateState(T Function(T state) change) {
-    if (mounted) state = change(state);
+    if (ref.mounted) state = change(state);
   }
 }

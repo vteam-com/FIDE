@@ -4,6 +4,9 @@ part of 'code_edit_agent.dart';
 /// reading and editing them, each answering with what the model would
 /// otherwise read the file again for.
 class AgentFileTools {
+  /// Logs the files the tools can't read where nothing else tells.
+  static final Logger _logger = Logger('AgentFileTools');
+
   /// Where a build or analyzer error points: a Dart file and a line.
   static final RegExp _errorLocation = RegExp(
     r'(?<path>[^\s:]+\.dart):(?<line>\d+)',
@@ -219,7 +222,8 @@ class AgentFileTools {
   Future<List<String>?> _linesOf(String path) async {
     try {
       return const LineSplitter().convert(await files.read(path));
-    } on Exception {
+    } on Exception catch (e) {
+      _logger.fine('Could not read $path', e);
       return null;
     }
   }

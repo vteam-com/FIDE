@@ -99,7 +99,7 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
   /// Clears the filter, expands the folders down to the file at [path],
   /// then highlights its row and scrolls to it.
   Future<void> _reveal(String path) async {
-    ref.read(explorerRevealPathProvider.notifier).state = null;
+    ref.read(explorerRevealPathProvider.notifier).set(null);
     // Revealed in the folders as on disk
     ref.read(folderViewProvider.notifier).select(FolderView.tree);
     _filter.clear();

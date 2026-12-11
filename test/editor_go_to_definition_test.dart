@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/panels/center/center_panel.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -61,8 +62,7 @@ void main() {
     File(target).writeAsStringSync('int answer() => 42;\n');
     finder = _FakeFinder(
       SearchResult(
-        filePath: target,
-        lineNumber: 1,
+        location: SourceLocation(target, 1),
         lineContent: 'int answer() => 42;',
         matchStart: 4,
         matchEnd: 10,

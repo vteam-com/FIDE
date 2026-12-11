@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:fide/models/project_search_hits.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -28,7 +30,7 @@ void main() {
     final hits = await service.searchFolders(
       [lib.path, tests.path],
       'foo',
-      caseSensitive: true,
+      options: const SearchOptions(matchCase: true),
     );
 
     // Two in a.dart, one in b.dart, one in c_test.dart
@@ -37,15 +39,17 @@ void main() {
   });
 
   test('finds matches with line numbers and offsets', () async {
-    final (:results, files: _, total: _) = await service.search(
+    final ProjectSearchHits(:results) = await service.search(
       lib.path,
       'foo',
-      caseSensitive: true,
+      options: const SearchOptions(matchCase: true),
     );
 
-    final inA = results.where((r) => r.filePath.endsWith('a.dart')).toList();
+    final inA = results
+        .where((r) => r.location.path.endsWith('a.dart'))
+        .toList();
     expect(
-      [for (final r in inA) (r.lineNumber, r.matchStart)],
+      [for (final r in inA) (r.location.line, r.matchStart)],
       [(1, 0), (2, 0)],
     );
     expect(results, hasLength(3));
@@ -58,20 +62,20 @@ void main() {
         ..writeAsStringSync('foo\n');
     }
 
-    final (:results, files: _, total: _) = await service.search(
+    final ProjectSearchHits(:results) = await service.search(
       lib.path,
       'foo',
-      caseSensitive: true,
+      options: const SearchOptions(matchCase: true),
     );
 
     expect(results, hasLength(3));
   });
 
   test('whole word skips longer words', () async {
-    final (:results, files: _, total: _) = await service.search(
+    final ProjectSearchHits(:results) = await service.search(
       lib.path,
       'foo',
-      wholeWord: true,
+      options: const SearchOptions(wholeWord: true),
     );
 
     expect(results.map((r) => r.lineContent), isNot(contains('food')));
@@ -79,10 +83,7 @@ void main() {
   });
 
   test('groups results into a sorted folder tree', () async {
-    final (:results, files: _, total: _) = await service.search(
-      lib.path,
-      'foo',
-    );
+    final ProjectSearchHits(:results) = await service.search(lib.path, 'foo');
 
     final tree = service.toTree(results, lib.path)!;
 
@@ -98,7 +99,7 @@ void main() {
       [a, b],
       'foo',
       'bar',
-      wholeWord: true,
+      options: const SearchOptions(wholeWord: true),
       contents: {b: 'unsaved foo'},
     );
 
@@ -115,7 +116,7 @@ void main() {
     final hits = await service.search(
       lib.path,
       'foo',
-      caseSensitive: true,
+      options: const SearchOptions(matchCase: true),
       limit: limit,
     );
 

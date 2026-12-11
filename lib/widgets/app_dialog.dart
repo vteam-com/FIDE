@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/container_counter.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Every dialog of the app: [title], [content] as wide as
@@ -11,6 +12,7 @@ class AppDialog extends StatelessWidget {
     super.key,
     required this.title,
     required this.content,
+    this.count,
     this.actions = const [],
     this.scrollable = true,
   });
@@ -21,6 +23,10 @@ class AppDialog extends StatelessWidget {
   /// What the dialog shows.
   final Widget content;
 
+  /// How many entries the dialog lists, as a counter after [title]; none
+  /// when null.
+  final int? count;
+
   /// Whether [content] scrolls in the dialog; false for content that
   /// sizes and scrolls itself, such as a lazy list.
   final bool scrollable;
@@ -30,8 +36,17 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final count = this.count;
     return AlertDialog(
-      title: title,
+      title: count == null
+          ? title
+          : Row(
+              spacing: AppSpacing.medium,
+              children: [
+                Flexible(child: title),
+                ContainerCounter(count: count),
+              ],
+            ),
       content: SizedBox(
         width: AppSize.dialogWidth(context),
         child: scrollable ? SingleChildScrollView(child: content) : content,

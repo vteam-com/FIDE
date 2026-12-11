@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
-import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/ai_panel_busy_provider.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_chat_model.dart';
+import 'open_project_helper.dart';
 
 void main() {
   late ProviderContainer container;
@@ -72,24 +74,24 @@ void main() {
     final setup = container.read(ollamaSetupRunningProvider.notifier);
     expect(busy(), isFalse);
 
-    chat.beginTask('Translate with AI');
+    final task = chat.beginTask('Translate with AI')!;
     expect(busy(), isTrue);
-    chat.endTask('Translated');
+    chat.endTask(task, 'Translated');
     expect(busy(), isFalse);
 
-    setup.state = true;
+    setup.set(true);
     expect(busy(), isTrue);
-    setup.state = false;
+    setup.set(false);
     expect(busy(), isFalse);
   });
 
   test('shows a task with its progress until it ends', () {
     final chat = container.read(aiChatProvider.notifier);
 
-    chat.beginTask('Translate with AI');
+    final task = chat.beginTask('Translate with AI')!;
     chat.addReply('Translating 1–20 of 22 keys into French…', isProgress: true);
     expect(chat.isBusy, isTrue);
-    chat.endTask('Translated 22 strings in 1 files');
+    chat.endTask(task, 'Translated 22 strings in 1 files');
 
     final state = container.read(aiChatProvider);
     expect(state.isBusy, isFalse);
@@ -106,8 +108,45 @@ void main() {
 
     final state = container.read(aiChatProvider);
     expect(state.isBusy, isFalse);
-    expect(state.messages.last.content, '⏹ Stopped.');
+    expect(state.messages.last.content, AppStrings.stopped);
     expect(task.isCancelled, isTrue);
+  });
+
+  test('a second task waits for the first, which a stale end leaves', () {
+    final chat = container.read(aiChatProvider.notifier);
+
+    final first = chat.beginTask('Translate with AI')!;
+    expect(chat.beginTask('Explain'), isNull);
+    chat.cancel();
+    final second = chat.beginTask('Explain')!;
+    // The stopped task ends late: the one holding the chat goes on
+    chat.endTask(first, 'Translated');
+
+    expect(chat.isBusy, isTrue);
+    expect(
+      container.read(aiChatProvider).messages.map((m) => m.content),
+      isNot(contains('Translated')),
+    );
+    chat.endTask(second, 'Explained');
+    expect(chat.isBusy, isFalse);
+  });
+
+  test('switching projects stops the pending task and empties the chat', () {
+    final task = AiCancelToken();
+    final chat = container.read(aiChatProvider.notifier)
+      ..selectAction(AiAction.dryReview);
+    final id = chat.beginTask('Translate with AI', cancel: task)!;
+    container.read(commandRunnerProvider.notifier).reportBuildErrors('x');
+
+    openProjectAt(container, '/other');
+    chat.endTask(id, 'Translated');
+
+    final state = container.read(aiChatProvider);
+    expect(task.isCancelled, isTrue);
+    expect(state.messages, isEmpty);
+    expect(state.isBusy, isFalse);
+    expect(state.action, AiAction.dryReview);
+    expect(container.read(lastBuildErrorsProvider), isEmpty);
   });
 
   test('shows the reply as it streams in, until it lands', () async {
@@ -143,7 +182,7 @@ void main() {
       overrides: [chatModelProvider.overrideWithValue(agentModel)],
     );
     addTearDown(asked.dispose);
-    asked.read(currentProjectPathProvider.notifier).state = project.path;
+    openProjectAt(asked, project.path);
 
     await asked
         .read(aiChatProvider.notifier)

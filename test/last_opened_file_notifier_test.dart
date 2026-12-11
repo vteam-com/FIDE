@@ -3,20 +3,22 @@ import 'dart:io';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory project;
-  late List<FileSystemItem> selected;
+  late ProviderContainer container;
   late LastOpenedFileNotifier notifier;
+
+  /// The file selected in the editor, if any.
+  FileSystemItem? selected() => container.read(selectedFileProvider);
 
   /// Creates [name] in the project and returns its path.
   String file(String name) {
@@ -28,12 +30,8 @@ void main() {
   setUp(() {
     project = Directory.systemTemp.createTempSync('fide_last_file_');
     SharedPreferences.setMockInitialValues({});
-    selected = [];
-    notifier = LastOpenedFileNotifier(
-      SharedPreferences.getInstance(),
-      reader: const FileContentReader(),
-      select: selected.add,
-    );
+    container = prefsContainer();
+    notifier = container.read(lastOpenedFileProvider.notifier);
   });
 
   tearDown(() => project.deleteSync(recursive: true));
@@ -44,8 +42,8 @@ void main() {
     await notifier.save(path);
     await notifier.tryReopen(project.path);
 
-    expect(stateOf(notifier), path);
-    expect(selected.single.path, path);
+    expect(container.read(lastOpenedFileProvider), path);
+    expect(selected()?.path, path);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(PrefKeys.lastOpenedFile), path);
   });
@@ -65,7 +63,7 @@ void main() {
     });
     await notifier.tryReopen(project.path);
 
-    expect(selected, isEmpty);
+    expect(selected(), isNull);
   });
 
   test('the provider selects the reopened file', () async {

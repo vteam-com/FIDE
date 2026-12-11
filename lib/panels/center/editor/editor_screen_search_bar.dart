@@ -51,15 +51,16 @@ class EditorScreenSearchBar extends StatelessWidget {
             ),
             searchActions: [
               SearchToggleIcons(
-                caseSensitive: controller.caseSensitive,
-                wholeWord: controller.wholeWord,
-                onCaseSensitiveChanged: controller.setCaseSensitive,
-                onWholeWordChanged: controller.setWholeWord,
+                options: controller.options,
+                onChanged: controller.setOptions,
               ),
               CompactIconButton(
-                icon: Icons.close,
+                icon: AppIcon.close,
                 onPressed: controller.close,
-                tooltip: 'Close (Esc)',
+                tooltip: ShortcutHelpEntry.tooltip(
+                  AppStrings.close,
+                  AppShortcut.dismiss,
+                ),
               ),
             ],
             replaceController: controller.replaceController,

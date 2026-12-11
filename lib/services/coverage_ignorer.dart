@@ -1,6 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
-import 'package:fide/models/text_offsets.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/file_content_reader.dart';
 
 /// Leaves declarations out of the coverage report, by code alone: wraps
@@ -45,7 +45,7 @@ class CoverageIgnorer {
     int lineAt(int offset) => unit.lineInfo.getLocation(offset).lineNumber;
     int lineStart(int offset) =>
         unit.lineInfo.getOffsetOfLine(lineAt(offset) - 1);
-    final edits = <int, (int, String)>{};
+    final edits = <TextEdit>[];
     for (final declaration in _declarations(unit)) {
       final first = declaration.firstTokenAfterCommentAndMetadata.offset;
       if (!lines.contains(lineAt(first))) continue;
@@ -57,10 +57,11 @@ class CoverageIgnorer {
           .replaceAll(RegExp(r'\S.*'), '');
       final lineEnd = content.indexOf('\n', declaration.end);
       final end = lineEnd < 0 ? content.length : lineEnd;
-      edits[start] = (0, '$indent$startComment\n');
-      edits[end] = (0, '\n$indent$endComment');
+      edits
+        ..add(TextEdit.insert(start, '$indent$startComment\n'))
+        ..add(TextEdit.insert(end, '\n$indent$endComment'));
     }
-    return edits.isEmpty ? null : TextOffsets.applyEdits(content, edits);
+    return edits.isEmpty ? null : TextEdit.applyAll(content, edits);
   }
 
   /// The declarations of [unit] that can be left out: its top-level ones

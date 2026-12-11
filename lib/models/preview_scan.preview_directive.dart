@@ -53,17 +53,14 @@ class PreviewDirective {
             for (final name in declared)
               if (!name.startsWith('_') && shows(name)) name,
           ];
-    final edits = <int, (int, String)>{
+    final edits = [
       for (final literal in uris)
-        literal.start: (
-          literal.end - literal.start,
-          "'${resolve(literal.uri)}'",
-        ),
-    };
+        TextEdit.range(literal.start, literal.end, "'${resolve(literal.uri)}'"),
+    ];
     final end = source.lastIndexOf(';');
     if (hide.isNotEmpty && end >= 0) {
-      edits[end] = (0, ' hide ${hide.join(', ')}');
+      edits.add(TextEdit.insert(end, ' hide ${hide.join(', ')}'));
     }
-    return TextOffsets.applyEdits(source, edits);
+    return TextEdit.applyAll(source, edits);
   }
 }

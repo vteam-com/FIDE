@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fide/models/project_search_hits.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/project_search_controller.dart';
@@ -19,11 +22,10 @@ import 'fake_project_search.dart';
 const String _project = '/project';
 
 /// One match of [query] in `lib/a.dart`.
-ProjectSearchHits _hit(String query) => (
+ProjectSearchHits _hit(String query) => ProjectSearchHits(
   results: [
     SearchResult(
-      filePath: p.join(_project, 'lib', 'a.dart'),
-      lineNumber: 1,
+      location: SourceLocation(p.join(_project, 'lib', 'a.dart'), 1),
       lineContent: query,
       matchStart: 0,
       matchEnd: query.length,
@@ -81,7 +83,7 @@ void main() {
       FakeProjectSearch((query) async => _hit(query)),
     );
     final controller = container.read(projectSearchControllerProvider.notifier)
-      ..setOptions(matchCase: true);
+      ..setOptions(const SearchOptions(matchCase: true));
     await controller.search(_project, 'foo');
 
     controller.clear();
@@ -89,7 +91,7 @@ void main() {
     final state = container.read(projectSearchControllerProvider);
     expect(state.tree, isNull);
     expect(state.query, isEmpty);
-    expect(state.matchCase, isTrue);
+    expect(state.options.matchCase, isTrue);
   });
 
   test('a failed search keeps its error', () async {

@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/project_search_hits.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/panels/left/search_panel.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/project_search_service.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,8 +25,7 @@ final String _file = p.join(_project, 'lib', 'many.dart');
 List<SearchResult> _matches(int count) => [
   for (var line = 1; line <= count; line++)
     SearchResult(
-      filePath: _file,
-      lineNumber: line,
+      location: SourceLocation(_file, line),
       lineContent: 'foo $line',
       matchStart: 0,
       matchEnd: 'foo'.length,
@@ -64,11 +64,13 @@ void main() {
     const listed = AppMetric.projectSearchMaxResults;
     const unlisted = 3000;
     final answer = Completer<ProjectSearchHits>()
-      ..complete((
-        results: _matches(listed),
-        files: [_file],
-        total: listed + unlisted,
-      ));
+      ..complete(
+        ProjectSearchHits(
+          results: _matches(listed),
+          files: [_file],
+          total: listed + unlisted,
+        ),
+      );
     await _pumpPanel(tester, _fakeSearch({'foo': answer}));
 
     await _searchFor(tester, 'foo');
@@ -97,9 +99,13 @@ void main() {
 
     await _searchFor(tester, 'old');
     await _searchFor(tester, 'new');
-    fast.complete((results: _matches(1), files: [_file], total: 1));
+    fast.complete(
+      ProjectSearchHits(results: _matches(1), files: [_file], total: 1),
+    );
     await tester.pump();
-    slow.complete((results: _matches(2), files: [_file], total: 2));
+    slow.complete(
+      ProjectSearchHits(results: _matches(2), files: [_file], total: 2),
+    );
     await tester.pump();
 
     expect(find.byType(LocationRow), findsOneWidget);
@@ -118,7 +124,13 @@ void main() {
     tester,
   ) async {
     final answer = Completer<ProjectSearchHits>()
-      ..complete((results: <SearchResult>[], files: <String>[], total: 0));
+      ..complete(
+        ProjectSearchHits(
+          results: <SearchResult>[],
+          files: <String>[],
+          total: 0,
+        ),
+      );
     await _pumpPanel(tester, _fakeSearch({'foo': answer}));
 
     await tester.tap(find.byIcon(Icons.text_fields_outlined));
@@ -144,7 +156,9 @@ void main() {
     expect(find.textContaining('No results'), findsNothing);
 
     answers['foo'] = Completer<ProjectSearchHits>()
-      ..complete((results: _matches(1), files: [_file], total: 1));
+      ..complete(
+        ProjectSearchHits(results: _matches(1), files: [_file], total: 1),
+      );
     await tester.tap(find.byType(RefreshButton));
     await tester.pump();
     await tester.pump();

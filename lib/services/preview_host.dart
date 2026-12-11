@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/preview_frame.dart';
 import 'package:fide/models/preview_item.dart';
@@ -138,7 +137,7 @@ class PreviewHost {
     _send({
       'type': 'size',
       'index': index,
-      'axis': axis == Axis.horizontal ? AppStrings.width : AppStrings.height,
+      'axis': axis == Axis.horizontal ? DataKeys.width : DataKeys.height,
       'value': length,
     });
   }

@@ -129,8 +129,8 @@ void main() {
     expect(issue.label, HealthCheck.sdkBelowPackages.issueLabel(1));
     expect(issue.quickFixes, [QuickFix.raiseSdkConstraint]);
     expect(issue.aiVerb, isNull);
-    expect(issue.findings.single.path, '/demo/pubspec.yaml');
-    expect(issue.findings.single.line, 4);
+    expect(issue.findings.single.location.path, '/demo/pubspec.yaml');
+    expect(issue.findings.single.location.line, 4);
     expect(
       issue.findings.single.text,
       'Dart: pubspec.yaml allows ^3.4.0, the packages need 3.13.0 or later',

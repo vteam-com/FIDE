@@ -1,10 +1,10 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/dialogs/string_review_dialog.dart';
 import 'package:fide/models/constants_plan.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_plan.dart';
 import 'package:fide/models/string_review.dart';
-import 'package:fide/widgets/string_review_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

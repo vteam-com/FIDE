@@ -82,9 +82,9 @@ class RepeatedSettingsList
         ? (CodeCategory.views, 'In a view')
         : (CodeCategory.widgets, 'In a widget');
     return FileLocationRow(
-      name: location.className ?? p.basename(location.path),
-      path: p.join(projectPath, location.path),
-      line: location.line,
+      name: location.className ?? p.basename(location.location.path),
+      path: p.join(projectPath, location.location.path),
+      line: location.location.line,
       rootPath: projectPath,
       icon: kind.icon,
       note: note,
@@ -100,7 +100,7 @@ class RepeatedSettingsList
   @override
   Iterable<String> pathsOf(RepeatedSettingsFinding finding) => [
     for (final variant in finding.variants)
-      for (final location in variant.locations) location.path,
+      for (final location in variant.locations) location.location.path,
   ];
 
   @override

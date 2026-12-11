@@ -72,14 +72,7 @@ class _CallCollector {
         _SettingTypes.isLayout(type)) {
       return;
     }
-    final location = RepeatedSettingsLocation(
-      path,
-      result.lineInfo.getLocation(node.offset).lineNumber,
-      className: _CallSite.ownerOf(
-        node.thisOrAncestorOfType<ClassDeclaration>(),
-      ),
-      isInView: views.contains(path),
-    );
+    final location = _locationOf(node, result, path);
     final settings = <String, String>{};
     final sources = <String, String>{};
     final choices = <String>{};
@@ -89,34 +82,12 @@ class _CallCollector {
       final name = argument is NamedArgument
           ? argument.name.lexeme
           : '${RepeatedSettingsFinding.positionalPrefix}${position++}';
-      final value = argument.argumentExpression;
-      arguments.add(
-        _Argument(
-          name,
-          result.content.substring(value.offset, value.end),
-          field: _CallSite.fieldRead(value),
-          parameter: argument.correspondingParameter,
-          imported: [
-            for (final reference in DartReferenceCollector.collect(value))
-              if (reference.needsImport) reference.top,
-          ],
-          isMovable: _CallSite.isMovable(value),
-        ),
-      );
-      final parameterType = argument.correspondingParameter?.type;
-      if (parameterType == null || !_SettingTypes.isStyling(parameterType)) {
-        continue;
-      }
-      final expression = argument.argumentExpression;
-      final normalized = _SettingCode.normalized(expression, result.content);
-      // Passing state through decides nothing here
-      if (normalized == _SettingCode.stateMark) continue;
+      arguments.add(_argumentOf(argument, name, result.content));
+      final normalized = _stylingOf(argument, result.content);
+      if (normalized == null) continue;
       settings[name] = normalized;
-      if (argument is! NamedArgument ||
-          parameterType is InterfaceType &&
-              _SettingTypes.isA(parameterType, _SettingTypes.choiceTypes)) {
-        choices.add(name);
-      }
+      if (_isChoice(argument)) choices.add(name);
+      final expression = argument.argumentExpression;
       sources[name] = _SettingCode.collapsed(expression.toSource());
       _addLiterals(
         expression,
@@ -125,11 +96,6 @@ class _CallCollector {
         '${type.element.name} $name',
       );
     }
-    final wrappers = _CallSite.wrappersOf(node);
-    final buildClass = node
-        .thisOrAncestorOfType<ClassDeclaration>()
-        ?.declaredFragment
-        ?.element;
     calls.add(
       _WidgetCall(
         widget: node.constructorName.toSource().replaceAll(
@@ -155,13 +121,78 @@ class _CallCollector {
         isPlain:
             node.constructorName.type.importPrefix == null &&
             node.constructorName.type.typeArguments == null,
-        shared:
-            wrappers != null && location.isSharedWidget && buildClass != null
-            ? _SharedWidget.of(buildClass, wrappers)
-            : null,
+        shared: _sharedOf(node, location),
         helper: _CallSite.helperOf(node),
       ),
     );
+  }
+
+  /// Where [node], at [path] in [result], builds its widget.
+  RepeatedSettingsLocation _locationOf(
+    InstanceCreationExpression node,
+    ResolvedUnitResult result,
+    String path,
+  ) => RepeatedSettingsLocation(
+    SourceLocation(path, result.lineInfo.getLocation(node.offset).lineNumber),
+    className: _CallSite.ownerOf(node.thisOrAncestorOfType<ClassDeclaration>()),
+    isInView: views.contains(path),
+  );
+
+  /// The [_Argument] [argument] passes as [name], its text read from
+  /// [content].
+  static _Argument _argumentOf(Argument argument, String name, String content) {
+    final value = argument.argumentExpression;
+    return _Argument(
+      name,
+      content.substring(value.offset, value.end),
+      field: _CallSite.fieldRead(value),
+      parameter: argument.correspondingParameter,
+      imported: [
+        for (final reference in DartReferenceCollector.collect(value))
+          if (reference.needsImport) reference.top,
+      ],
+      isMovable: _CallSite.isMovable(value),
+    );
+  }
+
+  /// The normalized code of [argument] when it is a styling setting, read
+  /// from [content]; null for any other argument, or one passing state
+  /// through, which decides nothing here.
+  static String? _stylingOf(Argument argument, String content) {
+    final parameterType = argument.correspondingParameter?.type;
+    if (parameterType == null || !_SettingTypes.isStyling(parameterType)) {
+      return null;
+    }
+    final normalized = _SettingCode.normalized(
+      argument.argumentExpression,
+      content,
+    );
+    return normalized == _SettingCode.stateMark ? null : normalized;
+  }
+
+  /// Whether the styling [argument] picks one of a few choices: positional,
+  /// or of a choice type.
+  static bool _isChoice(Argument argument) {
+    final parameterType = argument.correspondingParameter?.type;
+    return argument is! NamedArgument ||
+        parameterType is InterfaceType &&
+            _SettingTypes.isA(parameterType, _SettingTypes.choiceTypes);
+  }
+
+  /// The shared widget the class building [node] at [location] is, when
+  /// it is one; null otherwise.
+  static _SharedWidget? _sharedOf(
+    InstanceCreationExpression node,
+    RepeatedSettingsLocation location,
+  ) {
+    final wrappers = _CallSite.wrappersOf(node);
+    final buildClass = node
+        .thisOrAncestorOfType<ClassDeclaration>()
+        ?.declaredFragment
+        ?.element;
+    return wrappers != null && location.isSharedWidget && buildClass != null
+        ? _SharedWidget.of(buildClass, wrappers)
+        : null;
   }
 
   /// Records the public numeric constant [node] declares as

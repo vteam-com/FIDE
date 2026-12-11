@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/create_project_draft.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/create_project_draft_notifier.dart';
@@ -84,47 +85,24 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
     final draft = ref.watch(createProjectDraftProvider);
     final tools = ref.watch(toolAvailabilityProvider).value;
     final packageName = draft.packageName;
-    // Ready as the AI panel sees it: installed, running, with a model
-    final aiReady = ref.watch(ollamaStatusProvider).value == OllamaStep.ready;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.xxLarge,
       children: [
         StepHeader(number: _stepNumber, title: 'Project Details'),
-
         AppTextField(
           controller: _nameController,
           labelText: 'Project Name',
           hintText: 'Enter project name',
           onChanged: _notifier.setName,
         ),
-
-        Row(
-          children: [
-            Expanded(
-              child: AppTextField(
-                controller: _directoryController,
-                labelText: 'Parent Directory',
-                hintText: 'Select parent directory',
-                readOnly: true,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xLarge),
-            SecondaryButton(
-              onPressed: _handleBrowseDirectory,
-              icon: Icons.folder_open,
-              label: 'Choose…',
-            ),
-          ],
-        ),
-
+        _buildDirectoryField(),
         // Show final project name if it's different from input
         if (packageName != null && packageName != draft.name)
           StatusIndicator.tone(
             StatusTone.warning,
             label: 'Project name will be: "$packageName"',
           ),
-
         if (tools != null) ...[
           ToolStatusRow(
             name: 'Flutter SDK',
@@ -139,30 +117,57 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
             installInstructions: _gitInstallInstructions,
           ),
         ],
-
-        // AI-powered generation toggle
-        CheckListTile(
-          title: Text(
-            'Use AI-powered app generation (requires Ollama)',
-            style: AppTextStyle.body,
-          ),
-          value: draft.useAi,
-          onChanged: aiReady ? _notifier.setUseAi : null,
-        ),
-        if (!aiReady) const OllamaSetupAction(),
-
-        // Description field only if AI is enabled AND Ollama is available
-        if (draft.useAi && aiReady)
-          AppTextField(
-            controller: _descriptionController,
-            labelText: 'App Description (AI-powered generation)',
-            hintText: 'Describe what kind of app you want to create…',
-            maxLines: AppMetric.aiInputMaxLines,
-            minLines: AppMetric.doubleLineLimit,
-            onChanged: _notifier.setDescription,
-          ),
+        ..._buildAiFields(draft),
       ],
     );
+  }
+
+  /// The parent directory, with Choose… picking it.
+  Widget _buildDirectoryField() => Row(
+    children: [
+      Expanded(
+        child: AppTextField(
+          controller: _directoryController,
+          labelText: 'Parent Directory',
+          hintText: 'Select parent directory',
+          readOnly: true,
+        ),
+      ),
+      const SizedBox(width: AppSpacing.xLarge),
+      SecondaryButton(
+        onPressed: _handleBrowseDirectory,
+        icon: Icons.folder_open,
+        label: 'Choose…',
+      ),
+    ],
+  );
+
+  /// Whether the AI generates the app, offered once Ollama is ready, and
+  /// what to generate when it does, from [draft].
+  List<Widget> _buildAiFields(CreateProjectDraft draft) {
+    // Ready as the AI panel sees it: installed, running, with a model
+    final aiReady = ref.watch(ollamaStatusProvider).value == OllamaStep.ready;
+    return [
+      CheckListTile(
+        title: Text(
+          'Use AI-powered app generation (requires Ollama)',
+          style: AppTextStyle.body,
+        ),
+        value: draft.useAi,
+        onChanged: aiReady ? _notifier.setUseAi : null,
+      ),
+      if (!aiReady) const OllamaSetupAction(),
+      // Description field only if AI is enabled AND Ollama is available
+      if (draft.useAi && aiReady)
+        AppTextField(
+          controller: _descriptionController,
+          labelText: 'App Description (AI-powered generation)',
+          hintText: 'Describe what kind of app you want to create…',
+          maxLines: AppMetric.aiInputMaxLines,
+          minLines: AppMetric.doubleLineLimit,
+          onChanged: _notifier.setDescription,
+        ),
+    ];
   }
 
   /// Opens a directory picker and makes the chosen folder the parent.

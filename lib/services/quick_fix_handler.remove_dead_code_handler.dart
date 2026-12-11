@@ -16,7 +16,7 @@ class RemoveDeadCodeHandler implements QuickFixHandler {
       request.projectPath,
       await request.metrics(),
     );
-    if (plan.deleted.isEmpty && plan.edited.isEmpty) {
+    if (plan.isEmpty) {
       return _nothingToDo(
         plan.kept.isEmpty
             ? 'No dead code'
@@ -35,6 +35,6 @@ class RemoveDeadCodeHandler implements QuickFixHandler {
       return null;
     }
     final changed = await remover.apply(plan);
-    return (summary: DeadCodeRemover.summaryOf(plan), changedFiles: changed);
+    return (summary: plan.summary, changedFiles: changed);
   }
 }

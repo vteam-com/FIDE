@@ -1,7 +1,6 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/locale_number.dart';
@@ -17,16 +16,15 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
+import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
-import 'package:fide/widget_services/quick_fix_prompts.dart';
 import 'package:fide/widgets/action_card.dart';
+import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/bullet_list.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/filter_field.dart';
-import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/locale_badges.dart';
-import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -65,6 +63,15 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   /// Title of the keys' pane while localization isn't fully set up.
   static const String _setupTitle = 'Setup';
 
+  /// What the panel says while the project's setup is checked.
+  static const String _checkingMessage = 'Checking localization…';
+
+  /// The Generate task's title, as its card's.
+  static const String _generateTitle = 'Generate Localization Classes';
+
+  /// The Wire App task's button label and title.
+  static const String _wireAppLabel = 'Wire App';
+
   final TextEditingController _filterController = TextEditingController();
   String _filterQuery = '';
 
@@ -89,58 +96,72 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     setState(() => _filterQuery = _filterController.text);
   }
 
-  /// Waits for [outcome] and tells the user how the action ended.
-  Future<void> _show(Future<ActionOutcome?> outcome) async {
-    final result = await outcome;
-    if (result == null || !mounted) return;
-    MessageBox.showOutcome(context, result);
-  }
+  /// Runs [run], titled [title], at [step] first, in its
+  /// [BlockingTaskDialog], which shows its steps then how it ended; the
+  /// outcome, once the user closed the dialog.
+  Future<ActionOutcome?> _run(
+    String title,
+    String step,
+    Future<ActionOutcome?> Function(BlockingTask task) run,
+  ) => BlockingTaskDialog.runToOutcome(
+    context,
+    title: title,
+    step: step,
+    run: run,
+  );
 
   /// Sets localization up, showing each step as it starts.
-  void _initializeLocalization() => _show(
-    _controller.initialize(
-      onStep: (step) {
-        if (mounted) MessageBox.showInfo(context, step);
-      },
-    ),
+  void _initializeLocalization() => _run(
+    AppStrings.initializeLocalization,
+    'Setting up localization…',
+    (task) => _controller.initialize(onStep: task.report),
   );
 
   /// Wires the generated localizations into the app widget.
-  void _wireApp() => _show(_controller.wireApp());
+  void _wireApp() =>
+      _run(_wireAppLabel, 'Wiring the app…', (_) => _controller.wireApp());
 
   /// Runs `flutter gen-l10n`.
-  void _generateLocalizationClasses() => _show(_controller.generateClasses());
+  void _generateLocalizationClasses() => _run(
+    _generateTitle,
+    'Running flutter gen-l10n…',
+    (_) => _controller.generateClasses(),
+  );
 
   /// Adds [locale], then translates its strings with the local model, as
   /// Translate with AI does: picking the language asked for them, so no
   /// second question.
   Future<void> _addLocale(String locale) async {
-    final outcome = await _controller.addLocale(locale);
-    if (outcome == null || !mounted) return;
-    MessageBox.showOutcome(context, outcome);
+    final name = LanguageCatalog.nameOf(locale);
+    final outcome = await _run(
+      'Add $name',
+      'Adding $name…',
+      (_) => _controller.addLocale(locale),
+    );
     // Translate with AI, which fCheck's fresh analysis tells the keys to
     // translate, leaving out those marked not to be
-    if (outcome.succeeded) {
+    if ((outcome?.succeeded ?? false) && mounted) {
       applyQuickFix(context, ref, QuickFix.translateKeys, confirmed: true);
     }
   }
 
-  /// Removes [locale] once the user confirms deleting its ARB file.
+  /// Removes [locale] once the user confirms deleting its ARB file, in
+  /// the task's dialog.
   Future<void> _removeLocale(String locale) async {
     final file = ref.read(localizationControllerProvider).arbFileOf(locale);
     if (file == null) return;
     final name = LanguageCatalog.nameOf(locale);
-    final confirmed = await MessageBox.confirm(
-      context,
-      title: 'Remove $name',
-      message:
-          'Deletes ${p.basename(file.path)} and its '
-          '${file.entries.length.count('translation')}, then generates the '
-          'localization classes again: the app no longer supports $name. '
-          'This cannot be undone.',
-      confirmLabel: 'Remove',
-    );
-    if (confirmed && mounted) await _show(_controller.removeLocale(locale));
+    await _run('Remove $name', 'Removing $name…', (task) async {
+      final confirmed = await task.confirm(
+        'Deletes ${p.basename(file.path)} and its '
+        '${file.entries.length.count('translation')}, then generates the '
+        'localization classes again: the app no longer supports $name. '
+        'This cannot be undone.',
+        confirmLabel: AppStrings.remove,
+      );
+      if (!confirmed || task.isCancelled) return null;
+      return _controller.removeLocale(locale);
+    });
   }
 
   @override
@@ -150,10 +171,6 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
 
     if (projectRoot == null) {
       return const NoProjectPlaceholder();
-    }
-
-    if (state.isBusy) {
-      return const LoadingIndicator();
     }
 
     if (state.loadError case final loadError?) {
@@ -226,7 +243,8 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   Widget _buildStatusContent(LocalizationState state) {
     switch (state.status) {
       case LocalizationStatus.checking:
-        return const LoadingIndicator();
+        // The ring around the tab header's RefreshButton shows the check
+        return const EmptyState(message: _checkingMessage);
       case LocalizationStatus.noProject:
         return const NoProjectPlaceholder();
       case LocalizationStatus.notFlutterProject:
@@ -255,7 +273,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   /// The checklist and next step for a partly set up project.
   Widget _buildPartialView(LocalizationState state) {
     final checks = state.checks;
-    if (checks == null) return const LoadingIndicator();
+    if (checks == null) return const EmptyState(message: _checkingMessage);
     final hasArbFiles = checks.hasArbFiles;
     final hasValidArbFiles = state.arbFiles.isNotEmpty;
     final hasGeneratedClasses = checks.hasGeneratedClasses;
@@ -315,7 +333,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           ),
         ] else if (!hasGeneratedClasses) ...[
           _buildActionItem(
-            'Generate Localization Classes',
+            _generateTitle,
             'Run flutter gen-l10n to create AppLocalizations class',
             'Generate',
             _generateLocalizationClasses,
@@ -324,7 +342,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           _buildActionItem(
             'Wire the App',
             'Add localization delegates and supported locales to the app widget, such as MaterialApp',
-            'Wire App',
+            _wireAppLabel,
             _wireApp,
           ),
         ],
@@ -443,11 +461,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
             children: [
               Text(
                 'The following ARB files contain invalid JSON:',
-                style: AppTextStyle.caption.copyWith(
-                  color: StatusTone.error.readableIn(
-                    Theme.of(context).colorScheme,
-                  ),
-                ),
+                style: StatusTone.error.toned(context),
               ),
               const SizedBox(height: AppSpacing.tiny),
               for (final filePath in malformedFiles)

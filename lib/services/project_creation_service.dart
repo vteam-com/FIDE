@@ -16,7 +16,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/flutter_sdk.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_work_tree.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
@@ -47,7 +47,7 @@ class ProjectCreationService {
   ];
 
   final ProcessRunner _runner;
-  final GitService _git;
+  final GitWorkTree _git;
   final LocalizationSetup _localization;
   final L10nGenerator _generator;
   final ProjectTemplate _template;

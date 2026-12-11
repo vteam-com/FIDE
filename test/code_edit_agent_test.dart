@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
-import 'package:fide/models/model_message.dart';
+import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
@@ -158,8 +158,8 @@ void main() {
       );
 
       final summary = await agentOf(model).edit('fix 1', [
-        {'role': 'user', 'content': 'D.R.Y. Review'},
-        {'role': 'assistant', 'content': '1. main prints the wrong value'},
+        ChatMessage(content: 'D.R.Y. Review', isUser: true),
+        ChatMessage(content: '1. main prints the wrong value', isUser: false),
       ]);
 
       expect(summary, 'Changed lib/main.dart.');
@@ -751,10 +751,10 @@ void main() {
     final model = FakeChatModel(chatReplies: [answer('Nothing else.')]);
 
     await agentOf(model).answer('there are more typos', [
-      ModelMessage.user('fix it'),
-      ModelMessage.of(
-        ModelMessage.assistantRole,
-        'Renamed lib/widgets/adaptive_landsacpe.dart.',
+      ChatMessage(content: 'fix it', isUser: true),
+      ChatMessage(
+        content: 'Renamed lib/widgets/adaptive_landsacpe.dart.',
+        isUser: false,
       ),
     ]);
 

@@ -25,7 +25,7 @@ final buildCheckerProvider = Provider<BuildChecker>(
 
 /// Provides the [CodeEditAgentFactory] the AI panel's agents come from,
 /// renaming files as the project tree does and keeping the last build's
-/// errors in [lastBuildErrorsProvider].
+/// errors in [commandRunnerProvider] ([lastBuildErrorsProvider]).
 final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
   (ref) => CodeEditAgentFactory(
     model: ref.watch(chatModelProvider),
@@ -44,7 +44,7 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
     )).keys,
     platform: () => ref.read(selectedPlatformProvider),
     onBuildErrors: (errors) =>
-        ref.read(lastBuildErrorsProvider.notifier).state = errors,
+        ref.read(commandRunnerProvider.notifier).reportBuildErrors(errors),
   ),
 );
 

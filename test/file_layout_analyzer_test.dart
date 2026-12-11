@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/services/file_layout_analyzer.dart';
+import 'package:fide/services/parsed_source_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -224,6 +225,17 @@ class _Tile extends StatelessWidget {
       'lib/widgets/home_screen.dart',
       'lib/widgets/home_screen.tile.dart',
     });
+    // An analysis that parsed lib already hands its files on
+    expect(
+      const FileLayoutAnalyzer().viewsOf(
+        project.path,
+        files: ParsedSourceFile.readAll(
+          p.join(project.path, 'lib'),
+          ignoreName: 'fcheck_other',
+        ),
+      ),
+      const FileLayoutAnalyzer().viewsOf(project.path),
+    );
   });
 
   test('the app, its localizations and an ignored file stay', () {

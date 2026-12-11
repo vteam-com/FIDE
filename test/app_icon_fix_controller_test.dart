@@ -2,10 +2,15 @@ import 'package:fcheck/fcheck.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_icon_fix_controller.dart';
+import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/app_icon_fixer.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'notifier_container.dart';
 
 /// Writes nothing: records the platforms fixed and fails the ones in
 /// [failing].
@@ -42,27 +47,34 @@ const List<AppIconPlatformReview> _platforms = [
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late List<Iterable<String>> reloaded;
-  late List<String> used;
+  late ReloadRecordingDocuments documents;
+  late ProviderContainer container;
   late AppIconFixController controller;
+  late List<Set<String>> states;
+
+  /// The files reloaded after each fix.
+  List<Iterable<String>> reloaded() => documents.reloaded;
 
   setUp(() {
     FakeFixer.fixed.clear();
     FakeFixer.sources.clear();
     FakeFixer.failing = {};
-    reloaded = [];
-    used = [];
-    controller = AppIconFixController(
-      fixer: const FakeFixer(),
-      reloadWritten: (paths) async => reloaded.add(paths),
-      useMaster: used.add,
+    documents = ReloadRecordingDocuments();
+    container = prefsContainer(
+      overrides: [
+        appIconFixerProvider.overrideWithValue(const FakeFixer()),
+        openDocumentsProvider.overrideWith(() => documents),
+      ],
     );
+    states = [];
+    container.listen(
+      appIconFixControllerProvider,
+      (_, next) => states.add(next),
+    );
+    controller = container.read(appIconFixControllerProvider.notifier);
   });
-  tearDown(() => controller.dispose());
 
   test('fixes each platform, reloads what it wrote and counts it', () async {
-    final states = <Set<String>>[];
-    controller.addListener(states.add, fireImmediately: false);
     PaintingBinding.instance.imageCache.maximumSize = 1;
 
     final outcome = await controller.fix('/demo', _platforms, '/m.png');
@@ -70,7 +82,7 @@ void main() {
     expect(outcome.tone, StatusTone.success);
     expect(outcome.message, 'Wrote 2 files');
     expect(FakeFixer.fixed, [AppIconPlatform.ios, AppIconPlatform.web]);
-    expect(reloaded.single, ['/demo/ios/icon.png', '/demo/web/icon.png']);
+    expect(reloaded().single, ['/demo/ios/icon.png', '/demo/web/icon.png']);
     expect(states, [
       {'ios', 'web'},
       {'web'},
@@ -86,14 +98,11 @@ void main() {
 
     expect(outcome.tone, StatusTone.error);
     expect(outcome.message, startsWith('iOS: '));
-    expect(reloaded.single, ['/demo/web/icon.png']);
+    expect(reloaded().single, ['/demo/web/icon.png']);
     expect(controller.state, isEmpty);
   });
 
   test('fixes the master first, then the platforms from it', () async {
-    final states = <Set<String>>[];
-    controller.addListener(states.add, fireImmediately: false);
-
     final outcome = await controller.fix(
       '/demo',
       _platforms.take(1),
@@ -102,9 +111,15 @@ void main() {
     );
 
     expect(outcome.message, 'Wrote 2 files');
-    expect(used, ['/demo/assets/master.png']);
+    expect(
+      container.read(appIconMasterChoiceProvider),
+      '/demo/assets/master.png',
+    );
     expect(FakeFixer.sources, ['/demo/assets/master.png']);
-    expect(reloaded.single, ['/demo/assets/master.png', '/demo/ios/icon.png']);
+    expect(reloaded().single, [
+      '/demo/assets/master.png',
+      '/demo/ios/icon.png',
+    ]);
     expect(states, [
       {AppIconFixController.masterId, 'ios'},
       {'ios'},

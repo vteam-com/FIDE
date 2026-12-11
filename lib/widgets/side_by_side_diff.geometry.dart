@@ -5,7 +5,8 @@ part of 'side_by_side_diff.dart';
 /// taller by one text line per extra line it wraps to.
 ///
 /// Jumping to a change, telling which change is in view and the minimap
-/// all go by it, so they agree with the rows drawn.
+/// all go by it, so they agree with the rows drawn. It measures the text
+/// itself, as a [Text] showing it lays it out ([_DiffMeasure]).
 class _DiffGeometry {
   /// The geometry of [rowCount] rows, each one text line tall.
   _DiffGeometry.uniform(int rowCount)
@@ -13,6 +14,33 @@ class _DiffGeometry {
 
   /// The geometry of rows as tall as [heights], in order.
   _DiffGeometry.of(List<double> heights) : _tops = _prefixSums(heights);
+
+  /// The geometry of [lines] wrapping at [textWidth], each row as tall as
+  /// its side wrapping to the most lines, measured by [measure].
+  factory _DiffGeometry.wrapped(
+    List<DiffRow> lines,
+    _DiffMeasure measure,
+    double textWidth,
+  ) {
+    final fits = _fitting(measure, textWidth);
+    final padding = AppPadding.listItem.vertical;
+    double heightOf(String content) => content.length <= fits
+        ? AppSize.diffRowHeight
+        : measure.sizeOf(content, maxWidth: textWidth).height + padding;
+    return _DiffGeometry.of([
+      for (final line in lines)
+        [
+          AppSize.diffRowHeight,
+          heightOf(line.oldContent),
+          heightOf(line.newContent),
+        ].reduce((a, b) => a > b ? a : b),
+    ]);
+  }
+
+  /// How many times wider than a monospace character a glyph can be
+  /// (wide East Asian characters, emoji): a line of fewer characters than
+  /// half what fits can neither wrap nor be the widest.
+  static const int _widestGlyphRatio = 2;
 
   /// Splits the rows searched in half, finding a row by its offset.
   static const int _halves = 2;
@@ -56,4 +84,37 @@ class _DiffGeometry {
     }
     return tops;
   }
+
+  /// Width of the widest line on either side of [lines], unwrapped,
+  /// measured by [measure]; lines too short to be the widest at any glyph
+  /// width are never measured.
+  static double widestLineOf(List<DiffRow> lines, _DiffMeasure measure) {
+    final longest = lines.fold(
+      0,
+      (most, line) => [
+        most,
+        line.oldContent.length,
+        line.newContent.length,
+      ].reduce((a, b) => a > b ? a : b),
+    );
+    var widest = 0.0;
+    for (final line in lines) {
+      for (final content in [line.oldContent, line.newContent]) {
+        if (content.length * _widestGlyphRatio < longest) continue;
+        final width = measure.sizeOf(content).width;
+        if (width > widest) widest = width;
+      }
+    }
+    return widest;
+  }
+
+  /// How many characters always fit in [textWidth], at any glyph width:
+  /// lines no longer can't wrap, so they are never measured.
+  static int _fitting(_DiffMeasure measure, double textWidth) {
+    final narrowest = measure.sizeOf(_sampleGlyph).width;
+    return narrowest <= 0 ? 0 : textWidth ~/ (narrowest * _widestGlyphRatio);
+  }
+
+  /// The glyph a monospace character's width is measured on.
+  static const String _sampleGlyph = 'M';
 }

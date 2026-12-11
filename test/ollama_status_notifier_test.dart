@@ -16,6 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_container.dart';
+
 /// An Ollama setup driven by flags; its actions complete the step they fix.
 class _FakeInstaller extends OllamaInstaller {
   bool installed = false;
@@ -226,23 +228,21 @@ void main() {
       SharedPreferences.setMockInitialValues({
         PrefKeys.localModel: LocalModel.qwenCoder.name,
       });
-      final notifier = LocalModelNotifier(SharedPreferences.getInstance());
-      addTearDown(notifier.dispose);
+      final (notifier, model) = notifierOf(localModelProvider);
 
       await notifier.load();
 
-      expect(notifier.state, LocalModel.qwenCoder.tag);
+      expect(model(), LocalModel.qwenCoder.tag);
     },
   );
 
   test('any downloaded model can be picked, saved by its tag', () async {
     SharedPreferences.setMockInitialValues({});
-    final notifier = LocalModelNotifier(SharedPreferences.getInstance());
-    addTearDown(notifier.dispose);
+    final (notifier, model) = notifierOf(localModelProvider);
 
     await notifier.select('llama3:8b');
 
-    expect(notifier.state, 'llama3:8b');
+    expect(model(), 'llama3:8b');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(PrefKeys.localModel), 'llama3:8b');
   });

@@ -156,48 +156,7 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
                       child: const SizedBox.expand(),
                     ),
                   ),
-                if (widget.showAllImports)
-                  Positioned.fill(
-                    child: _whileResting(
-                      CustomPaint(
-                        painter: ArchitectureEdgePainter.all(
-                          layout: layout,
-                          theme: theme,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (layout.orientation == ArchitectureOrientation.folders)
-                  Positioned.fill(
-                    child: _whileResting(
-                      CustomPaint(
-                        painter: ArchitectureEdgePainter.folders(
-                          layout: layout,
-                          theme: theme,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (layout.folderLinks.isNotEmpty)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: ValueListenableBuilder(
-                        valueListenable: _hoveredFolder,
-                        builder: (_ /*context*/, folder, _ /*child*/) =>
-                            folder == null
-                            ? const SizedBox.shrink()
-                            : RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: ArchitectureEdgePainter.folder(
-                                    layout: layout,
-                                    folder: folder,
-                                    theme: theme,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
+                ..._importLayers(layout, theme),
                 for (final caption in layout.captions)
                   Positioned.fromRect(
                     rect: caption.rect,
@@ -215,26 +174,7 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
                 for (final folder in layout.folders)
                   Positioned.fromRect(
                     rect: folder.header,
-                    child: MouseRegion(
-                      onEnter: (_) => _hoveredFolder.value = folder.path,
-                      onExit: (_) {
-                        if (_hoveredFolder.value == folder.path) {
-                          _hoveredFolder.value = null;
-                        }
-                      },
-                      child: TreeRow(
-                        icon: ExpansionChevron(isExpanded: folder.isExpanded),
-                        name: folder.label,
-                        nameStyle: AppTextStyle.captionStrong,
-                        trailing: [
-                          Text(
-                            folder.detail,
-                            style: AppTextStyle.secondary(context),
-                          ),
-                        ],
-                        onTap: () => widget.onToggleFolder?.call(folder.path),
-                      ),
-                    ),
+                    child: _folderHeader(context, folder),
                   ),
               ],
             ),
@@ -296,6 +236,69 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
       ],
     );
   }
+
+  /// The header of [folder]'s box, expanding or collapsing it, its
+  /// dependencies highlighted while the pointer is over it.
+  Widget _folderHeader(BuildContext context, ArchitectureFolderBox folder) =>
+      MouseRegion(
+        onEnter: (_) => _hoveredFolder.value = folder.path,
+        onExit: (_) {
+          if (_hoveredFolder.value == folder.path) _hoveredFolder.value = null;
+        },
+        child: TreeRow(
+          icon: ExpansionChevron(isExpanded: folder.isExpanded),
+          name: folder.label,
+          nameStyle: AppTextStyle.captionStrong,
+          trailing: [
+            Text(folder.detail, style: AppTextStyle.secondary(context)),
+          ],
+          onTap: () => widget.onToggleFolder?.call(folder.path),
+        ),
+      );
+
+  /// The imports of [layout] drawn over the folder boxes: every one when
+  /// [ArchitectureCanvas.showAllImports], the folder layers' upward ones,
+  /// and those of the folder whose header the pointer is over.
+  List<Widget> _importLayers(ArchitectureLayout layout, ThemeData theme) => [
+    if (widget.showAllImports)
+      Positioned.fill(
+        child: _whileResting(
+          CustomPaint(
+            painter: ArchitectureEdgePainter.all(layout: layout, theme: theme),
+          ),
+        ),
+      ),
+    if (layout.orientation == ArchitectureOrientation.folders)
+      Positioned.fill(
+        child: _whileResting(
+          CustomPaint(
+            painter: ArchitectureEdgePainter.folders(
+              layout: layout,
+              theme: theme,
+            ),
+          ),
+        ),
+      ),
+    if (layout.folderLinks.isNotEmpty)
+      Positioned.fill(
+        child: IgnorePointer(
+          child: ValueListenableBuilder(
+            valueListenable: _hoveredFolder,
+            builder: (_ /*context*/, folder, _ /*child*/) => folder == null
+                ? const SizedBox.shrink()
+                : RepaintBoundary(
+                    child: CustomPaint(
+                      painter: ArchitectureEdgePainter.folder(
+                        layout: layout,
+                        folder: folder,
+                        theme: theme,
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ),
+  ];
 
   /// The box of [file] around [focus], the one built before while it
   /// looks the same.

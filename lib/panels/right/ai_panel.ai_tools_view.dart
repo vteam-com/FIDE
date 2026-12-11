@@ -35,7 +35,7 @@ class AiToolsView extends StatelessWidget {
           _section('Changes Only', Icons.edit_outlined, catalog.changing),
           SectionPanel(
             title: 'Quick Fixes',
-            icon: Icons.auto_fix_high,
+            icon: AppIcon.fix,
             count: QuickFix.values.length,
             child: BulletList([
               for (final fix in QuickFix.values)

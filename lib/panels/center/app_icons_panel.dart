@@ -9,19 +9,19 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/widget_services/analysis_refresh_button.dart';
 import 'package:fide/widget_services/app_icon_slot_tile.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/app_icon_image.dart';
+import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/clickable.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
-import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:file_picker/file_picker.dart';
@@ -34,6 +34,9 @@ import 'package:material_ui/material_ui.dart';
 class AppIconsPanel extends ConsumerWidget {
   /// Creates the review of the open project's app icons.
   const AppIconsPanel({super.key});
+
+  /// The title of the task regenerating the icons.
+  static const String _regenerateTitle = 'Regenerate App Icons';
 
   /// Image formats the fixer reads.
   static const List<String> _masterExtensions = ['png', 'jpg', 'jpeg', 'webp'];
@@ -58,10 +61,7 @@ class AppIconsPanel extends ConsumerWidget {
                     '${review!.brokenPlatformCount.count('platform')}',
           logo: const Icon(Icons.apps),
           actions: [
-            RefreshButton(
-              busy: reviewing.isLoading,
-              onPressed: () => ref.invalidate(appIconReviewProvider),
-            ),
+            AnalysisRefreshButton(appIconReviewProvider),
             const CenterViewCloseButton(),
           ],
         ),
@@ -109,8 +109,6 @@ class AppIconsPanel extends ConsumerWidget {
           PrimaryButton(
             icon: AppIcon.fix,
             label: AppStrings.fixAll,
-            // The platforms' own buttons tell they are being fixed
-            busy: fixing.contains(AppIconFixController.masterId),
             onPressed:
                 master == null ||
                     fixing.isNotEmpty ||
@@ -135,41 +133,42 @@ class AppIconsPanel extends ConsumerWidget {
             onDoubleTap: _onDoubleTap(ref, readable),
             child: _preview(master?.path),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.tiny,
-              children: [
-                if (master == null)
-                  const EmptyLabel('No image yet: choose one')
-                else
-                  PathText(
-                    master.path,
-                    rootPath: projectPath,
-                    selectable: true,
-                  ),
-                if (master != null && master.isReadable)
-                  Text(
-                    '${master.width}×${master.height} px',
-                    style: AppTextStyle.secondary(context),
-                  ),
-                if (master?.isTooSmall ?? false)
-                  StatusIndicator.tone(
-                    StatusTone.warning,
-                    label: 'Smaller than the largest icons: they will blur',
-                  ),
-                if (master?.isNotSquare ?? false)
-                  StatusIndicator.tone(
-                    StatusTone.warning,
-                    label: 'Not square: the center square is used',
-                  ),
-              ],
-            ),
-          ),
+          Expanded(child: _masterFacts(context, projectPath, master)),
         ],
       ),
     );
   }
+
+  /// Where [master] is, its size, and what is wrong with it, if anything.
+  Widget _masterFacts(
+    BuildContext context,
+    String projectPath,
+    AppIconMaster? master,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: AppSpacing.tiny,
+    children: [
+      if (master == null)
+        const EmptyLabel('No image yet: choose one')
+      else
+        PathText(master.path, rootPath: projectPath, selectable: true),
+      if (master != null && master.isReadable)
+        Text(
+          '${master.width}×${master.height} px',
+          style: AppTextStyle.secondary(context),
+        ),
+      if (master?.isTooSmall ?? false)
+        StatusIndicator.tone(
+          StatusTone.warning,
+          label: 'Smaller than the largest icons: they will blur',
+        ),
+      if (master?.isNotSquare ?? false)
+        StatusIndicator.tone(
+          StatusTone.warning,
+          label: 'Not square: the center square is used',
+        ),
+    ],
+  );
 
   /// [platform]'s issues, every one of its slots grouped as Xcode shows
   /// them, and the button fixing the issues from [master] while nothing
@@ -191,7 +190,6 @@ class AppIconsPanel extends ConsumerWidget {
           : PrimaryButton(
               icon: AppIcon.fix,
               label: AppStrings.fix,
-              busy: fixing.contains(platform.id),
               onPressed: master == null || fixing.isNotEmpty
                   ? null
                   : () => _fix(context, ref, projectPath, [
@@ -259,7 +257,7 @@ class AppIconsPanel extends ConsumerWidget {
 
   /// Shows the details of the icon file at [path] in the Info tab.
   void _select(WidgetRef ref, String path) {
-    ref.read(appIconSelectionProvider.notifier).state = path;
+    ref.read(appIconSelectionProvider.notifier).set(path);
     showRightPanelTab(ref.read, RightPanelTab.info);
   }
 
@@ -273,12 +271,14 @@ class AppIconsPanel extends ConsumerWidget {
     );
     final path = picked?.path;
     if (path != null) {
-      ref.read(appIconMasterChoiceProvider.notifier).state = path;
+      ref.read(appIconMasterChoiceProvider.notifier).set(path);
     }
   }
 
   /// Regenerates the icons of [platforms] from the image at [masterPath],
-  /// rewriting that image first when [fixMaster], and reports the outcome.
+  /// rewriting that image first when [fixMaster], the app blocked
+  /// meanwhile by the task's dialog, which shows each step, then the
+  /// outcome.
   Future<void> _fix(
     BuildContext context,
     WidgetRef ref,
@@ -287,11 +287,18 @@ class AppIconsPanel extends ConsumerWidget {
     String masterPath, {
     bool fixMaster = false,
   }) async {
-    final outcome = await ref
-        .read(appIconFixControllerProvider.notifier)
-        .fix(projectPath, platforms, masterPath, fixMaster: fixMaster);
-    if (context.mounted) {
-      MessageBox.show(context, outcome.message, outcome.tone);
-    }
+    final controller = ref.read(appIconFixControllerProvider.notifier);
+    await BlockingTaskDialog.runToOutcome(
+      context,
+      title: _regenerateTitle,
+      step: 'Reading the master image…',
+      run: (task) => controller.fix(
+        projectPath,
+        platforms,
+        masterPath,
+        fixMaster: fixMaster,
+        task: task,
+      ),
+    );
   }
 }

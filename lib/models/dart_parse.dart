@@ -17,3 +17,12 @@ List<ClassMember> membersOf(CompilationUnitMember declaration) =>
       ExtensionDeclaration(:final body) => body.members,
       _ => const [],
     };
+
+/// Whether [unit] is a part file: it starts with `part of`.
+bool isPartFile(CompilationUnit unit) =>
+    unit.directives.any((directive) => directive is PartOfDirective);
+
+/// The URI [unit]'s `part of` directive names its library by; null when
+/// it is no part, or names its library by its name.
+String? partOfUriIn(CompilationUnit unit) =>
+    unit.directives.whereType<PartOfDirective>().firstOrNull?.uri?.stringValue;

@@ -1,3 +1,4 @@
+import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
@@ -10,7 +11,6 @@ import 'package:fide/providers/coverage_fix_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widget_services/planned_edit_task.dart';
-import 'package:fide/widget_services/quick_fix_prompts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -22,8 +22,9 @@ abstract final class CoverageActions {
   /// file at [path] is in, measured as the file is now; null when there
   /// is none.
   static CoverageGap? gapAt(CoverageReport? report, String path, int line) {
-    for (final gap in report?.fileAt(p.normalize(path))?.gaps ?? const []) {
-      if (gap.line <= line && line <= gap.lines.last) return gap;
+    for (final gap
+        in report?.fileAt(p.normalize(path))?.gaps ?? const <CoverageGap>[]) {
+      if (gap.location.line <= line && line <= gap.lines.last) return gap;
     }
     return null;
   }
@@ -38,7 +39,8 @@ abstract final class CoverageActions {
       .read(aiRequestsProvider)
       .ask(
         gap.testRequest(
-          testPath: ProjectPaths(report.rootPath).mirrorTestOf(gap.path),
+          testPath: ProjectPaths(report.rootPath)
+              .mirrorTestOf(gap.location.path),
           rootPath: report.rootPath,
         ),
       );
@@ -61,7 +63,7 @@ abstract final class CoverageActions {
         await _ignore(context, ref, report, gaps);
       case CoverageGapKind.untestedWidget:
         await _writeWidgetTests(context, ref, report, {
-          for (final gap in gaps) gap.path,
+          for (final gap in gaps) gap.location.path,
         });
       case CoverageGapKind.untested:
         for (final gap in gaps) {
@@ -83,7 +85,7 @@ abstract final class CoverageActions {
     return _run(context, ref, label, (runner, task) async {
       final names = [
         for (final gap in gaps)
-          '${gap.name} in ${p.relative(gap.path, from: root)}',
+          '${gap.name} in ${p.relative(gap.location.path, from: root)}',
       ].join(', ');
       final confirmed = await task.confirm(
         'Wraps $names in coverage:ignore comments, so coverage reports '

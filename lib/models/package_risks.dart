@@ -5,6 +5,7 @@ import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 
 /// The direct and dev dependencies that weaken the app, as the project's
@@ -132,8 +133,7 @@ class PackageRisks {
           findings: [
             for (final health in weak)
               QualityFinding(
-                path: pubspecPath,
-                line: lines[health.name] ?? 1,
+                location: SourceLocation(pubspecPath, lines[health.name] ?? 1),
                 text: '${health.name}: ${health.weaknesses.join(', ')}',
               ),
           ],
@@ -165,8 +165,7 @@ class PackageRisks {
           findings: [
             for (final package in packages)
               QualityFinding(
-                path: pubspecPath,
-                line: lines[package.name] ?? 1,
+                location: SourceLocation(pubspecPath, lines[package.name] ?? 1),
                 text: package.warnings.join('; '),
               ),
           ],

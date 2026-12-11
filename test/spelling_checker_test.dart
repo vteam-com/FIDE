@@ -41,7 +41,7 @@ void main() {
     expect(result.findings, hasLength(1));
     final finding = result.findings.single;
     expect(finding.word, 'testx');
-    expect(finding.line, 3);
+    expect(finding.location.line, 3);
     expect(finding.suggestion, 'test');
   });
 

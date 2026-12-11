@@ -41,47 +41,8 @@ class LocalModelMenu extends ConsumerWidget {
             !model.downloaded.contains(recommended.tag))
           recommended.tag,
     ];
-    final style = AppTextStyle.secondary(context);
-
-    /// Makes the model tagged [tag] the one in use, downloading it first
-    /// when Ollama hasn't, telling how it went.
-    Future<void> pick(String tag) => OllamaSetupAction.report(
-      context,
-      () => ref.read(ollamaStatusProvider.notifier).use(tag),
-      OllamaStep.noModel.errorPrefix,
-    );
-
-    /// Asks for a model's name, as ollama.com shows it, then picks it.
-    Future<void> download() async {
-      final input = await MessageBox.promptForText(
-        context,
-        title: 'Download Model',
-        labelText: 'Model name',
-        hintText: 'As ollama.com shows it, such as qwen3-coder:30b',
-        confirmLabel: 'Download',
-      );
-      if (!context.mounted || input == null || input.trim().isEmpty) return;
-      final tag = LocalModel.tagFrom(input);
-      if (tag == null) {
-        MessageBox.showError(context, '"$input" is not an Ollama model name');
-        return;
-      }
-      await pick(tag);
-    }
-
-    /// The entry picking the model tagged [tag], showing [icon] and the
-    /// memory it needs when FIDE recommends it.
-    PopupMenuEntry<VoidCallback> entry(String tag, IconData icon) {
-      final memory = LocalModel.ofTag(tag)?.minMemoryGb;
-      return IconMenuItem(
-        value: () => pick(tag),
-        enabled: !isSettingUp,
-        icon: icon,
-        label: LocalModel.labelOf(tag),
-        trailing: memory == null ? null : Text('$memory GB+ RAM', style: style),
-      );
-    }
-
+    PopupMenuEntry<VoidCallback> entry(String tag, IconData icon) =>
+        _entry(context, ref, tag, icon, enabled: !isSettingUp);
     return DropdownMenuButton<VoidCallback>(
       tooltip: 'Model',
       itemBuilder: (_) => [
@@ -98,7 +59,7 @@ class LocalModelMenu extends ConsumerWidget {
           label: 'Search Models…',
         ),
         IconMenuItem(
-          value: download,
+          value: () => _download(context, ref),
           enabled: !isSettingUp,
           icon: Icons.download,
           label: 'Download Model…',
@@ -115,4 +76,52 @@ class LocalModelMenu extends ConsumerWidget {
       ),
     );
   }
+
+  /// Asks for a model's name, as ollama.com shows it, then picks it.
+  static Future<void> _download(BuildContext context, WidgetRef ref) async {
+    final input = await MessageBox.promptForText(
+      context,
+      title: 'Download Model',
+      labelText: 'Model name',
+      hintText: 'As ollama.com shows it, such as qwen3-coder:30b',
+      confirmLabel: 'Download',
+    );
+    if (!context.mounted || input == null || input.trim().isEmpty) return;
+    final tag = LocalModel.tagFrom(input);
+    if (tag == null) {
+      MessageBox.showError(context, '"$input" is not an Ollama model name');
+      return;
+    }
+    await _pick(context, ref, tag);
+  }
+
+  /// The entry picking the model tagged [tag], [enabled] or not, showing
+  /// [icon] and the memory it needs when FIDE recommends it.
+  static PopupMenuEntry<VoidCallback> _entry(
+    BuildContext context,
+    WidgetRef ref,
+    String tag,
+    IconData icon, {
+    required bool enabled,
+  }) {
+    final memory = LocalModel.ofTag(tag)?.minMemoryGb;
+    return IconMenuItem(
+      value: () => _pick(context, ref, tag),
+      enabled: enabled,
+      icon: icon,
+      label: LocalModel.labelOf(tag),
+      trailing: memory == null
+          ? null
+          : Text('$memory GB+ RAM', style: AppTextStyle.secondary(context)),
+    );
+  }
+
+  /// Makes the model tagged [tag] the one in use, downloading it first
+  /// when Ollama hasn't, telling how it went.
+  static Future<void> _pick(BuildContext context, WidgetRef ref, String tag) =>
+      OllamaSetupAction.report(
+        context,
+        () => ref.read(ollamaStatusProvider.notifier).use(tag),
+        OllamaStep.noModel.errorPrefix,
+      );
 }

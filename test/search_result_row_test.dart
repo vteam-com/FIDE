@@ -1,5 +1,6 @@
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/widget_services/search_result_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,8 +26,7 @@ void main() {
     );
     addTearDown(container.dispose);
     const place = SearchResult(
-      filePath: '/project/lib/shapes.dart',
-      lineNumber: 6,
+      location: SourceLocation('/project/lib/shapes.dart', 6),
       lineContent: '  void draw() {}',
       matchStart: 7,
       matchEnd: 11,

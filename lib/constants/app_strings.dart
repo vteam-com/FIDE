@@ -5,6 +5,10 @@
 class AppStrings {
   AppStrings._();
 
+  /// What joins facts shown on one line (`12 files · 3 KB · DART`),
+  /// everywhere.
+  static const String factSeparator = ' · ';
+
   /// The `Ignore in Coverage` text.
   static const String ignoreInCoverage = 'Ignore in Coverage';
 
@@ -14,14 +18,8 @@ class AppStrings {
   /// The `Write Test` text.
   static const String writeTest = 'Write Test';
 
-  /// The `add` text.
-  static const String add = 'add';
-
   /// The `App Icons` text.
   static const String appIcons = 'App Icons';
-
-  /// The `arb` text.
-  static const String arb = 'arb';
 
   /// The `ARB files are valid JSON` text.
   static const String arbFilesAreValidJson = 'ARB files are valid JSON';
@@ -40,12 +38,6 @@ class AppStrings {
   static const String belowAreTheLargestClasses =
       'Below are the largest classes, the most coupled files and the layer violations fcheck found, with the source of the largest classes. Check them against the SOLID principles: single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion. For each violation, name the principle, the file and class, and the change that fixes it.';
 
-  /// The `branch` text.
-  static const String branch = 'branch';
-
-  /// The `build` text.
-  static const String build = 'build';
-
   /// The `Cancel` text.
   static const String cancel = 'Cancel';
 
@@ -57,9 +49,6 @@ class AppStrings {
 
   /// The `Colors used` text.
   static const String colorsUsed = 'Colors used';
-
-  /// The `commit` text.
-  static const String commit = 'commit';
 
   /// The `Create` text.
   static const String create = 'Create';
@@ -76,9 +65,6 @@ class AppStrings {
   /// The `Data ids written in several places: name each once, so a typo in one copy can't break the code.` text.
   static const String dataIdsWrittenInSeveral =
       'Data ids written in several places: name each once, so a typo in one copy can\'t break the code.';
-
-  /// The `diff` text.
-  static const String diff = 'diff';
 
   /// The `+` text marking an added diff line.
   static const String diffAddedMark = '+';
@@ -131,15 +117,6 @@ class AppStrings {
   /// The `Fix with AI` text.
   static const String fixWithAi = 'Fix with AI';
 
-  /// The `format` text.
-  static const String format = 'format';
-
-  /// The `GET` text.
-  static const String getKey = 'GET';
-
-  /// The `git` text.
-  static const String git = 'git';
-
   /// The `Go Back` text.
   static const String goBack = 'Go Back';
 
@@ -156,35 +133,21 @@ class AppStrings {
   static const String groupedByHowTheCode =
       'Grouped by how the code uses each string, shown under it. FIDE fixes the checked strings at once; the AI fixes the others. Open a string to check it in the code.';
 
-  /// The `HEAD` text.
-  static const String head = 'HEAD';
-
-  /// The `height` text.
-  static const String height = 'height';
-
   /// The `Icons` text.
   static const String icons = 'Icons';
 
-  /// The `index` text.
-  static const String index = 'index';
+  /// The `Initialize Localization` text: the Strings tab's task setting
+  /// localization up.
+  static const String initializeLocalization = 'Initialize Localization';
+
+  /// The `More Actions` text: the tooltip of a row's ⋮ button.
+  static const String moreActions = 'More Actions';
 
   /// The `Information message` text.
   static const String informationMessage = 'Information message';
 
-  /// The `json` text.
-  static const String json = 'json';
-
   /// The `layer` text.
   static const String layer = 'layer';
-
-  /// The `lib` text.
-  static const String lib = 'lib';
-
-  /// The `line` text.
-  static const String line = 'line';
-
-  /// The `locali` text.
-  static const String locali = 'locali';
 
   /// The `Localization` text.
   static const String localization = 'Localization';
@@ -232,9 +195,6 @@ class AppStrings {
 
   /// The `Markdown` text.
   static const String markdown = 'Markdown';
-
-  /// The `message` text.
-  static const String message = 'message';
 
   /// The `Modified` text.
   static const String modified = 'Modified';
@@ -286,12 +246,6 @@ class AppStrings {
   /// The `Not judged` text.
   static const String notJudged = 'Not judged';
 
-  /// The `ollama` text.
-  static const String ollama = 'ollama';
-
-  /// The `open` text.
-  static const String open = 'open';
-
   /// The `Original` text.
   static const String original = 'Original';
 
@@ -300,18 +254,12 @@ class AppStrings {
   static const String mayNotBeMutuallyCompatible =
       'may not be mutually compatible';
 
-  /// The `outdated` text.
-  static const String outdated = 'outdated';
-
-  /// The `pub` text.
-  static const String pub = 'pub';
-
-  /// The `pull` text.
-  static const String pull = 'pull';
-
   /// The `raises every dependency constraint in pubspec.yaml to its latest resolvable version and runs flutter pub get` text.
   static const String raisesEveryDependencyConstraintIn =
       'raises every dependency constraint in pubspec.yaml to its latest resolvable version and runs flutter pub get';
+
+  /// The `Remove` text.
+  static const String remove = 'Remove';
 
   /// The `Removed` text.
   static const String removed = 'Removed';
@@ -332,6 +280,9 @@ class AppStrings {
 
   /// The `Renamed` text.
   static const String renamed = 'Renamed';
+
+  /// The `Enter a commit message first` text.
+  static const String commitMessageMissing = 'Enter a commit message first';
 
   /// The `Resolve the merge conflicts before committing: stage each file once it is resolved` text.
   static const String resolveConflictsBeforeCommit =
@@ -357,14 +308,8 @@ class AppStrings {
   /// The `Settings` text.
   static const String settings = 'Settings';
 
-  /// The `sh` text.
-  static const String sh = 'sh';
-
   /// The `Share Strings` text.
   static const String shareStrings = 'Share Strings';
-
-  /// The `show` text.
-  static const String showKey = 'show';
 
   /// The `sorts the members of widget and State classes, and the imports, of every file in the order fCheck checks` text.
   static const String sortsTheMembersOfWidget =
@@ -376,6 +321,9 @@ class AppStrings {
 
   /// The `Still on CocoaPods` text.
   static const String stillOnCocoapods = 'Still on CocoaPods';
+
+  /// Closes a console run or an AI reply the user stopped.
+  static const String stopped = '⏹ Stopped';
 
   /// The `Strings written in several places: name each once, so the copies can't drift apart.` text.
   static const String stringsWrittenInSeveralPlaces =
@@ -407,9 +355,6 @@ class AppStrings {
   /// The `Unlayered` text.
   static const String unlayered = 'Unlayered';
 
-  /// The `value` text.
-  static const String value = 'value';
-
   /// The `We could not tell how these are used: check each one and pick its fix.` text.
   static const String weCouldNotTellHow =
       'We could not tell how these are used: check each one and pick its fix.';
@@ -421,9 +366,6 @@ class AppStrings {
   /// The `We think these are shown only inside another message; translate the whole message instead, one per caller.` text.
   static const String weThinkTheseAreShown =
       'We think these are shown only inside another message; translate the whole message instead, one per caller.';
-
-  /// The `width` text.
-  static const String width = 'width';
 
   /// The `Wrap Lines` text: the toggle wrapping long lines instead of
   /// scrolling them sideways.
@@ -478,9 +420,6 @@ class AppStrings {
   static const String everyUsePassesTheSame =
       'Every use passes the same value: make it the default, in the widget, a helper or the theme.';
 
-  /// The `explorer` text.
-  static const String explorer2 = 'explorer';
-
   /// The `Extract one shared widget under lib/widgets/ building it with these settings, and use it in every place.` text.
   static const String extractOneSharedWidgetUnder =
       'Extract one shared widget under lib/widgets/ building it with these settings, and use it in every place.';
@@ -500,9 +439,6 @@ class AppStrings {
   /// The `No automatic fix: its code can't move to a shared widget as written (a private name, a generic type, a default the widget would change, or a slot taking only this widget, such as an appBar).` text.
   static const String noAutomaticFixItsCode =
       'No automatic fix: its code can\'t move to a shared widget as written (a private name, a generic type, a default the widget would change, or a slot taking only this widget, such as an appBar).';
-
-  /// The `powershell` text.
-  static const String powershell = 'powershell';
 
   /// The `Project folder to run it in, such as ios; the root by default` text.
   static const String projectFolderToRunIt =

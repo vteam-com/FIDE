@@ -120,14 +120,14 @@ class FileOutline extends ConsumerWidget {
                       'tree',
             onTap: goToNode,
           ),
-        if (outline.isCounted(node)) ...[
-          _buildConsumerCount(ref, outline, node),
-          if (!outline.isEditing)
-            MoreMenuButton(
-              onPressed: (position) =>
-                  _showNodeMenu(context, ref, node, position),
-            ),
-        ],
+        if (outline.isCounted(node)) _buildConsumerCount(ref, outline, node),
+      ],
+      actions: [
+        if (outline.isCounted(node) && !outline.isEditing)
+          MoreMenuButton(
+            onPressed: (position) =>
+                _showNodeMenu(context, ref, node, position),
+          ),
       ],
     );
   }

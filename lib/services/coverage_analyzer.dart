@@ -1,14 +1,17 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/coverage_hints.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_state.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/lcov_record.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/coverage_analyzer.gap_finder.dart';
 import 'package:fide/services/coverage_harness.dart';
 import 'package:fide/services/parsed_source_file.dart';
+import 'package:fide/services/widget_kinds.dart';
 import 'package:path/path.dart' as p;
 
 /// Reads a project's coverage from the last `flutter test --coverage`
@@ -37,7 +40,6 @@ class CoverageAnalyzer {
     String projectPath, {
     CoverageHints hints = const CoverageHints(),
   }) {
-    final gapFinder = CoverageGapFinder(hints);
     final lcov = File(ProjectPaths(projectPath).coverageLcov);
     final measuredAt = lcov.existsSync() ? lcov.lastModifiedSync() : null;
     final records = {
@@ -50,10 +52,21 @@ class CoverageAnalyzer {
     final loaded = measuredAt == null
         ? const <String>{}
         : CoverageHarness.loadedIn(projectPath);
+    final contents = {
+      for (final path in sourceFiles(projectPath))
+        path: File(path).readAsStringSync(),
+    };
+    // Parsed once, for the gaps and the part files, when there is a report
+    final units = measuredAt == null
+        ? const <String, CompilationUnit>{}
+        : _parseAll(contents);
+    final gapFinder = CoverageGapFinder(
+      hints,
+      kinds: WidgetKinds.ofUnits(units.values),
+    );
     final files = <FileCoverage>[];
     var ignoredPlaces = 0;
-    for (final path in sourceFiles(projectPath)) {
-      final content = File(path).readAsStringSync();
+    for (final MapEntry(key: path, value: content) in contents.entries) {
       final ignores = _ignoreComment
           .allMatches(content)
           .map((match) => match.group(1))
@@ -64,18 +77,16 @@ class CoverageAnalyzer {
       final record = records[path];
       final coverage = FileCoverage(
         path: path,
-        state: record == null && !_isLoaded(path, content, loaded)
+        state: record == null && !_isLoaded(path, units[path], loaded)
             ? CoverageState.notMeasured
-            : File(path).lastModifiedSync().isAfter(measuredAt!)
-            ? CoverageState.stale
-            : CoverageState.measured,
+            : _stateSince(path, measuredAt!),
         lineHits: record?.lineHits ?? const {},
         branchHits: record?.branchHits ?? const {},
       );
       files.add(
         coverage.state == CoverageState.measured
             ? coverage.withGaps(
-                gapFinder.gapsOf(path, content, coverage.uncoveredLines),
+                gapFinder.gapsOf(path, units[path]!, coverage.uncoveredLines),
               )
             : coverage,
       );
@@ -88,14 +99,29 @@ class CoverageAnalyzer {
     );
   }
 
-  /// What a part file's `part of` directive names, in group 1.
-  static final RegExp _partOf = RegExp(r"^part of '([^']+)';", multiLine: true);
+  /// [contents], Dart files by path, parsed.
+  static Map<String, CompilationUnit> _parseAll(Map<String, String> contents) =>
+      {
+        for (final MapEntry(key: path, value: content) in contents.entries)
+          path: parseDart(content).unit,
+      };
 
-  /// Whether [loaded], the libraries a run loaded, hold [content], the
-  /// file at [path]: it or the library it is a part of.
-  static bool _isLoaded(String path, String content, Set<String> loaded) {
+  /// The state of the measured file at [path]: stale when changed after
+  /// [measuredAt], the time of the report.
+  static CoverageState _stateSince(String path, DateTime measuredAt) =>
+      File(path).lastModifiedSync().isAfter(measuredAt)
+      ? CoverageState.stale
+      : CoverageState.measured;
+
+  /// Whether [loaded], the libraries a run loaded, hold [unit], the
+  /// parsed file at [path]: it or the library it is a part of.
+  static bool _isLoaded(
+    String path,
+    CompilationUnit? unit,
+    Set<String> loaded,
+  ) {
     if (loaded.contains(path)) return true;
-    final library = _partOf.firstMatch(content)?.group(1);
+    final library = unit == null ? null : partOfUriIn(unit);
     return library != null &&
         loaded.contains(p.normalize(p.join(p.dirname(path), library)));
   }

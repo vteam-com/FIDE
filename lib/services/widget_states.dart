@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/code_taxonomy.dart';
 
 /// Tells a widget's `State` class in resolved code, by the Flutter class
 /// it extends, `State`, which Riverpod's `ConsumerState` extends too.
@@ -12,7 +13,7 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 /// `GlobalKey<FooState>`, as Flutter's own `FormState` is.
 abstract final class WidgetStates {
   /// The Flutter class a widget's state extends.
-  static const String stateClass = 'State';
+  static const String stateClass = CodeTaxonomy.stateClass;
 
   /// The name `// ignore:` comments give fCheck's widget state check to
   /// leave a `State` as it is: `fcheck_widget_state`.

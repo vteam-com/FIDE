@@ -1,4 +1,4 @@
-import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/sdk_floor.dart';
@@ -31,7 +31,7 @@ class ProjectMaintenanceService {
   Future<PubOutdated> outdated(String projectPath) async {
     final result = await _runner.runChecked(
       FlutterSdk.executable,
-      [AppStrings.pub, AppStrings.outdated, '--json', '--show-all'],
+      [DataKeys.pub, DataKeys.outdated, '--json', '--show-all'],
       workingDirectory: projectPath,
       error: (result) =>
           MaintenanceException('Failed to check outdated: ${result.stderr}'),
@@ -119,7 +119,7 @@ class ProjectMaintenanceService {
 
     try {
       await _runChecked(FlutterSdk.executable, [
-        AppStrings.pub,
+        DataKeys.pub,
         'get',
       ], workingDirectory: projectPath);
     } on MaintenanceException {

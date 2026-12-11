@@ -1,10 +1,9 @@
+import 'package:fide/models/source_location.dart';
+
 /// One match of a project search.
 class SearchResult {
-  /// File the match is in.
-  final String filePath;
-
-  /// 1-based line of the match.
-  final int lineNumber;
+  /// Where the match is: its file and 1-based line.
+  final SourceLocation location;
 
   /// The whole matching line.
   final String lineContent;
@@ -17,8 +16,7 @@ class SearchResult {
 
   /// Creates a match.
   const SearchResult({
-    required this.filePath,
-    required this.lineNumber,
+    required this.location,
     required this.lineContent,
     required this.matchStart,
     required this.matchEnd,

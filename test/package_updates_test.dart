@@ -368,7 +368,7 @@ void main() {
       expect(risks.deduction, 10);
       expect(issue.tone, StatusTone.error);
       expect(issue.label, startsWith('Risky packages: -10%'));
-      expect(issue.findings.single.line, 7);
+      expect(issue.findings.single.location.line, 7);
       expect(
         issue.findings.single.text,
         'old is discontinued, replaced by new',
@@ -401,7 +401,7 @@ void main() {
       ]);
       expect(issue.tone, StatusTone.warning);
       expect(issue.label, startsWith('Weak packages: -10%'));
-      expect(issue.findings.first.line, 9);
+      expect(issue.findings.first.location.line, 9);
       expect(
         issue.findings.first.text,
         'a: No release in 3 years, 120/160 pub points',

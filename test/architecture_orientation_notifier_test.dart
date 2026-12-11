@@ -4,7 +4,7 @@ import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier_state.dart';
+import 'notifier_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,29 +12,29 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('starts top down and restores the saved orientation', () async {
-    final notifier = ArchitectureOrientationNotifier(
-      SharedPreferences.getInstance(),
+    final (notifier, notifierState) = notifierOf(
+      architectureOrientationProvider,
     );
     await notifier.load();
-    expect(stateOf(notifier), ArchitectureOrientation.topDown);
+    expect(notifierState(), ArchitectureOrientation.topDown);
 
     SharedPreferences.setMockInitialValues({
       PrefKeys.architectureOrientation: 'leftToRight',
     });
-    final restored = ArchitectureOrientationNotifier(
-      SharedPreferences.getInstance(),
+    final (restored, restoredState) = notifierOf(
+      architectureOrientationProvider,
     );
     await restored.load();
-    expect(stateOf(restored), ArchitectureOrientation.leftToRight);
+    expect(restoredState(), ArchitectureOrientation.leftToRight);
   });
 
   test('select picks the arrangement and saves it', () async {
-    final notifier = ArchitectureOrientationNotifier(
-      SharedPreferences.getInstance(),
+    final (notifier, notifierState) = notifierOf(
+      architectureOrientationProvider,
     );
 
     await notifier.select(ArchitectureOrientation.folders);
-    expect(stateOf(notifier), ArchitectureOrientation.folders);
+    expect(notifierState(), ArchitectureOrientation.folders);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(PrefKeys.architectureOrientation), 'folders');
   });

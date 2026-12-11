@@ -1,23 +1,20 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/persisted_notifier.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Whether the editor shows Markdown files rendered rather than as their
 /// text, persisted; see [MarkdownPreviewNotifier].
-final markdownPreviewProvider =
-    StateNotifierProvider<MarkdownPreviewNotifier, bool>(
-      (ref) =>
-          MarkdownPreviewNotifier(ref.watch(sharedPreferencesProvider.future)),
-    );
+final markdownPreviewProvider = NotifierProvider<MarkdownPreviewNotifier, bool>(
+  MarkdownPreviewNotifier.new,
+);
 
 /// The editor's View as Markdown toggle: one choice for every Markdown
 /// file, persisted to preferences, so each file opens the way the user
 /// last chose.
 class MarkdownPreviewNotifier extends PersistedNotifier<bool> {
   /// Starts showing the text; call [load] to restore the saved choice.
-  MarkdownPreviewNotifier(Future<SharedPreferences> prefs)
-    : super(prefs, false);
+  MarkdownPreviewNotifier() : super(false);
 
   @override
   bool? read(SharedPreferences prefs) =>

@@ -1,5 +1,9 @@
+import 'package:fide/models/git_commit.dart';
 import 'package:fide/models/git_file_status.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/models/git_status.dart';
+import 'package:fide/models/git_sync_counts.dart';
+import 'package:fide/services/git_porcelain.dart';
+import 'package:fide/services/git_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -215,9 +219,12 @@ void main() {
   });
 
   test('parseSyncCounts reads ahead and behind, zero without both', () {
-    expect(GitPorcelain.parseSyncCounts('2\t1\n'), (ahead: 2, behind: 1));
-    expect(GitPorcelain.parseSyncCounts(null), (ahead: 0, behind: 0));
-    expect(GitPorcelain.parseSyncCounts('3'), (ahead: 0, behind: 0));
+    expect(
+      GitPorcelain.parseSyncCounts('2\t1\n'),
+      const GitSyncCounts(ahead: 2, behind: 1),
+    );
+    expect(GitPorcelain.parseSyncCounts(null), GitSyncCounts.none);
+    expect(GitPorcelain.parseSyncCounts('3'), GitSyncCounts.none);
   });
 
   test('parseVersion picks the version number out of git --version', () {

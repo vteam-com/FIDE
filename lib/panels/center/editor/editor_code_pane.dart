@@ -72,7 +72,6 @@ class EditorCodePane extends ConsumerWidget {
       colors: Theme.of(context).colorScheme,
       isActive: isActive,
     );
-    // ignore: deprecated_member_use
     return KeyboardListener(
       focusNode: controllers.searchKeysFocusNode,
       onKeyEvent: _handleKeyEvent,

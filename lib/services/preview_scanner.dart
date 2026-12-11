@@ -2,6 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/preview_scan.dart';
+import 'package:fide/services/widget_kinds.dart';
 
 /// Finds the widget previews, classes, enums, type aliases and directives
 /// of a Dart file from its syntax alone, so it works on any file, even one
@@ -21,10 +22,6 @@ class PreviewScanner {
 
   /// The `Preview` argument setting a preview's size.
   static const String sizeArgument = 'size';
-
-  /// Suffix of the superclasses that make a class a widget, such as
-  /// `StatelessWidget` or `ConsumerWidget`.
-  static const String _widgetSuffix = 'Widget';
 
   /// Flutter's classes of widgets providing a value to those below them.
   static const Set<String> _scopeClasses = {
@@ -46,6 +43,7 @@ class PreviewScanner {
       return PreviewScan.empty;
     }
     final lines = unit.lineInfo;
+    final kinds = WidgetKinds.ofUnits([unit]);
     final previews = <PreviewDeclaration>[];
     final classes = <PreviewClass>[];
     final enums = <String, String>{};
@@ -62,7 +60,7 @@ class PreviewScanner {
           names.add(name);
           if (_isPrivate(name)) continue;
           previews.addAll(_classPreviews(name, member, lines));
-          classes.add(_class(name, member, lines));
+          classes.add(_class(name, member, lines, kinds));
         case EnumDeclaration():
           final name = member.namePart.typeName.lexeme;
           names.add(name);
@@ -198,8 +196,13 @@ class PreviewScanner {
 
   /// [node] as a class with the constructor code calls to build it: the
   /// unnamed one when public, else the first public one; for an abstract
-  /// class, the first public factory.
-  PreviewClass _class(String name, ClassDeclaration node, LineInfo lines) {
+  /// class, the first public factory; a widget as [kinds] tells it.
+  PreviewClass _class(
+    String name,
+    ClassDeclaration node,
+    LineInfo lines,
+    WidgetKinds kinds,
+  ) {
     final isAbstract =
         node.abstractKeyword != null || node.sealedKeyword != null;
     final superclass = node.extendsClause?.superclass.name.lexeme;
@@ -217,7 +220,7 @@ class PreviewScanner {
     return PreviewClass(
       name: name,
       line: lines.getLocation(node.offset).lineNumber,
-      isWidget: superclass?.endsWith(_widgetSuffix) ?? false,
+      isWidget: kinds.isWidget(name),
       isScope: _scopeClasses.contains(superclass),
       typeParameters: [
         for (final parameter

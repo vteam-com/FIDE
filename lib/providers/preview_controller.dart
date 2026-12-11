@@ -65,8 +65,31 @@ class PreviewController extends Notifier<PreviewState> {
   /// list's padding.
   static const double _layoutInset = 48;
 
+  /// Kind of the jobs showing the file selected.
+  static const Symbol _showJob = #show;
+
+  /// Kind of the jobs scanning and rendering again as saved.
+  static const Symbol _refreshJob = #refresh;
+
+  /// Kind of the jobs switching between the file's and the project's
+  /// previews.
+  static const Symbol _scopeJob = #scope;
+
+  /// Kind of the jobs rendering the project preview expanded.
+  static const Symbol _renderJob = #render;
+
   PreviewHost? _host;
   Future<void> _work = Future.value();
+
+  /// Bumped by each [build], as the project changed: the jobs queued for
+  /// the project before return at once.
+  int _projectGeneration = 0;
+
+  /// The id of the latest job of each kind: a job a later one of its kind
+  /// superseded returns at once, so clicking through files renders once,
+  /// for the last.
+  final Map<Symbol, int> _latestJobs = {};
+
   PreviewSettings? _settings;
   ({double width, double devicePixelRatio, double zoom, Brightness app})?
   _viewport;
@@ -75,12 +98,16 @@ class PreviewController extends Notifier<PreviewState> {
   @override
   PreviewState build() {
     _projectPath = ref.watch(currentProjectPathProvider);
+    _projectGeneration++;
     ref.listen(selectedFileProvider, (_, file) {
-      _enqueue(() => _show(file?.path));
+      _enqueue(() => _show(file?.path), kind: _showJob);
     });
-    ref.listen(savedFilesRevisionProvider, (_, _) => _enqueue(_refresh));
+    ref.listen(
+      savedFilesRevisionProvider,
+      (_, _) => _enqueue(_refresh, kind: _refreshJob),
+    );
     ref.listen(previewScopeProvider, (_, scope) {
-      _enqueue(() => _setScope(scope));
+      _enqueue(() => _setScope(scope), kind: _scopeJob);
     });
     ref.onDispose(() {
       final host = _host;
@@ -88,7 +115,7 @@ class PreviewController extends Notifier<PreviewState> {
       unawaited(host?.stop());
     });
     // Reads the selection when it runs, after any change made meanwhile
-    _enqueue(() => _show(ref.read(selectedFileProvider)?.path));
+    _enqueue(() => _show(ref.read(selectedFileProvider)?.path), kind: _showJob);
     return PreviewState(scope: ref.read(previewScopeProvider));
   }
 
@@ -157,7 +184,7 @@ class PreviewController extends Notifier<PreviewState> {
       expanded: (key: state.expanded == key ? null : key),
       items: const [],
     );
-    _enqueue(_renderProject);
+    _enqueue(_renderProject, kind: _renderJob);
   }
 
   /// Forgets the errors the previews reported.
@@ -167,12 +194,21 @@ class PreviewController extends Notifier<PreviewState> {
   void clearFailure() => state = state.copyWith(message: '');
 
   /// Runs [job] after the jobs before it, so starts and reloads never
-  /// overlap.
-  void _enqueue(Future<void> Function() job) {
-    _work = _work.then((_) => ref.mounted ? job() : null).catchError((
+  /// overlap; skipped when, by its turn, the project changed or a later
+  /// job of the same [kind] was queued, which supersedes it.
+  void _enqueue(Future<void> Function() job, {Symbol? kind}) {
+    final project = _projectGeneration;
+    final id = kind == null
+        ? null
+        : _latestJobs[kind] = (_latestJobs[kind] ?? 0) + 1;
+    bool isCurrent() =>
+        ref.mounted &&
+        project == _projectGeneration &&
+        (kind == null || _latestJobs[kind] == id);
+    _work = _work.then((_) => isCurrent() ? job() : null).catchError((
       Object error,
     ) {
-      if (ref.mounted) {
+      if (ref.mounted && project == _projectGeneration) {
         state = state.copyWith(
           status: PreviewStatus.failed,
           message: ReadableError.describe(error),
@@ -287,7 +323,7 @@ class PreviewController extends Notifier<PreviewState> {
     if (project == null) return;
     state = state.copyWith(isScanning: true);
     final files = await ref.read(previewProjectScannerProvider).scan(project);
-    if (!ref.mounted || state.scope != PreviewScope.project) return;
+    if (!_isCurrent(project) || state.scope != PreviewScope.project) return;
     final expanded = state.expanded;
     final stillThere =
         expanded != null &&
@@ -324,7 +360,7 @@ class PreviewController extends Notifier<PreviewState> {
       final host = _host;
       if (host != null) {
         await (await _registry(project)).writeEmptyRegistry();
-        await host.reload();
+        if (_isCurrent(project)) await host.reload();
       }
       return;
     }
@@ -338,6 +374,7 @@ class PreviewController extends Notifier<PreviewState> {
     if (project == null) return;
     final registry = await _registry(project);
     await registry.writeRegistry(path, scan);
+    if (!_isCurrent(project)) return;
     final host = _host;
     if (host == null) {
       await _start(registry, scan);
@@ -359,6 +396,7 @@ class PreviewController extends Notifier<PreviewState> {
       message: '',
     );
     await registry.writeHost(await ref.read(previewHostSourceProvider.future));
+    if (!_isCurrent(registry.projectPath)) return;
     final host = ref.read(previewHostFactoryProvider)(
       projectPath: registry.projectPath,
       onPreviews: _onPreviews,
@@ -372,21 +410,26 @@ class PreviewController extends Notifier<PreviewState> {
     try {
       await host.start();
     } on Object catch (error) {
-      _host = null;
+      if (_host == host) _host = null;
       await host.stop();
-      if (!ref.mounted) return;
+      if (!_isCurrent(registry.projectPath)) return;
       state = state.copyWith(
         status: PreviewStatus.failed,
         message: ReadableError.describe(error),
       );
       return;
     }
-    if (!ref.mounted) {
+    // A host started for the project closed meanwhile renders nothing
+    if (!_isCurrent(registry.projectPath)) {
+      if (_host == host) _host = null;
       await host.stop();
       return;
     }
     state = state.copyWith(status: PreviewStatus.ready);
   }
+
+  /// Whether [project] is still the open project, its previews shown.
+  bool _isCurrent(String project) => ref.mounted && project == _projectPath;
 
   /// The registry of the project at [projectPath], with its generated
   /// localizations when they exist.

@@ -23,14 +23,14 @@ class SearchResultRow extends ConsumerWidget {
     final line = result.lineContent;
     final indent = line.length - line.trimLeft().length;
     return LocationRow(
-      icon: FileIconUtils.ofPath(result.filePath),
+      icon: FileIconUtils.ofPath(result.location.path),
       name: line.trim(),
       match: TextRange(
         start: result.matchStart - indent,
         end: result.matchEnd - indent,
       ),
-      path: result.filePath,
-      line: result.lineNumber,
+      path: result.location.path,
+      line: result.location.line,
       rootPath: rootPath,
       onTap: () => openPlace(ref.read, result),
     );

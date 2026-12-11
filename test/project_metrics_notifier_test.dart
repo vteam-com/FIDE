@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'open_project_helper.dart';
+
 void main() {
   late Completer<SharedPreferences> prefs;
   late ProviderContainer container;
@@ -21,7 +23,7 @@ void main() {
   tearDown(() => container.dispose());
 
   test('shows metrics while preferences load, then caches them', () async {
-    container.read(currentProjectPathProvider.notifier).state = '/a';
+    openProjectAt(container, '/a');
     const metrics = ProjectMetrics(name: 'a');
 
     final update = container
@@ -36,15 +38,15 @@ void main() {
 
   test('loads the cached metrics of the project opened', () async {
     prefs.complete(await SharedPreferences.getInstance());
-    container.read(currentProjectPathProvider.notifier).state = '/a';
+    openProjectAt(container, '/a');
     await container
         .read(projectMetricsProvider.notifier)
         .updateMetrics('/a', const ProjectMetrics(name: 'a'));
 
-    container.read(currentProjectPathProvider.notifier).state = '/b';
+    openProjectAt(container, '/b');
     expect(container.read(projectMetricsProvider).name, isNull);
 
-    container.read(currentProjectPathProvider.notifier).state = '/a';
+    openProjectAt(container, '/a');
     container.read(projectMetricsProvider);
     await pumpEventQueue();
     expect(container.read(projectMetricsProvider).name, 'a');

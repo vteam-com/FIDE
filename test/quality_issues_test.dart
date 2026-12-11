@@ -96,9 +96,10 @@ String greeting(String name) => 'Welcome to the app, \$name';
     });
     final issue = metrics.issueFor(AnalyzerDomain.oneClassPerFile)!;
 
-    expect(issue.findings.map((finding) => (finding.path, finding.text)), [
-      (metrics.absolutePathOf('lib/shapes.dart'), '2 public classes'),
-    ]);
+    expect(
+      issue.findings.map((finding) => (finding.location.path, finding.text)),
+      [(metrics.absolutePathOf('lib/shapes.dart'), '2 public classes')],
+    );
     expect(issue.quickFixes, [QuickFix.splitClasses]);
     expect(issue.aiActionLabel, isNull);
     expect(issue.guidance, contains('private (`_FooState`)'));

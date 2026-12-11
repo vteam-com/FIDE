@@ -1,30 +1,27 @@
 import 'dart:io';
 
-import 'package:fide/models/open_documents.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_editor.dart';
-import 'package:fide/services/editor_commands.dart';
+import 'package:fide/providers/active_editor.dart';
 import 'package:fide/services/file_content_reader.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'notifier_container.dart';
+
 /// An editor that saves the showing document's latest content through the
 /// notifier, as the real one does.
-class _SavingEditor implements EditorDocument {
+class _SavingEditor extends ActiveEditor {
   late OpenDocumentsNotifier documents;
-  late ProjectEditor projectEditor;
-  late OpenDocuments Function() current;
   int saves = 0;
 
   @override
   Future<void> save() async {
     saves++;
-    final active = current().active!;
+    final active = documents.state.active!;
     await documents.save(active.filePath, active.content);
   }
-
-  @override
-  void close() {}
 }
 
 void main() {
@@ -32,25 +29,22 @@ void main() {
   late _SavingEditor editor;
   late OpenDocumentsNotifier documents;
   late ProjectEditor projectEditor;
-  late int savedCount;
-  late OpenDocuments current;
+  late ProviderContainer container;
+
+  /// How many times the documents told of a save.
+  int savedCount() => container.read(savedFilesRevisionProvider);
 
   setUp(() {
     project = Directory.systemTemp.createTempSync('fide_edits_');
     editor = _SavingEditor();
-    savedCount = 0;
-    documents = OpenDocumentsNotifier(
-      onSaved: (_) => savedCount++,
-      activeEditor: editor,
-      reader: const FileContentReader(),
+    (documents, container) = openDocumentsOf(
+      overrides: [activeEditorProvider.overrideWithValue(editor)],
     );
     projectEditor = ProjectEditor(
       documents: documents,
       reader: const FileContentReader(),
     );
     editor.documents = documents;
-    editor.current = () => current;
-    documents.addListener((state) => current = state);
   });
   tearDown(() => project.deleteSync(recursive: true));
 
@@ -68,8 +62,8 @@ void main() {
 
     expect(files, {a: 'class B {}'});
     expect(File(a).readAsStringSync(), 'class B {}');
-    expect(current.active!.content, 'class B {}');
-    expect(savedCount, 1);
+    expect(documents.state.active!.content, 'class B {}');
+    expect(savedCount(), 1);
   });
 
   test('saves unsaved documents before computing the edit', () async {
@@ -89,7 +83,7 @@ void main() {
 
     expect(seen, {a: 'class Shown {}', b: 'class Typed {}'});
     expect(editor.saves, 1);
-    expect(current.documents.any((d) => d.isDirty), false);
+    expect(documents.state.documents.any((d) => d.isDirty), false);
   });
 
   test('writes nothing when a file is edited while computing', () async {
@@ -122,7 +116,10 @@ void main() {
     expect(File(moved).readAsStringSync(), 'class Card {}');
     expect(File(card).existsSync(), isFalse);
     expect(Directory(p.dirname(card)).existsSync(), isFalse);
-    expect([for (final d in current.documents) d.filePath], [moved, other]);
-    expect(current.active!.filePath, other);
+    expect(
+      [for (final d in documents.state.documents) d.filePath],
+      [moved, other],
+    );
+    expect(documents.state.active!.filePath, other);
   });
 }

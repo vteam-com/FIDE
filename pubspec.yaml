@@ -30,17 +30,17 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   analyzer: 14.7.0
-  code_forge: 12.2.0
+  code_forge: 12.3.1
   diff_match_patch: 0.4.1
   fcheck: 1.6.9
   flutter:
     sdk: flutter
-  flutter_markdown_plus: 1.0.12
+  flutter_markdown_plus: 1.1.0
   flutter_riverpod: 3.5.0
   flutter_svg: 2.5.1
   flutter_pty2: ^4.0.0
-  file_picker: 13.6.0
-  http: 1.6.0
+  file_picker: 13.6.1
+  http: 1.7.0
   image: 4.13.1
   intl: 0.20.3
   logging: ^1.3.0
@@ -51,7 +51,7 @@ dependencies:
   package_info_plus: 10.2.2
   path: 1.9.1
   path_provider: 2.1.6
-  provider: 6.1.5+1
+  provider: 6.1.6
   pub_semver: 2.2.1
   re_highlight: 0.0.3
   shared_preferences: 2.5.6

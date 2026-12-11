@@ -106,122 +106,38 @@ class _ClassMover {
     ResolvedUnitResult unit,
     List<CompilationUnitMember> group,
   ) async {
-    final declaration = group.first as ClassDeclaration;
-    final moved = declaration.declaredFragment!.element;
-    final libraryElement = library.element;
-    final rootPath = libraryElement.firstFragment.source.fullName;
-    final directory = p.dirname(unit.path);
-    final inner = [
-      for (final member in group) ...DartReferenceCollector.collect(member),
-    ];
-    final outer = [
-      for (final libraryUnit in library.units)
-        ...DartReferenceCollector.collect(
-          libraryUnit.unit,
-          skip: group.toSet(),
-        ),
-    ];
-
-    bool isMoving(Element top) =>
-        top == moved ||
-        (top.library == libraryElement &&
-            group.contains(_declarationOf(unit, top)));
-
-    bool isOwnPrivate(DartReference r) =>
-        r.top.library == libraryElement &&
-        !isMoving(r.top) &&
-        (r.top.isPrivate || r.element.isPrivate);
-
-    // Imports the moved class resolves names through, by unit
-    final needed = <(ResolvedUnitResult, ImportDirective)>[];
-    var tangled =
-        inner.any(isOwnPrivate) ||
-        outer.any((r) => isMoving(r.top) && r.element.isPrivate);
-    for (final reference in inner) {
-      if (!reference.needsImport ||
-          reference.top.library == libraryElement ||
-          reference.top.library?.uri == ImportScope.dartCore) {
-        continue;
-      }
-      final provider = ImportScope.providing(library, reference);
-      if (provider == null) {
-        // Can't tell which import brings the name in: keep library scope
-        tangled = true;
-      } else if (!needed.contains(provider)) {
-        needed.add(provider);
-      }
-    }
-
-    // The class's file and the library importing each other would be a
-    // cycle fCheck's Layers check reports: a part file needs no import
-    final usesLibrary = inner.any(
-      (r) =>
-          r.needsImport && r.top.library == libraryElement && !isMoving(r.top),
-    );
-    final usedByLibrary = outer.any((r) => r.top == moved);
-    if (usesLibrary && usedByLibrary) tangled = true;
-
-    final stem = fileStemFor(declaration);
-    final newPath = tangled
-        ? p.join(
-            directory,
-            '${p.basenameWithoutExtension(unit.path)}.$stem.dart',
-          )
-        : p.join(directory, '$stem.dart');
+    final move = _GroupMove(library, unit, group)..resolveScope();
+    final newPath = move.newPath;
     if (_plan.changed.containsKey(newPath) || File(newPath).existsSync()) {
       throw ClassSplitException(
-        'Can\'t move ${moved.name}: ${p.basename(newPath)} already exists',
+        'Can\'t move ${move.moved.name}: ${p.basename(newPath)} already exists',
       );
     }
-
-    final ranges = [
-      for (final member in group) _SourceRanges.declarationRange(unit, member),
-    ]..sort((a, b) => a.offset.compareTo(b.offset));
-    final classText = [
-      for (final range in ranges)
-        unit.content.substring(range.offset, range.end).trim(),
-    ].join('\n\n');
-    final removals = <String, List<_Removal>>{unit.path: ranges};
-    // Directive lines to add to each file, placed by [withDirective]
-    final insertions = <String, List<String>>{};
-    void insert(String path, String line) =>
-        insertions.putIfAbsent(path, () => []).add(line);
-
     final String newContent;
-    if (tangled) {
-      newContent =
-          "part of '${relativeUriOf(rootPath, from: newPath)}';\n\n$classText\n";
-      insert(rootPath, "part '${relativeUriOf(newPath, from: rootPath)}';");
+    if (move.tangled) {
+      newContent = move.asPart(newPath);
     } else {
-      final header = [
-        for (final (neededUnit, directive) in needed)
-          ImportScope.directiveFor(neededUnit, directive, newPath),
-        if (usesLibrary) "import '${relativeUriOf(rootPath, from: newPath)}';",
-      ]..sort(compareDirectiveLines);
-      newContent = [
-        if (header.isNotEmpty) '${header.join('\n')}\n',
-        '$classText\n',
-      ].join('\n');
-
-      if (usedByLibrary) {
-        insert(rootPath, "import '${relativeUriOf(newPath, from: rootPath)}';");
-      }
-      // Imports only the moved class used are no longer needed here
-      for (final (neededUnit, directive) in needed) {
-        final stillUsed = outer.any(
-          (r) => r.needsImport && ImportScope.provides(directive, r),
-        );
-        if (!stillUsed) {
-          removals
-              .putIfAbsent(neededUnit.path, () => [])
-              .add(_SourceRanges.lineRange(neededUnit.content, directive));
-        }
-      }
-      await _DependentUpdater(_plan)
-          .update(libraryElement, moved, rootPath, newPath, removals, insert);
+      newContent = move.asLibrary(newPath);
+      await _DependentUpdater(_plan).update(
+        move.libraryElement,
+        move.moved,
+        move.rootPath,
+        newPath,
+        move.removals,
+        move.insert,
+      );
     }
+    await _write(move, newPath, newContent);
+  }
 
-    final edited = {...removals.keys, ...insertions.keys};
+  /// Writes [move]'s edits to the files it changes and [newContent] to
+  /// [newPath], recording each file's errors before.
+  Future<void> _write(
+    _GroupMove move,
+    String newPath,
+    String newContent,
+  ) async {
+    final edited = {...move.removals.keys, ...move.insertions.keys};
     // Read errors while the session still matches the files
     for (final path in edited) {
       await _plan.recordBaseline(path);
@@ -232,8 +148,8 @@ class _ClassMover {
         path,
         _SourceRanges.edited(
           _plan.textOf(path),
-          removals[path] ?? const [],
-          insertions[path] ?? const [],
+          move.removals[path] ?? const [],
+          move.insertions[path] ?? const [],
         ),
       );
     }

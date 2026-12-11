@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/goto_line_dialog.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/active_terminal.dart';
@@ -14,7 +15,6 @@ import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/app_quit.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/project_git_actions.dart';
-import 'package:fide/widgets/goto_line_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 

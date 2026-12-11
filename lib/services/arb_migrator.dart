@@ -15,6 +15,7 @@ import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/dart_translations_parser.dart';
 import 'package:fide/services/hand_written_l10n_parser.dart';
+import 'package:fide/services/l10n_caller_rewrite.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
@@ -74,11 +75,7 @@ class ArbMigrator {
     final packageName = await _config.requirePackageName(projectPath);
     final outputDir = p.dirname(sync.generatedFilePath);
     final stem = p.basenameWithoutExtension(sync.generatedFilePath);
-    final template = config.templateParts;
-    if (template == null) {
-      throw Exception('Unexpected template ARB name ${config.templateArbFile}');
-    }
-    final templateLocale = template.locale;
+    final templateLocale = _templateLocaleOf(config);
 
     // Read everything first: nothing is written if a key cannot move
     final translations = await _readLocales(outputDir, stem, sync.outputClass);
@@ -86,15 +83,7 @@ class ArbMigrator {
     if (templateTranslations == null) {
       throw Exception('No ${stem}_$templateLocale.dart to migrate from');
     }
-    final unsupported = {
-      for (final dart in translations.values) ...dart.unsupported,
-    };
-    if (unsupported.isNotEmpty) {
-      throw Exception(
-        'These keys are not plain strings and need a manual move: '
-        '${unsupported.join(', ')}',
-      );
-    }
+    _checkSupported(translations);
     final generated = await File(sync.generatedFilePath).readAsString();
     final moved = _handWritten.extract(
       generated,
@@ -102,7 +91,6 @@ class ArbMigrator {
       sync.handWrittenMembers,
     );
 
-    final arbDir = config.arbDirIn(projectPath);
     final movedPath = p.join(outputDir, '$stem$_movedSuffix');
     final callers = await _callers(
       projectPath,
@@ -111,54 +99,26 @@ class ArbMigrator {
       sync.outputClass,
       moved,
     );
-    final snapshot = await _snapshot([
-      ...await _walker.filesIn(arbDir, extension: ArbService.arbExtension),
-      ...await _walker.filesIn(
-        outputDir,
-        extension: ProjectFiles.dartExtension,
-      ),
-      ...callers.keys,
-      movedPath,
-    ]);
+    final movedUri = packageUriOf(
+      packageName,
+      p.relative(movedPath, from: ProjectPaths(projectPath).libDir),
+    );
+    final snapshot = await _snapshotOf(
+      config.arbDirIn(projectPath),
+      outputDir,
+      [...callers.keys, movedPath],
+    );
     final errorsBefore = await _analyzerErrors(projectPath);
     try {
-      for (final MapEntry(key: locale, value: dart) in translations.entries) {
-        await _writeArb(
-          config.arbPathFor(projectPath, locale),
-          locale,
-          dart,
-          withPlaceholders: locale == templateLocale,
-        );
-      }
+      await _writeArbs(projectPath, config, translations, templateLocale);
       if (moved.source.isNotEmpty) {
-        await File(movedPath).writeAsString(
-          "import 'package:flutter/widgets.dart';\n\n"
-          "import '$stem.dart';\n\n${moved.source}\n",
-        );
-        final movedUri = packageUriOf(
-          packageName,
-          p.relative(movedPath, from: ProjectPaths(projectPath).libDir),
-        );
-        for (final MapEntry(key: path, value: content) in callers.entries) {
-          await File(path).writeAsString(
-            withImport(
-              content,
-              movedUri,
-              isImported: (uri) => p.url.basename(uri) == '$stem$_movedSuffix',
-            ),
-          );
-        }
+        await _writeMoved(movedPath, stem, moved.source);
+        await _importMoved(callers, movedUri, stem);
         // Once for all files, rather than a formatter run per file
         await _formatter.formatFiles([movedPath, ...callers.keys]);
       }
       await _generator.generateClasses(projectPath);
-      final errorsAfter = await _analyzerErrors(projectPath);
-      if (errorsAfter > errorsBefore) {
-        throw Exception(
-          'the project would have ${errorsAfter - errorsBefore} more '
-          'analyzer errors',
-        );
-      }
+      await _checkNoNewErrors(projectPath, errorsBefore);
     } catch (e) {
       await _restore(snapshot, outputDir);
       throw Exception('Migration undone: $e');
@@ -169,6 +129,90 @@ class ArbMigrator {
       movedCode: sync.handWrittenMembers,
       changedFiles: [...callers.keys, if (moved.source.isNotEmpty) movedPath],
     );
+  }
+
+  /// The locale of [config]'s template ARB file; throws when its name
+  /// tells none.
+  static String _templateLocaleOf(L10nConfig config) {
+    final template = config.templateParts;
+    if (template == null) {
+      throw Exception('Unexpected template ARB name ${config.templateArbFile}');
+    }
+    return template.locale;
+  }
+
+  /// Throws when any of [translations] has keys that are not plain
+  /// strings, which need a manual move.
+  static void _checkSupported(Map<String, DartTranslations> translations) {
+    final unsupported = {
+      for (final dart in translations.values) ...dart.unsupported,
+    };
+    if (unsupported.isNotEmpty) {
+      throw Exception(
+        'These keys are not plain strings and need a manual move: '
+        '${unsupported.join(', ')}',
+      );
+    }
+  }
+
+  /// Writes each locale's [translations] to its ARB file of the project at
+  /// [projectPath], as [config] places them, the [templateLocale]'s with
+  /// its placeholders.
+  Future<void> _writeArbs(
+    String projectPath,
+    L10nConfig config,
+    Map<String, DartTranslations> translations,
+    String templateLocale,
+  ) async {
+    for (final MapEntry(key: locale, value: dart) in translations.entries) {
+      await _writeArb(
+        config.arbPathFor(projectPath, locale),
+        locale,
+        dart,
+        withPlaceholders: locale == templateLocale,
+      );
+    }
+  }
+
+  /// Writes the hand-written [source] moved out of the `<stem>.dart`
+  /// generated class to [movedPath], importing what it uses.
+  static Future<void> _writeMoved(
+    String movedPath,
+    String stem,
+    String source,
+  ) => File(movedPath).writeAsString(
+    "import 'package:flutter/widgets.dart';\n\n"
+    "import '$stem.dart';\n\n$source\n",
+  );
+
+  /// Writes each of [callers]' rewritten content, importing [movedUri],
+  /// the moved code's file named after [stem], when it does not yet.
+  static Future<void> _importMoved(
+    Map<String, String> callers,
+    String movedUri,
+    String stem,
+  ) async {
+    for (final MapEntry(key: path, value: content) in callers.entries) {
+      await File(path).writeAsString(
+        withImport(
+          content,
+          movedUri,
+          isImported: (uri) => p.url.basename(uri) == '$stem$_movedSuffix',
+        ),
+      );
+    }
+  }
+
+  /// Throws when the project at [projectPath] has more analyzer errors
+  /// than [errorsBefore], the migration's count before it ran.
+  Future<void> _checkNoNewErrors(String projectPath, int errorsBefore) async {
+    final errorsAfter = await _analyzerErrors(projectPath);
+    if (errorsAfter > errorsBefore) {
+      throw Exception(
+        'the project would have ${errorsAfter - errorsBefore} more '
+        'analyzer errors',
+      );
+    }
   }
 
   /// Number of errors `dart analyze` reports in the project; throws when
@@ -188,21 +232,11 @@ class ArbMigrator {
     HandWrittenL10n moved,
   ) async {
     final callers = <String, String>{};
-    final usage = [
-      if (moved.extensionMembers.isNotEmpty)
-        '\\.(?:${moved.extensionMembers.join('|')})\\b',
-      if (moved.topLevelNames.isNotEmpty)
-        '\\b(?:${moved.topLevelNames.join('|')})\\b',
-    ];
-    final statics = moved.staticNames.isEmpty
-        ? null
-        : RegExp('\\b$outputClass\\.(${moved.staticNames.join('|')})\\b');
-    if (usage.isEmpty && statics == null) return callers;
-    final imports = RegExp(
-      '''^import\\s+['"][^'"]*\\b$stem\\.dart['"][^;]*;[^\\n]*\\n?''',
-      multiLine: true,
-    );
-    final classUse = RegExp('\\b$outputClass\\b');
+    if (moved.extensionMembers.isEmpty &&
+        moved.topLevelNames.isEmpty &&
+        moved.staticNames.isEmpty) {
+      return callers;
+    }
     await for (final file in _walker.walk(
       ProjectPaths(projectPath).libDir,
       extension: ProjectFiles.dartExtension,
@@ -211,20 +245,13 @@ class ArbMigrator {
       if (p.isWithin(outputDir, path) || p.equals(p.dirname(path), outputDir)) {
         continue;
       }
-      final content = await file.readAsString();
-      if (!imports.hasMatch(content)) continue;
-      var updated = statics?.hasMatch(content) == true
-          ? content.replaceAllMapped(statics!, (match) => match[1]!)
-          : content;
-      if (updated == content &&
-          !usage.any((pattern) => RegExp(pattern).hasMatch(content))) {
-        continue;
-      }
-      // Imported only for the moved code
-      if (!classUse.hasMatch(updated)) {
-        updated = updated.replaceAll(imports, '');
-      }
-      callers[path] = updated;
+      final updated = L10nCallerRewrite.rewrite(
+        await file.readAsString(),
+        stem: stem,
+        outputClass: outputClass,
+        moved: moved,
+      );
+      if (updated != null) callers[path] = updated;
     }
     return callers;
   }
@@ -268,6 +295,18 @@ class ArbMigrator {
       }
     }
   }
+
+  /// [_snapshot] of the ARB files in [arbDir], the Dart files in
+  /// [outputDir] and [others], every file the migration may write.
+  Future<Map<String, String?>> _snapshotOf(
+    String arbDir,
+    String outputDir,
+    List<String> others,
+  ) async => _snapshot([
+    ...await _walker.filesIn(arbDir, extension: ArbService.arbExtension),
+    ...await _walker.filesIn(outputDir, extension: ProjectFiles.dartExtension),
+    ...others,
+  ]);
 
   /// The content of each of [paths], null for files that do not exist.
   Future<Map<String, String?>> _snapshot(Iterable<String> paths) async => {

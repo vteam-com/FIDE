@@ -1,3 +1,4 @@
+import 'package:fide/models/search_options.dart';
 import 'package:fide/models/search_result_node.dart';
 
 /// What the Search tab shows: the last search of the open project, its
@@ -10,11 +11,8 @@ class ProjectSearchState {
   /// a clear: the text the shown results matched.
   final String query;
 
-  /// Whether the search matches the case of [query].
-  final bool matchCase;
-
-  /// Whether the search matches [query] only as a whole word.
-  final bool wholeWord;
+  /// How the search matches [query].
+  final SearchOptions options;
 
   /// The matches of the last search as a folder tree; null without any.
   final SearchResultNode? tree;
@@ -35,8 +33,7 @@ class ProjectSearchState {
   /// Creates a state.
   const ProjectSearchState({
     this.query = '',
-    this.matchCase = false,
-    this.wholeWord = false,
+    this.options = SearchOptions.none,
     this.tree,
     this.matchingFiles = const [],
     this.unlistedCount = 0,
@@ -44,11 +41,6 @@ class ProjectSearchState {
     this.isSearching = false,
   });
 
-  /// This state with the options [matchCase] and [wholeWord] and no
-  /// result, error nor search running.
-  ProjectSearchState cleared({bool? matchCase, bool? wholeWord}) =>
-      ProjectSearchState(
-        matchCase: matchCase ?? this.matchCase,
-        wholeWord: wholeWord ?? this.wholeWord,
-      );
+  /// This state's [options] with no result, error nor search running.
+  ProjectSearchState cleared() => ProjectSearchState(options: options);
 }

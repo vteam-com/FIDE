@@ -72,7 +72,8 @@ class CoverageFixRunner {
       _edits.apply(
         task: task,
         () => _ignorer.plan([
-          for (final gap in gaps) (path: gap.path, line: gap.line),
+          for (final gap in gaps)
+            (path: gap.location.path, line: gap.location.line),
         ]),
         done: (_) =>
             'Left ${gaps.length.count('entry point')} out of the coverage '

@@ -31,7 +31,7 @@ void main() {
       final large = issues.last;
       expect(large.tone, StatusTone.info);
       expect(large.rootPath, '/demo');
-      expect(large.findings.first.path, '/demo/assets/big0.bin');
+      expect(large.findings.first.location.path, '/demo/assets/big0.bin');
       expect(large.findings.first.text, 'big0.bin');
       expect(large.guidance, contains('Git LFS'));
       // Without a project folder the files can't be located

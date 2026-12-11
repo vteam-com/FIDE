@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/untranslated_locales.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -35,7 +35,7 @@ void main() {
   test('fCheck leaves out the keys marked not to translate', () async {
     final metrics = await const CodeReview().analyze(project.path);
 
-    expect(QuickFix.translateKeys.localesByKey(metrics), {
+    expect(untranslatedLocalesByKey(metrics), {
       'hello': {'es'},
       'stop': {'es'},
     });

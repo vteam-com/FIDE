@@ -10,7 +10,7 @@ final toolAvailabilityProvider = FutureProvider.autoDispose<ToolAvailability>((
 ) async {
   final (flutter, git) = await (
     ref.read(flutterSdkProvider).versions(),
-    ref.read(gitServiceProvider).version(),
+    ref.read(gitRunnerProvider).version(),
   ).wait;
   return ToolAvailability(
     flutterAvailable: flutter != null,

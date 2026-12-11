@@ -48,7 +48,10 @@ class PackageChangelogView extends ConsumerWidget {
               (StatusTone.info, health.facts),
             ])
               if (lines.isNotEmpty)
-                StatusIndicator.tone(tone, label: lines.join(_separator)),
+                StatusIndicator.tone(
+                  tone,
+                  label: lines.join(AppStrings.factSeparator),
+                ),
           if (package.canUpgrade && package.isBreaking)
             StatusIndicator.tone(
               StatusTone.warning,
@@ -83,9 +86,6 @@ class PackageChangelogView extends ConsumerWidget {
       ),
     );
   }
-
-  /// What separates the parts of a line of the package's health.
-  static const String _separator = ' · ';
 
   /// [text] saying a newer version may not be compatible with the other
   /// dependencies, in orange, without the warning glyph: nothing the user

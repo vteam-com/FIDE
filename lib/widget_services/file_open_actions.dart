@@ -1,7 +1,7 @@
+import 'package:fide/dialogs/quick_open_dialog.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
-import 'package:fide/widgets/quick_open_dialog.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';

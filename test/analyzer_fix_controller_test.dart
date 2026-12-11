@@ -5,12 +5,16 @@ import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
+import 'package:fide/providers/project_editor.dart';
+import 'package:fide/providers/quick_fix_providers.dart';
+import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_mover.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -40,25 +44,66 @@ class _FakeSplitter extends ClassSplitService {
   }) async => result;
 }
 
-/// A controller splitting with [_split], recording into [written] the
-/// files it writes and into [deleted] those it deletes.
-AnalyzerFixController _splitting(List<String> written, List<String> deleted) =>
-    AnalyzerFixController(
-      applyEdits: (edit) => edit(),
-      applyMoves: (moves, edit) async {
-        final files = await edit();
-        written.addAll(files.keys);
-        deleted.addAll(moves.keys);
-        return files;
-      },
-      reader: const FileContentReader(),
-      formatter: const CodeFormatter(ProcessRunner()),
-      splitter: _FakeSplitter(_split),
-      mover: FileMover(
-        listDartFiles: (_) async => const [],
-        reader: diskReader,
+/// Edits as planned, writing nothing: records into [written] the files a
+/// move writes and into [deleted] those it deletes, once the plan is
+/// written, as [ProjectEditor.applyMoves] does.
+class _RecordingEditor implements ProjectEditor {
+  _RecordingEditor(this.written, this.deleted);
+
+  final List<String> written;
+  final List<String> deleted;
+
+  @override
+  Future<Map<String, String>> applyEdits(
+    Future<Map<String, String>> Function() edit,
+  ) => edit();
+
+  @override
+  Future<Map<String, String>> applyMoves(
+    Map<String, String> moves,
+    Future<Map<String, String>> Function() edit,
+  ) async {
+    final files = await edit();
+    written.addAll(files.keys);
+    deleted.addAll(moves.keys);
+    return files;
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A controller splitting with [_split] and moving the Dart files
+/// [listDartFiles] lists, recording into [written] the files it writes and
+/// into [deleted] those it deletes.
+AnalyzerFixController _splitting(
+  List<String> written,
+  List<String> deleted, {
+  Future<List<String>> Function(String projectPath)? listDartFiles,
+}) {
+  final container = ProviderContainer(
+    overrides: [
+      projectEditorProvider.overrideWithValue(
+        _RecordingEditor(written, deleted),
       ),
-    );
+      fileContentReaderProvider.overrideWithValue(const FileContentReader()),
+      codeFormatterProvider.overrideWithValue(
+        const CodeFormatter(ProcessRunner()),
+      ),
+      classSplitServiceProvider.overrideWithValue(_FakeSplitter(_split)),
+      fileMoverProvider.overrideWithValue(
+        FileMover(
+          listDartFiles: listDartFiles ?? (_) async => const [],
+          reader: diskReader,
+        ),
+      ),
+      referenceFinderProvider.overrideWithValue(null),
+    ],
+  );
+  addTearDown(container.dispose);
+  container.listen(analyzerFixControllerProvider, (_, _) {});
+  return container.read(analyzerFixControllerProvider.notifier);
+}
 
 void main() {
   test('a split writes its files, deletes the parts it empties and says '
@@ -66,7 +111,6 @@ void main() {
     final written = <String>[];
     final deleted = <String>[];
     final controller = _splitting(written, deleted);
-    addTearDown(controller.dispose);
 
     final outcome = await controller.split('/p', '/p/lib/card.dart');
 
@@ -80,7 +124,6 @@ void main() {
     final written = <String>[];
     final deleted = <String>[];
     final controller = _splitting(written, deleted);
-    addTearDown(controller.dispose);
 
     final outcome = await controller.split(
       '/p',
@@ -107,26 +150,13 @@ void main() {
   test('a move cancelled once planned writes and deletes nothing', () async {
     final written = <String>[];
     final deleted = <String>[];
-    // As ProjectEditor.applyMoves: deletes once the plan is written
-    final controller = AnalyzerFixController(
-      applyEdits: (edit) => edit(),
-      applyMoves: (moves, edit) async {
-        final files = await edit();
-        written.addAll(files.keys);
-        deleted.addAll(moves.keys);
-        return files;
-      },
-      reader: const FileContentReader(),
-      formatter: const CodeFormatter(ProcessRunner()),
-      splitter: _FakeSplitter(_split),
-      mover: FileMover(
-        listDartFiles: (projectPath) async => [
-          p.join(projectPath, 'lib', 'card.dart'),
-        ],
-        reader: diskReader,
-      ),
+    final controller = _splitting(
+      written,
+      deleted,
+      listDartFiles: (projectPath) async => [
+        p.join(projectPath, 'lib', 'card.dart'),
+      ],
     );
-    addTearDown(controller.dispose);
     final task = BlockingTask('Moving')..cancel();
 
     final outcome = await controller.move(

@@ -18,7 +18,7 @@ class ImageBackdropButtons extends ConsumerWidget {
       icon: (backdrop) => Icon(backdrop.icon),
       label: (backdrop) => backdrop.label,
       onSelected: (backdrop) =>
-          ref.read(imageBackdropProvider.notifier).state = backdrop,
+          ref.read(imageBackdropProvider.notifier).set(backdrop),
     );
   }
 }

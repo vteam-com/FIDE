@@ -2,12 +2,21 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/output_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The empty log with the lines [write] adds.
+OutputLog _logOf(void Function(OutputLogChange change) write) {
+  final change = OutputLogChange();
+  write(change);
+  return OutputLog.empty.apply(change);
+}
+
 void main() {
   test('keeps each line followed by a newline', () {
-    final log = OutputLog()
-      ..addOutput('one')
-      ..addOutput('two\nthree')
-      ..addError('');
+    final log = _logOf(
+      (change) => change
+        ..addOutput('one')
+        ..addOutput('two\nthree')
+        ..addError(''),
+    );
 
     expect(log.output, 'one\ntwo\nthree\n');
     expect(log.errors, '\n');
@@ -16,9 +25,9 @@ void main() {
 
   test('keeps only the newest lines and says how many were dropped', () {
     const extra = 3;
-    final log = OutputLog();
+    var log = OutputLog.empty;
     for (var i = 0; i < AppMetric.outputLogMaxLines + extra; i++) {
-      log.addOutput('line $i');
+      log = log.apply(OutputLogChange()..addOutput('line $i'));
     }
 
     final lines = log.text.split('\n');
@@ -28,11 +37,25 @@ void main() {
     expect(lines, hasLength(AppMetric.outputLogMaxLines + 2));
   });
 
+  test('drops the oldest lines of one change beyond the cap', () {
+    const extra = 2;
+    final log = _logOf((change) {
+      for (var i = 0; i < AppMetric.outputLogMaxLines + extra; i++) {
+        change.addOutput('line $i');
+      }
+    });
+
+    expect(log.dropped, extra);
+    expect(log.text.split('\n')[1], 'line $extra');
+  });
+
   test('keeps output and errors in the order they came', () {
-    final log = OutputLog()
-      ..addOutput('one')
-      ..addError('two')
-      ..addOutput('three');
+    final log = _logOf(
+      (change) => change
+        ..addOutput('one')
+        ..addError('two')
+        ..addOutput('three'),
+    );
 
     expect(log.text, 'one\ntwo\nthree\n');
     expect(log.errorLines, {1});
@@ -41,48 +64,56 @@ void main() {
   });
 
   test('counts the dropped lines marker among the lines', () {
-    final log = OutputLog();
-    for (var i = 0; i < AppMetric.outputLogMaxLines; i++) {
-      log.addOutput('line $i');
-    }
-    log.addError('failed');
+    final log = _logOf((change) {
+      for (var i = 0; i < AppMetric.outputLogMaxLines; i++) {
+        change.addOutput('line $i');
+      }
+      change.addError('failed');
+    });
 
     final lines = log.text.split('\n');
     expect(log.errorLines, {lines.indexOf('failed')});
   });
 
   test('a failure line marks the run failed until cleared', () {
-    final log = OutputLog()..addError('warning');
-    expect(log.failed, isFalse);
+    final warned = _logOf((change) => change.addError('warning'));
+    expect(warned.failed, isFalse);
 
-    log.addFailure('✗ failed');
-    expect(log.failed, isTrue);
-    expect(log.errors, 'warning\n✗ failed\n');
+    final failed = warned.apply(OutputLogChange()..addFailure('✗ failed'));
+    expect(failed.failed, isTrue);
+    expect(failed.errors, 'warning\n✗ failed\n');
 
-    log.clear();
-    expect(log.failed, isFalse);
-    expect(log.isEmpty, isTrue);
+    final cleared = failed.apply(OutputLogChange()..clear());
+    expect(cleared.failed, isFalse);
+    expect(cleared.isEmpty, isTrue);
   });
 
-  test('builds its text once per change, not on every read', () {
-    final log = OutputLog()..addOutput('one');
+  test('a change leaves the log it applies to as it was', () {
+    final log = _logOf((change) => change.addOutput('one'));
     final first = log.output;
 
+    final next = log.apply(OutputLogChange()..addOutput('two'));
+
     expect(identical(log.output, first), isTrue);
-    log.addOutput('two');
-    expect(identical(log.output, first), isFalse);
+    expect(log.output, 'one\n');
+    expect(next.output, 'one\ntwo\n');
   });
 
   test('clear forgets the lines and the dropped count', () {
-    final log = OutputLog();
-    for (var i = 0; i <= AppMetric.outputLogMaxLines; i++) {
-      log.addOutput('line $i');
-    }
+    final full = _logOf((change) {
+      for (var i = 0; i <= AppMetric.outputLogMaxLines; i++) {
+        change.addOutput('line $i');
+      }
+    });
 
-    log.clear();
-    log.addOutput('fresh');
+    final fresh = full.apply(
+      OutputLogChange()
+        ..clear()
+        ..addOutput('fresh'),
+    );
 
-    expect(log.output, 'fresh\n');
-    expect(log.hasErrors, isFalse);
+    expect(fresh.output, 'fresh\n');
+    expect(fresh.dropped, 0);
+    expect(fresh.hasErrors, isFalse);
   });
 }

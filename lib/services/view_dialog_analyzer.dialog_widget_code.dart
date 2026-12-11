@@ -15,13 +15,16 @@ class _DialogWidgetCode {
   String write(List<String> directives, String? owner) {
     final view = owner == null ? 'the view' : '`$owner`';
     final dialogNode = _capture.dialog;
-    final dialog = TextOffsets.applyEdits(
+    final dialog = TextEdit.applyAll(
       _capture.finder.unit.content.substring(dialogNode.offset, dialogNode.end),
-      {
-        for (final MapEntry(key: offset, value: edit)
-            in _capture.replacements.entries)
-          offset - dialogNode.offset: edit,
-      },
+      [
+        for (final edit in _capture.replacements.values)
+          TextEdit(
+            edit.offset - dialogNode.offset,
+            edit.length,
+            edit.replacement,
+          ),
+      ],
     );
     final captures = _capture.captures.values;
     final name = SourceFix.widgetName;

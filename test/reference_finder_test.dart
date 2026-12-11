@@ -77,8 +77,11 @@ class Home {
 
     final uses = await finder.find(filePath: gallery, line: 1, column: 1);
 
-    expect(uses.map((u) => p.basename(u.filePath)), ['home.dart', 'home.dart']);
-    expect(uses.first.lineNumber, 4);
+    expect(uses.map((u) => p.basename(u.location.path)), [
+      'home.dart',
+      'home.dart',
+    ]);
+    expect(uses.first.location.line, 4);
     expect(
       uses.first.lineContent.substring(
         uses.first.matchStart,
@@ -107,7 +110,7 @@ void paint(Circle c, Square s) {
 
     final uses = await finder.find(filePath: shapes, line: 2, column: 3);
 
-    expect(uses.map((u) => u.lineNumber), [10, 12]);
+    expect(uses.map((u) => u.location.line), [10, 12]);
   });
 
   test('finds the writes of a field and a variable as their uses, and '
@@ -130,8 +133,8 @@ void grow(Circle c) {
     final radius = await finder.find(filePath: code, line: 2, column: 7);
     final count = await finder.find(filePath: code, line: 5, column: 5);
 
-    expect(radius.map((use) => use.lineNumber), [8, 9, 11]);
-    expect(count.map((use) => use.lineNumber), [10, 11]);
+    expect(radius.map((use) => use.location.line), [8, 9, 11]);
+    expect(count.map((use) => use.location.line), [10, 11]);
 
     // Renaming misses no write, so it doesn't break the build
     final renamed = await finder.rename(
@@ -216,7 +219,7 @@ class Label {}
       // A field and a local function are no calls; an implicit
       // constructor is its class
       expect(names(calls), ['_outline', 'area', 'origin', 'Label']);
-      expect(calls.first.lineNumber, 13);
+      expect(calls.first.location.line, 13);
     });
 
     test('lists an explicit setter an assignment calls', () async {
@@ -233,7 +236,7 @@ class Gauge {
       final calls = await finder.callees(filePath: code, line: 4, column: 3);
 
       expect(names(calls), ['level']);
-      expect(calls.single.lineNumber, 3);
+      expect(calls.single.location.line, 3);
     });
 
     test('lists calls into other project files, not the SDK or '
@@ -247,7 +250,9 @@ int count(int n) => n == 0 ? 0 : count(n - 1) + twice(n).abs();
 
       final calls = await finder.callees(filePath: main, line: 3, column: 1);
 
-      expect(calls.map((call) => p.basename(call.filePath)), ['util.dart']);
+      expect(calls.map((call) => p.basename(call.location.path)), [
+        'util.dart',
+      ]);
       expect(names(calls), ['twice']);
     });
   });
@@ -255,9 +260,9 @@ int count(int n) => n == 0 ? 0 : count(n - 1) + twice(n).abs();
   group('definition', () {
     /// The name [place] marks, its file and its line.
     (String, String, int) named(SearchResult place) => (
-      p.basename(place.filePath),
+      p.basename(place.location.path),
       place.lineContent.substring(place.matchStart, place.matchEnd),
-      place.lineNumber,
+      place.location.line,
     );
 
     /// Where [finder] says the name at the [nth] occurrence of [text] in
@@ -341,7 +346,7 @@ void paint(s.Circle c, s.Square q) {
         offset: content.indexOf('Circle(2)'),
         content: content,
       );
-      expect((constructor.lineNumber, constructor.matchStart), (2, 2));
+      expect((constructor.location.line, constructor.matchStart), (2, 2));
       expect(await definitionAt(paint, content, 'unit'), (
         'shapes.dart',
         'unit',

@@ -73,16 +73,18 @@ class _Privatizer {
       await _plan.recordBaseline(unit.path);
       _plan.write(
         unit.path,
-        TextOffsets.applyEdits(unit.content, {
-          for (final offset in offsets) offset: (name.length, privateName),
-          for (final type in returnTypes) type.offset: (type.length, base),
+        TextEdit.applyAll(unit.content, [
+          for (final offset in offsets)
+            TextEdit(offset, name.length, privateName),
+          for (final type in returnTypes)
+            TextEdit(type.offset, type.length, base),
           // Private, it needs no mark of being public for tests
           if (state.root == unit.unit)
             for (final annotation in state.metadata)
               if (_isForTesting(annotation))
-                annotation.offset: (
-                  annotation.endToken.next!.offset - annotation.offset,
-                  '',
+                TextEdit.remove(
+                  annotation.offset,
+                  annotation.endToken.next!.offset,
                 ),
           // Its own doc comment names it as it is now called
           if (state.root == unit.unit)
@@ -91,8 +93,8 @@ class _Privatizer {
               for (final match in RegExp(
                 '\\b${RegExp.escape(name)}\\b',
               ).allMatches(token.lexeme))
-                token.offset + match.start: (name.length, privateName),
-        }),
+                TextEdit(token.offset + match.start, name.length, privateName),
+        ]),
       );
     }
     _plan.privatized.add(name);

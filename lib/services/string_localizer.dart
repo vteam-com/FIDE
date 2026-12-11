@@ -9,7 +9,7 @@ import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_plan.dart';
 import 'package:fide/models/lookup_rewrite.dart';
 import 'package:fide/models/string_rewrite.dart';
-import 'package:fide/models/text_offsets.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/hardcoded_string_finder.dart';
@@ -152,8 +152,8 @@ class StringLocalizer {
     required ArbKeys keys,
     required String importUri,
   }) {
-    // Offset → (length, replacement), applied from the end of the file
-    final edits = <int, (int, String)>{};
+    // The same keyword removed for two strings is one edit
+    final edits = <TextEdit>{};
     var changed = 0;
     for (final HardcodedString(:site, :message) in strings) {
       final contextName = site.buildContextName;
@@ -163,9 +163,12 @@ class StringLocalizer {
         continue;
       }
       final key = keys.keyFor(message);
-      edits[site.offset] = (
-        site.length,
-        message.lookup(config.lookup(contextName), key),
+      edits.add(
+        TextEdit(
+          site.offset,
+          site.length,
+          message.lookup(config.lookup(contextName), key),
+        ),
       );
       edits.addAll(constKeywordRemovals(content, site.constKeywordOffsets));
     }
@@ -176,7 +179,7 @@ class StringLocalizer {
 
     return (
       content: withImport(
-        TextOffsets.applyEdits(content, edits),
+        TextEdit.applyAll(content, edits),
         importUri,
         isImported: config.isOutputImport,
       ),

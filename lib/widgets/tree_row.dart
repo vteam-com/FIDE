@@ -6,6 +6,7 @@ import 'package:fide/widgets/more_menu_button.dart';
 import 'package:fide/widgets/optional_tooltip.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/priority_row.dart';
+import 'package:fide/widgets/tree_depth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -61,7 +62,8 @@ class TreeRow extends StatefulWidget {
   /// first.
   final List<Widget> actions;
 
-  /// Nesting level; each level indents the row by one step.
+  /// Nesting level below the row's [TreeDepth]; each level indents the
+  /// row's content by one step, inside its fill.
   final int depth;
 
   /// Whether the row is filled and its name bold, marking the current or
@@ -172,7 +174,9 @@ class _TreeRowState extends State<TreeRow> {
           constraints: const BoxConstraints(minHeight: AppSize.rowHeight),
           alignment: AlignmentDirectional.centerStart,
           padding: AppPadding.listItem.add(
-            EdgeInsets.only(left: AppSpacing.xLarge * widget.depth),
+            EdgeInsetsDirectional.only(
+              start: TreeDepth.indentOf(TreeDepth.of(context) + widget.depth),
+            ),
           ),
           // In a narrow panel the name keeps its room; the indicators hide,
           // the buttons staying within reach

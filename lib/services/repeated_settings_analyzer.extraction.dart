@@ -18,12 +18,8 @@ class _Extraction {
   /// Names a field of the new widget can't take.
   static const Set<String> _reservedNames = {'build', 'context'};
 
-  /// The framework classes the new widget's code names.
-  static const List<String> _frameworkNames = [
-    'BuildContext',
-    'StatelessWidget',
-    'Widget',
-  ];
+  /// The project-relative folder the new widget goes in.
+  static final String _widgetsFolder = CodeCategory.widgets.directories.first;
 
   /// Most setting values the proposed name is made of.
   static const int _maxNameWords = 2;
@@ -84,9 +80,7 @@ class _Extraction {
       }
       if (name != _keyName) types.addAll(elements);
     }
-    final framework = [
-      for (final name in _frameworkNames) first.file.scope.lookup(name).getter,
-    ];
+    final framework = WidgetExtraction.frameworkIn(first.file.scope);
     final imports = <String>{};
     for (final element in {
       first.element,
@@ -106,12 +100,12 @@ class _Extraction {
       for (final name in fields.keys)
         if (_group.every((call) => call.argumentNamed(name) != null)) name,
     };
-    final importUri = packageUriOf(package, _widgetPath(withLib: false));
+    final importUri = WidgetExtraction.importUriIn(package, _widgetsFolder);
     return SourceFix(
       'Extract widget…',
       [for (final call in _group) _rewrite(call, fields, importUri)],
       created: {
-        _widgetPath(withLib: true): _widgetCode(
+        WidgetExtraction.pathIn(_widgetsFolder): _widgetCode(
           fixed,
           fields,
           imports,
@@ -121,11 +115,6 @@ class _Extraction {
       nameHint: _nameHint(fixed),
     );
   }
-
-  /// The new widget's file, under `lib` when [withLib], else relative to
-  /// it as its `package:` URI is.
-  static String _widgetPath({required bool withLib}) =>
-      '${withLib ? 'lib/' : ''}widgets/${SourceFix.widgetFile}.dart';
 
   /// The edit writing [call] as a call to the new widget with [fields],
   /// importing it from [importUri].
@@ -142,7 +131,7 @@ class _Extraction {
           '${_fieldName(name, fields)}: ${argument.source}',
     ];
     return SourceEdit(
-      call.location.path,
+      call.location.location.path,
       call.offset,
       call.source,
       '${call.isConst ? 'const ' : ''}${SourceFix.widgetName}'

@@ -1,8 +1,10 @@
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/git_diff_stats.dart';
+import 'package:fide/models/git_head_changes.dart';
+import 'package:fide/models/git_repo_location.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/debouncer.dart';
-import 'package:fide/services/git_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -25,7 +27,7 @@ final gitDiffStatsProvider = FutureProvider.autoDispose
         gitHeadChangesProvider(location.root).future,
       );
       return ref
-          .read(gitServiceProvider)
+          .read(gitDiffStatsReaderProvider)
           .diffStatsIn(changes, location, filePath);
     }, retry: (_, _) => null);
 
@@ -34,7 +36,7 @@ final gitDiffStatsProvider = FutureProvider.autoDispose
 /// it again, as after a repository is initialized.
 final gitRepoLocationProvider = FutureProvider.autoDispose
     .family<GitRepoLocation?, String>(
-      (ref, folder) => ref.read(gitServiceProvider).repoLocation(folder),
+      (ref, folder) => ref.read(gitStatusReaderProvider).repoLocation(folder),
       retry: (_, _) => null,
     );
 
@@ -49,7 +51,7 @@ final gitHeadChangesProvider = FutureProvider.autoDispose
         (_, _) => debounce.run(ref.invalidateSelf),
       );
       ref.onDispose(debounce.cancel);
-      return ref.read(gitServiceProvider).headChanges(root);
+      return ref.read(gitDiffStatsReaderProvider).headChanges(root);
     }, retry: (_, _) => null);
 
 /// Reads the editor's line counts again after Git changed the repository;

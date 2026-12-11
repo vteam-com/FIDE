@@ -33,9 +33,10 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final ref = await refOf(tester, container);
-    container.read(selectedFileProvider.notifier).state =
-        FileSystemItem.fromPath('/p/lib/a.dart');
-    container.read(centerViewProvider.notifier).state = CenterView.overview;
+    container
+        .read(selectedFileProvider.notifier)
+        .set(FileSystemItem.fromPath('/p/lib/a.dart'));
+    container.read(centerViewProvider.notifier).set(CenterView.overview);
 
     openFile(ref.read, '/p/lib/a.dart');
 

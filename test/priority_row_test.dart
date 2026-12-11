@@ -1,4 +1,4 @@
-import 'package:fide/services/git_service.dart';
+import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/widgets/app_menu_bar.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/diff_counter.dart';

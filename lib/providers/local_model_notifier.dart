@@ -1,13 +1,13 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/providers/persisted_notifier.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The Ollama tag of the local model picked in the AI panel, persisted;
 /// see [LocalModelNotifier].
-final localModelProvider = StateNotifierProvider<LocalModelNotifier, String>(
-  (ref) => LocalModelNotifier(ref.watch(sharedPreferencesProvider.future)),
+final localModelProvider = NotifierProvider<LocalModelNotifier, String>(
+  LocalModelNotifier.new,
 );
 
 /// The local model the AI answers with, by Ollama tag: one FIDE
@@ -16,8 +16,7 @@ final localModelProvider = StateNotifierProvider<LocalModelNotifier, String>(
 class LocalModelNotifier extends PersistedNotifier<String> {
   /// Starts at [LocalModel.defaultModel]; call [load] to restore the
   /// saved choice.
-  LocalModelNotifier(Future<SharedPreferences> prefs)
-    : super(prefs, LocalModel.defaultModel.tag);
+  LocalModelNotifier() : super(LocalModel.defaultModel.tag);
 
   /// The saved tag; a [LocalModel] name, as earlier versions saved, reads
   /// as its tag.

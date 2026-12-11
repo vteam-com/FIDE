@@ -12,7 +12,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_language_server.dart';
 import 'package:fide/services/file_type_utils.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_diffs.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:logging/logging.dart';
@@ -58,7 +58,7 @@ class EditorSession extends ChangeNotifier {
 
   final CodeFormatter _formatter;
 
-  final GitService _git;
+  final GitDiffs _git;
 
   final Logger _logger = Logger('EditorSession');
 

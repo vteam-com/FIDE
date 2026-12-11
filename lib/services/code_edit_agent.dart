@@ -4,14 +4,18 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/agent_message.dart';
+import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/project_command.dart';
 import 'package:fide/models/prompt_intent.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/models/text_truncation.dart';
+import 'package:fide/models/tool_call.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/project_file_store.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 part 'code_edit_agent.agent_file_tools.dart';
@@ -21,6 +25,7 @@ part 'code_edit_agent.ai_skill.dart';
 part 'code_edit_agent.code_edit_hooks.dart';
 part 'code_edit_agent.context_budget.dart';
 part 'code_edit_agent.reply_checks.dart';
+part 'code_edit_agent.skill_result.dart';
 
 /// Changes a project's code by letting the model read and edit its files
 /// through [skills]: fixing a broken build ([fixBuild]) or carrying out a
@@ -83,17 +88,14 @@ class CodeEditAgent {
   /// Other features' requests are unaffected.
   void cancel() => _cancelToken.cancel();
 
-  /// Answers the user's [question], with the earlier chat [history]
-  /// (`role`/`content` messages) for context, reading the project's code
+  /// Answers the user's [question], with the earlier chat [history] for
+  /// context, reading the project's code
   /// when the question is about it, and never changing it: the model gets
   /// no tool that writes, builds or runs a fix.
   ///
   /// Throws an [AiServiceException] when the model can't be reached, and
   /// an [AiCancelledException] after [cancel].
-  Future<String> answer(
-    String question,
-    List<Map<String, String>> history,
-  ) async {
+  Future<String> answer(String question, List<ChatMessage> history) async {
     tools.restrictSearch(question);
     try {
       return _checkedAnswer(await _run(_answerTask(question, history)));
@@ -103,10 +105,13 @@ class CodeEditAgent {
   }
 
   /// The task answering [question] after [history], reading the code.
-  AgentTask _answerTask(String question, List<Map<String, String>> history) =>
+  AgentTask _answerTask(String question, List<ChatMessage> history) =>
       AgentTask(
         system: AppStrings.youAreAFlutterDart,
-        conversation: [...history, ModelMessage.user(question)],
+        conversation: [
+          ...history.map(AgentMessage.of),
+          AgentMessage.user(question),
+        ],
         stoppedMessage:
             'Stopped after ${AppMetric.aiMaxAnswerRounds} steps without an '
             'answer; ask a narrower question.',
@@ -135,14 +140,14 @@ class CodeEditAgent {
   }
 
   /// Carries out the user's [request] on the project, with the earlier
-  /// chat [history] (`role`/`content` messages) for context, and returns
+  /// chat [history] for context, and returns
   /// the model's summary of what it changed. FIDE's whole-project fixes
   /// are offered only when the request names their subject
   /// ([QuickFix.isNamedIn]).
   ///
   /// Throws an [AiServiceException] when the model can't be reached, and
   /// an [AiCancelledException] after [cancel].
-  Future<String> edit(String request, List<Map<String, String>> history) async {
+  Future<String> edit(String request, List<ChatMessage> history) async {
     _wroteFiles = false;
     final reply = await _run(_editTask(request, history));
     // The model's summary can claim changes it never made: say so
@@ -150,7 +155,7 @@ class CodeEditAgent {
   }
 
   /// The task carrying out [request] after [history], editing the files.
-  AgentTask _editTask(String request, List<Map<String, String>> history) {
+  AgentTask _editTask(String request, List<ChatMessage> history) {
     final fixes = [
       for (final fix in QuickFix.values)
         if (fix.isNamedIn(request)) fix,
@@ -170,7 +175,10 @@ class CodeEditAgent {
           'project root.'
           '${offers(AgentSkills.renameName) ? ' Rename or move a file with ${AgentSkills.renameName}, which updates the imports naming it.' : ''}'
           '${offers(AgentSkills.quickFixName) ? ' For ${fixes.map((fix) => fix.label).join(', ')}, call ${AgentSkills.quickFixName} first, then edit by hand only what it left.' : ''}',
-      conversation: [...history, ModelMessage.user(request)],
+      conversation: [
+        ...history.map(AgentMessage.of),
+        AgentMessage.user(request),
+      ],
       stoppedMessage:
           'Stopped after ${AppMetric.aiMaxToolRounds} steps; the change may '
           'be incomplete.',
@@ -189,7 +197,7 @@ class CodeEditAgent {
     AgentTask(
       system: AppStrings.youFixBrokenFlutterDart,
       conversation: [
-        ModelMessage.user(
+        AgentMessage.user(
           'Build errors:\n'
           '${errors.truncated(AppMetric.aiBuildErrorChars)}\n\n$notes',
         ),
@@ -213,41 +221,28 @@ class CodeEditAgent {
   Future<String> _run(AgentTask task) async {
     final skills = task.skills;
     final tools = [for (final skill in skills) skill.toTool()];
-    final messages = <Map<String, dynamic>>[
-      ModelMessage.of(ModelMessage.systemRole, task.system),
-      ...task.conversation,
-    ];
+    final messages = [AgentMessage.system(task.system), ...task.conversation];
     // Results of the calls since the project last changed, by call, so a
     // local model repeating one, as it can in a loop, gets told instead
     final unchanged = <String, String>{};
     var repeats = 0;
     var stopped = task.stoppedMessage;
+    var rounds = 0;
     rounds:
-    for (var round = 0; round < task.maxRounds; round++) {
+    while (rounds < task.maxRounds) {
+      rounds++;
       _cancelToken.throwIfCancelled();
-      // Whether this round read or changed anything new; a round of only
-      // repeated calls doesn't count against maxRounds, as those are
-      // capped by AppMetric.aiMaxRepeatedCalls
-      var fresh = false;
       // Dropped outputs may be read again, once more, without repeating
       if (_budget.fit(messages, tools)) unchanged.clear();
       final reply = await _chat(messages, tools, task);
       messages.add(reply);
-      final calls = reply[ModelMessage.toolCallsKey];
-      if (calls is! List || calls.isEmpty) {
-        return reply[ModelMessage.contentKey]?.toString() ?? '';
-      }
-      for (final call in calls) {
+      // A reply of malformed calls only is answered by none: the model
+      // gets another round, which counts, so the loop still ends
+      if (!reply.callsTools) return reply.content;
+      for (final call in reply.calls) {
         _cancelToken.throwIfCancelled();
-        final function = call is Map ? call[ModelMessage.functionKey] : null;
-        // A malformed call counts as a round, so the loop still ends
-        fresh = true;
-        if (function is! Map) continue;
-        final name = function[ModelMessage.nameKey]?.toString() ?? '';
-        final given = function[ModelMessage.argumentsKey];
-        final arguments = given is Map<String, dynamic>
-            ? given
-            : const <String, dynamic>{};
+        final name = call.name;
+        final arguments = call.arguments;
         final skill = skills.where((s) => s.name == name).firstOrNull;
         final key = skill?.callKey(arguments);
         final earlier = unchanged[key];
@@ -255,7 +250,7 @@ class CodeEditAgent {
         if (earlier != null) {
           _reportStep(skills, name, arguments);
           if (++repeats >= AppMetric.aiMaxRepeatedCalls) {
-            messages.add(_toolResult(call, name, earlier));
+            messages.add(_toolResult(call, earlier));
             stopped =
                 'Stopped: the model kept calling $name with nothing '
                 'changed in between; the change may be incomplete.';
@@ -266,20 +261,19 @@ class CodeEditAgent {
               'nothing changed since. Act on it instead of calling it '
               'again, or reply with your summary.)';
         } else {
-          fresh = true;
-          result = await _runSkill(skills, name, arguments);
+          final outcome = await _runSkill(skills, name, arguments);
+          result = outcome.text;
           if (skill != null && key != null) {
             if (skill.changesProject) {
-              if (!result.startsWith('Error:')) _wroteFiles = true;
+              if (!outcome.failed) _wroteFiles = true;
               unchanged.clear();
             } else {
               unchanged[key] = result;
             }
           }
         }
-        messages.add(_toolResult(call, name, result));
+        messages.add(_toolResult(call, result));
       }
-      if (!fresh) round--;
     }
     final lastAsk = task.lastAsk;
     if (lastAsk == null) return stopped;
@@ -289,88 +283,79 @@ class CodeEditAgent {
   }
 
   /// The model's reply to [messages], offered [tools], thinking and
-  /// capped as [task] says.
-  Future<Map<String, dynamic>> _chat(
-    List<Map<String, dynamic>> messages,
+  /// capped as [task] says; the messages become Ollama's format here.
+  Future<AgentMessage> _chat(
+    List<AgentMessage> messages,
     List<Map<String, dynamic>> tools,
     AgentTask task,
-  ) => _model.chat(
-    messages,
-    tools,
-    think: task.think,
-    cancel: _cancelToken,
-    onText: hooks.onText,
-    maxTokens: task.maxTokens,
+  ) async => AgentMessage.reply(
+    await _model.chat(
+      [for (final message in messages) message.toJson()],
+      tools,
+      think: task.think,
+      cancel: _cancelToken,
+      onText: hooks.onText,
+      maxTokens: task.maxTokens,
+    ),
   );
 
-  /// The message answering [call] of the tool [name] with [result].
-  static Map<String, dynamic> _toolResult(
-    Object? call,
-    String name,
-    String result,
-  ) => {
-    ...ModelMessage.of(ModelMessage.toolRole, result),
-    ModelMessage.toolNameKey: name,
-    ModelMessage.toolCallIdKey: ?(call is Map
-        ? call[ModelMessage.idKey]
-        : null),
-  };
+  /// The message answering [call] with [result].
+  static AgentMessage _toolResult(ToolCall call, String result) =>
+      AgentMessage.toolResult(
+        toolName: call.name,
+        content: result,
+        toolCallId: call.id,
+      );
 
   /// The text of the model's reply to [messages] then [ask], offered no
   /// tool, as an answer from what it read: a call it still writes is left
   /// out, as none is run, and a reply that is only a call is asked for
   /// again, saying so; null when no text is left.
   Future<String?> _replyWithoutTools(
-    List<Map<String, dynamic>> messages,
+    List<AgentMessage> messages,
     String ask,
     AgentTask task,
   ) async {
-    Future<Map<String, dynamic>> reply(String ask) {
+    Future<AgentMessage> reply(String ask) {
       _cancelToken.throwIfCancelled();
-      final asked = [...messages, ModelMessage.user(ask)];
+      final asked = [...messages, AgentMessage.user(ask)];
       _budget.fit(asked, const []);
       return _chat(asked, const [], task);
     }
 
     final first = await reply(ask);
-    var text = _textOf(first);
-    final calls = first[ModelMessage.toolCallsKey];
+    var text = first.content.trim();
     // Offered no tool, MiMo wrote a bare call in 2 runs of 6; the same
     // request writes the same call
-    if (text.isEmpty && calls is List && calls.isNotEmpty) {
-      text = _textOf(
-        await reply(
-          '$ask Your last reply was a tool call, which can\'t run any '
-          'more: write your answer as text.',
-        ),
-      );
+    if (text.isEmpty && first.callsTools) {
+      text = (await reply(
+        '$ask Your last reply was a tool call, which can\'t run any '
+        'more: write your answer as text.',
+      )).content.trim();
     }
     return text.isEmpty ? null : text;
   }
 
-  /// The trimmed text of the model's [reply], empty when it wrote none.
-  static String _textOf(Map<String, dynamic> reply) =>
-      reply[ModelMessage.contentKey]?.toString().trim() ?? '';
-
   /// Runs the one of [skills] called [name], reporting it to
   /// [CodeEditHooks.onStep]; failures, such as a tool the model wasn't
-  /// given, come back as text so the model can correct itself.
-  Future<String> _runSkill(
+  /// given, come back as a failed result whose text tells the model, so
+  /// it can correct itself.
+  Future<SkillResult> _runSkill(
     List<AiSkill> skills,
     String name,
     Map<String, dynamic> arguments,
   ) async {
     _reportStep(skills, name, arguments);
     final skill = skills.where((s) => s.name == name).firstOrNull;
-    if (skill == null) return 'Error: unknown tool $name';
+    if (skill == null) return SkillResult.failure('unknown tool $name');
     try {
-      return await skill.run(arguments);
+      return SkillResult(await skill.run(arguments));
     } on FormatException catch (e) {
-      return 'Error: ${e.message}';
+      return SkillResult.failure(e.message);
     } on FileSystemException catch (e) {
-      return 'Error: ${e.message} ${e.path ?? ''}';
+      return SkillResult.failure('${e.message} ${e.path ?? ''}');
     } on StateError catch (e) {
-      return 'Error: ${e.message}';
+      return SkillResult.failure(e.message);
     }
   }
 

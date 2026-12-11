@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'open_project_helper.dart';
+
 /// The open project.
 const String _project = '/p';
 
@@ -67,7 +69,7 @@ void main() {
       overrides: [colorContrastProvider.overrideWith((_) async => _report)],
     );
     addTearDown(container.dispose);
-    container.read(currentProjectPathProvider.notifier).state = _project;
+    openProjectAt(container, _project);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,

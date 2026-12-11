@@ -1,21 +1,28 @@
 import 'dart:async';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/git_commit.dart';
+import 'package:fide/models/git_diff_stats.dart';
+import 'package:fide/models/git_status.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
+import 'package:fide/providers/keep_while_open.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/debouncer.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_runner.dart';
+import 'package:fide/services/git_work_tree.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'git_repo_controller.git_activity.dart';
 part 'git_repo_controller.git_messages.dart';
 part 'git_repo_controller.git_repo_state.dart';
 
-/// The Git state of the repository at a project path, loaded while
-/// anything watches it and reloaded after saves, file changes and Git
-/// actions. A folder that isn't a repository fails without retrying.
+/// The Git state of the repository at a project path, loaded once read
+/// and kept while that project is open, so the Git tab's badges follow it from the other tabs and
+/// its work survives switching tabs; reloaded after saves, file changes
+/// and Git actions. A folder that isn't a repository fails without
+/// retrying.
 final gitRepoControllerProvider = AsyncNotifierProvider.autoDispose
     .family<GitRepoController, GitRepoState, String>(
       GitRepoController.new,
@@ -46,12 +53,13 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
 
   @override
   Future<GitRepoState> build() {
+    keepWhileOpen(ref, projectPath);
     // Files saved or changed on disk: the changes listed may be stale. A
     // save also updates the tree a moment later: both read Git once
     ref.listen(savedFilesRevisionProvider, (_, _) => _scheduleReload());
     ref.listen(projectTreeRevisionProvider, (_, _) => _scheduleReload());
     ref.onDispose(_reloadDebounce.cancel);
-    return _load(ref.read(gitServiceProvider));
+    return _load();
   }
 
   /// Reloads once saves and file changes pause for
@@ -74,8 +82,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
     try {
       while (_reloadPending && ref.mounted) {
         _reloadPending = false;
-        final git = ref.read(gitServiceProvider);
-        final next = await AsyncValue.guard(() => _load(git));
+        final next = await AsyncValue.guard(_load);
         if (ref.mounted) state = next;
       }
     } finally {
@@ -93,7 +100,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
     invalidateGitDiffStats(ref, repositories: true);
     await reload();
     if (!ref.mounted) return;
-    if (await ref.read(gitServiceProvider).fetch(projectPath)) {
+    if (await ref.read(gitHistoryProvider).fetch(projectPath)) {
       await reload();
     }
   });
@@ -105,14 +112,14 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   Future<String> writeCommitMessage(AiCancelToken cancel) async {
     final String diff;
     try {
-      diff = await ref.read(gitServiceProvider).getStagedDiff(projectPath);
+      diff = await ref.read(gitDiffsProvider).stagedDiff(projectPath);
     } on GitException catch (e) {
       throw GitException(GitMessages.stagedDiffFailed, e.details);
     }
     // The project's recent messages show the model its style
     final recent = await ref
-        .read(gitServiceProvider)
-        .getRecentCommits(projectPath, count: AppMetric.aiCommitStyleExamples);
+        .read(gitHistoryProvider)
+        .recentCommits(projectPath, count: AppMetric.aiCommitStyleExamples);
     cancel.throwIfCancelled();
     return ref
         .read(commitMessageWriterProvider)
@@ -126,7 +133,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// Stages [files]; a moved one with the deletion of where it moved from,
   /// so the index records the move.
   Future<void> stage(List<String> files) => _mutate(
-    (git) => git.stageFiles(
+    (git) => git.stage(
       projectPath,
       _withOrigins(files, (status) => status.unstagedMovedFrom),
     ),
@@ -135,7 +142,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// Unstages [files]; a renamed one with where it moved from, which comes
   /// back to the index.
   Future<void> unstage(List<String> files) => _mutate(
-    (git) => git.unstageFiles(
+    (git) => git.unstage(
       projectPath,
       _withOrigins(files, (status) => status.stagedMovedFrom),
     ),
@@ -144,7 +151,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// Discards the changes to [files]; untracked files are deleted, and a
   /// moved one goes back where it moved from.
   Future<void> discard(List<String> files) => _mutate(
-    (git) => git.discardChanges(
+    (git) => git.discard(
       projectPath,
       _withOrigins(files, (status) => status.unstagedMovedFrom),
     ),
@@ -183,13 +190,14 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
       _run(GitActivity.pull, () => _mutate((git) => git.pull(projectPath)));
 
   /// Status, then everything derived from it, of the repository.
-  Future<GitRepoState> _load(GitService git) async {
-    final status = await git.getStatus(projectPath);
+  Future<GitRepoState> _load() async {
+    final history = ref.read(gitHistoryProvider);
+    final status = await ref.read(gitStatusReaderProvider).status(projectPath);
     final (commits, canAmend, counts, stats) = await (
-      git.getRecentCommits(projectPath),
-      git.canAmend(projectPath),
-      git.syncCounts(projectPath),
-      git.getChangeStats(projectPath, status),
+      history.recentCommits(projectPath),
+      history.canAmend(projectPath),
+      history.syncCounts(projectPath),
+      ref.read(gitDiffStatsReaderProvider).changeStats(projectPath, status),
     ).wait;
     return GitRepoState(
       status: status,
@@ -227,9 +235,9 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
 
   /// Runs the mutating Git [action], then reloads, also the editor's line
   /// counts, whether it succeeded or threw its [GitException].
-  Future<void> _mutate(Future<void> Function(GitService) action) async {
+  Future<void> _mutate(Future<void> Function(GitWorkTree) action) async {
     try {
-      await action(ref.read(gitServiceProvider));
+      await action(ref.read(gitWorkTreeProvider));
     } finally {
       if (ref.mounted) invalidateGitDiffStats(ref);
       await reload();

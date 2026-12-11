@@ -5,7 +5,6 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
 import 'package:fide/services/file_type_utils.dart';
-import 'package:fide/services/git_service.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/diff_counter.dart';
@@ -62,37 +61,10 @@ class EditorScreenHeader extends ConsumerWidget {
   final FileViewKind viewKind;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final projectPath = ref.watch(currentProjectPathProvider);
-    // Watched here, as the menu builds its entries outside of build
-    final diffStats = {
-      for (final filePath in filePaths)
-        filePath: ref.watch(gitDiffStatsProvider(filePath)).value,
-    };
-    final history = ref.watch(
-      openDocumentsProvider.select((documents) => documents.history),
-    );
-    final documents = ref.read(openDocumentsProvider.notifier);
     return HeaderBar.toolbar(
       child: Row(
         children: [
-          CompactIconButton.header(
-            key: const Key('keyEditorGoBack'),
-            icon: Icons.chevron_left,
-            onPressed: history.canGoBack ? documents.goBack : null,
-            tooltip: ShortcutHelpEntry.tooltip(
-              AppStrings.goBack,
-              AppShortcut.goBack,
-            ),
-          ),
-          CompactIconButton.header(
-            key: const Key('keyEditorGoForward'),
-            icon: Icons.chevron_right,
-            onPressed: history.canGoForward ? documents.goForward : null,
-            tooltip: ShortcutHelpEntry.tooltip(
-              AppStrings.goForward,
-              AppShortcut.goForward,
-            ),
-          ),
+          const _HistoryButtons(),
           // One Expanded holds the name and the unsaved note, so the space
           // they leave goes between them and the actions, which stay at the
           // right edge; Flexible so a long name or a narrow editor shortens
@@ -102,117 +74,130 @@ class EditorScreenHeader extends ConsumerWidget {
               children: [
                 if (filePaths.isNotEmpty)
                   Flexible(
-                    child: DropdownMenuButton<int>(
-                      key: const Key('keyMruForFiles'),
-                      initialValue: activeIndex,
-                      itemBuilder: (_ /*context*/) {
-                        return filePaths.asMap().entries.map((entry) {
-                          return PopupMenuItem<int>(
-                            value: entry.key,
-                            // A fixed width: menus measure their
-                            // entries, which a one-line path can't report
-                            child: SizedBox(
-                              width: AppSize.fileMenuWidth,
-                              child: _documentRow(
-                                entry.value,
-                                projectPath,
-                                diffStats,
-                              ),
-                            ),
-                          );
-                        }).toList();
-                      },
+                    child: _DocumentPicker(
+                      filePaths: filePaths,
+                      activeIndex: activeIndex,
                       onSelected: onDocumentSelected,
-                      label: activeIndex < filePaths.length
-                          ? _documentRow(
-                              filePaths[activeIndex],
-                              projectPath,
-                              diffStats,
-                            )
-                          : const SizedBox.shrink(),
                     ),
                   ),
-                if (isDirty)
-                  Flexible(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xLarge,
-                        vertical: AppSpacing.medium,
-                      ),
-                      child: Text(
-                        'Unsaved Changes',
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: AppTextStyle.caption.copyWith(
-                          color: StatusTone.warning.readableIn(
-                            Theme.of(context).colorScheme,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                if (isDirty) const Flexible(child: _UnsavedNote()),
               ],
             ),
           ),
-          if (viewKind.hasDiffView &&
-              (ref.watch(gitDiffStatsProvider(currentFile)).value?.hasChanges ??
-                  false))
-            CompactToggleButton.header(
-              key: const Key('keyEditorDiff'),
-              icon: Icons.difference,
-              tooltip: 'Show Diff View',
-              isOn: showDiffView,
-              onChanged: (_) => onToggleDiffView(),
-            ),
-          if (onShowMarkdown case final onShowMarkdown?)
-            CompactToggleButton.header(
-              key: const Key('keyEditorMarkdown'),
-              icon: Icons.preview,
-              tooltip: 'View as Markdown',
-              isOn: showMarkdown,
-              onChanged: onShowMarkdown,
-            ),
-          CompactIconButton.header(
-            key: const Key('keyEditorFind'),
-            icon: Icons.search,
-            // Find searches the text, which neither view shows
-            onPressed: showDiffView || showMarkdown ? null : onToggleSearch,
-            tooltip: ShortcutHelpEntry.tooltip(
-              AppStrings.find,
-              AppShortcut.find,
-            ),
-          ),
-          CompactIconButton.header(
-            key: const Key('keyEditorSave'),
-            icon: Icons.download,
-            onPressed: isDirty ? onSave : null,
-            tooltip: ShortcutHelpEntry.tooltip(
-              AppStrings.save,
-              AppShortcut.save,
-            ),
-          ),
-          CompactIconButton.header(
-            key: const Key('keyEditorClose'),
-            icon: Icons.close,
-            onPressed: onClose,
-            tooltip: ShortcutHelpEntry.tooltip(
-              AppStrings.closeDocument,
-              AppShortcut.closeDocument,
-            ),
-          ),
+          ..._actions(ref),
         ],
       ),
     );
   }
 
-  /// [filePath]'s file icon, path relative to [projectPath] and Git
-  /// changes from [diffStats], as the picker and its entries show them.
-  Widget _documentRow(
-    String filePath,
-    String? projectPath,
-    Map<String, GitDiffStats?> diffStats,
-  ) {
-    return IconMenuRow(
+  /// The toggles of the views of the file, then Find, Save and Close.
+  List<Widget> _actions(WidgetRef ref) => [
+    if (viewKind.hasDiffView &&
+        (ref.watch(gitDiffStatsProvider(currentFile)).value?.hasChanges ??
+            false))
+      CompactToggleButton.header(
+        key: const Key('keyEditorDiff'),
+        icon: Icons.difference,
+        tooltip: 'Show Diff View',
+        isOn: showDiffView,
+        onChanged: (_) => onToggleDiffView(),
+      ),
+    if (onShowMarkdown case final onShowMarkdown?)
+      CompactToggleButton.header(
+        key: const Key('keyEditorMarkdown'),
+        icon: Icons.preview,
+        tooltip: 'View as Markdown',
+        isOn: showMarkdown,
+        onChanged: onShowMarkdown,
+      ),
+    CompactIconButton.header(
+      key: const Key('keyEditorFind'),
+      icon: Icons.search,
+      // Find searches the text, which neither view shows
+      onPressed: showDiffView || showMarkdown ? null : onToggleSearch,
+      tooltip: ShortcutHelpEntry.tooltip(AppStrings.find, AppShortcut.find),
+    ),
+    CompactIconButton.header(
+      key: const Key('keyEditorSave'),
+      icon: Icons.download,
+      onPressed: isDirty ? onSave : null,
+      tooltip: ShortcutHelpEntry.tooltip(AppStrings.save, AppShortcut.save),
+    ),
+    CompactIconButton.header(
+      key: const Key('keyEditorClose'),
+      icon: AppIcon.close,
+      onPressed: onClose,
+      tooltip: ShortcutHelpEntry.tooltip(
+        AppStrings.closeDocument,
+        AppShortcut.closeDocument,
+      ),
+    ),
+  ];
+}
+
+/// Go Back and Go Forward through the files shown.
+class _HistoryButtons extends ConsumerWidget {
+  const _HistoryButtons();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(
+      openDocumentsProvider.select((documents) => documents.history),
+    );
+    final documents = ref.read(openDocumentsProvider.notifier);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CompactIconButton.header(
+          key: const Key('keyEditorGoBack'),
+          icon: Icons.chevron_left,
+          onPressed: history.canGoBack ? documents.goBack : null,
+          tooltip: ShortcutHelpEntry.tooltip(
+            AppStrings.goBack,
+            AppShortcut.goBack,
+          ),
+        ),
+        CompactIconButton.header(
+          key: const Key('keyEditorGoForward'),
+          icon: Icons.chevron_right,
+          onPressed: history.canGoForward ? documents.goForward : null,
+          tooltip: ShortcutHelpEntry.tooltip(
+            AppStrings.goForward,
+            AppShortcut.goForward,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The file shown, picking another of the open [filePaths], each with its
+/// icon, its path and its Git changes.
+class _DocumentPicker extends ConsumerWidget {
+  const _DocumentPicker({
+    required this.filePaths,
+    required this.activeIndex,
+    required this.onSelected,
+  });
+
+  /// The index in [filePaths] of the file shown.
+  final int activeIndex;
+
+  /// Paths of the open files in tab order.
+  final List<String> filePaths;
+
+  /// Shows the file at the index picked.
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final projectPath = ref.watch(currentProjectPathProvider);
+    // Watched here, as the menu builds its entries outside of build
+    final diffStats = {
+      for (final filePath in filePaths)
+        filePath: ref.watch(gitDiffStatsProvider(filePath)).value,
+    };
+    Widget row(String filePath) => IconMenuRow(
       icon: null,
       leading: FileIconUtils.ofPath(filePath),
       label: p.basename(filePath),
@@ -223,5 +208,41 @@ class EditorScreenHeader extends ConsumerWidget {
       ),
       trailing: DiffCounter(gitStats: diffStats[filePath]),
     );
+    return DropdownMenuButton<int>(
+      key: const Key('keyMruForFiles'),
+      initialValue: activeIndex,
+      itemBuilder: (_ /*context*/) => [
+        for (final (index, filePath) in filePaths.indexed)
+          PopupMenuItem<int>(
+            value: index,
+            // A fixed width: menus measure their entries, which a one-line
+            // path can't report
+            child: SizedBox(width: AppSize.fileMenuWidth, child: row(filePath)),
+          ),
+      ],
+      onSelected: onSelected,
+      label: activeIndex < filePaths.length
+          ? row(filePaths[activeIndex])
+          : const SizedBox.shrink(),
+    );
   }
+}
+
+/// Tells the file shown has changes not saved.
+class _UnsavedNote extends StatelessWidget {
+  const _UnsavedNote();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.xLarge,
+      vertical: AppSpacing.medium,
+    ),
+    child: Text(
+      'Unsaved Changes',
+      overflow: TextOverflow.ellipsis,
+      maxLines: 1,
+      style: StatusTone.warning.toned(context),
+    ),
+  );
 }

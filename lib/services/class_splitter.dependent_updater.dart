@@ -18,7 +18,7 @@ class _DependentUpdater {
     ClassElement moved,
     String rootPath,
     String newPath,
-    Map<String, List<_Removal>> removals,
+    Map<String, List<TextEdit>> removals,
     void Function(String, String) insert,
   ) async {
     final rootName = p.basename(rootPath);

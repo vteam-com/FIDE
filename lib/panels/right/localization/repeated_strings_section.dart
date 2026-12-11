@@ -118,7 +118,8 @@ class _RepeatedStringsSectionState
   Widget _branchOf(RepeatedString group) => _branch(
     id: group.value,
     name:
-        "'${group.value}' · ${group.places.length.count('place')} in "
+        "'${group.value}'${AppStrings.factSeparator}"
+        "${group.places.length.count('place')} in "
         '${group.fileCount.count('file')}',
     children: [for (final place in group.places) _placeOf(group, place)],
   );
@@ -128,7 +129,9 @@ class _RepeatedStringsSectionState
   Widget _arbBranchOf(ArbFile template, String value, List<String> keys) =>
       _branch(
         id: '${template.path}:$value',
-        name: "'$value' · ${keys.length.count('key')}",
+        name:
+            "'$value'${AppStrings.factSeparator}"
+            "${keys.length.count('key')}",
         children: [
           for (final key in keys)
             FileLocationRow(

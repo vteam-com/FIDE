@@ -100,11 +100,11 @@ void main() {
         "the operator '-'. (undefined_operator)",
       );
       final warnings = issues[1];
-      expect(warnings.findings.map((finding) => finding.line), [1, 9]);
-      expect(warnings.findings.last.path, '/demo/lib/b.dart');
+      expect(warnings.findings.map((finding) => finding.location.line), [1, 9]);
+      expect(warnings.findings.last.location.path, '/demo/lib/b.dart');
       expect(warnings.shownPath(warnings.findings.last), 'lib/b.dart');
       expect(warnings.fixRequest, contains('lib/b.dart:9: Dead code.'));
-      expect(issues.last.findings.single.path, '/demo/lib/c.dart');
+      expect(issues.last.findings.single.location.path, '/demo/lib/c.dart');
     });
 
     test('caps what each severity costs', () {

@@ -96,11 +96,11 @@ void main() {
     await tester.runAsync(() => tester.pumpWidget(build(file.path)));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump();
-    expect(find.text('Mono • 2.0 KB • WAV'), findsOneWidget);
+    expect(find.text('Mono · 2.0 KB · WAV'), findsOneWidget);
 
     await tester.runAsync(() => tester.pumpWidget(build(other.path)));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump();
-    expect(find.text('Mono • 1.0 B • MP3'), findsOneWidget);
+    expect(find.text('Mono · 1.0 B · MP3'), findsOneWidget);
   });
 }

@@ -1,18 +1,18 @@
 import 'package:fide/providers/follow_busy.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late int builds;
-  late StateProvider<int> work;
+  late SettableProvider<int> work;
   late Provider<bool> busy;
   late ProviderContainer container;
 
   setUp(() {
     builds = 0;
     // Pending items of some panel's work, counting its creations
-    work = StateProvider<int>((_) {
+    work = settableProvider<int>((_) {
       builds++;
       return 0;
     });
@@ -39,17 +39,17 @@ void main() {
   test('follows the work once something else creates it', () async {
     container.listen(busy, (_, _) {});
 
-    container.read(work.notifier).state = 1;
+    container.read(work.notifier).set(1);
     await settle();
     expect(container.read(busy), isTrue);
 
-    container.read(work.notifier).state = 0;
+    container.read(work.notifier).set(0);
     expect(container.read(busy), isFalse);
     expect(builds, 1);
   });
 
   test('reads work that existed before it', () {
-    container.read(work.notifier).state = 1;
+    container.read(work.notifier).set(1);
 
     expect(container.read(busy), isTrue);
   });
@@ -62,7 +62,7 @@ void main() {
     expect(container.read(pending), -1);
     expect(builds, 0);
 
-    container.read(work.notifier).state = 3;
+    container.read(work.notifier).set(3);
     await settle();
     expect(container.read(pending), 3);
   });

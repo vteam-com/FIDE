@@ -17,7 +17,7 @@ final projectManagerProvider = Provider<ProjectManager>(
     documents: ref.watch(openDocumentsProvider.notifier),
     isLoaded: () => ref.read(projectLoadedProvider),
     setLoading: (path) =>
-        ref.read(loadingProjectPathProvider.notifier).state = path,
+        ref.read(loadingProjectPathProvider.notifier).set(path),
   ),
 );
 
@@ -46,7 +46,7 @@ class ProjectManager {
   /// Whether a project is open.
   final bool Function() _isLoaded;
 
-  /// Reports the loading steps to the loading screen.
+  /// Reports the loading steps.
   final LoadingProgress _progress;
 
   /// The recent projects, which an opened project moves to the top of.
@@ -59,8 +59,8 @@ class ProjectManager {
   final void Function(String? path) _setLoading;
 
   /// Unloads the open project, then loads the one at [directoryPath],
-  /// logging the steps for the loading screen; a project that opens moves
-  /// to the top of the recent projects. Returns whether it opened.
+  /// logging its steps; a project that opens moves to the top of the
+  /// recent projects. Returns whether it opened.
   ///
   /// The path is made absolute and normalized first, without a trailing
   /// slash, as the Dart analyzer requires of the project path every

@@ -10,8 +10,9 @@ class PreviewClass {
   /// The 1-based line of the class.
   final int line;
 
-  /// Whether the class extends a widget class: its superclass's name
-  /// ends with `Widget`, such as `StatelessWidget`.
+  /// Whether the class is a widget: it extends one of the framework's
+  /// widget classes, such as `StatelessWidget`, directly or through the
+  /// classes of its file.
   final bool isWidget;
 
   /// Whether the class extends one of Flutter's inherited widget classes,

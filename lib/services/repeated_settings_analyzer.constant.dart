@@ -22,7 +22,7 @@ class _Constant {
   /// The edit writing [name] in place of [use], importing [libraryUri]
   /// when the file doesn't see [scopeName] yet.
   SourceEdit editOf(_LiteralUse use) => SourceEdit(
-    use.location.path,
+    use.location.location.path,
     use.offset,
     use.source,
     name,

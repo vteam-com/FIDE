@@ -1,11 +1,13 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/git_commit.dart';
+import 'package:fide/models/git_commit_file.dart';
 import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/relative_time.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/git_file_row.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/git_commit_providers.dart';
-import 'package:fide/services/git_service.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/empty_label.dart';
@@ -14,6 +16,7 @@ import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
+import 'package:fide/widgets/tree_indent.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,7 +95,7 @@ class CommitRow extends ConsumerWidget {
               semanticLabel: _notPushed,
             ),
           Text(
-            '${commit.date.timeAgo()} · $shortHash',
+            '${commit.date.timeAgo()}${AppStrings.factSeparator}$shortHash',
             style: AppTextStyle.secondary(context),
           ),
         ],
@@ -104,7 +107,9 @@ class CommitRow extends ConsumerWidget {
             ),
         ],
       ),
-      children: isExpanded ? [_details(), _files(ref)] : const [],
+      children: isExpanded
+          ? [TreeIndent(child: _details()), _files(ref)]
+          : const [],
     );
   }
 
@@ -131,18 +136,22 @@ class CommitRow extends ConsumerWidget {
       gitCommitFilesProvider((root: projectPath, hash: commit.hash)),
     );
     return switch (files) {
-      AsyncData(:final value) when value.isEmpty => const EmptyLabel(
-        'No files changed',
+      AsyncData(:final value) when value.isEmpty => const TreeIndent(
+        child: EmptyLabel('No files changed'),
       ),
       AsyncData(:final value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [for (final file in value) _file(ref, file)],
       ),
-      AsyncError(:final error) => StatusIndicator.tone(
-        StatusTone.error,
-        label: 'Could not read the files changed: $error',
+      AsyncError(:final error) => TreeIndent(
+        child: StatusIndicator.tone(
+          StatusTone.error,
+          label: 'Could not read the files changed: $error',
+        ),
       ),
-      _ => const LoadingIndicator(message: 'Reading the files changed…'),
+      _ => const TreeIndent(
+        child: LoadingIndicator(message: 'Reading the files changed…'),
+      ),
     };
   }
 

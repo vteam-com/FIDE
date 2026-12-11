@@ -1,15 +1,15 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
-import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/set_toggle.dart';
+import 'package:fide/panels/left/git_commit_box.dart';
 import 'package:fide/panels/left/git_commit_row.dart';
 import 'package:fide/panels/left/git_file_row.dart';
+import 'package:fide/panels/left/git_sync_bar.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/git_repo_controller.dart';
-import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/git_service.dart';
-import 'package:fide/widgets/app_text_field.dart';
+import 'package:fide/widget_services/project_git_actions.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
@@ -17,14 +17,9 @@ import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/primary_button.dart';
-import 'package:fide/widgets/refresh_button.dart';
-import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/split_pane.dart';
 import 'package:fide/widgets/split_panes.dart';
-import 'package:fide/widgets/task_button.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,9 +37,6 @@ class GitPanel extends ConsumerStatefulWidget {
 }
 
 class _GitPanelState extends ConsumerState<GitPanel> {
-  /// Start of the message shown when the AI commit message fails.
-  static const String _aiMessagePrefix = 'AI commit message: ';
-
   /// Glyph of Discard, for one file and for a whole section alike.
   static const IconData _discardIcon = Icons.undo;
 
@@ -67,17 +59,8 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   /// Names the split of the changes and the recent commits.
   static const String _splitId = 'git';
 
-  final TextEditingController _commitController = TextEditingController();
-
   /// Hashes of the recent commits opened, showing their details and files.
   final Set<String> _openCommits = {};
-  bool _isCommitting = false;
-
-  /// Stops the AI writing the commit message; null while it isn't.
-  AiCancelToken? _messageCancel;
-
-  /// Whether the AI is writing the commit message.
-  bool get _isWritingMessage => _messageCancel != null;
 
   /// The repository the panel shows and acts on.
   GitRepoController get _repo =>
@@ -108,111 +91,13 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   Future<void> _runGitAction(
     Future<void> Function(GitRepoController) action,
     GitOutcome outcome,
-  ) async {
-    try {
-      await action(_repo);
-      if (mounted) {
-        MessageBox.showSuccess(context, outcome.succeeded);
-      }
-    } on GitException catch (e) {
-      if (mounted) {
-        MessageBox.showError(context, e.explain(outcome.failed));
-      }
-    }
-  }
+  ) => runGitAction(context, () => action(_repo), outcome);
 
   Future<void> _stageFiles(List<String> files) =>
       _runGitAction((repo) => repo.stage(files), GitMessages.stage);
 
   Future<void> _unstageFiles(List<String> files) =>
       _runGitAction((repo) => repo.unstage(files), GitMessages.unstage);
-
-  /// Pull or Push, [activity] of [repo], named by [label] beside its icon:
-  /// an outline [idleIcon] while there is nothing to move, a solid
-  /// [pendingIcon] on the accent color while [pending] commits wait, with
-  /// the count in the tooltip; the ring around its icon spins while it
-  /// runs, and it is disabled while another network action does.
-  Widget _buildSyncButton(
-    GitRepoState repo, {
-    required GitActivity activity,
-    required String label,
-    required int pending,
-    required IconData idleIcon,
-    required IconData pendingIcon,
-    required VoidCallback onPressed,
-  }) {
-    final hasPending = pending > 0;
-    return TaskButton(
-      icon: hasPending ? pendingIcon : idleIcon,
-      label: label,
-      prominent: hasPending,
-      running: repo.activity == activity,
-      onRun: repo.activity == null ? onPressed : null,
-      tooltip: hasPending ? '$label ${pending.count('commit')}' : label,
-    );
-  }
-
-  /// Fills the commit message with one the AI writes from the staged
-  /// changes, until [_stopWritingMessage].
-  Future<void> _writeCommitMessage() async {
-    final cancel = AiCancelToken();
-    setState(() => _messageCancel = cancel);
-    try {
-      final message = await ref
-          .read(gitRepoControllerProvider(widget.projectPath).notifier)
-          .writeCommitMessage(cancel);
-      if (mounted && message.isNotEmpty) _commitController.text = message;
-    } on AiCancelledException {
-      // Stopped by the user: the message stays as it was
-    } catch (e) {
-      if (mounted) MessageBox.showError(context, '$_aiMessagePrefix$e');
-    } finally {
-      if (mounted) setState(() => _messageCancel = null);
-    }
-  }
-
-  /// Stops the AI writing the commit message.
-  void _stopWritingMessage() => _messageCancel?.cancel();
-
-  /// Commits the staged changes with the entered message.
-  Future<void> _commit() async {
-    if (_commitController.text.isEmpty) return;
-    await _runCommitAction(
-      (repo, message) => repo.commit(message),
-      GitMessages.commit,
-    );
-  }
-
-  /// Amends the last commit with the staged changes, rewording it when a
-  /// message was entered.
-  Future<void> _amend() => _runCommitAction(
-    (repo, message) => repo.amend(message),
-    GitMessages.amend,
-  );
-
-  /// Runs a commit-like [action] with the entered message, clearing the
-  /// field and showing the spinner while it runs; shows its [outcome].
-  Future<void> _runCommitAction(
-    Future<void> Function(GitRepoController, String) action,
-    GitOutcome outcome,
-  ) async {
-    setState(() => _isCommitting = true);
-    try {
-      final message = _commitController.text;
-      _commitController.clear();
-      await _runGitAction((repo) => action(repo, message), outcome);
-    } finally {
-      if (mounted) {
-        setState(() => _isCommitting = false);
-      }
-    }
-  }
-
-  Future<void> _push() =>
-      _runGitAction((repo) => repo.push(), GitMessages.push);
-
-  Future<void> _pull() =>
-      _runGitAction((repo) => repo.pull(), GitMessages.pull);
 
   /// Handles `_discardChanges`.
   Future<void> _discardChanges(List<String> files) async {
@@ -248,179 +133,105 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     final status = repo.status;
     return Column(
       children: [
-        // Header
         HeaderBar(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.medium,
             children: [
-              Row(
-                spacing: AppSpacing.medium,
-                children: [
-                  _buildSyncButton(
-                    repo,
-                    activity: GitActivity.pull,
-                    label: 'Pull',
-                    pending: repo.behind,
-                    idleIcon: Icons.cloud_download_outlined,
-                    pendingIcon: Icons.cloud_download,
-                    onPressed: _pull,
-                  ),
-                  _buildSyncButton(
-                    repo,
-                    activity: GitActivity.push,
-                    label: 'Push',
-                    pending: repo.ahead,
-                    idleIcon: Icons.cloud_upload_outlined,
-                    pendingIcon: Icons.cloud_upload,
-                    onPressed: _push,
-                  ),
-                  const Spacer(),
-                  RefreshButton(
-                    busy: repo.activity == GitActivity.refresh,
-                    onPressed: repo.activity == null ? _refresh : null,
-                    shortcut: AppShortcut.refreshGitStatus,
-                  ),
-                ],
+              GitSyncBar(
+                projectPath: widget.projectPath,
+                repo: repo,
+                onRefresh: _refresh,
               ),
-
               if (status.staged.isNotEmpty)
-                Column(
-                  spacing: AppSpacing.medium,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CallbackShortcuts(
-                      bindings: {
-                        const SingleActivator(LogicalKeyboardKey.escape):
-                            _stopWritingMessage,
-                      },
-                      child: AppTextField(
-                        controller: _commitController,
-                        hintText: _isWritingMessage
-                            ? 'Writing commit message… Esc to stop'
-                            : 'Enter commit message…',
-                        maxLines: AppMetric.aiInputMaxLines,
-                        readOnly: _isWritingMessage,
-                        trailing: TaskButton(
-                          icon: AppIcon.ai,
-                          tooltip: 'Write Commit Message',
-                          running: _isWritingMessage,
-                          onRun: _writeCommitMessage,
-                          onStop: _stopWritingMessage,
-                        ),
-                      ),
-                    ),
-                    // A merge conflict left unresolved blocks every commit
-                    Tooltip(
-                      message: status.hasConflicts
-                          ? AppStrings.resolveConflictsBeforeCommit
-                          : '',
-                      child: Row(
-                        spacing: AppSpacing.medium,
-                        children: [
-                          PrimaryButton(
-                            busy: _isCommitting,
-                            onPressed: _isWritingMessage || status.hasConflicts
-                                ? null
-                                : _commit,
-                            label: 'Commit',
-                          ),
-                          if (repo.canAmend)
-                            SecondaryButton(
-                              onPressed:
-                                  _isCommitting ||
-                                      _isWritingMessage ||
-                                      status.hasConflicts
-                                  ? null
-                                  : _amend,
-                              label: 'Amend',
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+                GitCommitBox(
+                  // A box per project, so another's draft never shows here
+                  key: ValueKey(widget.projectPath),
+                  projectPath: widget.projectPath,
+                  hasConflicts: status.hasConflicts,
+                  canAmend: repo.canAmend,
                 ),
             ],
           ),
         ),
+        Expanded(child: _buildPanes(repo)),
+      ],
+    );
+  }
 
-        // Each section a pane: the changes, then the history
-        Expanded(
-          child: SplitPanes(
-            id: _splitId,
-            panes: [
-              if (!status.hasChanges)
-                _sectionPane(_changesTitle, const EmptyLabel('No changes')),
-              // Conflicts first, as no commit can be made until they are
-              // resolved; staging a file marks it so
-              if (status.hasConflicts)
-                _buildFilePane(
-                  _conflictsTitle,
-                  status.conflicted,
-                  kindOf: (_) => GitFileStatus.updated,
-                  stats: repo.unstagedStats,
-                  onStage: _stageFiles,
-                  onUnstage: null,
-                ),
-              if (status.staged.isNotEmpty)
-                _buildFilePane(
-                  _stagedTitle,
-                  status.staged,
-                  kindOf: (file) =>
-                      status.stagedKinds[file] ?? GitFileStatus.added,
-                  movedFrom: status.stagedMovedFrom,
-                  stats: repo.stagedStats,
-                  onStage: null,
-                  onUnstage: _unstageFiles,
-                  canDiscard: false,
-                  onDiscard: _discardChanges,
-                ),
-              if (status.unstaged.isNotEmpty)
-                _buildFilePane(
-                  _changesTitle,
-                  status.unstaged,
-                  kindOf: (file) =>
-                      status.unstagedKinds[file] ?? GitFileStatus.modified,
-                  movedFrom: status.unstagedMovedFrom,
-                  stats: repo.unstagedStats,
-                  onStage: _stageFiles,
-                  onUnstage: null,
-                  canDiscard: true,
-                  onDiscard: _discardChanges,
-                ),
-              // Untracked files are new, so they read as added
-              if (status.untracked.isNotEmpty)
-                _buildFilePane(
-                  _untrackedTitle,
-                  status.untracked,
-                  kindOf: (_) => GitFileStatus.added,
-                  stats: repo.unstagedStats,
-                  onStage: _stageFiles,
-                  onUnstage: null,
-                  canDiscard: true,
-                  onDiscard: _discardChanges,
-                ),
-              _sectionPane(
-                _commitsTitle,
-                repo.commits.isEmpty
-                    ? const EmptyLabel('No commits yet')
-                    : Column(
-                        children: [
-                          for (final commit in repo.commits)
-                            CommitRow(
-                              commit,
-                              key: ValueKey(commit.hash),
-                              projectPath: widget.projectPath,
-                              isExpanded: _openCommits.contains(commit.hash),
-                              onToggle: () => setState(
-                                () => _openCommits.toggle(commit.hash),
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-            ],
+  /// Each section of [repo] a pane: the changes, then the history.
+  Widget _buildPanes(GitRepoState repo) {
+    final status = repo.status;
+    return SplitPanes(
+      id: _splitId,
+      panes: [
+        if (!status.hasChanges)
+          _sectionPane(_changesTitle, const EmptyLabel('No changes')),
+        // Conflicts first, as no commit can be made until they are
+        // resolved; staging a file marks it so
+        if (status.hasConflicts)
+          _buildFilePane(
+            _conflictsTitle,
+            status.conflicted,
+            kindOf: (_) => GitFileStatus.updated,
+            stats: repo.unstagedStats,
+            onStage: _stageFiles,
+            onUnstage: null,
           ),
+        if (status.staged.isNotEmpty)
+          _buildFilePane(
+            _stagedTitle,
+            status.staged,
+            kindOf: (file) => status.stagedKinds[file] ?? GitFileStatus.added,
+            movedFrom: status.stagedMovedFrom,
+            stats: repo.stagedStats,
+            onStage: null,
+            onUnstage: _unstageFiles,
+            canDiscard: false,
+            onDiscard: _discardChanges,
+          ),
+        if (status.unstaged.isNotEmpty)
+          _buildFilePane(
+            _changesTitle,
+            status.unstaged,
+            kindOf: (file) =>
+                status.unstagedKinds[file] ?? GitFileStatus.modified,
+            movedFrom: status.unstagedMovedFrom,
+            stats: repo.unstagedStats,
+            onStage: _stageFiles,
+            onUnstage: null,
+            canDiscard: true,
+            onDiscard: _discardChanges,
+          ),
+        // Untracked files are new, so they read as added
+        if (status.untracked.isNotEmpty)
+          _buildFilePane(
+            _untrackedTitle,
+            status.untracked,
+            kindOf: (_) => GitFileStatus.added,
+            stats: repo.unstagedStats,
+            onStage: _stageFiles,
+            onUnstage: null,
+            canDiscard: true,
+            onDiscard: _discardChanges,
+          ),
+        _sectionPane(
+          _commitsTitle,
+          repo.commits.isEmpty
+              ? const EmptyLabel('No commits yet')
+              : Column(
+                  children: [
+                    for (final commit in repo.commits)
+                      CommitRow(
+                        commit,
+                        key: ValueKey(commit.hash),
+                        projectPath: widget.projectPath,
+                        isExpanded: _openCommits.contains(commit.hash),
+                        onToggle: () =>
+                            setState(() => _openCommits.toggle(commit.hash)),
+                      ),
+                  ],
+                ),
         ),
       ],
     );
@@ -514,12 +325,5 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     );
 
     return _sectionPane(titleText, contentWidget, rightWidget: rightWidget);
-  }
-
-  @override
-  void dispose() {
-    _messageCancel?.cancel();
-    _commitController.dispose();
-    super.dispose();
   }
 }

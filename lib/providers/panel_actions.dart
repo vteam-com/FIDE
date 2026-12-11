@@ -5,9 +5,9 @@ import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 /// Shows [panel] at its own size when hidden, or hides it; when [large]
 /// (an ⌥-click), shows it expanded to its largest instead, or back at its
@@ -22,13 +22,13 @@ void togglePanelVisible(
   final expanded = panel.expandedProvider;
   final shown = read(visible);
   if (shown && !large) {
-    read(visible.notifier).state = false;
+    read(visible.notifier).set(false);
     if (read(activePanelProvider) == panel) {
-      read(activePanelProvider.notifier).state = null;
+      read(activePanelProvider.notifier).set(null);
     }
     return;
   }
-  read(expanded.notifier).state = large && !(shown && read(expanded));
+  read(expanded.notifier).set(large && !(shown && read(expanded)));
   _show(read, panel);
 }
 
@@ -36,7 +36,7 @@ void togglePanelVisible(
 /// keeping it shown.
 void togglePanelExpanded(ProviderRead read, SidePanel panel) {
   final expanded = panel.expandedProvider;
-  read(expanded.notifier).state = !read(expanded);
+  read(expanded.notifier).set(!read(expanded));
 }
 
 /// Shows the left panel's next tab, looping back to the first.
@@ -59,7 +59,7 @@ void nextRightPanelTab(ProviderRead read) => _nextTab(
 /// its state with [read] (a `read`).
 void showLeftPanelTab(ProviderRead read, LeftPanelTab tab) {
   _show(read, SidePanel.left);
-  read(activeLeftPanelTabProvider.notifier).state = tab;
+  read(activeLeftPanelTabProvider.notifier).set(tab);
 }
 
 /// Shows the left panel on [tab], as its View menu item does; the Search
@@ -67,8 +67,7 @@ void showLeftPanelTab(ProviderRead read, LeftPanelTab tab) {
 void switchLeftPanelTab(ProviderRead read, LeftPanelTab tab) {
   if (tab == LeftPanelTab.search) {
     read(projectSearchRequestProvider.notifier)
-        .state = read(activeEditorProvider)
-        .searchSeed;
+        .set(read(activeEditorProvider).searchSeed);
   }
   showLeftPanelTab(read, tab);
 }
@@ -77,14 +76,14 @@ void switchLeftPanelTab(ProviderRead read, LeftPanelTab tab) {
 /// expanded and its row highlighted.
 void revealInExplorer(ProviderRead read, String path) {
   showLeftPanelTab(read, LeftPanelTab.folder);
-  read(explorerRevealPathProvider.notifier).state = path;
+  read(explorerRevealPathProvider.notifier).set(path);
 }
 
 /// Shows the file at [path] in the left panel's Organized tab, in the
 /// group it belongs to, opened, its row highlighted.
 void revealInOrganized(ProviderRead read, String path) {
   showLeftPanelTab(read, LeftPanelTab.organized);
-  read(organizedRevealPathProvider.notifier).state = path;
+  read(organizedRevealPathProvider.notifier).set(path);
 }
 
 /// Shows the Analyzer tab on the first review listing the file at
@@ -95,7 +94,7 @@ void revealInAnalyzer(ProviderRead read, String path) {
   if (review == null) return;
   showRightPanelTab(read, RightPanelTab.analyzer);
   read(analyzerReviewProvider.notifier).select(review);
-  read(analyzerRevealPathProvider.notifier).state = path;
+  read(analyzerRevealPathProvider.notifier).set(path);
 }
 
 /// Shows the settings screen in place of the window's view, or returns
@@ -103,11 +102,11 @@ void revealInAnalyzer(ProviderRead read, String path) {
 /// menu item, its shortcut, the title bar's gear and close buttons and
 /// Escape all go through it.
 void showSettings(ProviderRead read, {bool visible = true}) =>
-    read(settingsVisibleProvider.notifier).state = visible;
+    read(settingsVisibleProvider.notifier).set(visible);
 
 /// Shows [view] in the center panel.
 void showCenterView(ProviderRead read, CenterView view) {
-  read(centerViewProvider.notifier).state = view;
+  read(centerViewProvider.notifier).set(view);
 }
 
 /// Shows the project's quality: the overview in the center panel and the
@@ -119,25 +118,25 @@ void showProjectQuality(ProviderRead read) {
 
 /// Closes the center view, showing the editor or the project overview.
 void closeCenterView(ProviderRead read) {
-  read(centerViewProvider.notifier).state = null;
+  read(centerViewProvider.notifier).set(null);
 }
 
 /// Shows the right panel on [tab] and makes it the active panel, reading
 /// its state with [read] (a `read`).
 void showRightPanelTab(ProviderRead read, RightPanelTab tab) {
   _show(read, SidePanel.right);
-  read(activeRightPanelTabProvider.notifier).state = tab;
+  read(activeRightPanelTabProvider.notifier).set(tab);
 }
 
 /// Makes [panel] the [activePanelProvider], so the workspace gradient
 /// follows a keyboard shortcut or menu command as it follows a click.
 void _activate(ProviderRead read, SidePanel panel) {
-  read(activePanelProvider.notifier).state = panel;
+  read(activePanelProvider.notifier).set(panel);
 }
 
 /// Shows [panel] when hidden and makes it the active panel.
 void _show(ProviderRead read, SidePanel panel) {
-  read(panel.visibleProvider.notifier).state = true;
+  read(panel.visibleProvider.notifier).set(true);
   _activate(read, panel);
 }
 
@@ -146,9 +145,9 @@ void _show(ProviderRead read, SidePanel panel) {
 void _nextTab<T extends Enum>(
   ProviderRead read,
   List<T> tabs,
-  StateProvider<T> active,
+  SettableProvider<T> active,
   SidePanel panel,
 ) {
   _show(read, panel);
-  read(active.notifier).state = tabs[(read(active).index + 1) % tabs.length];
+  read(active.notifier).set(tabs[(read(active).index + 1) % tabs.length]);
 }

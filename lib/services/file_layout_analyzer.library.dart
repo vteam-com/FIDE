@@ -29,6 +29,9 @@ class _Library {
         externalUris.add(uri);
       }
     }
+    relativeParts = [
+      for (final part in parts) ProjectPaths(projectPath).relativeOf(part),
+    ];
     units = [file.unit, for (final part in parts) ?files[part]?.unit];
     final creations = _Creations();
     for (final unit in units) {
@@ -75,6 +78,9 @@ class _Library {
 
   /// Absolute paths of its parts on disk, generated ones too.
   final List<String> parts = [];
+
+  /// The project-relative paths of [parts], with `/` separators.
+  late final List<String> relativeParts;
 
   /// The classes the library creates, by name.
   late final Set<String> created;

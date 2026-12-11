@@ -25,7 +25,7 @@ class _DiffMinimap extends StatelessWidget {
   final _DiffGeometry geometry;
 
   /// Every row of the diff.
-  final List<DiffLine> lines;
+  final List<DiffRow> lines;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +129,7 @@ class _DiffMinimapMarksPainter extends CustomPainter {
   final _DiffGeometry geometry;
 
   /// Every row of the diff.
-  final List<DiffLine> lines;
+  final List<DiffRow> lines;
 
   @override
   void paint(Canvas canvas, Size size) {

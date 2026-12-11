@@ -1,11 +1,11 @@
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const finding = QualityFinding(
-    path: '/project/lib/models/concert.dart',
-    line: 48,
+    location: SourceLocation('/project/lib/models/concert.dart', 48),
     text: '"Unknown Performer"',
   );
 

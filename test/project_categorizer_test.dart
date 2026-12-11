@@ -66,6 +66,27 @@ void main() {
     expect(categories.elementCounts[CodeCategory.models], 1);
   });
 
+  test('tells widgets by the classes they extend, across files, and apps '
+      'and dialogs by the code, never by a mention', () async {
+    write('lib/base.dart', 'abstract class AppCard extends StatelessWidget {}');
+    write('lib/banner.dart', 'class Banner extends AppCard {}');
+    write('lib/factory.dart', 'class WidgetFactory extends Builder {}');
+    write(
+      'lib/note.dart',
+      '// Not a MaterialApp(, nor a showDialog\nint a = 1;',
+    );
+    write('lib/router.dart', 'final app = MaterialApp.router();');
+
+    final categories = await categorize();
+
+    expect(names(categories.nodes[CodeCategory.widgets]!), [
+      'banner.dart',
+      'base.dart',
+    ]);
+    expect(names(categories.nodes[CodeCategory.views]!), ['router.dart']);
+    expect(categories.nodes[CodeCategory.dialogs], isEmpty);
+  });
+
   test('moves showDialog callers to dialogs, but keeps views', () async {
     write('lib/widgets/picker.dart', 'void f() { showDialog(); }');
     write('lib/screens/home.dart', 'void g() { showDialog(); }');

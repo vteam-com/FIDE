@@ -15,7 +15,7 @@ import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_mover.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 /// Applies the Analyzer tab's changes: the Repeated Widget Settings
@@ -23,71 +23,51 @@ import 'package:path/path.dart' as p;
 /// view's Split; its state is the
 /// key of the one being written, null while none is.
 final analyzerFixControllerProvider =
-    StateNotifierProvider.autoDispose<AnalyzerFixController, Object?>((ref) {
-      final editor = ref.read(projectEditorProvider);
-      return AnalyzerFixController(
-        applyEdits: editor.applyEdits,
-        applyMoves: editor.applyMoves,
-        reader: ref.read(fileContentReaderProvider),
-        formatter: ref.read(codeFormatterProvider),
-        mover: ref.read(fileMoverProvider),
-        finder: ref.read(referenceFinderProvider),
-        splitter: ref.read(classSplitServiceProvider),
-      );
-    });
+    NotifierProvider.autoDispose<AnalyzerFixController, Object?>(
+      AnalyzerFixController.new,
+    );
 
 /// Applies [SourceFix]es, [FileMove]s and class splits to the
 /// project's files, one at a time; its state is the key of the one being written, null while none
 /// is, the buttons disabled meanwhile.
-class AnalyzerFixController extends StateNotifier<Object?> {
+class AnalyzerFixController extends Notifier<Object?> {
   /// The outcome of a change the user cancelled, before it wrote anything.
   static const String cancelledMessage = 'Cancelled; nothing changed';
 
-  /// Creates a controller writing files with [applyEdits] and
-  /// [applyMoves], reading them with [reader], formatting them with
-  /// [formatter], planning moves with [mover] and splits with [splitter],
-  /// and checking fixes compile with [finder], when there is one.
-  AnalyzerFixController({
-    required ApplyEdits applyEdits,
-    required ApplyMoves applyMoves,
-    required FileContentReader reader,
-    required CodeFormatter formatter,
-    required FileMover mover,
-    required ClassSplitService splitter,
-    CompileChecker? finder,
-  }) : this._(
-         applyEdits,
-         applyMoves,
-         reader,
-         formatter,
-         mover,
-         splitter,
-         finder,
-       );
+  /// Writes the files a fix edits.
+  late ApplyEdits _applyEdits;
 
-  AnalyzerFixController._(
-    this._applyEdits,
-    this._applyMoves,
-    this._reader,
-    this._formatter,
-    this._mover,
-    this._splitter,
-    this._finder,
-  ) : super(null);
+  /// Writes the files a move or split plans.
+  late ApplyMoves _applyMoves;
 
-  final ApplyEdits _applyEdits;
+  /// Formats the files written.
+  late CodeFormatter _formatter;
 
-  final ApplyMoves _applyMoves;
+  /// Checks that a fix compiles, when there is one.
+  late CompileChecker? _finder;
 
-  final CodeFormatter _formatter;
+  /// Plans the moves.
+  late FileMover _mover;
 
-  final CompileChecker? _finder;
+  /// Plans the splits.
+  late ClassSplitService _splitter;
 
-  final FileMover _mover;
+  /// Reads the files changed.
+  late FileContentReader _reader;
 
-  final ClassSplitService _splitter;
-
-  final FileContentReader _reader;
+  /// Starts with nothing being written.
+  @override
+  Object? build() {
+    final editor = ref.watch(projectEditorProvider);
+    _applyEdits = editor.applyEdits;
+    _applyMoves = editor.applyMoves;
+    _reader = ref.watch(fileContentReaderProvider);
+    _formatter = ref.watch(codeFormatterProvider);
+    _mover = ref.watch(fileMoverProvider);
+    _finder = ref.watch(referenceFinderProvider);
+    _splitter = ref.watch(classSplitServiceProvider);
+    return null;
+  }
 
   /// Makes [fix]'s edits in the project at [projectPath] and creates its
   /// files, formatting them and the files edited that were formatted; the
@@ -259,6 +239,6 @@ class AnalyzerFixController extends StateNotifier<Object?> {
   /// Replaces the state with [running], unless the controller was disposed
   /// while a change was pending.
   void _update(Object? running) {
-    if (mounted) state = running;
+    if (ref.mounted) state = running;
   }
 }

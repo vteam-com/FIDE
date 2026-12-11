@@ -1,8 +1,5 @@
 part of 'class_splitter.dart';
 
-/// A text range to delete from a file.
-typedef _Removal = ({int offset, int end});
-
 /// The ranges of source text a [ClassSplitter] plan cuts, and the cutting:
 /// whole declarations and lines, tidied so no blank line doubles.
 class _SourceRanges {
@@ -11,7 +8,7 @@ class _SourceRanges {
 
   /// [declaration]'s text with its comments, from the line after the
   /// previous declaration or directive through the end of its last line.
-  static _Removal declarationRange(
+  static TextEdit declarationRange(
     ResolvedUnitResult unit,
     CompilationUnitMember declaration,
   ) {
@@ -22,42 +19,39 @@ class _SourceRanges {
     final offset = previous == null
         ? declaration.offset
         : TextOffsets.lineEndAfter(content, previous.end);
-    return (
-      offset: offset,
-      end: TextOffsets.lineEndAfter(content, declaration.end),
+    return TextEdit.remove(
+      offset,
+      TextOffsets.lineEndAfter(content, declaration.end),
     );
   }
 
   /// [range], whole lines of [content], with the blank line after it too
   /// when one is before it, so removing it leaves one blank line, not two.
-  static _Removal tidied(String content, _Removal range) {
+  static TextEdit tidied(String content, TextEdit range) {
     final blankBefore =
         range.offset >= _blankLine &&
         content[range.offset - 1] == '\n' &&
         content[range.offset - _blankLine] == '\n';
     final blankAfter = range.end < content.length && content[range.end] == '\n';
     return blankBefore && blankAfter
-        ? (offset: range.offset, end: range.end + 1)
+        ? TextEdit.remove(range.offset, range.end + 1)
         : range;
   }
 
   /// [node]'s whole line or lines, through the line break.
-  static _Removal lineRange(String content, AstNode node) => (
-    offset: TextOffsets.lineStartOf(content, node.offset),
-    end: TextOffsets.lineEndAfter(content, node.end),
+  static TextEdit lineRange(String content, AstNode node) => TextEdit.remove(
+    TextOffsets.lineStartOf(content, node.offset),
+    TextOffsets.lineEndAfter(content, node.end),
   );
 
   /// [content] with [removals] cut, then the directive lines
   /// [insertions] added, each placed by [withDirective].
   static String edited(
     String content,
-    List<_Removal> removals,
+    List<TextEdit> removals,
     List<String> insertions,
   ) {
-    var result = TextOffsets.applyEdits(content, {
-      for (final removal in removals)
-        removal.offset: (removal.end - removal.offset, ''),
-    });
+    var result = TextEdit.applyAll(content, removals);
     for (final line in insertions) {
       result = withDirective(result, line);
     }

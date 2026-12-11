@@ -6,6 +6,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:path/path.dart' as p;
 
@@ -33,13 +34,13 @@ class DartAnalysis {
               path: p.normalize(
                 p.join(rootPath, match.namedGroup(DataKeys.path)),
               ),
-              line: int.parse(match.namedGroup(AppStrings.line)!),
+              line: int.parse(match.namedGroup(DataKeys.line)!),
               tone: switch (match.namedGroup('severity')) {
                 DataKeys.error => StatusTone.error,
                 'warning' => StatusTone.warning,
                 _ => StatusTone.info,
               },
-              message: match.namedGroup(AppStrings.message)!,
+              message: match.namedGroup(DataKeys.message)!,
               code: match.namedGroup('code')!,
             ),
         ],
@@ -120,8 +121,7 @@ class DartAnalysis {
           findings: [
             for (final diagnostic in found)
               QualityFinding(
-                path: diagnostic.path,
-                line: diagnostic.line,
+                location: SourceLocation(diagnostic.path, diagnostic.line),
                 text: '${diagnostic.message} (${diagnostic.code})',
               ),
           ],

@@ -1,13 +1,11 @@
 part of 'repeated_settings_review.dart';
 
-/// Where a widget is built: a project-relative [path] and 1-based [line],
-/// in a view or in a widget.
+/// Where a widget is built: a [location] in a view or in a widget.
 class RepeatedSettingsLocation {
-  /// Creates the location in [path] at [line], inside [className], in a
-  /// view when [isInView].
+  /// Creates the location at [location], inside [className], in a view
+  /// when [isInView].
   const RepeatedSettingsLocation(
-    this.path,
-    this.line, {
+    this.location, {
     this.className,
     this.isInView = false,
   });
@@ -20,18 +18,15 @@ class RepeatedSettingsLocation {
   /// the File Layout review judges it, wherever it is; else in a widget.
   final bool isInView;
 
-  /// 1-based line.
-  final int line;
-
-  /// Project-relative path of the file.
-  final String path;
+  /// The file's project-relative path and the 1-based line.
+  final SourceLocation location;
 
   /// Whether the location is in a shared widget, under `lib/widgets/`.
-  bool get isSharedWidget => path.startsWith(sharedWidgetsFolder);
+  bool get isSharedWidget => location.path.startsWith(sharedWidgetsFolder);
 
   /// Folder of the project's shared widgets.
   static const String sharedWidgetsFolder = 'lib/widgets/';
 
   @override
-  String toString() => '$path:$line';
+  String toString() => '$location';
 }

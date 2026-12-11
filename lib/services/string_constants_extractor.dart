@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/constants_plan.dart';
@@ -10,7 +9,7 @@ import 'package:fide/models/dart_string_literal.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/string_rewrite.dart';
-import 'package:fide/models/text_offsets.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/file_content_reader.dart';
@@ -91,8 +90,44 @@ class StringConstantsExtractor {
     List<({ConstantsPlan plan, Iterable<HardcodedString> selected})> picks,
   ) async {
     final skipped = <String, int>{};
-    final byFile = <String, List<(HardcodedString, _Namer)>>{};
     final namers = <_Namer>[];
+    final byFile = await _pick(picks, namers, skipped);
+    var rewritten = 0;
+    final contents = <String, String>{};
+    // The plans whose import each file needs: a part's go to its library
+    final importsByFile = <String, Set<ConstantsPlan>>{};
+    for (final MapEntry(key: path, value: strings) in byFile.entries) {
+      final original = await File(path).readAsString();
+      final library = HardcodedStringFinder.libraryOf(path, original);
+      final kept = _stillThere(strings, original, library, skipped);
+      if (library == null || kept.isEmpty) continue;
+      contents[path] = _rewritten(original, kept);
+      (importsByFile[library] ??= {}).addAll([
+        for (final (_, namer) in kept) namer.plan,
+      ]);
+      rewritten += kept.length;
+    }
+    await _addImports(contents, importsByFile);
+    final changedFiles = await _write(contents, namers);
+    // Once for all files, rather than a formatter run per file
+    await _formatter.formatFiles(changedFiles);
+    return StringRewrite(
+      action: 'Made constants of',
+      rewritten: rewritten,
+      changedFiles: changedFiles,
+      skipped: skipped,
+    );
+  }
+
+  /// The strings [picks] select, by file, each with the [_Namer] of its
+  /// plan, adding each plan's namer to [namers] and counting the strings
+  /// left out in [skipped].
+  Future<Map<String, List<(HardcodedString, _Namer)>>> _pick(
+    List<({ConstantsPlan plan, Iterable<HardcodedString> selected})> picks,
+    List<_Namer> namers,
+    Map<String, int> skipped,
+  ) async {
+    final byFile = <String, List<(HardcodedString, _Namer)>>{};
     for (final (:plan, :selected) in picks) {
       final namer = _Namer(
         plan,
@@ -113,39 +148,58 @@ class StringConstantsExtractor {
         ]);
       }
     }
+    return byFile;
+  }
 
-    var rewritten = 0;
-    final contents = <String, String>{};
-    // The plans whose import each file needs: a part's go to its library
-    final importsByFile = <String, Set<ConstantsPlan>>{};
-    for (final MapEntry(key: path, value: strings) in byFile.entries) {
-      final original = await File(path).readAsString();
-      final library = HardcodedStringFinder.libraryOf(path, original);
-      final kept = <(HardcodedString, _Namer)>[];
-      for (final entry in strings) {
-        final reason = library == null
-            ? HardcodedStringFinder.partFile
-            : HardcodedStringFinder.isStringAt(original, entry.$1.site)
-            ? null
-            : HardcodedStringFinder.changedFile;
-        if (reason == null) {
-          kept.add(entry);
-        } else {
-          HardcodedStringFinder.count(skipped, reason);
-        }
+  /// The [strings] still at their place in [original], a file of
+  /// [library] (null for a part file, whose strings all stay), counting
+  /// the others in [skipped] by reason.
+  static List<(HardcodedString, _Namer)> _stillThere(
+    List<(HardcodedString, _Namer)> strings,
+    String original,
+    String? library,
+    Map<String, int> skipped,
+  ) {
+    final kept = <(HardcodedString, _Namer)>[];
+    for (final entry in strings) {
+      final reason = library == null
+          ? HardcodedStringFinder.partFile
+          : HardcodedStringFinder.isStringAt(original, entry.$1.site)
+          ? null
+          : HardcodedStringFinder.changedFile;
+      if (reason == null) {
+        kept.add(entry);
+      } else {
+        HardcodedStringFinder.count(skipped, reason);
       }
-      if (library == null || kept.isEmpty) continue;
-      // Named from the end of the file, so the names are the same each run
-      kept.sort((a, b) => b.$1.site.offset - a.$1.site.offset);
-      contents[path] = TextOffsets.applyEdits(original, {
-        for (final (string, namer) in kept)
-          string.site.offset: (string.site.length, namer.referenceTo(string)),
-      });
-      (importsByFile[library] ??= {}).addAll([
-        for (final (_, namer) in kept) namer.plan,
-      ]);
-      rewritten += kept.length;
     }
+    return kept;
+  }
+
+  /// [original] with each of [kept] replaced by a reference to its
+  /// constant.
+  static String _rewritten(
+    String original,
+    List<(HardcodedString, _Namer)> kept,
+  ) {
+    // Named from the end of the file, so the names are the same each run
+    kept.sort((a, b) => b.$1.site.offset - a.$1.site.offset);
+    return TextEdit.applyAll(original, [
+      for (final (string, namer) in kept)
+        TextEdit(
+          string.site.offset,
+          string.site.length,
+          namer.referenceTo(string),
+        ),
+    ]);
+  }
+
+  /// Adds to [contents] each file of [importsByFile] with the imports of
+  /// its plans' classes, reading the files not rewritten from disk.
+  static Future<void> _addImports(
+    Map<String, String> contents,
+    Map<String, Set<ConstantsPlan>> importsByFile,
+  ) async {
     for (final MapEntry(key: path, value: plans) in importsByFile.entries) {
       var content = contents[path] ?? await File(path).readAsString();
       for (final plan in plans) {
@@ -158,12 +212,19 @@ class StringConstantsExtractor {
       }
       contents[path] = content;
     }
+  }
+
+  /// Writes [contents] and each of [namers]' constants files that gained
+  /// a constant; the paths written.
+  static Future<List<String>> _write(
+    Map<String, String> contents,
+    List<_Namer> namers,
+  ) async {
     final changedFiles = <String>[];
     for (final MapEntry(key: path, value: content) in contents.entries) {
       await File(path).writeAsString(content);
       changedFiles.add(path);
     }
-
     for (final namer in namers) {
       if (namer.added.isEmpty) continue;
       final plan = namer.plan;
@@ -178,14 +239,7 @@ class StringConstantsExtractor {
       );
       changedFiles.add(plan.constantsPath);
     }
-    // Once for all files, rather than a formatter run per file
-    await _formatter.formatFiles(changedFiles);
-    return StringRewrite(
-      action: 'Made constants of',
-      rewritten: rewritten,
-      changedFiles: changedFiles,
-      skipped: skipped,
-    );
+    return changedFiles;
   }
 
   /// The constants file [existing] (a new one declaring [className], of
@@ -220,7 +274,7 @@ class _Namer {
       existing ?? '',
     )) {
       _nameByValue[DartStringLiteral.valueOf(
-        match.namedGroup(AppStrings.value)!,
+        match.namedGroup(DataKeys.value)!,
       )] = match.namedGroup(
         DataKeys.name,
       )!;

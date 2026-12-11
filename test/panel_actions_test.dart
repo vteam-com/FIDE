@@ -31,7 +31,7 @@ void main() {
     List<bool> clicks,
   ) async {
     final ref = await pumpRef(tester);
-    ref.read(bottomPanelVisibleProvider.notifier).state = false;
+    ref.read(bottomPanelVisibleProvider.notifier).set(false);
     return [
       for (final large in clicks)
         () {
@@ -69,7 +69,7 @@ void main() {
     tester,
   ) async {
     final ref = await pumpRef(tester);
-    ref.read(bottomPanelVisibleProvider.notifier).state = false;
+    ref.read(bottomPanelVisibleProvider.notifier).set(false);
 
     togglePanelVisible(ref.read, SidePanel.bottom);
     expect(ref.read(activePanelProvider), SidePanel.bottom);
@@ -85,8 +85,8 @@ void main() {
     tester,
   ) async {
     final ref = await pumpRef(tester);
-    ref.read(rightPanelExpandedProvider.notifier).state = true;
-    ref.read(activePanelProvider.notifier).state = SidePanel.right;
+    ref.read(rightPanelExpandedProvider.notifier).set(true);
+    ref.read(activePanelProvider.notifier).set(SidePanel.right);
 
     togglePanelVisible(ref.read, SidePanel.right);
 
@@ -96,9 +96,8 @@ void main() {
 
   testWidgets('shows the next tab of each panel, looping', (tester) async {
     final ref = await pumpRef(tester);
-    ref.read(activeLeftPanelTabProvider.notifier).state =
-        LeftPanelTab.values.last;
-    ref.read(rightPanelVisibleProvider.notifier).state = false;
+    ref.read(activeLeftPanelTabProvider.notifier).set(LeftPanelTab.values.last);
+    ref.read(rightPanelVisibleProvider.notifier).set(false);
 
     nextLeftPanelTab(ref.read);
     nextRightPanelTab(ref.read);
@@ -111,7 +110,7 @@ void main() {
   testWidgets('switching to any tab shows a hidden left panel', (tester) async {
     final ref = await pumpRef(tester);
     for (final tab in LeftPanelTab.values) {
-      ref.read(leftPanelVisibleProvider.notifier).state = false;
+      ref.read(leftPanelVisibleProvider.notifier).set(false);
 
       switchLeftPanelTab(ref.read, tab);
 

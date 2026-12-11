@@ -3,43 +3,49 @@ import 'dart:convert';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/persisted_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// How long each panel action of the current project took the last time
 /// it succeeded, by `CommandRunner.timingKey`: what its next run is
 /// expected to take.
 final taskDurationsProvider =
-    StateNotifierProvider<TaskDurationsNotifier, Map<String, Duration>>(
-      (ref) => TaskDurationsNotifier(
-        ref.watch(sharedPreferencesProvider.future),
-        ref.watch(currentProjectPathProvider),
-      ),
+    NotifierProvider<TaskDurationsNotifier, Map<String, Duration>>(
+      TaskDurationsNotifier.new,
     );
 
 /// The durations of one project's panel actions, kept per project in
 /// preferences, so a run's time to go is known from the first run after
 /// a launch.
 class TaskDurationsNotifier extends PersistedNotifier<Map<String, Duration>> {
-  /// Starts from the durations saved for the project at [_projectPath],
-  /// once [prefs] loads; with none while no project is open.
-  TaskDurationsNotifier(Future<SharedPreferences> prefs, this._projectPath)
-    : super(prefs, const {}) {
-    if (_projectPath != null) _loaded = load();
-  }
+  /// Starts with no durations; see [build].
+  TaskDurationsNotifier() : super(const {});
 
   /// The project whose actions are timed; null without one.
-  final String? _projectPath;
+  String? _projectPath;
 
   /// The load of the saved durations, which [record] waits for.
   Future<void> _loaded = Future.value();
+
+  /// Starts from the durations saved for the current project, once
+  /// preferences load; with none while no project is open; again each
+  /// time another project opens.
+  @override
+  Map<String, Duration> build() {
+    final durations = super.build();
+    _projectPath = ref.watch(currentProjectPathProvider);
+    _loaded = _projectPath == null ? Future.value() : load();
+    return durations;
+  }
 
   /// Records that the action under [key] took [took] to succeed: its next
   /// run is expected to take as long. Waits for the saved durations to
   /// load first, so they are kept, not saved over with this one alone.
   Future<void> record(String key, Duration took) async {
+    // The ref of this build: unmounted once disposed or built again
+    final built = ref;
     await _loaded;
-    if (mounted) await persist({...state, key: took});
+    if (built.mounted) await persist({...state, key: took});
   }
 
   /// The durations saved for the project, or null when none were; throws

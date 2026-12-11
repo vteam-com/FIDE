@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:fide/panels/center/editor/editor_diagnostics.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/dart_language_server.dart';
 import 'package:fide/services/flutter_sdk.dart';
-import 'package:fide/services/git_service.dart';
+import 'package:fide/services/git_diffs.dart';
+import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/login_shell_environment.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 
 import 'fake_code_formatter.dart';
 import 'fake_file_content_reader.dart';
+import 'notifier_container.dart';
 
 /// Longest the real server may take to analyze the small test project.
 const Duration _analysisTimeout = Duration(seconds: 60);
@@ -62,14 +63,14 @@ void main() {
   });
 
   test('checks and completes the text as typed, and only that file', () async {
-    final documents = OpenDocumentsNotifier(
+    final (documents, _) = openDocumentsOf(
       reader: FakeFileContentReader()..files[mainPath] = 'int count = 1;\n',
     );
     await documents.open(mainPath);
     final session = EditorSession(
       documents: documents,
       formatter: const FakeCodeFormatter(),
-      git: GitService(const ProcessRunner()),
+      git: GitDiffs(const GitRunner(ProcessRunner())),
       languageServer: server,
     )..load(documents.state.active!);
     final diagnostics = EditorDiagnostics(

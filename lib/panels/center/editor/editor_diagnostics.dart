@@ -1,4 +1,5 @@
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/status_tone.dart';
@@ -66,7 +67,9 @@ class EditorDiagnostics {
     if (onLine.isEmpty) return null;
     return (
       tone: _toneOf(onLine.first.severity),
-      message: onLine.map((diagnostic) => diagnostic.message).join(' · '),
+      message: onLine
+          .map((diagnostic) => diagnostic.message)
+          .join(AppStrings.factSeparator),
     );
   }
 
@@ -118,10 +121,10 @@ class EditorDiagnostics {
       for (final issue in _issues ?? const <QualityIssue>[])
         if (!isAnalyzed || issue.title != DartAnalysis.title)
           for (final finding in issue.findings)
-            if (p.equals(finding.path, _filePath) &&
-                finding.line <= _code.lineCount)
+            if (p.equals(finding.location.path, _filePath) &&
+                finding.location.line <= _code.lineCount)
               _lineDiagnostic(
-                finding.line - 1,
+                finding.location.line - 1,
                 _severityOf(issue.tone),
                 issue.describe(finding),
               ),

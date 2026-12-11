@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'open_project_helper.dart';
+
 void main() {
   late Directory project;
   late ProviderContainer container;
@@ -18,7 +20,7 @@ void main() {
           .resolveSymbolicLinksSync(),
     );
     container = ProviderContainer();
-    container.read(currentProjectPathProvider.notifier).state = project.path;
+    openProjectAt(container, project.path);
     File(p.join(project.path, 'pubspec.yaml'))
         .writeAsStringSync('name: demo\n');
   });

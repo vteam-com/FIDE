@@ -74,9 +74,8 @@ class _SettingTypes {
   /// Whether [type] is a layout widget, or extends one.
   static bool isLayout(InterfaceType type) => isA(type, _layoutWidgets);
 
-  /// Whether [type] is a widget.
-  static bool isWidget(InterfaceType type) =>
-      isA(type, const {DataKeys.widget});
+  /// Whether [type] is a widget, as [WidgetKinds] tells it.
+  static bool isWidget(InterfaceType type) => WidgetKinds.isWidgetType(type);
 
   /// Whether [type] or a supertype of it is named in [names].
   static bool isA(InterfaceType type, Set<String> names) =>

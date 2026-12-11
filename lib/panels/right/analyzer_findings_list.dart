@@ -44,7 +44,7 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
         if (!context.mounted) return;
         if (ref.read(analyzerRevealPathProvider) == revealed) {
-          ref.read(analyzerRevealPathProvider.notifier).state = null;
+          ref.read(analyzerRevealPathProvider.notifier).set(null);
         }
         if (revealedKey.currentContext case final shown?) {
           Scrollable.ensureVisible(shown, duration: AppDuration.editorScroll);

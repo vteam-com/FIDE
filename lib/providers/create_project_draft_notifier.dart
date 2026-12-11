@@ -102,7 +102,7 @@ class CreateProjectDraftNotifier extends Notifier<CreateProjectDraft> {
   /// [loadingActionsProvider] and marking the draft created on success.
   Future<void> _create() async {
     final actions = ref.read(loadingActionsProvider.notifier);
-    actions.state = CreationLabels.initialActions();
+    actions.set(CreationLabels.initialActions());
     final tools = await ref.read(toolAvailabilityProvider.future);
     final aiReady = await ref.read(ollamaStatusProvider.future);
     if (!ref.mounted) return;
@@ -110,16 +110,18 @@ class CreateProjectDraftNotifier extends Notifier<CreateProjectDraft> {
       state.toRequest(tools, aiReady: aiReady == OllamaStep.ready),
       (report) {
         final number = report.step.number;
-        actions.state = [
-          for (final action in actions.state)
-            action.step == number
-                ? LoadingAction(
-                    number,
-                    CreationLabels.of(report),
-                    report.status,
-                  )
-                : action,
-        ];
+        actions.update(
+          (current) => [
+            for (final action in current)
+              action.step == number
+                  ? LoadingAction(
+                      number,
+                      CreationLabels.of(report),
+                      report.status,
+                    )
+                  : action,
+          ],
+        );
       },
     );
     if (created && ref.mounted) state = state.copyWith(created: true);

@@ -1,4 +1,5 @@
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/search_options.dart';
 
 /// Find-in-file state for the editor: the query, its options, and where it
 /// matches the text.
@@ -6,14 +7,11 @@ class EditorSearch {
   /// Value of [currentIndex] when no match is selected.
   static const int noMatch = -1;
 
-  /// Pattern for word characters, used by [wholeWord].
+  /// Pattern for word characters, used by [SearchOptions.wholeWord].
   static final RegExp _wordCharacter = RegExp(r'\w');
 
-  /// Whether letter case must match.
-  bool caseSensitive = false;
-
-  /// Whether matches must not touch other word characters.
-  bool wholeWord = false;
+  /// How the query matches.
+  SearchOptions options = SearchOptions.none;
 
   /// The text being searched for.
   String query = '';
@@ -47,12 +45,7 @@ class EditorSearch {
       return;
     }
     query = newQuery;
-    matches = findMatches(
-      text,
-      newQuery,
-      caseSensitive: caseSensitive,
-      wholeWord: wholeWord,
-    );
+    matches = findMatches(text, newQuery, options: options);
     final atOrAfter = matches.indexWhere((start) => start >= fromOffset);
     currentIndex = atOrAfter == noMatch && hasMatches ? 0 : atOrAfter;
   }
@@ -73,26 +66,20 @@ class EditorSearch {
     }
   }
 
-  /// [text] with every occurrence of [query] replaced by [replacement],
-  /// and how many were replaced; an occurrence overlapping the one before
-  /// it is left as is.
+  /// [text] with every occurrence of [query], as [options] match it,
+  /// replaced by [replacement], and how many were replaced; an occurrence
+  /// overlapping the one before it is left as is.
   static ({String text, int count}) replaceAll(
     String text,
     String query,
     String replacement, {
-    bool caseSensitive = false,
-    bool wholeWord = false,
+    SearchOptions options = SearchOptions.none,
   }) {
     if (query.isEmpty) return (text: text, count: 0);
     final buffer = StringBuffer();
     var copiedTo = 0;
     var count = 0;
-    for (final start in findMatches(
-      text,
-      query,
-      caseSensitive: caseSensitive,
-      wholeWord: wholeWord,
-    )) {
+    for (final start in findMatches(text, query, options: options)) {
       if (start < copiedTo) continue;
       buffer
         ..write(text.substring(copiedTo, start))
@@ -113,14 +100,14 @@ class EditorSearch {
         : 'Replaced $occurrences in $fileCount files';
   }
 
-  /// Start offsets of every occurrence of [query] in [text], overlapping
-  /// occurrences included.
+  /// Start offsets of every occurrence of [query] in [text], as [options]
+  /// match it, overlapping occurrences included.
   static List<int> findMatches(
     String text,
     String query, {
-    bool caseSensitive = false,
-    bool wholeWord = false,
+    SearchOptions options = SearchOptions.none,
   }) {
+    final SearchOptions(matchCase: caseSensitive, :wholeWord) = options;
     final needle = caseSensitive ? query : query.toLowerCase();
     final haystack = caseSensitive ? text : text.toLowerCase();
     final matches = <int>[];

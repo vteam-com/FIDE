@@ -45,7 +45,7 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
   void _onTerminalResize(double delta) {
     final expanded = bottomPanelExpandedProvider;
     if (ref.read(expanded)) {
-      ref.read(expanded.notifier).state = false;
+      ref.read(expanded.notifier).set(false);
       _terminalHeight = _maxTerminalHeight;
     }
     setState(() {
@@ -94,11 +94,11 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
       final after = centerViewAfterFileChange(
         previous: previous,
         next: next,
-        showing: view.state,
-        opened: opened.state,
+        showing: ref.read(centerViewProvider),
+        opened: ref.read(centerViewOpenedFileProvider),
       );
-      opened.state = after.opened;
-      view.state = after.view;
+      opened.set(after.opened);
+      view.set(after.view);
     });
 
     // Determine the main content to display

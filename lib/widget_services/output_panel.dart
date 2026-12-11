@@ -336,7 +336,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
     TextStyle linkStyle, {
     Key? key,
   }) => Text.rich(
-    _spansOf(start, end, linkStyle),
+    _spansOf(start, end, style, linkStyle),
     key: key,
     style: style,
     textAlign: TextAlign.left,
@@ -344,8 +344,8 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   );
 
   /// Lines [start] to [end] with each file reference as an underlined
-  /// link, errors and warnings in their colors.
-  TextSpan _spansOf(int start, int end, TextStyle linkStyle) {
+  /// link, errors and warnings in their colors, on [style].
+  TextSpan _spansOf(int start, int end, TextStyle style, TextStyle linkStyle) {
     final colorScheme = Theme.of(context).colorScheme;
     Color? colorOf(OutputSeverity severity) =>
         severity.tone?.readableIn(colorScheme);
@@ -357,7 +357,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
       spans.add(
         TextSpan(
           text: plain.toString(),
-          style: color == null ? null : TextStyle(color: color),
+          style: color == null ? null : style.copyWith(color: color),
         ),
       );
       plain.clear();
@@ -516,12 +516,12 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
       TapGestureRecognizer()
         ..onTap = () => openFileAtLine(
           ref.read,
-          location.path,
-          location.line,
+          location.location.path,
+          location.location.line,
           column: location.column,
         );
 
   /// The place [location] opens, the same for every reference to it.
   static (String, int, int) _target(FileLocation location) =>
-      (location.path, location.line, location.column);
+      (location.location.path, location.location.line, location.column);
 }

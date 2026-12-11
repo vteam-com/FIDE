@@ -7,6 +7,7 @@ import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/source_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/panels/right/analyzer_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
@@ -28,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_code_formatter.dart';
 import 'fake_file_content_reader.dart';
+import 'open_project_helper.dart';
 
 /// An `Icon` whose color drifted between a view and a widget.
 const RepeatedSettingsReview _review = RepeatedSettingsReview(
@@ -41,16 +43,14 @@ const RepeatedSettingsReview _review = RepeatedSettingsReview(
       variants: [
         RepeatedSettingsVariant('AppTheme.readable(color, colorScheme)', [
           RepeatedSettingsLocation(
-            'lib/ui/status_screen.dart',
-            41,
+            SourceLocation('lib/ui/status_screen.dart', 41),
             className: 'StatusScreen',
             isInView: true,
           ),
         ]),
         RepeatedSettingsVariant('color ?? colorScheme.primary', [
           RepeatedSettingsLocation(
-            'lib/widgets/menu_row.dart',
-            56,
+            SourceLocation('lib/widgets/menu_row.dart', 56),
             className: 'MenuRow',
           ),
         ]),
@@ -69,7 +69,7 @@ const RepeatedSettingsReview _numberReview = RepeatedSettingsReview(
       widget: '32',
       variants: [
         RepeatedSettingsVariant('32', [
-          RepeatedSettingsLocation('lib/a.dart', 1),
+          RepeatedSettingsLocation(SourceLocation('lib/a.dart', 1)),
         ]),
       ],
       suggestion: 'Use AppIconSize.large',
@@ -98,7 +98,7 @@ const RepeatedSettingsReview _cycleReview = RepeatedSettingsReview(
       widget: '32',
       variants: [
         RepeatedSettingsVariant('32', [
-          RepeatedSettingsLocation('lib/a.dart', 1),
+          RepeatedSettingsLocation(SourceLocation('lib/a.dart', 1)),
         ]),
       ],
       fixes: [
@@ -127,7 +127,7 @@ const RepeatedSettingsReview _extractReview = RepeatedSettingsReview(
       widget: 'FittedBox',
       variants: [
         RepeatedSettingsVariant('fit: BoxFit.fitHeight', [
-          RepeatedSettingsLocation('lib/a.dart', 1),
+          RepeatedSettingsLocation(SourceLocation('lib/a.dart', 1)),
         ]),
       ],
       fixes: [
@@ -221,7 +221,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    container.read(currentProjectPathProvider.notifier).state = '/p';
+    openProjectAt(container, '/p');
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,

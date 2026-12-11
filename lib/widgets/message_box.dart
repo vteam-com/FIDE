@@ -55,14 +55,15 @@ class MessageBox {
     showSuccess(context, confirmation);
   }
 
-  /// Shows [content] under [title] with a Close button before any extra
-  /// [actions]; [content] scrolls unless [scrollable] is false, for
+  /// Shows [content] under [title], [count] after it, with a Close button
+  /// before any extra [actions]; [content] scrolls unless [scrollable] is false, for
   /// content that sizes and scrolls itself. Resolves to what [content]
   /// pops the dialog with, null when closed.
   static Future<T?> showDetails<T>(
     BuildContext context, {
     required Widget title,
     required Widget content,
+    int? count,
     List<Widget> actions = const [],
     bool scrollable = true,
   }) {
@@ -70,6 +71,7 @@ class MessageBox {
       context: context,
       builder: (context) => AppDialog(
         title: title,
+        count: count,
         scrollable: scrollable,
         content: content,
         actions: [

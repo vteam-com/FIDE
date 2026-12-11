@@ -129,68 +129,17 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           path: p.join(spelling.rootPath, CspellWords.newConfigName),
           line: null,
         );
-    final files = {for (final f in spelling.findings) f.path}.length;
     return SectionPanel(
       title: 'Spelling',
       isExpanded: widget.isExpanded,
       icon: Icons.spellcheck,
       count: spelling.misspelled.length,
-      rightWidget: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tiny,
-        children: [
-          BadgeStatus.score(spelling.score),
-          ChoiceButtons<SpellingSort>(
-            values: SpellingSort.values,
-            selected: _sort,
-            icon: (sort) => Icon(
-              sort == SpellingSort.mostUsed
-                  ? Icons.format_list_numbered
-                  : Icons.sort_by_alpha,
-            ),
-            label: (sort) =>
-                sort == SpellingSort.mostUsed ? 'Most Used' : 'A to Z',
-            onSelected: (sort) => setState(() => _sort = sort),
-          ),
-          CompactTextButton(
-            icon: Icons.done_all,
-            label: AppStrings.acceptAll,
-            tooltip: 'Lists the words shown as right',
-            onPressed: places.isEmpty
-                ? null
-                : () => _acceptAll([for (final entry in places) entry.key]),
-          ),
-          CompactIconButton(
-            icon: FileAction.open.icon,
-            tooltip: wordList.line == null
-                ? 'No word list yet: Accept creates '
-                      '${p.relative(wordList.path, from: spelling.rootPath)}'
-                : 'Open Word List: '
-                      '${p.relative(wordList.path, from: spelling.rootPath)}',
-            onPressed: switch (wordList.line) {
-              final line? => () => openFileAtLine(
-                ref.read,
-                wordList.path,
-                line,
-              ),
-              null => null,
-            },
-          ),
-        ],
-      ),
+      rightWidget: _actions(places, wordList),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.tiny,
         children: [
-          Text(
-            '${spelling.misspelled.length} unknown words in $files files, '
-            '${spelling.findings.length} places, of ${spelling.distinctWords} '
-            'distinct words checked. Tap a word to list its places; Fix Word '
-            'replaces it everywhere, Accept lists a right word in '
-            '${p.relative(wordList.path, from: spelling.rootPath)}, which VS '
-            "Code's spell checker reads too.",
-            style: AppTextStyle.secondary(context),
-          ),
+          Text(_summary(wordList.path), style: AppTextStyle.secondary(context)),
           FilterField(controller: _filter, hintText: 'Filter words…'),
           SectionList([
             for (final MapEntry(key: word, value: found) in places)
@@ -199,6 +148,67 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
         ],
       ),
     );
+  }
+
+  /// The score, the sort, Accept All of the words [places] lists, and
+  /// Open Word List, at [wordList] once it exists.
+  Widget _actions(
+    List<MapEntry<String, List<SpellingFinding>>> places,
+    ({String path, int? line}) wordList,
+  ) {
+    final spelling = widget.spelling;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.tiny,
+      children: [
+        BadgeStatus.score(spelling.score),
+        ChoiceButtons<SpellingSort>(
+          values: SpellingSort.values,
+          selected: _sort,
+          icon: (sort) => Icon(
+            sort == SpellingSort.mostUsed
+                ? Icons.format_list_numbered
+                : Icons.sort_by_alpha,
+          ),
+          label: (sort) =>
+              sort == SpellingSort.mostUsed ? 'Most Used' : 'A to Z',
+          onSelected: (sort) => setState(() => _sort = sort),
+        ),
+        CompactTextButton(
+          icon: Icons.done_all,
+          label: AppStrings.acceptAll,
+          tooltip: 'Lists the words shown as right',
+          onPressed: places.isEmpty
+              ? null
+              : () => _acceptAll([for (final entry in places) entry.key]),
+        ),
+        CompactIconButton(
+          icon: FileAction.open.icon,
+          tooltip: wordList.line == null
+              ? 'No word list yet: Accept creates '
+                    '${p.relative(wordList.path, from: spelling.rootPath)}'
+              : 'Open Word List: '
+                    '${p.relative(wordList.path, from: spelling.rootPath)}',
+          onPressed: switch (wordList.line) {
+            final line? => () => openFileAtLine(ref.read, wordList.path, line),
+            null => null,
+          },
+        ),
+      ],
+    );
+  }
+
+  /// What the card found, and what its actions do with the word list at
+  /// [wordListPath].
+  String _summary(String wordListPath) {
+    final spelling = widget.spelling;
+    final files = {for (final f in spelling.findings) f.location.path}.length;
+    return '${spelling.misspelled.length} unknown words in $files files, '
+        '${spelling.findings.length} places, of ${spelling.distinctWords} '
+        'distinct words checked. Tap a word to list its places; Fix Word '
+        'replaces it everywhere, Accept lists a right word in '
+        '${p.relative(wordListPath, from: spelling.rootPath)}, which VS '
+        "Code's spell checker reads too.";
   }
 
   /// Lists [words], the unknown words shown, as right in the project's
@@ -246,7 +256,8 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     final root = widget.spelling.rootPath;
     final isExpanded = _expanded.contains(word);
     return TreeBranch.toggled(
-      name: '$word (${places.length})',
+      name: word,
+      count: places.length,
       isExpanded: isExpanded,
       onToggle: () => setState(() => _expanded.toggle(word)),
       actions: [
@@ -264,9 +275,9 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       children: [
         for (final place in places)
           FileLocationRow(
-            name: p.relative(place.path, from: root),
-            path: place.path,
-            line: place.line,
+            name: p.relative(place.location.path, from: root),
+            path: place.location.path,
+            line: place.location.line,
             rootPath: root,
             icon: Icons.spellcheck,
           ),

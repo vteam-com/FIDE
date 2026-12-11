@@ -49,7 +49,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    container.read(centerViewProvider.notifier).state = CenterView.architecture;
+    container.read(centerViewProvider.notifier).set(CenterView.architecture);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,

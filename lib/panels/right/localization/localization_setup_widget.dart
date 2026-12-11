@@ -42,7 +42,7 @@ class LocalizationSetupWidget extends StatelessWidget {
   /// and as the next step of a project missing its ARB files, alike.
   static Widget initializeCard(VoidCallback onPressed) {
     return ActionCard(
-      title: 'Initialize Localization',
+      title: AppStrings.initializeLocalization,
       icon: AppIcon.fix,
       description: 'Automatically configure everything needed for localization',
       steps: const [

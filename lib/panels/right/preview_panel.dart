@@ -27,6 +27,7 @@ import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/theme_mode_buttons.dart';
 import 'package:fide/widgets/tree_branch.dart';
+import 'package:fide/widgets/tree_indent.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -295,7 +296,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
             // The busy bar tells while its previews start
             children: [
               for (final (index, item) in state.items.indexed)
-                _buildCard(file.path, item, index),
+                TreeIndent(child: _buildCard(file.path, item, index)),
             ],
           )
         else

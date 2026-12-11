@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widgets/blocking_task_dialog.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -8,6 +9,53 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('a task run to its outcome shows it in the dialog, in place '
+      'of its progress, until Close', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (built) {
+            context = built;
+            return const Scaffold(body: Text('The app'));
+          },
+        ),
+      ),
+    );
+    final done = Completer<ActionOutcome?>();
+    late BlockingTask task;
+    var closed = false;
+
+    unawaited(
+      BlockingTaskDialog.runToOutcome(
+        context,
+        title: 'Wire App',
+        step: 'Wiring the app…',
+        run: (running) {
+          task = running;
+          return done.future;
+        },
+      ).then((_) => closed = true),
+    );
+    await tester.pump();
+    task.report('Writing main.dart…');
+    await tester.pump();
+    expect(find.text('Writing main.dart…'), findsOneWidget);
+
+    done.complete(const ActionOutcome.success('main.dart updated'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('main.dart updated'), findsOneWidget);
+    expect(find.text('Writing main.dart…'), findsNothing);
+    expect(find.text('Cancel'), findsNothing);
+    expect(closed, isFalse);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(closed, isTrue);
+    expect(find.byType(BlockingTaskDialog), findsNothing);
+  });
+
   testWidgets('blocks the app while its task runs, showing its steps, '
       'Cancel asking it to stop, until it ends', (tester) async {
     late BuildContext context;

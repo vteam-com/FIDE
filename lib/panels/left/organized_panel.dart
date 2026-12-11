@@ -79,7 +79,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
   void _reveal(String path) {
     // Kept until the files are grouped, which builds the tab again
     if (_categories == null) return;
-    ref.read(organizedRevealPathProvider.notifier).state = null;
+    ref.read(organizedRevealPathProvider.notifier).set(null);
     final keys = _expansionKeysTo(path);
     if (keys == null) {
       MessageBox.showInfo(context, 'The Organized tab doesn\'t list this file');

@@ -51,7 +51,7 @@ class ArchitectureDetails extends ConsumerWidget {
               ? 'Layer $layer'
               : AppStrings.unlayered,
           action: CompactIconButton(
-            icon: Icons.close,
+            icon: AppIcon.clear,
             tooltip: 'Clear Selection',
             onPressed: () => onSelect(null),
           ),

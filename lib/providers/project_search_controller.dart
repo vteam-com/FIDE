@@ -5,6 +5,7 @@ import 'package:fide/models/editor_search.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/project_search_state.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
@@ -41,13 +42,11 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
     state = state.cleared();
   }
 
-  /// Sets the options of the next search: whether it matches [matchCase]
-  /// and only [wholeWord]s.
-  void setOptions({bool? matchCase, bool? wholeWord}) {
+  /// Sets the [options] of the next search.
+  void setOptions(SearchOptions options) {
     state = ProjectSearchState(
       query: state.query,
-      matchCase: matchCase ?? state.matchCase,
-      wholeWord: wholeWord ?? state.wholeWord,
+      options: options,
       tree: state.tree,
       matchingFiles: state.matchingFiles,
       unlistedCount: state.unlistedCount,
@@ -67,11 +66,10 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
       return;
     }
     final generation = ++_generation;
-    final options = state;
+    final ProjectSearchState(query: shown, :options) = state;
     state = ProjectSearchState(
-      query: options.query,
-      matchCase: options.matchCase,
-      wholeWord: options.wholeWord,
+      query: shown,
+      options: options,
       isSearching: true,
     );
     try {
@@ -80,26 +78,19 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
       final hits = await search.searchFolders(
         paths.sourceDirs,
         text,
-        caseSensitive: options.matchCase,
-        wholeWord: options.wholeWord,
+        options: options,
       );
       if (!ref.mounted || generation != _generation) return;
       state = ProjectSearchState(
         query: text,
-        matchCase: options.matchCase,
-        wholeWord: options.wholeWord,
+        options: options,
         tree: search.toTree(hits.results, paths.root),
         matchingFiles: hits.files,
-        unlistedCount: hits.total - hits.results.length,
+        unlistedCount: hits.unlisted,
       );
     } catch (error) {
       if (!ref.mounted || generation != _generation) return;
-      state = ProjectSearchState(
-        query: text,
-        matchCase: options.matchCase,
-        wholeWord: options.wholeWord,
-        error: error,
-      );
+      state = ProjectSearchState(query: text, options: options, error: error);
     }
   }
 
@@ -113,20 +104,13 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
     String replacement, {
     BlockingTask? task,
   }) async {
-    final ProjectSearchState(:query, :matchCase, :wholeWord, :matchingFiles) =
-        state;
+    final ProjectSearchState(:query, :options, :matchingFiles) = state;
     try {
       var count = 0;
       final files = await ref.read(projectEditorProvider).applyEdits(() async {
         final replaced = await ref
             .read(projectSearchServiceProvider)
-            .replaceAll(
-              matchingFiles,
-              query,
-              replacement,
-              caseSensitive: matchCase,
-              wholeWord: wholeWord,
-            );
+            .replaceAll(matchingFiles, query, replacement, options: options);
         task?.cancelToken.throwIfCancelled();
         count = replaced.count;
         return replaced.files;

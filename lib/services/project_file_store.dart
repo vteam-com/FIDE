@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/project_search_hits.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/parsed_source_file.dart';
@@ -96,10 +98,10 @@ class ProjectFileStore {
   /// the coverage report filled the 50 lines before its language menu,
   /// and gemma4, never shown the menu, changed nothing.
   Future<List<String>> search(String text, {required int limit}) async {
-    final seen = <String>{};
+    final seen = <SourceLocation>{};
     List<SearchResult> unseen(ProjectSearchHits hits) => [
       for (final hit in hits.results)
-        if (seen.add('${hit.filePath}:${hit.lineNumber}')) hit,
+        if (seen.add(hit.location)) hit,
     ];
     // The source folders searched first, so the search's own limit never
     // cuts their lines off for a minified script's; the rest only while
@@ -111,10 +113,10 @@ class ProjectFileStore {
       lines.addAll(unseen(await searcher.search(root, text)));
     }
     final ranks = <String, int>{
-      for (final path in {for (final hit in lines) hit.filePath})
+      for (final path in {for (final hit in lines) hit.location.path})
         path: (await _rankOf(path)).index,
     };
-    int rank(SearchResult hit) => ranks[hit.filePath]!;
+    int rank(SearchResult hit) => ranks[hit.location.path]!;
     // A stable sort, so each file's lines stay in order
     final ranked = lines.indexed.toList()
       ..sort(
@@ -123,7 +125,7 @@ class ProjectFileStore {
       );
     return [
       for (final (_, hit) in ranked.take(limit))
-        '${p.relative(hit.filePath, from: root)}:${hit.lineNumber}: '
+        '${p.relative(hit.location.path, from: root)}:${hit.location.line}: '
             '${hit.lineContent.trim().truncated(AppMetric.aiSearchLineChars)}',
     ];
   }

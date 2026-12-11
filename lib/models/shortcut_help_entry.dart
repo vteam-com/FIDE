@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// One command of the keyboard shortcut help: the menu it is in, its
@@ -17,6 +18,9 @@ class ShortcutHelpEntry {
 
   /// The Option (Alt) key's symbol, as macOS menus show it.
   static const String alt = '⌥';
+
+  /// The Escape key, as tooltips name it.
+  static const String _escape = 'Esc';
 
   /// Ellipsis ending labels of commands that ask for more input.
   static const String _ellipsis = '…';
@@ -80,7 +84,9 @@ class ShortcutHelpEntry {
       if (activator.alt) alt,
       if (activator.shift) _shift,
       if (activator.meta) _meta,
-      activator.trigger.keyLabel.toUpperCase(),
+      activator.trigger == LogicalKeyboardKey.escape
+          ? _escape
+          : activator.trigger.keyLabel.toUpperCase(),
     ].join();
   }
 }

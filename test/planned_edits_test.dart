@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:fide/models/open_documents.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/planned_edits.dart';
@@ -13,11 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'notifier_container.dart';
 
 void main() {
   late Directory project;
   late OpenDocumentsNotifier documents;
-  late OpenDocuments current;
   late PlannedEdits edits;
   late String path;
 
@@ -27,8 +26,7 @@ void main() {
     File(path)
       ..createSync(recursive: true)
       ..writeAsStringSync('bool isAvaiable = true;\n');
-    documents = OpenDocumentsNotifier(reader: const FileContentReader())
-      ..addListener((state) => current = state);
+    (documents, _) = openDocumentsOf();
     edits = PlannedEdits(
       ProjectEditor(
         documents: documents,
@@ -57,8 +55,8 @@ void main() {
     expect(outcome.succeeded, isTrue);
     const fixed = 'bool isAvailable = true;\nint typed = 1;\n';
     expect(File(path).readAsStringSync(), fixed);
-    expect(current.active!.content, fixed);
-    expect(current.active!.isDirty, isFalse);
+    expect(documents.state.active!.content, fixed);
+    expect(documents.state.active!.isDirty, isFalse);
   });
 
   test('Ignore in Coverage keeps the unsaved edits of an open file', () async {
@@ -73,7 +71,7 @@ void main() {
     final text = File(path).readAsStringSync();
     expect(text, startsWith('bool isAvaiable = true;\n'));
     expect(text, contains('${CoverageIgnorer.startComment}\nint typed = 1;'));
-    expect(current.active!.content, text);
+    expect(documents.state.active!.content, text);
   });
 
   test('a task cancelled while planning writes nothing', () async {

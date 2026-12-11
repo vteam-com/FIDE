@@ -1,14 +1,12 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/providers/persisted_notifier.dart';
-import 'package:flutter_riverpod/legacy.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The Execute panel's build target.
 final selectedPlatformProvider =
-    StateNotifierProvider<SelectedPlatformNotifier, FlutterPlatform>(
-      (ref) =>
-          SelectedPlatformNotifier(ref.watch(sharedPreferencesProvider.future)),
+    NotifierProvider<SelectedPlatformNotifier, FlutterPlatform>(
+      SelectedPlatformNotifier.new,
     );
 
 /// The build target chosen in the Execute panel, persisted to preferences.
@@ -17,11 +15,6 @@ class SelectedPlatformNotifier extends PersistedEnumNotifier<FlutterPlatform> {
   static const FlutterPlatform defaultPlatform = FlutterPlatform.android;
 
   /// Starts at [defaultPlatform]; call [load] to restore the saved choice.
-  SelectedPlatformNotifier(Future<SharedPreferences> prefs)
-    : super(
-        prefs,
-        defaultPlatform,
-        PrefKeys.selectedPlatform,
-        FlutterPlatform.values,
-      );
+  SelectedPlatformNotifier()
+    : super(defaultPlatform, PrefKeys.selectedPlatform, FlutterPlatform.values);
 }

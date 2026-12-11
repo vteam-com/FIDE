@@ -41,7 +41,7 @@ class PanelIsland extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void activate() => ref.read(activePanelProvider.notifier).state = panel;
+    void activate() => ref.read(activePanelProvider.notifier).set(panel);
     // Focus only reports the focus moving into the content: it takes none
     return Focus(
       canRequestFocus: false,
@@ -55,7 +55,7 @@ class PanelIsland extends ConsumerWidget {
         // panels around it move it
         child: WindowRectReporter(
           onMoved: (rect) =>
-              ref.read(islandWindowRectProvider(panel).notifier).state = rect,
+              ref.read(islandWindowRectProvider(panel).notifier).set(rect),
           child: RepaintBoundary(
             child: ClipRRect(
               borderRadius: _radius,

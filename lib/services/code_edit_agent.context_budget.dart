@@ -17,23 +17,23 @@ class ContextBudget {
   /// reply's calls stay whole.
   ///
   /// Returns whether it dropped anything.
-  bool fit(
-    List<Map<String, dynamic>> messages,
-    List<Map<String, dynamic>> tools,
-  ) {
+  bool fit(List<AgentMessage> messages, List<Map<String, dynamic>> tools) {
     final budget = tokens;
-    var size = _tokensOf([messages, tools]);
+    var size = _tokensOf([
+      for (final message in messages) message.toJson(),
+      tools,
+    ]);
     if (budget == null || size <= budget) return false;
     final target = (budget * AppMetric.aiContextKeptShare).floor();
     final latest = messages.lastIndexWhere(
-      (message) => message[ModelMessage.roleKey] == ModelMessage.assistantRole,
+      (message) => message.role == ModelMessage.assistantRole,
     );
     var dropped = false;
     for (var index = 0; index < latest; index++) {
       if (size <= target) return dropped;
       final message = messages[index];
       final smaller = _smaller(message);
-      size -= _tokensOf(message) - _tokensOf(smaller);
+      size -= _tokensOf(message.toJson()) - _tokensOf(smaller.toJson());
       dropped |= !identical(smaller, message);
       messages[index] = smaller;
     }
@@ -46,31 +46,21 @@ class ContextBudget {
 
   /// [message] with a long tool output replaced by a note, or the long
   /// arguments of its calls by their size; [message] itself when neither.
-  static Map<String, dynamic> _smaller(Map<String, dynamic> message) =>
-      switch (message) {
-        {
-          ModelMessage.roleKey: ModelMessage.toolRole,
-          ModelMessage.contentKey: final String content,
-        }
-            when content.length >= AppMetric.aiDroppableOutputChars =>
-          {
-            ...message,
-            ModelMessage.contentKey:
-                'Output dropped to save memory; call '
-                '${message[ModelMessage.toolNameKey]} again if you need it.',
-          },
-        {
-          ModelMessage.roleKey: ModelMessage.assistantRole,
-          ModelMessage.toolCallsKey: final List calls,
-        } =>
-          {
-            ...message,
-            ModelMessage.toolCallsKey: [
-              for (final call in calls) _withoutLongArguments(call),
-            ],
-          },
-        _ => message,
-      };
+  static AgentMessage _smaller(AgentMessage message) {
+    final calls = message.rawCalls;
+    return switch (message.role) {
+      ModelMessage.toolRole
+          when message.content.length >= AppMetric.aiDroppableOutputChars =>
+        message.withContent(
+          'Output dropped to save memory; call '
+          '${message.toolName} again if you need it.',
+        ),
+      ModelMessage.assistantRole when calls != null => message.withRawCalls([
+        for (final call in calls) _withoutLongArguments(call),
+      ]),
+      _ => message,
+    };
+  }
 
   /// [call] with each long argument, such as the content of a file it
   /// wrote, replaced by its size.

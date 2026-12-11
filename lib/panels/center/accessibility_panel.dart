@@ -7,6 +7,7 @@ import 'package:fide/models/wcag_color.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/widget_services/analysis_refresh_button.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/action_card.dart';
@@ -19,7 +20,6 @@ import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
-import 'package:fide/widgets/refresh_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,10 +82,7 @@ class AccessibilityPanel extends ConsumerWidget {
                   subTitle: summaryOf(report),
                   logo: const Icon(icon),
                   actions: [
-                    RefreshButton(
-                      busy: analysis.isLoading,
-                      onPressed: () => ref.invalidate(colorContrastProvider),
-                    ),
+                    AnalysisRefreshButton(colorContrastProvider),
                     const CenterViewCloseButton(),
                   ],
                 ),

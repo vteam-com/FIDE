@@ -3,10 +3,10 @@ import 'package:fide/models/image_backdrop.dart';
 import 'package:fide/providers/app_view_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 export 'package:fide/providers/theme_mode_notifier.dart';
 export 'package:fide/providers/zoom_notifier.dart';
@@ -25,7 +25,7 @@ final bottomPanelExpandedProvider = SidePanel.bottom.expandedProvider;
 final rightPanelExpandedProvider = SidePanel.right.expandedProvider;
 
 /// Whether the settings screen covers the current view.
-final settingsVisibleProvider = StateProvider<bool>((_ /*ref*/) => false);
+final settingsVisibleProvider = settableProvider<bool>((_ /*ref*/) => false);
 
 /// Where the workspace gradient centers: in the middle of the island of
 /// the [activePanelProvider] panel, or of the editor area while that panel
@@ -48,42 +48,50 @@ final workspaceGradientCenterProvider = Provider<Alignment>((ref) {
 });
 
 /// What image previews are drawn on, kept from one image to the next.
-final imageBackdropProvider = StateProvider<ImageBackdrop>(
+final imageBackdropProvider = settableProvider<ImageBackdrop>(
   (_ /*ref*/) => ImageBackdrop.transparent,
 );
 
 /// The selected file whose outline its project tree row folds, clicked
 /// again once selected; selecting another file unfolds that one's.
-final foldedOutlinePathProvider = StateProvider<String?>((_ /*ref*/) => null);
+final foldedOutlinePathProvider = settableProvider<String?>(
+  (_ /*ref*/) => null,
+);
 
 /// A file the Explorer is asked to reveal; it clears it once shown.
-final explorerRevealPathProvider = StateProvider<String?>((_ /*ref*/) => null);
+final explorerRevealPathProvider = settableProvider<String?>(
+  (_ /*ref*/) => null,
+);
 
 /// A file the Analyzer tab should reveal: the card of its first finding
 /// in the review shown scrolled into view; cleared once done.
-final analyzerRevealPathProvider = StateProvider<String?>((_ /*ref*/) => null);
+final analyzerRevealPathProvider = settableProvider<String?>(
+  (_ /*ref*/) => null,
+);
 
 /// A file the Organized tab should reveal: its sections and folders
 /// opened, its row highlighted and scrolled into view; cleared once done.
-final organizedRevealPathProvider = StateProvider<String?>((_ /*ref*/) => null);
+final organizedRevealPathProvider = settableProvider<String?>(
+  (_ /*ref*/) => null,
+);
 
 /// The tab shown in the left panel.
-final activeLeftPanelTabProvider = StateProvider<LeftPanelTab>(
+final activeLeftPanelTabProvider = settableProvider<LeftPanelTab>(
   (_ /*ref*/) => LeftPanelTab.values.first,
 );
 
 /// The tab shown in the right panel.
-final activeRightPanelTabProvider = StateProvider<RightPanelTab>(
+final activeRightPanelTabProvider = settableProvider<RightPanelTab>(
   (_ /*ref*/) => RightPanelTab.values.first,
 );
 
 /// 1-based line of the caret in the active editor, for panels that track it.
-final editorCursorLineProvider = StateProvider<int>((_ /*ref*/) => 1);
+final editorCursorLineProvider = settableProvider<int>((_ /*ref*/) => 1);
 
 /// Text the Search panel should search for, waiting to be picked up; the
 /// panel focuses its input and clears it once shown. Empty focuses the input
 /// without changing its text.
-final projectSearchRequestProvider = StateProvider<String?>(
+final projectSearchRequestProvider = settableProvider<String?>(
   (_ /*ref*/) => null,
 );
 
@@ -91,12 +99,12 @@ final projectSearchRequestProvider = StateProvider<String?>(
 /// pane id, by the split's id: kept, so a dragged split stays where the
 /// user left it when its tab is shown again; a pane never dragged takes
 /// an even share.
-final splitWeightsProvider = StateProvider.family<Map<String, double>, String>(
+final splitWeightsProvider = settableFamily<Map<String, double>, String>(
   (_ /*ref*/, _ /*id*/) => const {},
 );
 
 /// The ids of the panes a `SplitPanes` shows folded to their header, by
 /// the split's id: kept, as its shares are; a pane starts open.
-final splitFoldsProvider = StateProvider.family<Set<String>, String>(
+final splitFoldsProvider = settableFamily<Set<String>, String>(
   (_ /*ref*/, _ /*id*/) => const {},
 );

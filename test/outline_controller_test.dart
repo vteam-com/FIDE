@@ -4,6 +4,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/widget_wrapper.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_controller.dart';
@@ -41,8 +42,7 @@ class _FakeFinder extends ReferenceFinder {
     if (fail) throw StateError('cannot analyze');
     return [
       SearchResult(
-        filePath: filePath,
-        lineNumber: line,
+        location: SourceLocation(filePath, line),
         lineContent: 'use',
         matchStart: 0,
         matchEnd: 1,
@@ -142,7 +142,7 @@ void main() {
     () async {
       await _settle();
 
-      container.read(editorCursorLineProvider.notifier).state = 2;
+      container.read(editorCursorLineProvider.notifier).set(2);
       await _settle();
 
       final run = outline().nodes.last;
@@ -174,7 +174,7 @@ void main() {
       final cursor = container.read(editorCursorLineProvider.notifier);
 
       for (final line in [2, 3, 4]) {
-        cursor.state = line;
+        cursor.set(line);
       }
 
       // Each entry is highlighted at once, its consumers are not searched yet

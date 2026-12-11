@@ -2,19 +2,19 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fide/models/open_project.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/file_system_watcher.dart';
-import 'package:fide/services/git_service.dart';
 import 'package:fide/services/loading_progress.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_state_sink.dart';
 import 'package:fide/services/project_tree_reader.dart';
 import 'package:logging/logging.dart';
-import 'package:path/path.dart' as p;
 
-/// Opens a project's file tree, watches it and decorates it with Git
-/// status, publishing it through a [ProjectStateSink].
+/// Opens a project's file tree and watches it, publishing it through a
+/// [ProjectStateSink]; the trees look up each file's Git status when
+/// shown (`gitFileStatusProvider`).
 ///
 /// `ProjectManager` owns the project lifecycle: it unloads the previous
 /// project (closing its documents) before [loadProject] and remembers the
@@ -23,19 +23,17 @@ class ProjectService {
   final Logger _logger = Logger('ProjectService');
 
   final ProjectStateSink _stateSink;
-  final GitService _gitService;
   final FileSystemWatcher _fileSystemWatcher;
   final ProjectTreeLoader _loadTree;
   final ProjectConfigReader _config;
 
   ProjectNode? _currentProjectRoot;
 
-  /// Creates a service publishing through [_stateSink], reading Git status
-  /// with [_gitService], watching with [_fileSystemWatcher], reading the
-  /// tree with [_loadTree] and the pubspec with [_config].
+  /// Creates a service publishing through [_stateSink], watching with
+  /// [_fileSystemWatcher], reading the tree with [_loadTree] and the
+  /// pubspec with [_config].
   ProjectService(
     this._stateSink,
-    this._gitService,
     this._fileSystemWatcher,
     this._config, {
     required this._loadTree,
@@ -55,7 +53,7 @@ class ProjectService {
 
   /// Opens the Flutter project at [directoryPath], reporting each step to
   /// [progress]: validates it, reads its tree, watches it and publishes
-  /// it; Git status follows in the background. Returns whether it opened.
+  /// it. Returns whether it opened.
   Future<bool> loadProject(
     String directoryPath,
     LoadingProgress progress,
@@ -85,9 +83,6 @@ class ProjectService {
       return false;
     }
 
-    // Git status decorates the tree once the IDE is open, so a slow or
-    // large repository never holds up the loading screen
-    unawaited(_refreshGitStatus());
     _logger.info(
       'Project loaded: $directoryPath, '
       '${_countFiles(_currentProjectRoot!)} files',
@@ -103,9 +98,9 @@ class ProjectService {
 
   /// Publishes the project at [directoryPath] and its current tree.
   void _publish(String directoryPath) {
-    _stateSink.setCurrentProjectPath(directoryPath);
-    _stateSink.setCurrentProjectRoot(_currentProjectRoot);
-    _stateSink.setProjectLoaded(true);
+    _stateSink.setOpenProject(
+      OpenProject(path: directoryPath, root: _currentProjectRoot!),
+    );
   }
 
   /// Stops watching the current project and clears it from the state.
@@ -113,57 +108,8 @@ class ProjectService {
     _logger.info('Unloading project...');
     _fileSystemWatcher.dispose();
     _currentProjectRoot = null;
-    _stateSink.setProjectLoaded(false);
-    _stateSink.setCurrentProjectPath(null);
-    _stateSink.setCurrentProjectRoot(null);
+    _stateSink.setOpenProject(null);
     _stateSink.clearSelectedFile();
-  }
-
-  /// Tags the current tree with Git status in the background, then refreshes
-  /// the UI; skipped when another project was loaded in the meantime.
-  Future<void> _refreshGitStatus() async {
-    final root = _currentProjectRoot;
-    if (root == null) return;
-
-    try {
-      // Check if current directory is a Git repository
-      final isGitRepo = await _gitService.isGitRepository(root.path);
-      if (!isGitRepo) {
-        _logger.info('Not a Git repository: ${root.path}');
-        return;
-      }
-
-      // Get Git status
-      final gitStatus = await _gitService.getStatus(root.path);
-      if (!identical(root, _currentProjectRoot)) return;
-      _logger.info(
-        'Git status loaded: ${gitStatus.staged.length} staged, ${gitStatus.unstaged.length} unstaged, ${gitStatus.untracked.length} untracked',
-      );
-
-      // Update all nodes with Git status recursively
-      _updateNodeGitStatus(root, gitStatus);
-      _notifyProjectUpdated();
-    } catch (e) {
-      // Silently handle Git status errors
-      _logger.severe('Error loading Git status: $e');
-    }
-  }
-
-  /// Update Git status for all nodes recursively
-  void _updateNodeGitStatus(ProjectNode node, GitStatus gitStatus) {
-    if (node.isFile) {
-      final relativePath = p.relative(
-        node.path,
-        from: _currentProjectRoot!.path,
-      );
-
-      node.gitStatus = gitStatus.statusOf(relativePath);
-    }
-
-    // Recursively update children
-    for (final child in node.children) {
-      _updateNodeGitStatus(child, gitStatus);
-    }
   }
 
   /// Bumps the tree revision so tree views rebuild over the same root;
