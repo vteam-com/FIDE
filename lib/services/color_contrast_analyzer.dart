@@ -9,8 +9,10 @@ import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/material_palette.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_case.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/wcag_color.dart';
 import 'package:fide/services/parsed_source_file.dart';
+import 'package:fide/services/widget_kinds.dart';
 import 'package:path/path.dart' as p;
 
 part 'color_contrast_analyzer.backdrop.dart';
@@ -21,6 +23,7 @@ part 'color_contrast_analyzer.contrast_visitor.dart';
 part 'color_contrast_analyzer.declaration_collector.dart';
 part 'color_contrast_analyzer.fill.dart';
 part 'color_contrast_analyzer.project_theme.dart';
+part 'color_contrast_analyzer.remedy.dart';
 part 'color_contrast_analyzer.scheme_definition.dart';
 
 /// Finds the colors of a Flutter project that fall below WCAG 2 level AA,
@@ -35,6 +38,10 @@ part 'color_contrast_analyzer.scheme_definition.dart';
 /// - and, with no such widget around it, against the surface, where only
 ///   what the theme or an opacity causes counts: a fixed color unreadable
 ///   in the dark theme, or one an opacity fades.
+///
+/// Each text and icon falling short comes with the edits code makes to
+/// fix it, when it can tell the color that reads: the on-color of the
+/// scheme role it is drawn on, or black or white on a fixed fill.
 ///
 /// It judges only colors it can read: literals, Material's `Colors`, the
 /// project's constants and its color scheme's roles; a color or a
@@ -64,8 +71,9 @@ class ColorContrastAnalyzer {
       ignoreName: ignoreName,
     );
     final theme = _ProjectTheme.collect(files);
+    final kinds = WidgetKinds.ofUnits([for (final file in files) file.unit]);
     final judged = [
-      for (final file in files) _ContrastVisitor.judge(file, theme),
+      for (final file in files) _ContrastVisitor.judge(file, theme, kinds),
     ];
     final uses = _ColorUseCollector(theme);
     for (final file in files) {

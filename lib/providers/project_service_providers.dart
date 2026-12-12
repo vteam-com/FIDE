@@ -8,6 +8,7 @@ import 'package:fide/providers/l10n_service_providers.dart';
 import 'package:fide/providers/platform_service_providers.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:fide/services/color_contrast_analyzer.dart';
+import 'package:fide/services/dead_package_analyzer.dart';
 import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/package_health_service.dart';
@@ -44,6 +45,12 @@ final colorContrastAnalyzerProvider = Provider<ColorContrastAnalyzer>(
 /// check, a testing ground before fCheck may take it.
 final spellingAnalyzerProvider = Provider<SpellingAnalyzer>(
   (_) => const SpellingAnalyzer(),
+);
+
+/// Provides the [DeadPackageAnalyzer] behind the Dead packages issue:
+/// FIDE's own check, a testing ground before fCheck may take it.
+final deadPackageAnalyzerProvider = Provider<DeadPackageAnalyzer>(
+  (_) => const DeadPackageAnalyzer(),
 );
 
 /// Provides the [HealthChecker] behind the health issues of the project's

@@ -14,7 +14,8 @@ import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The review of a [package]: why it needs attention, what weakens it
+/// The review of a [package]: why it needs attention or is dead, what
+/// weakens it
 /// and what makes it sound (its last release, pub points, likes and
 /// publisher), when the version in use was released and the SDKs it
 /// requires, whether its upgrade breaks the API or other packages hold it
@@ -33,6 +34,7 @@ class PackageChangelogView extends ConsumerWidget {
     final current = package.current;
     final target = package.latest ?? package.resolvable;
     final health = ref.watch(packageHealthProvider).value?.of(name);
+    final dead = ref.watch(deadPackagesProvider).value?.of(name);
     return Padding(
       padding: AppPadding.panelSections,
       child: Column(
@@ -41,6 +43,14 @@ class PackageChangelogView extends ConsumerWidget {
         children: [
           for (final warning in package.warnings)
             StatusIndicator.tone(StatusTone.error, label: warning),
+          if (dead != null)
+            StatusIndicator.tone(
+              StatusTone.warning,
+              label: dead.isPlugin
+                  ? 'No file of the project imports it, but as a plugin its '
+                        'native code may be what the app needs'
+                  : 'No file of the project imports it, and no tool runs it',
+            ),
           // In brief, a line per tone
           if (health != null)
             for (final (tone, lines) in [

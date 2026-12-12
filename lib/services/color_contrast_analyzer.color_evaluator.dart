@@ -112,6 +112,15 @@ class _ColorEvaluator {
     },
   };
 
+  /// The role of the color scheme [expression] reads, such as `primary`
+  /// for `Theme.of(context).colorScheme.primary` or a constant naming it;
+  /// null when it reads none.
+  String? roleOf(Expression expression) {
+    const prefix = '$_colorScheme.';
+    final name = nameOf(resolve(expression));
+    return name.startsWith(prefix) ? name.substring(prefix.length) : null;
+  }
+
   /// The scheme of the dark theme when [isDark], else the light one's.
   ColorRoles schemeOf(bool isDark) => isDark ? dark : light;
 

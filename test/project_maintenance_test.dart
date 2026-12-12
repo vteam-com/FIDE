@@ -419,6 +419,38 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
     );
   });
 
+  group('ProjectMaintenanceService.removeDependencies', () {
+    setUp(
+      () => File('${project.path}/pubspec.yaml').writeAsStringSync(_pubspec),
+    );
+
+    test('removes the packages, then gets the others', () async {
+      final runner = FakeRunRunner({});
+
+      final removed = await ProjectMaintenanceService(
+        runner,
+        config: ProjectConfigReader(),
+      ).removeDependencies(project.path, ['http', 'lints']);
+
+      expect(removed, ['http', 'lints']);
+      final yaml = File('${project.path}/pubspec.yaml').readAsStringSync();
+      expect(yaml, isNot(contains('http')));
+      expect(yaml, isNot(contains('lints')));
+      expect(runner.commands.single, endsWith('pub get'));
+    });
+
+    test('puts pubspec.yaml back when pub fails', () async {
+      await expectLater(
+        ProjectMaintenanceService(
+          _FailingRunner(),
+          config: ProjectConfigReader(),
+        ).removeDependencies(project.path, ['http']),
+        throwsA(isA<MaintenanceException>()),
+      );
+      expect(File('${project.path}/pubspec.yaml').readAsStringSync(), _pubspec);
+    });
+  });
+
   group('ProjectMaintenanceService.raiseSdkConstraints', () {
     const lock = '''
 sdks:

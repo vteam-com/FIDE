@@ -30,7 +30,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The left panel's Packages tab: described by the [PackagesCard]'s
-/// lines, as the overview's card shows them, then the packages to review (a newer version
+/// lines, as the overview's card shows them, then the dead packages,
+/// nothing of the project using them, each removed by its Remove once its
+/// review is open, then the packages to review (a newer version
 /// published, or a security advisory, retraction or discontinuation),
 /// each opening its review: its health and what its new releases change,
 /// read from its changelog, then upgraded on its own by its Upgrade once
@@ -125,10 +127,17 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     final metrics = ref.watch(projectMetricsProvider);
     bool isHosted(PubOutdatedPackage package) =>
         metrics.isHostedPackage(package.name);
-    final review = report.toReview.where(isHosted).toList();
-    final incompatible = report.incompatible.where(isHosted).toList();
+    final deadReport = ref.watch(deadPackagesProvider).value;
+    bool isDead(PubOutdatedPackage package) =>
+        deadReport?.of(package.name) != null;
+    // Removing a dead package beats reviewing it: listed there alone
+    final dead = report.declared.where(isDead).toList();
+    bool isLive(PubOutdatedPackage package) =>
+        isHosted(package) && !isDead(package);
+    final review = report.toReview.where(isLive).toList();
+    final incompatible = report.incompatible.where(isLive).toList();
     final listed = {
-      for (final package in [...review, ...incompatible]) package.name,
+      for (final package in [...dead, ...review, ...incompatible]) package.name,
     };
     final upToDate = [
       for (final package in report.declared)
@@ -138,6 +147,14 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.large,
       children: [
+        if (dead.isNotEmpty)
+          SectionPanel(
+            title: 'Dead Packages',
+            icon: AppIcon.delete,
+            count: dead.length,
+            isExpanded: true,
+            child: _byKind(dead, _review),
+          ),
         // None: the card already says all is up to date
         if (review.isNotEmpty)
           SectionPanel(
@@ -219,6 +236,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     final isOpen = _open.contains(name);
     final current = package.current ?? '';
     final health = ref.read(packageHealthProvider).value?.of(name);
+    final isDead = ref.read(deadPackagesProvider).value?.of(name) != null;
     return TreeBranch.toggled(
       name: name,
       isExpanded: isOpen,
@@ -247,7 +265,14 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       ],
       actions: [
         // Accepted once reviewed: offered while the review is open
-        if (isOpen && package.canUpgrade)
+        if (isOpen && isDead)
+          CompactTextButton(
+            icon: QuickFix.removeDeadPackages.icon,
+            label: 'Remove',
+            tooltip: 'Remove $name from pubspec.yaml',
+            onPressed: () => _remove(name),
+          )
+        else if (isOpen && package.canUpgrade)
           CompactTextButton(
             icon: QuickFix.upgradePackages.icon,
             label: 'Upgrade',
@@ -269,6 +294,23 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     site: 'pub.dev',
     url: 'https://pub.dev/packages/${package.name}',
   );
+
+  /// Removes the dead package [name] from pubspec.yaml, the app blocked
+  /// meanwhile, then shows how it went in its dialog; pressing Remove
+  /// under its review is the confirmation.
+  Future<void> _remove(String name) async {
+    await BlockingTaskDialog.runToOutcome(
+      context,
+      title: 'Remove $name',
+      step: 'Removing $name and running flutter pub get…',
+      run: (_) => ref.read(packageUpdatesProvider.notifier).remove([name]),
+      onOutcome: (outcome) {
+        if (outcome.tone == StatusTone.success && mounted) {
+          setState(() => _open.remove(name));
+        }
+      },
+    );
+  }
 
   /// Upgrades [package] to its resolvable version, the app blocked
   /// meanwhile, then shows how it went in its dialog; pressing Upgrade

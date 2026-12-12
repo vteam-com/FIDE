@@ -1,8 +1,10 @@
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/pubspec.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
-/// Rewrites pubspec constraints to newer versions: text in, text out, with
-/// no process or disk access.
+/// Rewrites a pubspec's dependencies, raising constraints to newer
+/// versions or removing packages: text in, text out, with no process or
+/// disk access.
 abstract final class PubspecUpgrader {
   /// Raises the constraints of [packages] in [pubspecYaml] to their
   /// resolvable versions, keeping its formatting and comments; only the
@@ -29,5 +31,35 @@ abstract final class PubspecUpgrader {
       }
     }
     return (yaml: editor.toString(), upgraded: upgraded);
+  }
+
+  /// [pubspecYaml] without the direct and dev dependencies [names],
+  /// keeping its formatting and comments.
+  ///
+  /// Returns the new text and the names removed; a name the pubspec
+  /// doesn't declare is left out.
+  static ({String yaml, List<String> removed}) remove(
+    String pubspecYaml,
+    Iterable<String> names,
+  ) {
+    final editor = YamlEditor(pubspecYaml);
+    final removed = <String>[];
+    for (final name in names) {
+      for (final section in [
+        Pubspec.dependenciesKey,
+        Pubspec.devDependenciesKey,
+      ]) {
+        final path = [section, name];
+        try {
+          editor.parseAt(path);
+        } on ArgumentError {
+          continue;
+        }
+        editor.remove(path);
+        removed.add(name);
+        break;
+      }
+    }
+    return (yaml: editor.toString(), removed: removed);
   }
 }

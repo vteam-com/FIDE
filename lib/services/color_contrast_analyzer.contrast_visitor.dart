@@ -6,7 +6,7 @@ typedef _Sample = ({WcagColor color, _Backdrop backdrop, bool isDark});
 /// Finds in one file each text and icon color the code gives, and judges
 /// it against what it is drawn on in each theme the app renders.
 class _ContrastVisitor extends RecursiveAstVisitor<void> {
-  _ContrastVisitor(this._file, this._theme);
+  _ContrastVisitor(this._file, this._theme, this._remedy);
 
   /// Widgets whose `color` is the color of their icon.
   static const Set<String> _icons = {'Icon', 'IconButton', 'ImageIcon'};
@@ -72,6 +72,9 @@ class _ContrastVisitor extends RecursiveAstVisitor<void> {
   /// How many colors could not be judged.
   int _unjudged = 0;
 
+  /// What makes a color falling short read.
+  final _Remedy _remedy;
+
   final _ProjectTheme _theme;
 
   @override
@@ -101,6 +104,11 @@ class _ContrastVisitor extends RecursiveAstVisitor<void> {
   ) {
     if (_file.isIgnoredAt(foreground) ||
         _disabled.hasMatch(foreground.toSource())) {
+      return;
+    }
+    // A painter draws on a canvas, over fills of its own, never read
+    if (_isPainted(foreground)) {
+      _unjudged++;
       return;
     }
     final samples = <_Sample>[];
@@ -160,9 +168,26 @@ class _ContrastVisitor extends RecursiveAstVisitor<void> {
         background: worst.backdrop.label,
         backgroundColor: worst.backdrop.color,
         theme: namesTheme ? _ProjectTheme.themeName(worst.isDark) : null,
+        fix: failure == null
+            ? const []
+            : _remedy.of(
+                foreground,
+                samples,
+                minimum: minimum,
+                isFaded: failure == ColorContrastKind.translucent,
+              ),
       ),
     );
   }
+
+  /// Whether [node] is in a `CustomPainter`, drawn on its canvas.
+  static bool _isPainted(AstNode node) =>
+      node
+          .thisOrAncestorOfType<ClassDeclaration>()
+          ?.extendsClause
+          ?.superclass
+          .toSource() ==
+      CodeTaxonomy.customPainterClass;
 
   /// Whether the text style [call] builds is large text, by its size and
   /// weight, else by the name of the text theme style it copies.
@@ -223,14 +248,16 @@ class _ContrastVisitor extends RecursiveAstVisitor<void> {
       ? sample.color
       : sample.color.over(sample.backdrop.color);
 
-  /// The texts and icons of [file] judged in [theme], and how many could
-  /// not be judged.
+  /// The texts and icons of [file] judged in [theme], with what fixes
+  /// those falling short, telling `State`s through [kinds], and how many
+  /// could not be judged.
   static ({List<ColorContrastCheck> checks, int unjudged}) judge(
     ParsedSourceFile file,
     _ProjectTheme theme,
+    WidgetKinds kinds,
   ) {
     if (file.isIgnored) return (checks: const [], unjudged: 0);
-    final visitor = _ContrastVisitor(file, theme);
+    final visitor = _ContrastVisitor(file, theme, _Remedy(theme, kinds));
     file.unit.accept(visitor);
     return (checks: visitor._checks, unjudged: visitor._unjudged);
   }

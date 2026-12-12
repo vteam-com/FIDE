@@ -95,6 +95,25 @@ class ProjectMaintenanceService {
     return raised;
   }
 
+  /// Removes the dependencies [names] from the pubspec.yaml of the project
+  /// at [projectPath], direct and dev ones alike, then runs `flutter pub
+  /// get`; pubspec.yaml is put back as it was when pub fails.
+  ///
+  /// Returns the names removed, those pubspec.yaml declared. Throws as
+  /// [upgrade] does.
+  Future<List<String>> removeDependencies(
+    String projectPath,
+    Iterable<String> names,
+  ) async {
+    var removed = const <String>[];
+    await _editThenGet(projectPath, (yaml) {
+      final removal = PubspecUpgrader.remove(yaml, names);
+      removed = removal.removed;
+      return removal.yaml;
+    });
+    return removed;
+  }
+
   /// Rewrites the pubspec.yaml of the project at [projectPath] with
   /// [edit], then runs `flutter pub get`, putting pubspec.yaml back as it
   /// was when pub fails, so a failed change changes nothing; [edit]

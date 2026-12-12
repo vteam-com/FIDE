@@ -16,15 +16,6 @@ class UpgradePackagesHandler implements QuickFixHandler {
     if (!await request.confirm(AppStrings.upgradePackagesConfirm)) {
       return null;
     }
-    final outcome = await _upgrade();
-    if (outcome == null) return _nothingToDo(AppStrings.noProjectIsOpen);
-    return switch (outcome.tone) {
-      StatusTone.success => (
-        summary: outcome.message,
-        changedFiles: [ProjectPaths(request.projectPath).pubspec],
-      ),
-      StatusTone.error => throw Exception(outcome.message),
-      _ => _nothingToDo(outcome.message),
-    };
+    return _pubspecOutcome(request, await _upgrade());
   }
 }

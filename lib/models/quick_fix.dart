@@ -104,6 +104,15 @@ enum QuickFix {
     dartCodes: {'unused_import', 'unnecessary_import', 'duplicate_import'},
   ),
 
+  /// Draw each text and icon below WCAG 2 level AA with a color that
+  /// reads on its fill: the on-color of the scheme role it is drawn on,
+  /// or black or white on a fixed fill.
+  fixContrast(
+    'Fix Contrast',
+    'draws each text and icon below WCAG AA with a color reading on its fill',
+    topics: {'contrast', 'wcag'},
+  ),
+
   /// Leave each file with one public class, as fCheck's one class per
   /// file rule asks: a widget's public `State`, part of its widget, becomes
   /// private, and every other public class but one moves into its own
@@ -138,6 +147,14 @@ enum QuickFix {
     'Raise SDK Constraint',
     'raises the SDK constraints of pubspec.yaml to what its packages need',
     topics: {'sdk constraint', 'minimum sdk', 'environment'},
+  ),
+
+  /// Remove the dependencies nothing of the project uses from its
+  /// pubspec.yaml, plugins left to the user.
+  removeDeadPackages(
+    'Remove Dead Packages',
+    'removes the packages nothing imports from pubspec.yaml',
+    topics: {'dead package', 'unused package', 'unused dependenc'},
   ),
 
   /// Remove CocoaPods from the iOS and macOS projects once no plugin

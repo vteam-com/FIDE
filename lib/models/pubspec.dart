@@ -2,6 +2,19 @@ import 'package:yaml/yaml.dart';
 
 /// The parts of a `pubspec.yaml` the IDE reads.
 class Pubspec {
+  /// Key of the commands a package lets `dart run` start.
+  static const String executablesKey = 'executables';
+
+  /// Key of the `flutter:` section declaring a plugin.
+  static const String pluginKey = 'plugin';
+
+  /// Key of a plugin's section naming the plugin it implements, in a
+  /// federated plugin's platform package.
+  static const String implementsKey = 'implements';
+
+  /// Keys of the `flutter:` section bundling files with the app.
+  static const List<String> bundledKeys = ['assets', 'fonts'];
+
   /// Key of the package description.
   static const String descriptionKey = 'description';
 
@@ -104,6 +117,7 @@ class Pubspec {
     required this.environmentLine,
     required this.publishTo,
     required this.swiftPackageManagerLine,
+    required this.hasExecutables,
   });
 
   /// [version] as shown beside a project's name (`v1.2.0+3`); null for
@@ -143,6 +157,7 @@ class Pubspec {
             ? (map.nodes[flutterKey]! as YamlMap).nodes['config']
             : null,
       )[_swiftPackageManagerKey],
+      hasExecutables: map.containsKey(executablesKey),
     );
   }
 
@@ -176,6 +191,21 @@ class Pubspec {
   /// the project on CocoaPods.
   bool get disablesSwiftPackageManager =>
       _section(flutterSection['config'])[_swiftPackageManagerKey] == false;
+
+  /// Whether the package declares commands `dart run` starts.
+  final bool hasExecutables;
+
+  /// Whether the package is a Flutter plugin, with native code.
+  bool get isPlugin => flutterSection.containsKey(pluginKey);
+
+  /// Whether the package implements a federated plugin for a platform,
+  /// which the plugin it implements brings in, never imported.
+  bool get implementsPlugin =>
+      _section(flutterSection[pluginKey]).containsKey(implementsKey);
+
+  /// Whether the package bundles assets or fonts with the app, used by
+  /// path rather than imported.
+  bool get bundlesFiles => bundledKeys.any(flutterSection.containsKey);
 
   /// Whether [package] is a direct dependency.
   bool dependsOn(String package) => dependencies.containsKey(package);

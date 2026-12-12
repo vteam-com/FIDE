@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:fide/models/color_contrast_issues.dart';
 import 'package:fide/models/color_contrast_report.dart';
+import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/color_contrast_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -36,6 +39,12 @@ class Home extends StatelessWidget {
 }
 ''');
   return const ColorContrastAnalyzer().analyze(folder.path);
+}
+
+/// The code [report]'s single finding is on, its fix applied.
+String _fixed(ColorContrastReport report) {
+  final finding = report.findings.single;
+  return TextEdit.applyAll(File(finding.path).readAsStringSync(), finding.fix);
 }
 
 /// The kinds of what [report] found, in order.
@@ -171,6 +180,30 @@ Scaffold(
   ),
 )''');
       expect(report.findings, isEmpty);
+    });
+
+    test('does not judge what a CustomPainter draws on its canvas', () {
+      final report = _analyze(
+        'CustomPaint(painter: Fret())',
+        app:
+            '''
+$_bothThemesApp
+class Fret extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawCircle(Offset.zero, 8, Paint()..color = Colors.amber);
+    TextPainter(
+      text: const TextSpan(text: '3', style: TextStyle(color: Colors.black)),
+    ).paint(canvas, Offset.zero);
+  }
+
+  @override
+  bool shouldRepaint(Fret oldDelegate) => false;
+}
+''',
+      );
+      expect(report.findings, isEmpty);
+      expect(report.unjudged, 1);
     });
 
     test("does not judge what the project's painting widgets show", () {
@@ -387,5 +420,113 @@ Container(
       ).findings,
       isEmpty,
     );
+  });
+
+  group('the fix of a finding', () {
+    test("draws on a scheme role with its on-color, dropping a const", () {
+      final report = _analyze(
+        "const Text('Title', style: TextStyle(color: Colors.black))",
+        app: _bothThemesApp,
+      );
+      expect(
+        _fixed(report),
+        contains(
+          "Text('Title', style: TextStyle(color: "
+          'Theme.of(context).colorScheme.onSurface))',
+        ),
+      );
+    });
+
+    test('dims a faded color with the dimmed on-color', () {
+      final report = _analyze('''
+Text(
+  'Secondary',
+  style: TextStyle(
+    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+  ),
+)''');
+      expect(
+        _fixed(report),
+        contains('color: Theme.of(context).colorScheme.onSurfaceVariant,'),
+      );
+    });
+
+    test("draws on a widget's default fill with its on-color", () {
+      final report = _analyze(
+        "FilledButton(onPressed: null, child: Text('Go', "
+        'style: TextStyle(color: Colors.grey)))',
+      );
+      expect(
+        _fixed(report),
+        contains('Theme.of(context).colorScheme.onPrimary'),
+      );
+    });
+
+    test('draws on a fixed fill with black or white', () {
+      final report = _analyze('''
+Container(
+  color: Colors.white,
+  child: Text('Muted', style: TextStyle(color: Colors.grey)),
+)''');
+      expect(_fixed(report), contains('TextStyle(color: Colors.black)'));
+    });
+
+    test("reads a State's own context", () {
+      final folder = Directory.systemTemp.createTempSync('color_contrast_');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      File(p.join(folder.path, 'lib', 'main.dart'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('''
+$_bothThemesApp
+class Home extends StatefulWidget {
+  const Home({super.key});
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  Widget _title() => const Text('T', style: TextStyle(color: Colors.black));
+
+  @override
+  Widget build(BuildContext _) => _title();
+}
+''');
+      final report = const ColorContrastAnalyzer().analyze(folder.path);
+      expect(
+        _fixed(report),
+        contains(
+          "Text('T', style: TextStyle(color: "
+          'Theme.of(context).colorScheme.onSurface))',
+        ),
+      );
+    });
+
+    test('is none where no BuildContext is, nor in a constant', () {
+      final report = _analyze(
+        'Text(_title, style: _style)',
+        app:
+            '''
+$_bothThemesApp
+const String _title = 'Title';
+const TextStyle _style = TextStyle(color: Colors.black);
+TextStyle _plain() => TextStyle(color: Colors.black);
+''',
+      );
+      expect(report.findings, hasLength(2));
+      expect(report.findings.where((finding) => finding.canFix), isEmpty);
+      final issue = report.issue('/demo')!;
+      expect(issue.quickFixes, isEmpty);
+      expect(issue.fixRequest, isNotNull);
+    });
+
+    test('offers Fix Contrast, and no AI once code fixes every finding', () {
+      final issue = _analyze(
+        "Text('Title', style: TextStyle(color: Colors.black))",
+        app: _bothThemesApp,
+      ).issue('/demo')!;
+      expect(issue.quickFixes, [QuickFix.fixContrast]);
+      expect(issue.fixRequest, isNull);
+    });
   });
 }

@@ -7,6 +7,7 @@ import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/class_split_writer.dart';
+import 'package:fide/services/color_contrast_fixer.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/quick_fix_handler.dart';
@@ -147,6 +148,14 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       ref.read(dartFixerProvider),
       QuickFix.removeUnusedImports,
     ),
+    QuickFix.fixContrast: FixContrastHandler(
+      ref.read(colorContrastAnalyzerProvider),
+      // Read when it runs: the writer is the open project's
+      () => switch (ref.read(sourceWriterProvider)) {
+        final writer? => ColorContrastFixer(writer),
+        null => null,
+      },
+    ),
     QuickFix.splitClasses: SplitClassesHandler(
       ref.read(classSplitWriterProvider),
     ),
@@ -160,6 +169,10 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     ),
     QuickFix.raiseSdkConstraint: RaiseSdkConstraintHandler(
       ref.read(projectMaintenanceServiceProvider).raiseSdkConstraints,
+    ),
+    QuickFix.removeDeadPackages: RemoveDeadPackagesHandler(
+      // Read when it runs: the notifier works on the open project
+      () => ref.read(packageUpdatesProvider.notifier).remove(),
     ),
     QuickFix.removeCocoaPods: RemoveCocoaPodsHandler(
       ref.read(cocoaPodsMigratorProvider),

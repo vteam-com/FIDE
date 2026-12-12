@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/changelog.dart';
@@ -10,6 +12,7 @@ import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/follow_busy.dart';
+import 'package:fide/providers/project_analysis_provider.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/project_maintenance_service.dart';
@@ -76,6 +79,15 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
   );
 }, retry: (_, _) => null);
 
+/// The dependencies of the current project's pubspec.yaml nothing uses,
+/// or null without a project: listed by the Packages tab and part of the
+/// project's quality; run again once saves pause and after a removal, one
+/// run at a time, off the UI thread.
+final deadPackagesProvider = isolatedAnalysisProvider(
+  deadPackageAnalyzerProvider,
+  (analyzer, projectPath) => analyzer.analyze(projectPath),
+);
+
 /// Whether the packages' check or the read of their health runs, as the
 /// Packages tab rings its icon whichever tab is selected: followed, so the
 /// tab never starts either.
@@ -96,7 +108,7 @@ final packageChangelogProvider =
     );
 
 /// Checks the open project's packages for updates, and upgrades them, all
-/// at once or one at a time.
+/// at once or one at a time, or removes the dead ones.
 class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
   @override
   Future<PubOutdated?> build() async {
@@ -134,10 +146,7 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
         ),
       };
     } on VersionConflictException catch (conflict) {
-      return ActionOutcome.failure(
-        'Pub could not resolve the dependencies, so pubspec.yaml is '
-        'unchanged: ${conflict.summary}',
-      );
+      return _unresolved(conflict);
     } on MaintenanceException catch (error) {
       return ActionOutcome.failure(
         ReadableError.failed('upgrade the packages', error),
@@ -146,4 +155,45 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
       check();
     }
   }
+
+  /// Removes [names] from pubspec.yaml, every dead package code may
+  /// remove (plugins left to the user) when null, found again so what is
+  /// dead now goes, then gets the others and checks again; pubspec.yaml is
+  /// put back when pub fails. Null without a project.
+  Future<ActionOutcome?> remove([Iterable<String>? names]) async {
+    final projectPath = ref.read(currentProjectPathProvider);
+    if (projectPath == null) return null;
+    final analyzer = ref.read(deadPackageAnalyzerProvider);
+    try {
+      final removed = await ref
+          .read(projectMaintenanceServiceProvider)
+          .removeDependencies(
+            projectPath,
+            names ??
+                (await Isolate.run(() => analyzer.analyze(projectPath)))
+                    .removable,
+          );
+      return switch (removed) {
+        [] => const ActionOutcome.info('No package to remove'),
+        _ => ActionOutcome.success('Removed ${removed.join(', ')}'),
+      };
+    } on VersionConflictException catch (conflict) {
+      return _unresolved(conflict);
+    } on MaintenanceException catch (error) {
+      return ActionOutcome.failure(
+        ReadableError.failed('remove the packages', error),
+      );
+    } finally {
+      ref.invalidate(deadPackagesProvider);
+      check();
+    }
+  }
+
+  /// The failure of a change to pubspec.yaml pub can't resolve, which
+  /// leaves it unchanged.
+  static ActionOutcome _unresolved(VersionConflictException conflict) =>
+      ActionOutcome.failure(
+        'Pub could not resolve the dependencies, so pubspec.yaml is '
+        'unchanged: ${conflict.summary}',
+      );
 }

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/color_contrast_issues.dart';
+import 'package:fide/models/dead_package_issues.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_overview.dart';
@@ -157,6 +158,7 @@ final projectQualityProvider = Provider<ProjectQuality?>((ref) {
       else
         ?colors.value?.issue(projectPath),
       if (!risks.hasError) ...?risks.value?.issues(projectPath),
+      ?ref.watch(deadPackagesProvider).value?.issue(projectPath),
       ...?ref.watch(healthIndicatorsProvider).value?.issues(projectPath),
     ],
   );
@@ -170,13 +172,14 @@ QualityIssue _didNotRun(String title, Object error) => QualityIssue(
 );
 
 /// The analyses the open project's quality is made of: fCheck's overview,
-/// `dart analyze`, the color contrast analyzer, the packages at risk and
-/// the health checks.
+/// `dart analyze`, the color contrast analyzer, the packages at risk, the
+/// dead packages and the health checks.
 final List<FutureProvider<Object?>> _qualitySources = [
   projectOverviewProvider,
   dartAnalysisProvider,
   colorContrastProvider,
   packageRisksProvider,
+  deadPackagesProvider,
   healthIndicatorsProvider,
 ];
 

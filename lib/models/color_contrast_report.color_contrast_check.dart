@@ -14,6 +14,7 @@ class ColorContrastCheck {
     required this.backgroundColor,
     this.failure,
     this.theme,
+    this.fix = const [],
   }) : location = SourceLocation(path, line);
 
   /// Tenths in one, to show a ratio with one decimal.
@@ -28,6 +29,14 @@ class ColorContrastCheck {
 
   /// What kind of element is judged, which sets the contrast it needs.
   final ColorContrastElement element;
+
+  /// The edits of the file at [path] that make the colors reach WCAG 2
+  /// level AA; empty when they pass, or code can't tell the color that
+  /// reads.
+  final List<TextEdit> fix;
+
+  /// Whether code can fix the colors: [fix] holds the edits.
+  bool get canFix => fix.isNotEmpty;
 
   /// Why the colors fall below WCAG 2 level AA; null when they pass.
   final ColorContrastKind? failure;

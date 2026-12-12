@@ -16,8 +16,8 @@ import 'package:material_ui/material_ui.dart';
 /// discontinued, retracted or under a security advisory), how many are
 /// weak (stale or short of pub points), the Dart and Flutter SDKs
 /// pubspec.yaml requires beside the oldest its packages accept, and how
-/// many newer versions
-/// may not be mutually compatible yet, which is no alarm.
+/// many newer versions may not be mutually compatible yet, which is no
+/// alarm, and how many are dead, nothing of the project using them.
 class PackagesCard extends ConsumerWidget {
   /// Creates the card, ending with [action]; the Packages tab's
   /// description, without box, title or headline, when [isDescription].
@@ -41,6 +41,7 @@ class PackagesCard extends ConsumerWidget {
     final urgent = review?.where((package) => package.needsAttention).length;
     final health = ref.watch(packageHealthProvider).value;
     final weak = health?.weak.length ?? 0;
+    final dead = ref.watch(deadPackagesProvider).value?.packages.length ?? 0;
     return StatCard(
       icon: LeftPanelTab.packages.icon,
       title: LeftPanelTab.packages.label,
@@ -65,6 +66,13 @@ class PackagesCard extends ConsumerWidget {
             label: 'Checking for updates…',
           ),
         },
+        if (dead > 0)
+          StatusIndicator.tone(
+            StatusTone.warning,
+            label:
+                '${dead.count('dead package')}: nothing uses '
+                '${dead.choose('it', 'them')}',
+          ),
         if (weak > 0)
           StatusIndicator.tone(
             StatusTone.warning,

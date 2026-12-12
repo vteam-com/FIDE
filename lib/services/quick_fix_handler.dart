@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
@@ -19,6 +21,8 @@ import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/class_splitter.dart';
 import 'package:fide/services/cocoa_pods_migrator.dart';
 import 'package:fide/services/code_review.dart';
+import 'package:fide/services/color_contrast_analyzer.dart';
+import 'package:fide/services/color_contrast_fixer.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -27,10 +31,12 @@ import 'package:fide/services/string_fixer.dart';
 import 'package:path/path.dart' as p;
 
 part 'quick_fix_handler.dart_fix_handler.dart';
+part 'quick_fix_handler.fix_contrast_handler.dart';
 part 'quick_fix_handler.fix_states_handler.dart';
 part 'quick_fix_handler.migrate_to_arb_handler.dart';
 part 'quick_fix_handler.quick_fix_request.dart';
 part 'quick_fix_handler.raise_sdk_constraint_handler.dart';
+part 'quick_fix_handler.remove_dead_packages_handler.dart';
 part 'quick_fix_handler.remove_cocoa_pods_handler.dart';
 part 'quick_fix_handler.remove_dead_code_handler.dart';
 part 'quick_fix_handler.remove_unused_keys_handler.dart';
@@ -49,6 +55,25 @@ abstract interface class QuickFixHandler {
   /// through [QuickFixRequest.confirm].
   Future<QuickFixOutcome?> run(QuickFixRequest request);
 }
+
+/// The outcome of a fix of [request]'s project whose change to
+/// pubspec.yaml ended in [outcome]: pubspec.yaml changed on success, a
+/// failure thrown, anything else nothing to do; null [outcome], without a
+/// project, is nothing to do.
+QuickFixOutcome _pubspecOutcome(
+  QuickFixRequest request,
+  ActionOutcome? outcome,
+) => switch (outcome) {
+  null => _nothingToDo(AppStrings.noProjectIsOpen),
+  ActionOutcome(tone: StatusTone.success, :final message) => (
+    summary: message,
+    changedFiles: [ProjectPaths(request.projectPath).pubspec],
+  ),
+  ActionOutcome(tone: StatusTone.error, :final message) => throw Exception(
+    message,
+  ),
+  ActionOutcome(:final message) => _nothingToDo(message),
+};
 
 /// The outcome of a fix with nothing to do, saying so in [summary].
 QuickFixOutcome _nothingToDo(String summary) =>

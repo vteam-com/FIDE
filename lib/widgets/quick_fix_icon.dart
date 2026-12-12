@@ -16,10 +16,12 @@ extension QuickFixIcon on QuickFix {
     QuickFix.sortDependencies: Icons.sort_by_alpha,
     QuickFix.specifyTypes: Icons.type_specimen_outlined,
     QuickFix.removeUnusedImports: AppIcon.delete,
+    QuickFix.fixContrast: Icons.contrast,
     QuickFix.splitClasses: Icons.call_split,
     QuickFix.fixStates: Icons.merge,
     QuickFix.upgradePackages: Icons.upgrade,
     QuickFix.raiseSdkConstraint: Icons.vertical_align_top,
+    QuickFix.removeDeadPackages: AppIcon.delete,
     QuickFix.removeCocoaPods: AppIcon.delete,
     QuickFix.translateKeys: AppIcon.ai,
   };

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/models/changelog.dart';
+import 'package:fide/models/dead_package.dart';
+import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/services/package_health_service.dart';
 import 'package:fide/models/packages_health.dart';
@@ -148,6 +150,7 @@ class _Maintenance extends ProjectMaintenanceService {
 
   final PubOutdated report;
   final List<String> upgraded = [];
+  final List<String> removed = [];
   Object? failure;
   int checks = 0;
 
@@ -166,7 +169,23 @@ class _Maintenance extends ProjectMaintenanceService {
     upgraded.addAll(packages.map((package) => package.name));
     return packages.toList();
   }
+
+  @override
+  Future<List<String>> removeDependencies(
+    String projectPath,
+    Iterable<String> names,
+  ) async {
+    removed.addAll(names);
+    return names.toList();
+  }
 }
+
+/// The project's dead packages: [name], a plugin when [isPlugin].
+DeadPackageReport _dead(String name, {bool isPlugin = false}) =>
+    DeadPackageReport(
+      pubspecPath: '/demo/pubspec.yaml',
+      packages: [DeadPackage(name: name, line: 1, isPlugin: isPlugin)],
+    );
 
 void main() {
   group('Changelog', () {
@@ -591,6 +610,19 @@ void main() {
       expect(container.read(badge), 1);
     });
 
+    test('removes a dead package, then checks again', () async {
+      await container.read(packageUpdatesProvider.future);
+
+      final outcome = await container
+          .read(packageUpdatesProvider.notifier)
+          .remove(['http']);
+      await container.read(packageUpdatesProvider.future);
+
+      expect(outcome?.message, 'Removed http');
+      expect(maintenance.removed, ['http']);
+      expect(maintenance.checks, 2);
+    });
+
     test('a conflict says pubspec.yaml is unchanged', () async {
       maintenance.failure = const VersionConflictException(
         'http 1.1.0 conflicts',
@@ -724,5 +756,43 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the Packages tab lists the dead packages first, to remove', (
+    tester,
+  ) async {
+    final maintenance = _Maintenance(
+      PubOutdated([
+        _package('1.0.0', '1.0.0', '1.0.0'),
+        _package('3.0.0', '3.0.0', '3.0.0', name: 'path'),
+      ]),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentProjectPathProvider.overrideWith((_) => '/demo'),
+          projectMaintenanceServiceProvider.overrideWithValue(maintenance),
+          packageHealthProvider.overrideWith((ref) async => null),
+          deadPackagesProvider.overrideWith((ref) async => _dead('path')),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: PackagesPanel(projectPath: '/demo')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 dead package: nothing uses it'), findsOneWidget);
+    expect(find.text('Dead Packages'), findsOneWidget);
+    // Removed once reviewed: no Remove before the review opens
+    expect(find.text('Remove'), findsNothing);
+
+    await tester.tap(find.text('path'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No file of the project imports it'), findsOne);
+
+    await tester.tap(find.text('Remove').first);
+    await tester.pumpAndSettle();
+    expect(maintenance.removed, ['path']);
   });
 }

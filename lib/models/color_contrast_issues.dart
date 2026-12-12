@@ -4,6 +4,7 @@ import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
+import 'package:fide/models/quick_fix.dart';
 
 /// The color contrast analyzer's report as the project's quality shows it:
 /// one issue listing every color below WCAG 2 level AA, and the
@@ -47,6 +48,13 @@ extension ColorContrastIssues on ColorContrastReport {
           title: title,
           guidance: _guidance,
           rootPath: rootPath,
+          quickFixes: [
+            if (findings.any((finding) => finding.canFix)) QuickFix.fixContrast,
+          ],
+          // Code fixes what it can tell the color of; the AI the rest
+          aiVerb: findings.every((finding) => finding.canFix)
+              ? null
+              : AppStrings.fix,
           findings: [
             for (final finding in findings)
               QualityFinding(location: finding.location, text: finding.message),

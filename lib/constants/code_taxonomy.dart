@@ -33,6 +33,9 @@ abstract final class CodeTaxonomy {
   /// The class a widget's `State` extends.
   static const String stateClass = 'State';
 
+  /// The class painting on a canvas, under its own fills, not a widget's.
+  static const String customPainterClass = 'CustomPainter';
+
   /// The method building a widget's content.
   static const String buildMethod = 'build';
 
