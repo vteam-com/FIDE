@@ -176,6 +176,24 @@ void main() {
       }
     });
 
+    test('a section header band reads in $brightness', () {
+      final band = AppTheme.headerFill(colorScheme);
+      for (final MapEntry(key: name, value: text) in {
+        'onSurface': colorScheme.onSurface,
+        'onSurfaceVariant': colorScheme.onSurfaceVariant,
+        for (final tone in StatusTone.values)
+          tone.name: tone.readableIn(colorScheme),
+      }.entries) {
+        expectContrast(text, band, AppTheme.minTextContrast, '$name text');
+      }
+      expectContrast(
+        colorScheme.primary,
+        band,
+        AppTheme.minGlyphContrast,
+        'primary icon',
+      );
+    });
+
     test('the title bar, settings and project overview read on the '
         '$brightness workspace gradient', () {
       final [glow, edge] = AppTheme.workspaceColors(colorScheme);

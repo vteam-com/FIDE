@@ -18,17 +18,25 @@ class AppOpacity {
   static const double workspaceGlowLight = 0.44;
 
   /// Primary tint over the panel surface at the dark workspace gradient's
-  /// core, brightening it to a blue the title bar's icons still read on.
-  static const double workspaceGlowDark = 0.3;
+  /// core, brightening it to a blue the title bar's dim text still reads
+  /// on at AA.
+  static const double workspaceGlowDark = 0.32;
 
   /// Primary tint over the panel surface at the light workspace gradient's
   /// edge: as far in lightness from the panels as the dark theme's edge,
-  /// so the gradient from the glow shows as plainly in both themes.
-  static const double workspaceEdgeLight = 0.19;
+  /// so the gaps between islands show as plainly in both themes.
+  static const double workspaceEdgeLight = 0.3;
 
   /// Primary tint over the panel surface at the dark workspace gradient's
-  /// edge: enough to keep the gaps brighter than the panels.
-  static const double workspaceEdgeDark = 0.12;
+  /// edge: enough for the gaps between islands, the splitters, to stand
+  /// out from the panels everywhere, far from the glow too.
+  static const double workspaceEdgeDark = 0.22;
+
+  /// Primary tint over the panel's container tone in a section's header
+  /// band: one step from the panel, so the header belongs to its box, and
+  /// a cool hue apart from the neutral body, far below the workspace
+  /// gradient so it never reads as a gap.
+  static const double headerTint = 0.06;
 
   /// The modified image faded under the changed-pixel mask of an image
   /// diff's Difference mode, so the mask stands out but keeps its context.

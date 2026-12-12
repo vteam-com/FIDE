@@ -202,6 +202,13 @@ class AppTheme {
   static Color hoverFillIn(ColorScheme colorScheme) =>
       colorScheme.onSurface.withValues(alpha: AppOpacity.hover);
 
+  /// The fill of a section's header band (`SurfaceHeaderBand`): the
+  /// panel's container tone, lightly tinted with the primary color.
+  static Color headerFill(ColorScheme colorScheme) => Color.alphaBlend(
+    colorScheme.primary.withValues(alpha: AppOpacity.headerTint),
+    colorScheme.surfaceContainer,
+  );
+
   /// Radial gradient the workspace panel islands float on.
   ///
   /// The panels' surface tinted with the primary color, strongest in a
