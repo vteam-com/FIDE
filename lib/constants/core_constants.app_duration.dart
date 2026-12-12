@@ -14,6 +14,10 @@ class AppDuration {
 
   /// How long the workspace gradient takes to glide to the active panel.
   static const Duration gradientMove = Duration(milliseconds: 300);
+
+  /// How long the active panel's outline takes to fade in or out as the
+  /// focus moves, as long as the gradient takes to glide there.
+  static const Duration activeOutline = gradientMove;
   static const Duration tooltipWait = Duration(seconds: 1);
   static const Duration messageAnimation = Duration(milliseconds: 300);
   static const Duration messageSuccess = Duration(seconds: 4);

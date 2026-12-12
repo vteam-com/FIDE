@@ -37,7 +37,10 @@ class PanelTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // The tab strip and the page read as one panel: the outline goes
+        // around both, open where they meet
         PanelSurface(
+          joinsBelow: true,
           child: HeaderBar.top(
             child: TabBar(
               controller: controller,
@@ -55,7 +58,8 @@ class PanelTabs extends StatelessWidget {
             // Each page paints its surface, so a split in it shows the
             // workspace gradient between its panes
             children: [
-              for (final child in children) PanelSurface(child: child),
+              for (final child in children)
+                PanelSurface(joinsAbove: true, child: child),
             ],
           ),
         ),

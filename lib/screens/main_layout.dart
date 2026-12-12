@@ -169,8 +169,9 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                     child: const PanelIsland(
                       panel: SidePanel.left,
                       // Its tabs paint their surfaces, leaving split gaps
-                      // clear
+                      // clear, and trace the outline around each pane
                       isClear: true,
+                      isOutlinedBySurfaces: true,
                       child: LeftPanel(),
                     ),
                   ),
@@ -189,8 +190,9 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                     child: const PanelIsland(
                       panel: SidePanel.right,
                       // Its tabs paint their surfaces, leaving split gaps
-                      // clear
+                      // clear, and trace the outline around each pane
                       isClear: true,
+                      isOutlinedBySurfaces: true,
                       child: RightPanel(),
                     ),
                   ),
