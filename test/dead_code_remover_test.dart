@@ -93,6 +93,25 @@ void testedOnly() {}
     ]);
   });
 
+  test("removes a dead declaration's line with its trailing comment", () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+/// Used.
+void used() {
+  final unused = 0; // cached value
+  print('used');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    final edited = plan.edited.values.single;
+    expect(edited, isNot(contains('cached value')));
+    expect(edited, contains("  print('used');"));
+  });
+
   test('keeps the code sharing a line with an unused variable', () async {
     File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
 import 'dart:math';
@@ -112,6 +131,251 @@ void used() {
       plan.edited.values.single,
       contains("  print('a'); max(1, 2); print('b');\n"),
     );
+  });
+
+  test(
+    "keeps the comment after an unused variable's kept initializer",
+    () async {
+      File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+import 'dart:math';
+
+/// Used.
+void used() {
+  final unused = max(1, 2); // must run first
+  print('used');
+}
+''');
+
+      final plan = await DeadCodeRemover.plan(
+        project.path,
+        AnalyzeFolder(project).analyze(),
+      );
+
+      expect(
+        plan.edited.values.single,
+        contains('  max(1, 2); // must run first\n'),
+      );
+    },
+  );
+
+  test(
+    "drops the suppression after an unused variable's kept initializer",
+    () async {
+      File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+import 'dart:math';
+
+/// Used.
+void used() {
+  final unused = max(1, 2); // ignore: unused_local_variable
+  print('used');
+}
+''');
+
+      final plan = await DeadCodeRemover.plan(
+        project.path,
+        AnalyzeFolder(project).analyze(),
+      );
+
+      final edited = plan.edited.values.single;
+      expect(edited, contains('  max(1, 2);\n'));
+      expect(edited, isNot(contains('ignore')));
+    },
+  );
+
+  test("keeps a suppression's other codes after a kept initializer, any "
+      'spacing', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+import 'dart:math';
+
+/// Used.
+void used() {
+  final a = max(1, 2); // ignore: unused_local_variable, no_leading_underscores_for_local_identifiers
+  final b = min(1, 2); //ignore: unused_local_variable
+  print('used');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    final edited = plan.edited.values.single;
+    expect(
+      edited,
+      contains(
+        '  max(1, 2); // ignore: '
+        'no_leading_underscores_for_local_identifiers\n',
+      ),
+    );
+    expect(edited, contains('  min(1, 2);\n'));
+  });
+
+  test('removes the suppression above a dead declaration, or its unused '
+      'code when the statement stays', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+import 'dart:math';
+
+/// Used.
+void used() {
+  // ignore: unused_local_variable
+  final a = 1;
+  // ignore: unused_local_variable, no_leading_underscores_for_local_identifiers
+  final b = max(1, 2);
+  print('used');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    expect(
+      plan.edited.values.single,
+      contains(
+        'void used() {\n'
+        '  // ignore: no_leading_underscores_for_local_identifiers\n'
+        '  max(1, 2);\n'
+        "  print('used');",
+      ),
+    );
+  });
+
+  test("drops a line's fCheck codes above a dead declaration with its "
+      'lines', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+/// Used.
+void used() {
+  // ignore: fcheck_magic_numbers, unused_local_variable
+  final a = 1;
+  print('used');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    expect(
+      plan.edited.values.single,
+      contains("void used() {\n  print('used');"),
+    );
+  });
+
+  test(
+    'keeps a comment running past a dead declaration\'s line whole',
+    () async {
+      File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+/// Used.
+void used() {
+  final unused = 0; /* explains
+     the value */
+  print('used');
+}
+''');
+
+      final plan = await DeadCodeRemover.plan(
+        project.path,
+        AnalyzeFolder(project).analyze(),
+      );
+
+      final edited = plan.edited.values.single;
+      expect(edited, contains('/* explains\n     the value */'));
+      expect(edited, isNot(contains('unused')));
+    },
+  );
+
+  test("drops a removed declaration's suppression above, a reason after "
+      'the codes included', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+/// Used.
+void used() {
+  // ignore: avoid_print, fcheck_magic_numbers, unused_local_variable
+  final a = 1;
+  // ignore: unused_local_variable // kept for debugging
+  final b = 2;
+  print('used');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    expect(
+      plan.edited.values.single,
+      contains("void used() {\n  print('used');"),
+    );
+  });
+
+  test("keeps a file's fCheck opt-outs above its first declaration when "
+      'that goes', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+// ignore: fcheck_one_class_per_file, unused_element
+class _Dead {}
+
+/// Used.
+void used() => print('used');
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    final edited = plan.edited.values.single;
+    expect(edited, startsWith('// ignore: fcheck_one_class_per_file\n'));
+    expect(edited, isNot(contains('_Dead')));
+  });
+
+  test("keeps a suppression's reason, commas and all, reading no word of "
+      'it as a code', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+import 'dart:math';
+
+/// Used.
+void used() {
+  // ignore: unused_local_variable, no_leading_underscores_for_local_identifiers because the API, sadly, changed
+  final b = max(1, 2);
+  print('used');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    expect(
+      plan.edited.values.single,
+      contains(
+        '  // ignore: no_leading_underscores_for_local_identifiers because '
+        'the API, sadly, changed\n'
+        '  max(1, 2);\n',
+      ),
+    );
+  });
+
+  test('removes a dead declaration followed by several comments', () async {
+    File(p.join(project.path, 'lib/used.dart')).writeAsStringSync('''
+/// Used.
+void used() {
+  final unused = 0; /* legacy */ // to drop
+  print('used');
+}
+''');
+
+    final plan = await DeadCodeRemover.plan(
+      project.path,
+      AnalyzeFolder(project).analyze(),
+    );
+
+    final edited = plan.edited.values.single;
+    expect(edited, isNot(contains('legacy')));
+    expect(edited, contains("void used() {\n  print('used');"));
   });
 
   test('removes a wrapper with the target only it calls, a name used only '

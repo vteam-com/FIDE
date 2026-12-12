@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/language_catalog.dart';
@@ -20,7 +21,6 @@ import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
 import 'package:fide/widgets/action_card.dart';
-import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/bullet_list.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/filter_field.dart';

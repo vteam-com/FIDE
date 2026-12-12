@@ -6,6 +6,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/agent_message.dart';
 import 'package:fide/models/chat_message.dart';
+import 'package:fide/models/file_changed_exception.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/project_command.dart';
@@ -358,6 +359,8 @@ class CodeEditAgent {
     } on FileSystemException catch (e) {
       return SkillResult.failure('${e.message} ${e.path ?? ''}');
     } on StateError catch (e) {
+      return SkillResult.failure(e.message);
+    } on FileChangedException catch (e) {
       return SkillResult.failure(e.message);
     }
   }

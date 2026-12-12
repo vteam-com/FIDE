@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
 import 'package:fide/models/open_documents.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -257,6 +258,42 @@ void main() {
   test('dispose writes nothing when the text is saved', () {
     session.dispose();
 
+    expect(reader.syncWrites, 0);
+  });
+
+  test('an unreadable file stays as loaded: read-only, never formatted, '
+      'saved nor written on close', () async {
+    const placeholder = '// Error loading file';
+    session.load(
+      const DocumentState(
+        filePath: path,
+        content: placeholder,
+        isUnreadable: true,
+      ),
+    );
+    expect(session.code.readOnly, isTrue);
+    expect(session.canFormat, isFalse);
+    expect(session.caret(), isNull);
+
+    // As CodeForge's inlay hint gesture does, then a keystroke
+    session.code.readOnly = false;
+    session.code.text = 'typed';
+    expect(session.code.readOnly, isTrue);
+    expect(session.code.text, placeholder);
+    expect(session.isDirty, isFalse);
+    // A caret move after leaves the text and the selection as they are
+    session.code.selection = const TextSelection(
+      baseOffset: 0,
+      extentOffset: 2,
+    );
+    expect(session.code.text, placeholder);
+    expect(session.code.selection.extentOffset, 2);
+
+    final saved = await session.saveReporting(session.save);
+    expect(saved.tone, StatusTone.info);
+    expect(reader.files[path], 'void main() {}\n');
+
+    session.dispose();
     expect(reader.syncWrites, 0);
   });
 }

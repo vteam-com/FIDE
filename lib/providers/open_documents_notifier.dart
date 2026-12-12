@@ -111,10 +111,11 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
     _show([
       for (final document in state.documents)
         if (movedPath(document.filePath) case final moved?)
-          DocumentState(
-            filePath: moved,
-            content: files[moved] ?? document.content,
-            language: document.language,
+          document.movedTo(
+            moved,
+            language: FileTypeUtils.languageForFile(moved),
+            // A file too big to show keeps its placeholder
+            content: document.isUnreadable ? null : files[moved],
           )
         else
           document,
@@ -186,10 +187,12 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
       return;
     }
 
+    final (:content, :isUnreadable) = await _readContent(filePath);
     final document = DocumentState(
       filePath: filePath,
-      content: await _readContent(filePath),
+      content: content,
       language: FileTypeUtils.languageForFile(filePath),
+      isUnreadable: isUnreadable,
     );
     final documents = [...state.documents, document];
     _show(documents, documents.length - 1);
@@ -214,16 +217,22 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
   }
 
   /// Writes [content] to [filePath] and records it as the clean, saved
-  /// content of its document.
+  /// content of its document; throws, writing nothing, for a document
+  /// whose text couldn't be read.
   Future<void> save(String filePath, String content) async {
+    if (_isUnreadable(filePath)) {
+      throw FileSystemException(AppStrings.unreadableNotSaved, filePath);
+    }
     await _reader.write(filePath, content);
     update(filePath, content: content, isDirty: false);
     _onSaved([filePath]);
   }
 
   /// Writes [content] to [filePath] immediately without changing state,
-  /// for an editor that is closing and can neither wait nor notify.
+  /// for an editor that is closing and can neither wait nor notify;
+  /// nothing for a document whose text couldn't be read.
   void saveOnClose(String filePath, String content) {
+    if (_isUnreadable(filePath)) return;
     _reader.writeSync(filePath, content);
   }
 
@@ -277,22 +286,43 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
   /// their recorded content.
   Future<void> saveAll() async {
     if (state.active?.isDirty ?? false) await _activeEditor.save();
-    for (final document in state.documents.where((d) => d.isDirty).toList()) {
+    for (final document
+        in state.documents
+            .where((d) => d.isDirty && !d.isUnreadable)
+            .toList()) {
       await save(document.filePath, document.content);
     }
   }
 
   /// Text content of [filePath]; empty for images, sounds and missing
-  /// files.
-  Future<String> _readContent(String filePath) async {
-    if (FileTypeUtils.viewKindOf(filePath).isMedia) return '';
+  /// files; a placeholder, flagged unreadable, for a file too big or not
+  /// readable as text.
+  Future<({String content, bool isUnreadable})> _readContent(
+    String filePath,
+  ) async {
+    if (FileTypeUtils.viewKindOf(filePath).isMedia) {
+      return (content: '', isUnreadable: false);
+    }
     try {
-      if (!await _reader.exists(filePath)) return '';
-      return await _reader.read(filePath);
+      if (!await _reader.exists(filePath)) {
+        return (content: '', isUnreadable: false);
+      }
+      final text = await _reader.tryRead(filePath);
+      return text == null
+          ? (content: FileContentReader.tooBigMessage, isUnreadable: true)
+          : (content: text, isUnreadable: false);
     } on IOException catch (e) {
       // Unreadable, or not UTF-8 text (a FileSystemException too)
       _logger.warning('File not read: $e');
-      return AppStrings.fileNotLoaded;
+      return (content: AppStrings.fileNotLoaded, isUnreadable: true);
     }
+  }
+
+  /// Whether the open [filePath]'s text couldn't be read, its content a
+  /// placeholder that must not be saved over it.
+  bool _isUnreadable(String filePath) {
+    final index = state.indexOf(filePath);
+    return index != OpenDocuments.noActiveDocument &&
+        state.documents[index].isUnreadable;
   }
 }

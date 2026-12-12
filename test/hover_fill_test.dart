@@ -19,9 +19,7 @@ void main() {
   Color fillOf(WidgetTester tester) =>
       tester.widget<ColoredBox>(find.byType(ColoredBox).last).color;
 
-  testWidgets('fills while hovered, the selected fill winning', (
-    tester,
-  ) async {
+  testWidgets('fills while hovered, the selected fill winning', (tester) async {
     await pump(tester);
     final context = tester.element(find.text('entry'));
     expect(fillOf(tester), Colors.transparent);

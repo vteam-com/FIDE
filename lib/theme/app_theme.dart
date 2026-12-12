@@ -63,9 +63,7 @@ class AppTheme {
         style: MenuStyle(shape: WidgetStatePropertyAll(boxShape)),
       ),
       dialogTheme: const DialogThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.islandBox,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.islandBox),
         titleTextStyle: AppTextStyle.title,
       ),
       dividerColor: lineColor,

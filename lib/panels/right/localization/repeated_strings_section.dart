@@ -1,6 +1,7 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/localization_data.dart';
@@ -9,7 +10,6 @@ import 'package:fide/models/repeated_string.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
-import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/section_list.dart';

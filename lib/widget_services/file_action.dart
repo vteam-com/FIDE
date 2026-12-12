@@ -1,5 +1,7 @@
+import 'dart:io';
+
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -18,31 +20,31 @@ import 'package:path/path.dart' as p;
 /// details, so each action reads and works the same everywhere.
 enum FileAction {
   /// Opens the file in FIDE's editor, from the center view showing.
-  open('Open in FIDE'),
+  open(AppStrings.openInFide),
 
   /// Opens the file in the app the system opens its type with.
-  openWithDefaultApp('Open in Default App'),
+  openWithDefaultApp(AppStrings.openInDefaultApp),
 
   /// Shows the file in FIDE's Explorer.
-  revealInExplorer('Reveal in FIDE Explorer'),
+  revealInExplorer(AppStrings.revealInFideExplorer),
 
   /// Shows the file in FIDE's Organized tab.
-  revealInOrganized('Reveal in FIDE Organized'),
+  revealInOrganized(AppStrings.revealInFideOrganized),
 
   /// Shows the file's first finding in FIDE's Analyzer tab.
-  revealInAnalyzer('Reveal in FIDE Analyzer'),
+  revealInAnalyzer(AppStrings.revealInFideAnalyzer),
 
   /// Shows the file or folder in the system's file manager.
-  revealInFileManager('Reveal in'),
+  revealInFileManager(AppStrings.revealIn),
 
   /// Copies the full path.
-  copyFullPath('Copy Full Path', isCopy: true),
+  copyFullPath(AppStrings.copyFullPath, isCopy: true),
 
   /// Copies the path from the project's folder.
-  copyRelativePath('Copy Relative Path', isCopy: true),
+  copyRelativePath(AppStrings.copyRelativePath, isCopy: true),
 
   /// Copies the name.
-  copyName('Copy Name', isCopy: true);
+  copyName(AppStrings.copyName, isCopy: true);
 
   const FileAction(this._label, {this.isCopy = false});
 
@@ -51,7 +53,7 @@ enum FileAction {
   /// Icon shown before the label: a reveal in FIDE shows its tab's glyph,
   /// every copy [AppIcon.copy].
   IconData get icon => switch (this) {
-    open => Icons.edit_note,
+    open => AppIcon.openInFide,
     openWithDefaultApp => Icons.open_in_new,
     revealInExplorer => LeftPanelTab.folder.icon,
     revealInOrganized => LeftPanelTab.organized.icon,
@@ -109,7 +111,7 @@ enum FileAction {
         await _orShowError(
           context,
           path,
-          DataKeys.open,
+          AppStrings.openVerb,
           () => ref.read(desktopShellProvider).openWithDefaultApp(path),
         );
       case revealInExplorer:
@@ -123,7 +125,7 @@ enum FileAction {
         await _orShowError(
           context,
           path,
-          'reveal',
+          AppStrings.revealVerb,
           () => isDirectory
               ? shell.revealInFileManager(path)
               : shell.revealFile(path),
@@ -132,7 +134,7 @@ enum FileAction {
         MessageBox.copyToClipboard(
           context,
           path,
-          confirmation: 'Full path copied to clipboard',
+          confirmation: AppStrings.fullPathCopied,
         );
       case copyRelativePath:
         final projectPath = ref.read(currentProjectPathProvider);
@@ -140,18 +142,19 @@ enum FileAction {
         MessageBox.copyToClipboard(
           context,
           p.relative(path, from: projectPath),
-          confirmation: 'Relative path copied to clipboard',
+          confirmation: AppStrings.relativePathCopied,
         );
       case copyName:
         MessageBox.copyToClipboard(
           context,
           p.basename(path),
-          confirmation: 'Name copied to clipboard',
+          confirmation: AppStrings.nameCopied,
         );
     }
   }
 
-  /// Runs [action], telling the user when it fails to [verb] [path].
+  /// Runs [action], telling the user when the command it runs can't start
+  /// to [verb] [path].
   static Future<void> _orShowError(
     BuildContext context,
     String path,
@@ -160,7 +163,7 @@ enum FileAction {
   ) async {
     try {
       await action();
-    } catch (e) {
+    } on ProcessException catch (e) {
       if (context.mounted) {
         MessageBox.showError(
           context,

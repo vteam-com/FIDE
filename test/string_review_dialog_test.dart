@@ -6,6 +6,7 @@ import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_plan.dart';
 import 'package:fide/models/string_review.dart';
+import 'package:fide/widgets/location_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,13 +78,17 @@ void main() {
   testWidgets('checking a string neither judges the strings again nor '
       'builds the rows out of view', (tester) async {
     final strings = review();
+    var opened = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Center(
             child: SizedBox(
               height: 600,
-              child: StringReviewDialog(review: strings, onOpen: (_) {}),
+              child: StringReviewDialog(
+                review: strings,
+                onOpen: (_) => opened++,
+              ),
             ),
           ),
         ),
@@ -99,11 +104,19 @@ void main() {
     expect(unselect.evaluate().length, lessThan(_shownCount));
     final calls = strings.candidateCalls;
 
-    // The first two strings' checkboxes, each unselected in turn
+    // The first string's checkbox, then the second string's row: a tap
+    // on a row a fix can take toggles it, never opening its code
     await tester.tap(unselect.first);
     await tester.pump();
-    await tester.tap(unselect.first);
+    final secondRow = find.ancestor(
+      of: unselect.first,
+      matching: find.byType(LocationRow),
+    );
+    await tester.tap(
+      find.descendant(of: secondRow, matching: find.byType(Text)).first,
+    );
     await tester.pump();
+    expect(opened, 0);
 
     expect(strings.candidateCalls, calls);
     expect(find.byTooltip(AppStrings.select), findsNWidgets(2));

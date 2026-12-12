@@ -42,6 +42,7 @@ class EditorControllers {
     navigator = EditorNavigator(code, isActive);
     search = EditorSearchController(
       code,
+      isEditable: () => !session.isUnreadable,
       onMatchSelected: navigator.revealSelectionAfterFrame,
     );
     shortcuts = EditorShortcuts.of(code);

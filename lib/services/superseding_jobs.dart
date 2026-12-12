@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:fide/services/generations.dart';
 import 'package:fide/services/serial_runs.dart';
+import 'package:logging/logging.dart';
+
+/// Logs the failures of jobs dropped once they started, which no one
+/// waits for.
+final Logger _logger = Logger('SupersedingJobs');
 
 /// Runs jobs one at a time, through [SerialRuns], so none overlaps the
 /// one before; a job is skipped when, by its turn, a later job of its
@@ -28,7 +33,8 @@ class SupersedingJobs {
   /// calls [onSuperseded] instead, such as to answer whoever waits for it.
   /// Whatever it throws, while not dropped, goes to [onError], which so
   /// sees every failure, as a job's caller would; a job that throws once
-  /// dropped calls [onSuperseded], so every job ends answered.
+  /// dropped, a later job of its kind queued included, calls
+  /// [onSuperseded], so every job ends answered.
   void add(
     Future<void> Function() job, {
     Object? kind,
@@ -38,14 +44,17 @@ class SupersedingJobs {
   }) {
     final generation = _generations.current;
     final id = kind == null ? null : _latest[kind] = (_latest[kind] ?? 0) + 1;
-    bool kept() => isAlive() && _generations.holds(generation);
+    bool kept() =>
+        isAlive() &&
+        _generations.holds(generation) &&
+        (kind == null || _latest[kind] == id);
     var started = false;
     unawaited(
       _runs
           .run(() {
             started = true;
             return job();
-          }, isCurrent: () => kept() && (kind == null || _latest[kind] == id))
+          }, isCurrent: kept)
           .then(
             (_) {
               if (!started) onSuperseded?.call();
@@ -55,6 +64,7 @@ class SupersedingJobs {
               if (kept()) {
                 onError(error);
               } else {
+                _logger.warning('A dropped job failed: $error');
                 onSuperseded?.call();
               }
             },

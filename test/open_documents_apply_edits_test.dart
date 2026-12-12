@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/models/file_changed_exception.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/active_editor.dart';
@@ -95,7 +96,7 @@ void main() {
         documents.update(a, content: 'class Typing {}', isDirty: true);
         return {a: 'class B {}'};
       }),
-      throwsStateError,
+      throwsA(isA<FileChangedException>()),
     );
     expect(File(a).readAsStringSync(), 'class A {}');
   });

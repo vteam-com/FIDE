@@ -81,11 +81,19 @@ class ProjectFileStore {
       if (Directory(dir).existsSync()) dir,
   ];
 
-  /// The text of the file at [path].
+  /// The text of the file at [path], or [FileContentReader.tooBigMessage]
+  /// when it is too big to read whole: what a question reads.
   ///
   /// Throws a [FormatException] when [path] is outside the project and a
   /// [FileSystemException] when the file can't be read.
   Future<String> read(String path) async => reader.read(resolve(path));
+
+  /// The whole text of the file at [path], whatever its size, as an edit
+  /// writes it back: never the placeholder [read] gives.
+  ///
+  /// Throws as [read] does.
+  Future<String> readToEdit(String path) async =>
+      reader.readToEdit(resolve(path));
 
   /// The lines of the project's files holding [text], whatever its case,
   /// at most [limit] of them, each once, as `path:line: text` with the

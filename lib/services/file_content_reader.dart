@@ -3,8 +3,9 @@ import 'dart:typed_data';
 
 import 'package:fide/constants/core_constants.dart';
 
-/// Reads and writes the content of project files: text, refusing files
-/// too big to edit, and bytes; deletes the files a project-wide edit
+/// Reads and writes the content of project files: text, for the editor
+/// refusing files too big to show ([read], [tryRead]), whole for an edit
+/// ([readToEdit]), and bytes; deletes the files a project-wide edit
 /// moves.
 ///
 /// Kept apart from the tree models so they stay plain data, and next to
@@ -37,6 +38,13 @@ class FileContentReader {
   Future<String> read(String filePath) async {
     return await tryRead(filePath) ?? tooBigMessage;
   }
+
+  /// The whole text of the file at [filePath], whatever its size, for an
+  /// edit written back over it: never [tooBigMessage], which would replace
+  /// the file; [maxFileSize] only spares the editor showing it.
+  ///
+  /// Throws a [FileSystemException] when it can't be read as UTF-8 text.
+  Future<String> readToEdit(String filePath) => File(filePath).readAsString();
 
   /// The bytes of the file at [filePath], whatever its size.
   ///

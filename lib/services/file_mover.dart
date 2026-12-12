@@ -55,12 +55,13 @@ class FileMover {
     // Only a file whose text names a moved file can need a rewrite
     final names = {for (final from in moves.keys) p.posix.basename(from)};
     final contents = <String, String>{
-      for (final from in moves.keys) from: await reader.read(absolute(from)),
+      for (final from in moves.keys)
+        from: await reader.readToEdit(absolute(from)),
     };
     for (final path in await listDartFiles(projectPath)) {
       final relative = ProjectPaths(projectPath).relativeOf(path);
       if (contents.containsKey(relative)) continue;
-      final content = await reader.read(path);
+      final content = await reader.readToEdit(path);
       if (names.any(content.contains)) contents[relative] = content;
     }
     return {

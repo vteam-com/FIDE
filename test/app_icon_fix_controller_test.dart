@@ -33,7 +33,9 @@ class FakeFixer extends AppIconFixer {
   ) async {
     fixed.add(platform);
     sources.add(masterPath);
-    if (failing.contains(platform)) throw const AppIconFixException('no icon set');
+    if (failing.contains(platform)) {
+      throw const AppIconFixException('no icon set');
+    }
     return ['${platform.name}/icon.png'];
   }
 }

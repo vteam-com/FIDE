@@ -11,7 +11,7 @@ import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_edit.dart';
-import 'package:fide/models/text_offsets.dart';
+import 'package:fide/services/dead_declaration_cut.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
@@ -206,7 +206,7 @@ class DeadCodeRemover {
         kept.add('$where: an override');
         continue;
       }
-      final cut = _cutOf(node, content);
+      final cut = DeadDeclarationCut.of(node, content);
       if (cut == null) {
         kept.add('$where: declared with other variables');
         continue;
@@ -237,52 +237,6 @@ class DeadCodeRemover {
         path: TextEdit.applyAll(files[path]!, _outermost(cuts)),
     };
   }
-
-  /// The cut removing [node] from [content], its documentation and
-  /// annotations included, whole lines; an unused variable's initializer
-  /// stays as a statement when it may do something. Null for a variable
-  /// declared with others.
-  static TextEdit? _cutOf(AstNode node, String content) {
-    var target = node;
-    // The initializer kept as a statement, empty when none is
-    var kept = '';
-    if (node is VariableDeclaration) {
-      final list = node.parent;
-      final statement = list?.parent;
-      if (list is! VariableDeclarationList ||
-          list.variables.length > 1 ||
-          statement is! VariableDeclarationStatement) {
-        return null;
-      }
-      target = statement;
-      final value = node.initializer;
-      if (value != null && list.lateKeyword == null && !_isInert(value)) {
-        kept = '${value.toSource()};';
-      }
-    }
-    // Other code on its lines stays: only the node's own range goes
-    final lineStart = TextOffsets.lineStartOf(content, target.offset);
-    final lineEnd = TextOffsets.lineEndOf(content, target.end);
-    if (content.substring(lineStart, target.offset).trim().isNotEmpty ||
-        content.substring(target.end, lineEnd).trim().isNotEmpty) {
-      return TextEdit(target.offset, target.end - target.offset, kept);
-    }
-    final indent = TextOffsets.indentOf(content, target.offset);
-    return TextEdit.wholeLines(
-      content,
-      target.offset,
-      target.end,
-      kept.isEmpty ? '' : '$indent$kept\n',
-    );
-  }
-
-  /// Whether evaluating [value] does nothing but give a value: a literal,
-  /// a name, or a constant.
-  static bool _isInert(Expression value) => switch (value) {
-    Literal() || Identifier() || FunctionExpression() => true,
-    InstanceCreationExpression(:final isConst) => isConst,
-    _ => false,
-  };
 
   /// [cuts] without those inside another, such as a dead method of a
   /// dead class, and with one of those cutting the same range.

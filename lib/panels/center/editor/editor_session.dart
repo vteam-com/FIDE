@@ -74,6 +74,14 @@ class EditorSession extends ChangeNotifier {
 
   bool _isDisposed = false;
 
+  /// Whether [_quietly] is changing [code], whose changes then publish
+  /// nothing.
+  bool _isQuiet = false;
+
+  /// Whether the file loaded is a placeholder for text that couldn't be
+  /// read, kept read-only.
+  bool _isUnreadable = false;
+
   bool _showsDiff = false;
 
   /// The [CodeForgeController.contentVersion] last loaded or published,
@@ -85,14 +93,21 @@ class EditorSession extends ChangeNotifier {
 
   String _savedText = '';
 
-  /// Whether the file's type can be formatted.
-  bool get canFormat => CodeFormatter.canFormat(_filePath);
+  /// Whether the file loaded shows a placeholder for text that couldn't
+  /// be read, never edited.
+  bool get isUnreadable => _isUnreadable;
+
+  /// Whether the file's type can be formatted, its text read.
+  bool get canFormat => !_isUnreadable && CodeFormatter.canFormat(_filePath);
 
   /// What the caret is on, with [finding], its line's problems; null
-  /// without a file or a valid selection.
+  /// without a file, a valid selection, or the file's own text.
   EditorCaret? caret({({StatusTone tone, String message})? finding}) {
     final selection = code.selection;
-    if (_filePath.isEmpty || !selection.isValid) return null;
+    // A placeholder's offsets are not the file's
+    if (_filePath.isEmpty || _isUnreadable || !selection.isValid) {
+      return null;
+    }
     final (:line, :column) = cursor;
     final lineIndex = line - 1;
     return EditorCaret.at(
@@ -160,8 +175,15 @@ class EditorSession extends ChangeNotifier {
   /// Formats the text as [format] does, without applying it: the
   /// [formatted] text for the editor to apply, then to tell [outcome];
   /// without [formatted], [outcome] tells why there is none: the file's
-  /// type can't be formatted or the formatter failed.
+  /// type can't be formatted, its text couldn't be read, or the formatter
+  /// failed.
   Future<({String? formatted, ActionOutcome outcome})> formatText() async {
+    if (_isUnreadable) {
+      return (
+        formatted: null,
+        outcome: const ActionOutcome.info(AppStrings.unreadableNotEdited),
+      );
+    }
     if (!canFormat) {
       return (
         formatted: null,
@@ -214,6 +236,9 @@ class EditorSession extends ChangeNotifier {
   /// loaded, and tells how it went, naming the file.
   Future<ActionOutcome> saveReporting(AsyncCallback save) async {
     final name = p.basename(_filePath);
+    if (_isUnreadable) {
+      return const ActionOutcome.info(AppStrings.unreadableNotSaved);
+    }
     try {
       await save();
       return ActionOutcome.success('Saved $name');
@@ -243,6 +268,12 @@ class EditorSession extends ChangeNotifier {
     // this file's
     _showsDiff = false;
     _filePath = document.filePath;
+    // A placeholder for text that couldn't be read is never edited; set
+    // before the text, whose change tells CodeForge to read it
+    // Changed only with it, as CodeForge's inlay hints set it too
+    final wasUnreadable = _isUnreadable;
+    _isUnreadable = document.isUnreadable;
+    if (_isUnreadable || wasUnreadable) code.readOnly = _isUnreadable;
     _quietly(() => code.text = document.content);
     _showToLanguageServer();
     restoreSelection(document.selection);
@@ -266,9 +297,9 @@ class EditorSession extends ChangeNotifier {
   }
 
   /// Writes the text to the file and records it as saved; throws when the
-  /// write fails.
+  /// write fails. A file whose text couldn't be read is left as it is.
   Future<void> save() async {
-    if (_filePath.isEmpty) return;
+    if (_filePath.isEmpty || _isUnreadable) return;
     final text = code.text;
     await _documents.save(_filePath, text);
     if (_isDisposed) return;
@@ -285,7 +316,7 @@ class EditorSession extends ChangeNotifier {
     _isDisposed = true;
     code.removeListener(_onCodeChanged);
     _publishSelection();
-    if (_isDirty && _filePath.isNotEmpty) {
+    if (_isDirty && _filePath.isNotEmpty && !_isUnreadable) {
       try {
         _documents.saveOnClose(_filePath, code.text);
       } catch (e) {
@@ -312,8 +343,20 @@ class EditorSession extends ChangeNotifier {
   /// publishes the text and the selection; a caret move or a decoration
   /// publishes nothing. Listeners are told of either.
   void _onCodeChanged() {
-    if (_isDisposed) return;
+    if (_isDisposed || _isQuiet) return;
     _cursor = null;
+    if (_isUnreadable) {
+      // CodeForge's inlay hint gesture clears readOnly when it ends: set
+      // again before CodeForge's listener, added after this one, reads it;
+      // an edit made meanwhile undone, publishing nothing
+      code.readOnly = true;
+      if (code.contentVersion != _publishedVersion) {
+        _quietly(() => code.text = _savedText);
+        _publishedVersion = code.contentVersion;
+      }
+      notifyListeners();
+      return;
+    }
     final version = code.contentVersion;
     if (version != _publishedVersion) {
       _publishedVersion = version;
@@ -352,7 +395,8 @@ class EditorSession extends ChangeNotifier {
     final server = _languageServer;
     if (server == null) return;
     final shown = code.openedFile;
-    if (server.analyzes(_filePath)) {
+    // A placeholder is never shown: the server goes on with what is on disk
+    if (!_isUnreadable && server.analyzes(_filePath)) {
       // CodeForge stops showing the file shown before itself; the text
       // just loaded goes to the server with the file
       code.openFile = _filePath;
@@ -363,11 +407,15 @@ class EditorSession extends ChangeNotifier {
   }
 
   /// Runs [change] on [code] without publishing it as an edit; the caret
-  /// may move, so its [cursor] is computed again.
+  /// may move, so its [cursor] is computed again. The listener stays
+  /// registered, first, ahead of CodeForge's own (see [_onCodeChanged]).
   void _quietly(VoidCallback change) {
-    code.removeListener(_onCodeChanged);
-    change();
-    code.addListener(_onCodeChanged);
+    _isQuiet = true;
+    try {
+      change();
+    } finally {
+      _isQuiet = false;
+    }
     _cursor = null;
   }
 }

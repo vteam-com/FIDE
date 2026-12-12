@@ -6,12 +6,21 @@ import 'package:flutter/widgets.dart';
 /// Find and replace in an editor's text: the find bar's fields and
 /// visibility, the query's matches, and selecting them in the editor.
 class EditorSearchController extends ChangeNotifier {
-  /// Creates find and replace for the text of [_code]; [onMatchSelected]
-  /// is called each time a match gets selected, to scroll it into view.
-  EditorSearchController(this._code, {this.onMatchSelected});
+  /// Creates find and replace for the text of [_code], replacing only
+  /// while [isEditable]; [onMatchSelected] is called each time a match
+  /// gets selected, to scroll it into view.
+  EditorSearchController(
+    this._code, {
+    this.isEditable = _alwaysEditable,
+    this.onMatchSelected,
+  });
 
   /// The editor searched and edited.
   final CodeForgeController _code;
+
+  /// Whether the text can be edited: not while it is a placeholder for
+  /// text that couldn't be read.
+  final bool Function() isEditable;
 
   /// Called after a match is selected in the editor.
   final VoidCallback? onMatchSelected;
@@ -110,9 +119,16 @@ class EditorSearchController extends ChangeNotifier {
   /// the find bar. Returns whether a match got selected.
   bool findPrevious() => _step(backward: true);
 
+  /// Whether the matches can be replaced: not while not [isEditable].
+  bool get canReplace => isEditable();
+
+  /// The default [isEditable]: always.
+  static bool _alwaysEditable() => true;
+
   /// Replaces the current match, then selects the next one after the
-  /// replacement.
+  /// replacement; nothing in a read-only editor.
   void replace() {
+    if (!canReplace) return;
     // Matches go stale once the text is edited by hand
     _search.run(_code.text, _search.query, fromOffset: _code.selection.start);
     if (!_search.hasMatches) return;
@@ -126,8 +142,9 @@ class EditorSearchController extends ChangeNotifier {
   }
 
   /// Replaces every match in one undoable edit; returns how many were
-  /// replaced.
+  /// replaced, none in a read-only editor.
   int replaceAll() {
+    if (!canReplace) return 0;
     final text = _code.text;
     final replaced = EditorSearch.replaceAll(
       text,

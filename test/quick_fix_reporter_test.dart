@@ -30,15 +30,17 @@ void main() {
     var closed = false;
 
     unawaited(
-      reporter.block('Upgrade Packages', (_) async {
-        // As the controller does: reported while the dialog is up
-        const QuickFixOutcome outcome = (
-          summary: 'Upgraded 2 packages',
-          changedFiles: ['pubspec.yaml'],
-        );
-        await reporter.notify(outcome.summary, StatusTone.success);
-        return outcome;
-      }).then((_) => closed = true),
+      reporter
+          .block('Upgrade Packages', (_) async {
+            // As the controller does: reported while the dialog is up
+            const QuickFixOutcome outcome = (
+              summary: 'Upgraded 2 packages',
+              changedFiles: ['pubspec.yaml'],
+            );
+            await reporter.notify(outcome.summary, StatusTone.success);
+            return outcome;
+          })
+          .then((_) => closed = true),
     );
     await tester.pumpAndSettle();
 
@@ -59,9 +61,7 @@ void main() {
     expect(find.byType(BlockingTaskDialog), findsNothing);
   });
 
-  testWidgets('a message while no dialog is up shows as a bar', (
-    tester,
-  ) async {
+  testWidgets('a message while no dialog is up shows as a bar', (tester) async {
     final reporter = QuickFixReporter(await appContext(tester));
 
     await reporter.notify('The AI is busy', StatusTone.error);

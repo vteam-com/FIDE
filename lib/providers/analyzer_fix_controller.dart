@@ -96,7 +96,7 @@ class AnalyzerFixController extends Notifier<Object?> {
       }
       final contents = {
         for (final path in fix.paths)
-          path: await _reader.read(p.join(projectPath, path)),
+          path: await _reader.readToEdit(p.join(projectPath, path)),
       };
       final applied = fix.applyTo(contents);
       _refuseNewIssues(layers, applied.contents, packageName);

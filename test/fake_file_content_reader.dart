@@ -16,8 +16,12 @@ class FakeFileContentReader extends FileContentReader {
   @override
   Future<bool> exists(String filePath) async => files.containsKey(filePath);
 
+  /// Never too big: [read] gives the same text, through this.
   @override
-  Future<String> read(String filePath) async => files[filePath]!;
+  Future<String?> tryRead(String filePath) async => files[filePath]!;
+
+  @override
+  Future<String> readToEdit(String filePath) async => files[filePath]!;
 
   @override
   Future<void> write(String filePath, String content) async {

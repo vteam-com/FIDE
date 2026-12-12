@@ -1,12 +1,12 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_fix.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/ui_state_providers.dart';
-import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';

@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_system_item.dart';
@@ -16,7 +17,6 @@ import 'package:fide/providers/project_categories_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/file_tree_row.dart';
 import 'package:fide/widgets/asset_kind_icon.dart';
-import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/folder_node.dart';
 import 'package:fide/widgets/loading_indicator.dart';

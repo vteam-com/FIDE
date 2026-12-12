@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/file_changed_exception.dart';
 import 'package:fide/models/preview_frame.dart';
 import 'package:fide/models/preview_item.dart';
 import 'package:fide/models/preview_scan.dart';
@@ -47,16 +49,21 @@ class PreviewCodeActions extends Notifier<PreviewGenerationState> {
     state = state.copyWith(isGenerating: true, skipped: const []);
     PreviewGeneration? generation;
     try {
-      final content = await ref.read(fileContentReaderProvider).read(path);
+      // Generated from the editor's text, which the edit saves first
+      final content =
+          ref.read(openDocumentsProvider).contentOf(path) ??
+          await ref.read(fileContentReaderProvider).readToEdit(path);
       final result = generation = await ref
           .read(previewGeneratorProvider)
           .generateFile(projectPath: project, path: path, content: content);
       if (result.added.isNotEmpty) {
         // Written only over the content it was generated from
-        await _editFile(
-          path,
-          (current) => current == content ? result.content : null,
-        );
+        await _editFile(path, (current) {
+          if (current != content) {
+            throw const FileChangedException(AppStrings.previewFileChanged);
+          }
+          return result.content;
+        });
       }
       if (ref.mounted && _previewPath == path) {
         state = state.copyWith(skipped: result.skipped);

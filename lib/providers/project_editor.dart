@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/file_changed_exception.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -106,7 +108,7 @@ class ProjectEditor {
   }) async {
     ({String edited, String written})? result;
     await applyEdits(() async {
-      final edited = edit(await _reader.read(path));
+      final edited = edit(await _reader.readToEdit(path));
       if (edited == null) return const {};
       final written = await formatter.formatOrKeep(path, edited);
       result = (edited: edited, written: written);
@@ -123,9 +125,8 @@ class ProjectEditor {
     await _documents.saveAll();
     final files = await edit();
     if (_documents.unsavedAmong(files.keys) case final editedMeanwhile?) {
-      throw StateError(
-        '${p.basename(editedMeanwhile)} was edited '
-        'meanwhile, so nothing was changed',
+      throw FileChangedException(
+        AppStrings.editedMeanwhile(p.basename(editedMeanwhile)),
       );
     }
     return files;

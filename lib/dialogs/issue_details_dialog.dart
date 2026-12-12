@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/dialogs/string_review_dialog.dart';
 import 'package:fide/models/locale_number.dart';
@@ -14,7 +15,6 @@ import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/widgets/app_dialog.dart';
-import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/markdown_text.dart';

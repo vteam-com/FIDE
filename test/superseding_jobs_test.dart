@@ -129,4 +129,36 @@ void main() {
     expect(errors, isEmpty);
     expect(superseded, 1);
   });
+
+  test('a job failing once a later one of its kind is queued calls '
+      'onSuperseded, not onError', () async {
+    final jobs = SupersedingJobs();
+    final errors = <Object>[];
+    var superseded = 0;
+    final started = Completer<void>();
+    final failing = Completer<void>();
+    jobs.add(
+      () async {
+        started.complete();
+        await failing.future;
+        throw StateError('too late');
+      },
+      kind: #preview,
+      isAlive: () => true,
+      onError: errors.add,
+      onSuperseded: () => superseded++,
+    );
+    await started.future;
+    jobs.add(
+      () async {},
+      kind: #preview,
+      isAlive: () => true,
+      onError: errors.add,
+    );
+    failing.complete();
+    await pumpEventQueue();
+
+    expect(errors, isEmpty);
+    expect(superseded, 1);
+  });
 }

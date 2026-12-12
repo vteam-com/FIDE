@@ -17,6 +17,7 @@ void main() {
     expect(await reader.isWithinMaxSize(path), true);
     expect(await reader.tryRead(path), 'void main() {}');
     expect(await reader.read(path), 'void main() {}');
+    expect(await reader.readToEdit(path), 'void main() {}');
   });
 
   test('refuses a file over the size limit', () async {
@@ -26,6 +27,10 @@ void main() {
     expect(await reader.isWithinMaxSize(path), false);
     expect(await reader.tryRead(path), isNull);
     expect(await reader.read(path), FileContentReader.tooBigMessage);
+    expect(
+      await reader.readToEdit(path),
+      hasLength(FileContentReader.maxFileSize + 1),
+    );
   });
 
   test('writes text, creating folders, and reads bytes back', () async {

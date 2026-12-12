@@ -103,7 +103,10 @@ class _SchemeDefinition {
     };
     final (given, unread) = _rolesOf(call, colors, isDark);
     final roles = switch (call.fullName) {
-      CodeTaxonomy.colorSchemeClass => ColorRoles.complete(given, isDark: isDark),
+      CodeTaxonomy.colorSchemeClass => ColorRoles.complete(
+        given,
+        isDark: isDark,
+      ),
       'ColorScheme.light' ||
       'ColorScheme.dark' => ColorRoles.legacy(given, isDark: isDark),
       'ColorScheme.fromSeed' => _fromSeed(

@@ -1,8 +1,9 @@
+import 'package:fide/widgets/app_checkbox.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A dense row with its checkbox first, answering a yes/no question, such
-/// as a language to support; a list's entries are [TreeRow]-based rows,
-/// a checkbox as their icon when they can be picked.
+/// as a language to support; a list's entries are `TreeRow`-based rows,
+/// an [AppCheckbox] as their icon when they can be picked.
 ///
 /// The one checkbox row of the app.
 class CheckListTile extends StatelessWidget {
@@ -34,16 +35,16 @@ class CheckListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
-    return CheckboxListTile(
-      dense: true,
-      controlAffinity: ListTileControlAffinity.leading,
-      value: value,
-      onChanged: onChanged == null
-          ? null
-          : (checked) => onChanged(checked ?? false),
-      title: title,
-      subtitle: subtitle,
-      secondary: trailing,
+    return MergeSemantics(
+      child: ListTile(
+        dense: true,
+        enabled: onChanged != null,
+        leading: AppCheckbox(value: value, onChanged: onChanged),
+        title: title,
+        subtitle: subtitle,
+        trailing: trailing,
+        onTap: onChanged == null ? null : () => onChanged(!value),
+      ),
     );
   }
 }

@@ -50,4 +50,7 @@ class AppIcon {
   /// A fix FIDE's own code makes at once, such as Fix, Fix All or
   /// Generate Previews: the magic wand.
   static const IconData fix = Icons.auto_fix_high;
+
+  /// Opens a file, or a place in it, in FIDE's editor.
+  static const IconData openInFide = Icons.edit_note;
 }

@@ -42,8 +42,12 @@ class OpenDocuments {
     activeIndex: activeIndex,
   );
 
-  /// The editor's text for [filePath], or null when it isn't open.
-  String? contentOf(String filePath) => documentOf(filePath)?.content;
+  /// The editor's text for [filePath]; null when it isn't open or shows a
+  /// placeholder for text that couldn't be read, so readers read the file.
+  String? contentOf(String filePath) => switch (documentOf(filePath)) {
+    final document? when !document.isUnreadable => document.content,
+    _ => null,
+  };
 
   /// The open document of [filePath], or null when it isn't open.
   DocumentState? documentOf(String filePath) {

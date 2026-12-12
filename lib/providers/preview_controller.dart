@@ -301,7 +301,8 @@ class PreviewController extends Notifier<PreviewState> {
       );
       final host = _host;
       if (host != null) {
-        await (await ref.read(previewSourcesProvider).registry(project)).writeEmptyRegistry();
+        await (await ref.read(previewSourcesProvider).registry(project))
+            .writeEmptyRegistry();
         if (_isCurrent(project)) await host.reload();
       }
       return;

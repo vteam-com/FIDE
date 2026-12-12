@@ -28,8 +28,7 @@ class LinuxDesktopShell extends DesktopShell {
   String get fileManagerName => 'File Manager';
 
   @override
-  Future<void> openWithDefaultApp(String file) =>
-      runner.run('xdg-open', [file]);
+  Future<void> openWithDefaultApp(String file) => _xdgOpen(file);
 
   @override
   Future<Process> playSound(String file) async {
@@ -59,6 +58,10 @@ class LinuxDesktopShell extends DesktopShell {
   }
 
   @override
-  Future<void> revealInFileManager(String directory) =>
-      runner.run('xdg-open', [directory]);
+  Future<void> revealInFileManager(String directory) => _xdgOpen(directory);
+
+  /// Opens [path] with `xdg-open`, failing on any exit code but 0: its 4,
+  /// action failed, comes from the tool it runs (`gio open`, `kde-open`),
+  /// which exits once the app starts, so only when none could.
+  Future<void> _xdgOpen(String path) => _launch('xdg-open', [path]);
 }

@@ -5,8 +5,8 @@ import 'package:fide/services/preview_generator.dart';
 import 'package:fide/services/preview_host.dart';
 import 'package:fide/services/preview_project_scanner.dart';
 import 'package:fide/services/preview_scanner.dart';
-import 'package:fide/services/preview_sources.dart';
 import 'package:fide/services/preview_size_fixer.dart';
+import 'package:fide/services/preview_sources.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Makes the [PreviewHost] of the project at `projectPath`, reporting to

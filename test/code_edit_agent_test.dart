@@ -41,6 +41,9 @@ class _MemoryFileStore extends ProjectFileStore {
       (throw FileSystemException('No such file', path));
 
   @override
+  Future<String> readToEdit(String path) => read(path);
+
+  @override
   Future<List<String>> search(String text, {required int limit}) async => [
     for (final MapEntry(key: path, value: content) in files.entries)
       for (final (index, line) in content.split('\n').indexed)

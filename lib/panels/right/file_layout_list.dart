@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/locale_number.dart';
@@ -8,7 +9,6 @@ import 'package:fide/panels/right/analyzer_findings_list.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
-import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/code_category_icon.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/primary_button.dart';

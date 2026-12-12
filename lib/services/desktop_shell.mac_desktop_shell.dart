@@ -10,16 +10,15 @@ class MacDesktopShell extends DesktopShell {
 
   @override
   Future<void> openWithDefaultApp(String file) =>
-      runner.run(DataKeys.open, [file]);
+      _launch(DataKeys.open, [file]);
 
   @override
   Future<Process> playSound(String file) => runner.start('afplay', [file]);
 
   @override
-  Future<void> revealFile(String file) =>
-      runner.run(DataKeys.open, ['-R', file]);
+  Future<void> revealFile(String file) => _launch(DataKeys.open, ['-R', file]);
 
   @override
   Future<void> revealInFileManager(String directory) =>
-      runner.run(DataKeys.open, [directory]);
+      _launch(DataKeys.open, [directory]);
 }

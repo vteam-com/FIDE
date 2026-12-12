@@ -35,7 +35,7 @@ class CoverageIgnorer {
     }
     return {
       for (final MapEntry(key: path, value: lines) in linesByPath.entries)
-        path: ?_wrapped(await reader.read(path), lines),
+        path: ?_wrapped(await reader.readToEdit(path), lines),
     };
   }
 

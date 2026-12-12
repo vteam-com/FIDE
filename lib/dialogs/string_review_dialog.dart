@@ -6,6 +6,7 @@ import 'package:fide/models/hardcoded_string_role.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
+import 'package:fide/widgets/app_checkbox.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
@@ -202,10 +203,11 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
   /// others.
   bool _isFixable(HardcodedString string) => _verdicts[string]!.isFixable;
 
-  /// [string] as a [LocationRow]: its checkbox when a fix of its group
-  /// can take it, else the AI's mark, its text, a link to its code; then
-  /// the use that decided its role and why no fix of the group can take
-  /// it, under its text.
+  /// [string] as a [LocationRow]: when a fix of its group can take it,
+  /// its checkbox, which a tap on the row toggles, and Open in FIDE among
+  /// its actions; else the AI's mark, a tap opening its code; then its
+  /// text, file and line, and under them the use that decided its role
+  /// and why no fix of the group can take it.
   Widget _row(BuildContext context, HardcodedString string) {
     final secondary = AppTextStyle.secondary(context);
     final verdict = _verdicts[string]!;
@@ -213,27 +215,36 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     // Reasons only where no fix of the group can take the string
     final reasons = isFixable ? const <String>[] : verdict.reasons;
     final isSelected = _selected.contains(string);
+    void open() {
+      Navigator.of(context).pop();
+      widget.onOpen(string);
+    }
+
+    void toggle() => setState(
+      () => isSelected ? _selected.remove(string) : _selected.add(string),
+    );
     final row = LocationRow(
       icon: isFixable
-          ? CompactIconButton(
-              icon: isSelected
-                  ? Icons.check_box
-                  : Icons.check_box_outline_blank,
-              tooltip: isSelected ? AppStrings.unselect : AppStrings.select,
-              onPressed: () => setState(
-                () => isSelected
-                    ? _selected.remove(string)
-                    : _selected.add(string),
-              ),
+          ? Tooltip(
+              message: isSelected ? AppStrings.unselect : AppStrings.select,
+              child: AppCheckbox(value: isSelected, onChanged: (_) => toggle()),
             )
           : const Icon(AppIcon.ai),
       name: '"${string.message.text}"',
       path: string.path,
       line: string.line,
-      onTap: () {
-        Navigator.of(context).pop();
-        widget.onOpen(string);
-      },
+      actions: [
+        if (isFixable)
+          CompactIconButton(
+            // File menus' Open in FIDE, at the string's line: the glyph and
+            // name FileAction.open draws from, which a dialog, below
+            // widget_services in the layers, can't import
+            icon: AppIcon.openInFide,
+            tooltip: AppStrings.openInFide,
+            onPressed: open,
+          ),
+      ],
+      onTap: isFixable ? toggle : open,
     );
     if (string.evidence.isEmpty && reasons.isEmpty) return row;
     return Column(

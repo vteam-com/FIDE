@@ -109,7 +109,7 @@ class AgentFileTools {
     String newText, {
     bool all = false,
   }) async {
-    final content = await files.read(path);
+    final content = await files.readToEdit(path);
     final starts = oldText.isEmpty
         ? const <int>[]
         : [for (final match in oldText.allMatches(content)) match.start];

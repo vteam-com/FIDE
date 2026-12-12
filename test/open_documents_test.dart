@@ -5,6 +5,7 @@ import 'package:fide/models/file_history.dart';
 import 'package:fide/models/open_documents.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -198,6 +199,61 @@ void main() {
       );
       expect(document.toPlainText(), isNot(document));
     });
+
+    test('a move takes its new name\'s type, plain text kept only for '
+        'the same type', () {
+      final yaml = FileTypeUtils.languageForFile('a.yaml');
+      final plain = document.toPlainText();
+
+      expect(document.movedTo('a.yaml', language: yaml).language, yaml);
+      expect(plain.movedTo('a.yaml', language: yaml).asPlainText, isFalse);
+      expect(plain.movedTo('a.yaml', language: yaml).language, yaml);
+      final renamed = plain.movedTo(
+        'b.dart',
+        language: FileTypeUtils.languageForFile('b.dart'),
+      );
+      expect(renamed.asPlainText, isTrue);
+      expect(renamed.language, plain.language);
+    });
+
+    test(
+      'a move rewriting the text keeps the caret on its line and column',
+      () {
+        const before = DocumentState(
+          filePath: 'a.dart',
+          content: "import 'b.dart';\nvoid main() {}\n",
+          selection: TextSelection.collapsed(offset: 22),
+        );
+
+        final moved = before.movedTo(
+          'lib/a.dart',
+          language: FileTypeUtils.languageForFile('lib/a.dart'),
+          content: "import 'src/b.dart';\nvoid main() {}\n",
+        );
+
+        expect(moved.selection.extentOffset, 26);
+        expect(moved.isDirty, isFalse);
+      },
+    );
+
+    test('a move dropping lines keeps the caret on the last line left, '
+        'at its column', () {
+      const before = DocumentState(
+        filePath: 'a.dart',
+        content: "import 'b.dart';\nimport 'c.dart';\nvoid f() {}\nint x;",
+        selection: TextSelection.collapsed(offset: 50),
+      );
+
+      final moved = before.movedTo(
+        'lib/a.dart',
+        language: FileTypeUtils.languageForFile('lib/a.dart'),
+        content: "import 'b.dart';\nvoid f() {}\nint x;",
+      );
+
+      // Line 4, column 5 of the old text: past the new text's 3 lines, so
+      // the last line at that column, not the text's end
+      expect(moved.selection.extentOffset, 33);
+    });
   });
 
   group('Watching the open documents', () {
@@ -254,6 +310,38 @@ void main() {
 
       expect(state.documentOf(a)?.content, '// a');
       expect(state.documentOf('missing.dart'), isNull);
+    });
+  });
+
+  group('OpenDocumentsNotifier unreadable files', () {
+    late Directory project;
+    late OpenDocumentsNotifier documents;
+
+    setUp(() {
+      project = Directory.systemTemp.createTempSync('fide_unreadable_');
+      (documents, _) = openDocumentsOf();
+    });
+    tearDown(() => project.deleteSync(recursive: true));
+
+    test('a file not readable as text opens flagged, and is never saved '
+        'over', () async {
+      // Not UTF-8 text
+      const bytes = [0xff, 0xfe, 0x80];
+      final path = p.join(project.path, 'binary.dart');
+      File(path).writeAsBytesSync(bytes);
+
+      await documents.open(path);
+      final document = documents.state.active!;
+      expect(document.isUnreadable, isTrue);
+      // Its readers read the file, not the placeholder
+      expect(documents.state.contentOf(path), isNull);
+
+      await expectLater(
+        documents.save(path, document.content),
+        throwsA(isA<FileSystemException>()),
+      );
+      documents.saveOnClose(path, document.content);
+      expect(File(path).readAsBytesSync(), bytes);
     });
   });
 }

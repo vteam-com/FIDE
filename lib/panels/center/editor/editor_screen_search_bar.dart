@@ -64,8 +64,8 @@ class EditorScreenSearchBar extends StatelessWidget {
               ),
             ],
             replaceController: controller.replaceController,
-            onReplace: controller.replace,
-            onReplaceAll: onReplaceAll,
+            onReplace: controller.canReplace ? controller.replace : null,
+            onReplaceAll: controller.canReplace ? onReplaceAll : null,
           ),
           const SizedBox(height: AppSpacing.tiny),
           Row(

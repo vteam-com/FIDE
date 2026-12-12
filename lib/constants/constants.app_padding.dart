@@ -46,6 +46,7 @@ class AppPadding {
     horizontal: AppSpacing.large,
     vertical: AppSpacing.sectionGap,
   );
+
   /// Inset of a chip's or a segment's label, such as `ChoiceButtons`'.
   static const EdgeInsets chipLabel = EdgeInsets.symmetric(
     horizontal: AppSpacing.medium,

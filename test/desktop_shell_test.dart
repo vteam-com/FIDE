@@ -20,7 +20,13 @@ class RecordingRunner extends ProcessRunner {
       throw ProcessException(executable, arguments, 'No such file');
     }
     commands.add([executable, ...arguments].join(' '));
-    return ProcessResult(0, 0, '', '');
+    final failed = failing.contains(executable);
+    return ProcessResult(
+      0,
+      exitCodes[executable] ?? (failed ? 1 : 0),
+      '',
+      failed ? 'No application' : '',
+    );
   }
 
   @override
@@ -40,6 +46,12 @@ class RecordingRunner extends ProcessRunner {
 
   /// Executables [run] and [start] fail to find.
   final Set<String> missing = {};
+
+  /// Executables [run] runs, exiting with an error.
+  final Set<String> failing = {};
+
+  /// The exit code [run] gives each executable listed, else 0.
+  final Map<String, int> exitCodes = {};
 }
 
 void main() {
@@ -111,5 +123,38 @@ void main() {
     runner.missing.add('paplay');
     await DesktopShell.forOperatingSystem('linux', runner).playSound('/a.wav');
     expect(runner.commands, ['aplay /a.wav']);
+  });
+
+  test(
+    'an open command exiting with an error throws, with its output',
+    () async {
+      runner.failing.add('open');
+      await expectLater(
+        DesktopShell.forOperatingSystem(
+          'macos',
+          runner,
+        ).openWithDefaultApp('/p/a.xyz'),
+        throwsA(
+          isA<ProcessException>()
+              .having((e) => e.message, 'message', 'No application')
+              .having((e) => e.errorCode, 'errorCode', 1),
+        ),
+      );
+    },
+  );
+
+  test('Linux fails on any xdg-open error', () async {
+    final shell = DesktopShell.forOperatingSystem('linux', runner);
+    runner.exitCodes['xdg-open'] = 3;
+    await expectLater(
+      shell.openWithDefaultApp('/p/a.png'),
+      throwsA(isA<ProcessException>()),
+    );
+    // Its tool failing: no app opens the file
+    runner.exitCodes['xdg-open'] = 4;
+    await expectLater(
+      shell.openWithDefaultApp('/p/a.png'),
+      throwsA(isA<ProcessException>()),
+    );
   });
 }

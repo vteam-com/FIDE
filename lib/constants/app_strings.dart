@@ -296,6 +296,10 @@ class AppStrings {
   /// The `Enter a commit message first` text.
   static const String commitMessageMissing = 'Enter a commit message first';
 
+  /// Why a file shown as a placeholder, its text unread, is never saved.
+  static const String unreadableNotSaved =
+      'Its text could not be read, so saving would overwrite it';
+
   /// The text shown in place of a file that could not be read.
   static const String fileNotLoaded = '// Error loading file\n';
 
@@ -344,6 +348,72 @@ class AppStrings {
 
   /// Why the previews failed when their host stopped by itself.
   static const String previewHostStopped = 'The preview host stopped.';
+
+  /// Opening a file, or a place in it, in FIDE's editor.
+  static const String openInFide = 'Open in FIDE';
+
+  /// Why a file whose text couldn't be read is not formatted nor edited.
+  static const String unreadableNotEdited =
+      'Its text could not be read, so it is not edited';
+
+  /// The task failing to write previews, as `Failed to …` says it.
+  static const String generatePreviewsTask = 'generate previews';
+
+  /// The task failing to write a preview's size, as `Failed to …` says it.
+  static const String fixPreviewSizeTask = 'fix the preview size';
+
+  /// Why previews were not written: the file changed while they were
+  /// generated from it.
+  static const String previewFileChanged =
+      'The file changed while its previews were generated: try again';
+
+  /// Why a change planned across files wrote nothing: [name] was edited
+  /// while it was planned.
+  static String editedMeanwhile(String name) =>
+      '$name was edited meanwhile, so nothing was changed';
+
+  /// Why [command] failed when it says nothing: the [code] it exited with.
+  static String commandExited(String command, int code) =>
+      '$command exited with code $code';
+
+  /// Opening a file in the app the system opens its type with.
+  static const String openInDefaultApp = 'Open in Default App';
+
+  /// Showing a file in the Explorer tab's tree.
+  static const String revealInFideExplorer = 'Reveal in FIDE Explorer';
+
+  /// Showing a file in the Organized tab's tree.
+  static const String revealInFideOrganized = 'Reveal in FIDE Organized';
+
+  /// Showing a file's findings in the Analyzer tab.
+  static const String revealInFideAnalyzer = 'Reveal in FIDE Analyzer';
+
+  /// Showing a file in the system's file manager, whose name follows.
+  static const String revealIn = 'Reveal in';
+
+  /// Copying a file's absolute path.
+  static const String copyFullPath = 'Copy Full Path';
+
+  /// Copying a file's path within the project.
+  static const String copyRelativePath = 'Copy Relative Path';
+
+  /// Copying a file's name.
+  static const String copyName = 'Copy Name';
+
+  /// Told once a file's absolute path is copied.
+  static const String fullPathCopied = 'Full path copied to clipboard';
+
+  /// Told once a file's path within the project is copied.
+  static const String relativePathCopied = 'Relative path copied to clipboard';
+
+  /// Told once a file's name is copied.
+  static const String nameCopied = 'Name copied to clipboard';
+
+  /// The action failing to open a file, as `Failed to open …` says it.
+  static const String openVerb = 'open';
+
+  /// The action failing to reveal a file, as `Failed to reveal …` says it.
+  static const String revealVerb = 'reveal';
 
   /// The tooltip of an unchecked checkbox picking an entry of a list.
   static const String select = 'Select';

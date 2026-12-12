@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/file_changed_exception.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/preview_item.dart';
 import 'package:fide/models/preview_scope.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/panels/right/preview_card.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -21,6 +25,7 @@ import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/header_bar.dart';
+import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -361,7 +366,10 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         index: index,
         zoom: _scale,
         onFixSize: canFix
-            ? (frame) => _codeActions.fixSize(path, item, frame)
+            ? (frame) => _reporting(
+                AppStrings.fixPreviewSizeTask,
+                () => _codeActions.fixSize(path, item, frame),
+              )
             : null,
       ),
     );
@@ -440,5 +448,32 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   }
 
   /// Generates the previews code can write.
-  void _generate() => _codeActions.generatePreviews();
+  void _generate() => _reporting(
+    AppStrings.generatePreviewsTask,
+    _codeActions.generatePreviews,
+  );
+
+  /// Runs [edit], writing the file's previews, telling the user when it
+  /// fails to [action]: the file can't be read, parsed or written, or
+  /// changed meanwhile.
+  Future<void> _reporting(
+    String action,
+    Future<Object?> Function() edit,
+  ) async {
+    void tell(Object error) {
+      if (mounted) {
+        MessageBox.showError(context, ReadableError.failed(action, error));
+      }
+    }
+
+    try {
+      await edit();
+    } on IOException catch (e) {
+      tell(e);
+    } on FormatException catch (e) {
+      tell(e);
+    } on FileChangedException catch (e) {
+      tell(e);
+    }
+  }
 }

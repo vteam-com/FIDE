@@ -9,7 +9,8 @@ class WindowsDesktopShell extends DesktopShell {
   @override
   String get fileManagerName => 'Explorer';
 
-  // `start` is a shell built-in; its first quoted argument is a title
+  // `start` is a shell built-in; its first quoted argument is a title.
+  // Not checked: when no app opens the file, Windows says so itself
   @override
   Future<void> openWithDefaultApp(String file) =>
       runner.run('cmd', ['/c', 'start', '', file]);
@@ -23,6 +24,8 @@ class WindowsDesktopShell extends DesktopShell {
     ),
   );
 
+  // Explorer exits with 1 even when it shows the file: its code says
+  // nothing, so it is not checked
   @override
   Future<void> revealFile(String file) =>
       runner.run(DataKeys.explorer, ['/select,$file']);

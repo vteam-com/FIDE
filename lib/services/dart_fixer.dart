@@ -51,13 +51,17 @@ class DartFixer {
       for (final match in _fixedFile.allMatches('${result.stdout}'))
         p.normalize(p.join(projectPath, match.group(1))),
     ];
-    // A monorepo's files belong to their own packages, nested or not
-    final packages = <String, String?>{};
+    // A monorepo's files belong to their own packages, nested or not;
+    // each folder's package and each package's name read once
+    final roots = <String, String>{};
+    final names = <String, String?>{};
     for (final path in changed) {
       final file = File(path);
       final content = await file.readAsString();
-      final root = await _packageRootOf(path, projectPath);
-      final name = packages[root] ??= await _packageName(root);
+      final folder = p.dirname(path);
+      final root = roots[folder] ??= await _packageRootOf(path, projectPath);
+      if (!names.containsKey(root)) names[root] = await _packageName(root);
+      final name = names[root];
       final cleaned = withoutSelfImports(
         content,
         path,
