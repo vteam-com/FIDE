@@ -12,6 +12,7 @@ import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/project_icon.dart';
+import 'package:fide/widget_services/project_version_badge.dart';
 import 'package:fide/widget_services/quality_score_button.dart';
 import 'package:fide/widget_services/recent_project_icon.dart';
 import 'package:fide/widget_services/update_button.dart';
@@ -30,8 +31,9 @@ import 'package:window_manager/window_manager.dart';
 
 // Widgets
 
-/// The window's title bar: the project menu with the project's quality
-/// score beside it ([QualityScoreButton]), the app menus where the
+/// The window's title bar: the project menu with the project's version
+/// ([ProjectVersionBadge]), telling apart two windows on copies of one
+/// project, and its quality score ([QualityScoreButton]) beside it, the app menus where the
 /// platform has no native menu bar, the side panel buttons while a project
 /// is open, the update button while a newer FIDE is out, the settings button, and the
 /// window buttons on Linux. While the settings screen shows, it holds only
@@ -144,6 +146,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
             Flexible(
               child: _buildProjectDropdown(currentProjectPath, mruFolders, ref),
             ),
+            const ProjectVersionBadge(),
             const QualityScoreButton(),
           ],
         );

@@ -6,15 +6,12 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/class_previews_provider.dart';
 import 'package:fide/providers/outline_controller.dart';
 import 'package:fide/providers/outline_providers.dart';
-import 'package:fide/widget_services/project_header.dart';
-import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The Info tab, augmenting what is selected in the center panel, under
-/// the open project's [ProjectHeader]: the selected file's path, actions
+/// The Info tab, augmenting what is selected in the center panel: the selected file's path, actions
 /// and, for an image, its details; the declaration under the editor's
 /// cursor, with its callers and what it calls; the live preview of the
 /// widget class it is in, when there is one. The project's quality is
@@ -30,19 +27,10 @@ class InfoPanel extends ConsumerWidget {
       ref,
       hasProject: currentProjectPath != null,
     );
-    if (currentProjectPath == null) {
-      return selection.isEmpty
-          ? const NoProjectPlaceholder()
-          : PanelScrollView(children: selection);
+    if (currentProjectPath == null && selection.isEmpty) {
+      return const NoProjectPlaceholder();
     }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const HeaderBar(child: ProjectHeader()),
-        Expanded(child: PanelScrollView(children: selection)),
-      ],
-    );
+    return PanelScrollView(children: selection);
   }
 
   /// The sections about what is selected: the file, then, in an open

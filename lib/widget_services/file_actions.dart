@@ -1,17 +1,19 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
-import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
+import 'package:fide/widgets/icon_menu_item.dart';
+import 'package:fide/widgets/more_menu_button.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The full path of a file, then its [FileAction]s: the copies as icons
-/// beside the path, the others as buttons under it; Open in FIDE only
+/// The full path of a file, then its [FileAction]s: the copies in one
+/// Copy menu beside the path, the others as buttons under it; Open in FIDE only
 /// while the file isn't the open tab already, in view. Opened from a
 /// center view, closing the file returns to the view.
 class FileActions extends ConsumerWidget {
@@ -58,13 +60,14 @@ class FileActions extends ConsumerWidget {
                 style: AppTextStyle.caption,
               ),
             ),
-            for (final action in actions)
-              if (action.isCopy)
-                CompactIconButton(
-                  icon: action.icon,
-                  tooltip: action.labelIn(shell),
-                  onPressed: () => action.run(context, ref, path),
-                ),
+            MoreMenuButton(
+              icon: AppIcon.copy,
+              tooltip: AppStrings.copy,
+              onPressed: (position) => showActionMenu(context, position, [
+                for (final action in actions)
+                  if (action.isCopy) action.menuItem(context, ref, path),
+              ]),
+            ),
           ],
         ),
         Wrap(

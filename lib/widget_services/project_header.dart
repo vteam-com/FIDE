@@ -7,27 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// The open project's identity, the same on every surface showing it, the
-/// project overview and the Info tab: its app icon, name, version and
+/// The open project's identity, atop the project overview: its app icon, name, version and
 /// description, then the button checking it again and [actions].
 /// Hero-sized once it has the width of two overview cards, compact in a
 /// narrower panel; the folder's name while the project loads, nothing
 /// without a project.
 class ProjectHeader extends ConsumerWidget {
   /// Creates the header of the open project.
-  const ProjectHeader({
-    super.key,
-    this.isRinged = false,
-    this.actions = const [],
-  });
+  const ProjectHeader({super.key, this.actions = const []});
 
   /// Buttons after the refresh button, such as the overview's close.
   final List<Widget> actions;
-
-  /// Whether the tab of the panel showing the header rings while the
-  /// project's quality is analyzed, as the Info tab does: see
-  /// [ProjectRefreshButton.isRinged].
-  final bool isRinged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,16 +26,12 @@ class ProjectHeader extends ConsumerWidget {
     final projectPath = openPath ?? ref.watch(loadingProjectPathProvider);
     if (projectPath == null) return const SizedBox.shrink();
     final metrics = ref.watch(projectMetricsProvider);
-    final version = metrics.version;
     return PageHeader(
       logo: ProjectIcon(projectPath: projectPath, size: AppSize.heroLogoHeight),
       title: metrics.name ?? p.basename(projectPath),
-      badge: version == null ? null : 'v$version',
+      badge: metrics.versionLabel,
       subTitle: metrics.description,
-      actions: [
-        if (openPath != null) ProjectRefreshButton(isRinged: isRinged),
-        ...actions,
-      ],
+      actions: [if (openPath != null) const ProjectRefreshButton(), ...actions],
     );
   }
 }

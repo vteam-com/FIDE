@@ -10,6 +10,7 @@ import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/desktop_shell.dart';
+import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +96,19 @@ enum FileAction {
   /// Whether the action shows the entry in one of FIDE's project trees.
   bool get isRevealInFide =>
       this == revealInExplorer || this == revealInOrganized;
+
+  /// The menu entry running the action on the entry at [path], a folder
+  /// when [isDirectory], as every menu of file actions shows it.
+  IconMenuItem<VoidCallback> menuItem(
+    BuildContext context,
+    WidgetRef ref,
+    String path, {
+    bool isDirectory = false,
+  }) => IconMenuItem(
+    value: () => run(context, ref, path, isDirectory: isDirectory),
+    icon: icon,
+    label: labelIn(ref.read(desktopShellProvider)),
+  );
 
   /// Runs the action on the entry at [path], a folder when [isDirectory];
   /// tells the user when it fails.

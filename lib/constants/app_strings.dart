@@ -391,6 +391,9 @@ class AppStrings {
   /// Showing a file in the system's file manager, whose name follows.
   static const String revealIn = 'Reveal in';
 
+  /// The `Copy` text: the tooltip of the button opening a file's copies.
+  static const String copy = 'Copy';
+
   /// Copying a file's absolute path.
   static const String copyFullPath = 'Copy Full Path';
 

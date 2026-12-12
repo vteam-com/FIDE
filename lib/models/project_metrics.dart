@@ -1,6 +1,6 @@
 import 'package:fide/models/dependency_version.dart';
 
-/// What the Info panel shows about a project; produced by `ProjectAnalyzer`
+/// What the project overview and the title bar show about a project; produced by `ProjectAnalyzer`
 /// and cached per project by `ProjectMetricsNotifier`.
 ///
 /// The JSON keys match the map this class replaced, so existing caches
@@ -14,6 +14,10 @@ class ProjectMetrics {
 
   /// Pubspec `version`.
   final String? version;
+
+  /// [version] as shown beside the project's name (`v1.2.0+3`), null
+  /// when its pubspec.yaml has none.
+  String? get versionLabel => version == null ? null : 'v$version';
 
   /// Pubspec `description`.
   final String? description;

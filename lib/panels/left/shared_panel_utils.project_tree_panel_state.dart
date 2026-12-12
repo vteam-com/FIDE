@@ -110,7 +110,6 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
   /// Shows the file/folder context menu for [node] at [position]: the
   /// [FileAction]s that apply to it, then the [NodeAction]s.
   void showNodeContextMenu(ProjectNode node, Offset position) {
-    final shell = ref.read(desktopShellProvider);
     final projectPath = projectRoot?.path;
     final analyzerFiles = ref.read(analyzerFindingFilesProvider).keys;
     showActionMenu(context, position, [
@@ -122,15 +121,11 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
               projectPath: projectPath,
               analyzerFiles: analyzerFiles,
             ))
-          IconMenuItem(
-            value: () => action.run(
-              context,
-              ref,
-              node.path,
-              isDirectory: node.isDirectory,
-            ),
-            icon: action.icon,
-            label: action.labelIn(shell),
+          action.menuItem(
+            context,
+            ref,
+            node.path,
+            isDirectory: node.isDirectory,
           ),
       for (final action in NodeAction.values)
         if (action.appliesTo(node))
