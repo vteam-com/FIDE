@@ -1,8 +1,13 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/status_tone.dart';
+import 'package:fide/widgets/status_tone_style.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A compact row of joined buttons picking one of [values], each shown by
-/// its [icon] with its [label] as a tooltip, small enough for a toolbar.
+/// its [icon] with its [label] as a tooltip, small enough for a toolbar:
+/// the picked one filled in the primary color (`AppTheme`'s segmented
+/// button theme); given [isAvailable], the others tell whether each is
+/// available: its glyph in the success green when it is, dimmed when not.
 class ChoiceButtons<T> extends StatelessWidget {
   /// Creates the buttons for [values], [selected] highlighted.
   const ChoiceButtons({
@@ -12,10 +17,16 @@ class ChoiceButtons<T> extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onSelected,
+    this.isAvailable,
   });
 
-  /// Glyph of a value, such as an `Icon`.
+  /// Glyph of a value, such as an `Icon`, tinted by the button.
   final Widget Function(T value) icon;
+
+  /// Whether a value is available, such as a platform the project
+  /// configures; an unavailable one is still picked as the others. Every
+  /// glyph is neutral when null.
+  final bool Function(T value)? isAvailable;
 
   /// Name of a value, shown as its tooltip.
   final String Function(T value) label;
@@ -28,7 +39,6 @@ class ChoiceButtons<T> extends StatelessWidget {
 
   /// The choices, in display order.
   final List<T> values;
-
   @override
   Widget build(BuildContext context) {
     return SegmentedButton<T>(
@@ -39,14 +49,35 @@ class ChoiceButtons<T> extends StatelessWidget {
         padding: AppPadding.chipLabel,
         minimumSize: const Size(0, AppSize.compactControl),
         textStyle: AppTextStyle.caption,
-        iconSize: AppIconSize.small,
+        iconSize: AppIconSize.medium,
       ),
       segments: [
         for (final value in values)
-          ButtonSegment(value: value, icon: icon(value), tooltip: label(value)),
+          ButtonSegment(
+            value: value,
+            icon: _glyph(context, value),
+            tooltip: label(value),
+          ),
       ],
       selected: {selected},
       onSelectionChanged: (selection) => onSelected(selection.first),
+    );
+  }
+
+  /// [icon] of [value]; when not picked and [isAvailable] is given, in
+  /// the success green if available, in `onSurfaceVariant` if not.
+  Widget _glyph(BuildContext context, T value) {
+    final glyph = icon(value);
+    final isAvailable = this.isAvailable;
+    if (value == selected || isAvailable == null) return glyph;
+    final colorScheme = Theme.of(context).colorScheme;
+    return IconTheme.merge(
+      data: IconThemeData(
+        color: isAvailable(value)
+            ? StatusTone.success.readableIn(colorScheme)
+            : colorScheme.onSurfaceVariant,
+      ),
+      child: glyph,
     );
   }
 }

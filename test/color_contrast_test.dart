@@ -63,6 +63,7 @@ void main() {
         for (final status in GitFileStatus.values)
           if (status.symbol.isNotEmpty)
             'git ${status.name}': status.color(colorScheme),
+        'picked choice': colorScheme.primary,
       };
       for (final MapEntry(key: name, value: fill) in fills.entries) {
         expectContrast(

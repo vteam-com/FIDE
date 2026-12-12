@@ -1,13 +1,13 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/widgets/choice_buttons.dart';
-import 'package:fide/widgets/platform_icon.dart';
+import 'package:fide/widgets/svg_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Picks the platform the Execute panel builds and runs for, as every
-/// one-of-N choice is picked: [ChoiceButtons], one per platform, those
-/// the project doesn't configure dimmed.
+/// one-of-N choice is picked: [ChoiceButtons], one per platform, the
+/// picked one filled, the others green when the project configures them,
+/// dimmed when not.
 class PlatformSelector extends StatelessWidget {
   /// Creates the picker, [selectedPlatform] highlighted.
   const PlatformSelector({
@@ -31,12 +31,8 @@ class PlatformSelector extends StatelessWidget {
     return ChoiceButtons<FlutterPlatform>(
       values: FlutterPlatform.values,
       selected: selectedPlatform,
-      icon: (platform) => PlatformIcon(
-        platform: platform,
-        size: AppIconSize.small,
-        isSupported: supportedPlatforms.contains(platform),
-        isSelected: platform == selectedPlatform,
-      ),
+      icon: (platform) => SvgIcon(platform.iconAsset),
+      isAvailable: supportedPlatforms.contains,
       label: (platform) => AppStrings.platformLabel(
         platform.displayName,
         configured: supportedPlatforms.contains(platform),

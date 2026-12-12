@@ -47,6 +47,11 @@ class AppTheme {
     // outlines
     final lineColor = colorScheme.outline.withValues(alpha: AppOpacity.divider);
     final base = ThemeData.from(colorScheme: colorScheme, useMaterial3: true);
+    final choiceGlyph = WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected)
+          ? onFill(colorScheme.primary)
+          : colorScheme.onSurface,
+    );
     return base.copyWith(
       textTheme: AppTextStyle.textTheme(base.textTheme),
       // An icon given no size takes the default, not Flutter's 24 px
@@ -56,8 +61,21 @@ class AppTheme {
       filledButtonTheme: const FilledButtonThemeData(style: _buttonStyle),
       outlinedButtonTheme: const OutlinedButtonThemeData(style: _buttonStyle),
       textButtonTheme: const TextButtonThemeData(style: _buttonStyle),
-      segmentedButtonTheme: const SegmentedButtonThemeData(
-        style: ButtonStyle(shape: WidgetStatePropertyAll(boxShape)),
+      // One-of-N picks (`ChoiceButtons`): the picked segment filled in the
+      // primary color, its glyph in [onFill], the others in full strength,
+      // apart by the line every box has
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: const WidgetStatePropertyAll(boxShape),
+          side: WidgetStatePropertyAll(BorderSide(color: lineColor)),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? colorScheme.primary
+                : null,
+          ),
+          foregroundColor: choiceGlyph,
+          iconColor: choiceGlyph,
+        ),
       ),
       menuTheme: const MenuThemeData(
         style: MenuStyle(shape: WidgetStatePropertyAll(boxShape)),
