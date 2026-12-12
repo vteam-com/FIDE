@@ -9,7 +9,9 @@ class AppMetric {
   /// Bytes in a megabyte, each unit [fileSizeDivisor] times the previous.
   static const int bytesPerMegabyte = fileSizeDivisor * fileSizeDivisor;
 
-  static const int mruFolderLimit = 5;
+  /// Most recent projects kept, listed in the title bar's project menu
+  /// and on the welcome screen.
+  static const int mruFolderLimit = 20;
 
   /// Highest count a `CountBadge` shows in full; past it, it reads
   /// `99+`, so a large count can't spread over the next tab.

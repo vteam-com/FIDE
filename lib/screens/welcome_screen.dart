@@ -13,6 +13,7 @@ import 'package:fide/widgets/screen_scaffold.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_row.dart';
+import 'package:fide/widgets/section_list.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -78,8 +79,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     );
   }
 
-  /// The recent projects, which [mruFoldersProvider] keeps few, a row
-  /// each opening it; null when there are none.
+  /// The recent projects [mruFoldersProvider] keeps, a row each opening
+  /// it, scrolling past a few; null when there are none.
   Widget? _buildRecentProjects() {
     final folders = ref.watch(mruFoldersProvider);
     if (folders.isEmpty) return null;
@@ -89,32 +90,29 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       icon: Icons.history,
       isExpanded: true,
       count: folders.length,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final path in folders)
-            TreeRow(
-              icon: RecentProjectIcon(
-                projectPath: path,
-                hasAccess: accessibleFolders.contains(path),
-              ),
-              name: p.basename(path),
-              path: path,
-              showPath: true,
-              onTap: accessibleFolders.contains(path)
-                  ? () => ref.read(appViewProvider.notifier).loadProject(path)
-                  : null,
-              actions: [
-                CompactIconButton(
-                  icon: AppIcon.remove,
-                  tooltip: 'Remove from Recent Projects',
-                  onPressed: () =>
-                      ref.read(mruFoldersProvider.notifier).remove(path),
-                ),
-              ],
+      child: SectionList([
+        for (final path in folders)
+          TreeRow(
+            icon: RecentProjectIcon(
+              projectPath: path,
+              hasAccess: accessibleFolders.contains(path),
             ),
-        ],
-      ),
+            name: p.basename(path),
+            path: path,
+            showPath: true,
+            onTap: accessibleFolders.contains(path)
+                ? () => ref.read(appViewProvider.notifier).loadProject(path)
+                : null,
+            actions: [
+              CompactIconButton(
+                icon: AppIcon.remove,
+                tooltip: 'Remove from Recent Projects',
+                onPressed: () =>
+                    ref.read(mruFoldersProvider.notifier).remove(path),
+              ),
+            ],
+          ),
+      ]),
     );
   }
 }

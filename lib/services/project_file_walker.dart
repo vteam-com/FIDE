@@ -72,6 +72,14 @@ class ProjectFileWalker {
       )
       .cast<File>();
 
+  /// When a file under the folder [root], as [walk] finds them, last
+  /// changed; null when it holds none.
+  Future<DateTime?> lastModified(String root) =>
+      walk(root).fold(null, (DateTime? newest, file) {
+        final modified = file.statSync().modified;
+        return newest == null || modified.isAfter(newest) ? modified : newest;
+      });
+
   /// Absolute paths of the Dart files under the folder [root], as [walk]
   /// finds them.
   Future<List<String>> dartFiles(String root) => walk(

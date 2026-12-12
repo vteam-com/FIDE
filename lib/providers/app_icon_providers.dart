@@ -1,9 +1,15 @@
+import 'dart:io';
+
+import 'package:fide/models/recent_project_facts.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/services/app_icon_inspector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
+
+final Logger _logger = Logger('AppIconProviders');
 
 /// The app icon of the project at the given folder, or null without one;
 /// looked up once per folder and kept, so the title bar and the recent
@@ -12,6 +18,27 @@ final projectIconPathProvider = FutureProvider.family<String?, String>(
   (ref, projectPath) =>
       ref.read(buildArtifactsInspectorProvider).projectIconPath(projectPath),
 );
+
+/// What the recent projects menu tells of the project at the given folder
+/// under its name ([RecentProjectFacts]); read once per folder and kept,
+/// as its icon is, so the menu shows it without touching the disk again;
+/// what can't be read is left unknown.
+final recentProjectFactsProvider =
+    FutureProvider.family<RecentProjectFacts, String>((ref, projectPath) async {
+      try {
+        return RecentProjectFacts(
+          versionLabel:
+              (await ref.read(projectConfigReaderProvider).pubspec(projectPath))
+                  ?.versionLabel,
+          lastModified: await ref
+              .read(projectFileWalkerProvider)
+              .lastModified(projectPath),
+        );
+      } on FileSystemException catch (error) {
+        _logger.warning('Recent project $projectPath unreadable: $error');
+        return RecentProjectFacts.unknown;
+      }
+    });
 
 /// Provides the [AppIconInspector] behind [appIconReviewProvider]; override
 /// in tests to fake the check.

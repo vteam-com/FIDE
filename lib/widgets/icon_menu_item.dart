@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 /// and [label]; every menu builds its entries from it.
 class IconMenuItem<T> extends PopupMenuItem<T> {
   /// Creates the entry, which can't be picked unless [enabled]; [isError],
-  /// [leading] and [trailing] are passed to its [IconMenuRow].
+  /// [leading], [labelWidget] and [trailing] are passed to its
+  /// [IconMenuRow].
   IconMenuItem({
     super.key,
     required T super.value,
@@ -14,6 +15,7 @@ class IconMenuItem<T> extends PopupMenuItem<T> {
     required String label,
     bool isError = false,
     Widget? leading,
+    Widget? labelWidget,
     Widget? trailing,
   }) : super(
          child: IconMenuRow(
@@ -21,6 +23,7 @@ class IconMenuItem<T> extends PopupMenuItem<T> {
            label: label,
            isError: isError,
            leading: leading,
+           labelWidget: labelWidget,
            trailing: trailing,
          ),
        );

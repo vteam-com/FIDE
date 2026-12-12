@@ -46,6 +46,10 @@ class Pubspec {
   /// Package version.
   final String? version;
 
+  /// [version] as shown beside the project's name (`v1.2.0+3`), null
+  /// when the pubspec has none.
+  String? get versionLabel => versionLabelOf(version);
+
   /// Package description.
   final String? description;
 
@@ -101,6 +105,11 @@ class Pubspec {
     required this.publishTo,
     required this.swiftPackageManagerLine,
   });
+
+  /// [version] as shown beside a project's name (`v1.2.0+3`); null for
+  /// none.
+  static String? versionLabelOf(String? version) =>
+      version == null ? null : 'v$version';
 
   /// Parses pubspec [content]; content that isn't a YAML map yields an
   /// empty pubspec.

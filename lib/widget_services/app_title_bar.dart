@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_view_state.dart';
+import 'package:fide/models/recent_project_facts.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/app_view_notifier.dart';
@@ -12,7 +13,6 @@ import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/project_icon.dart';
-import 'package:fide/widget_services/project_version_badge.dart';
 import 'package:fide/widget_services/quality_score_button.dart';
 import 'package:fide/widget_services/recent_project_icon.dart';
 import 'package:fide/widget_services/update_button.dart';
@@ -21,6 +21,8 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/priority_row.dart';
+import 'package:fide/widgets/project_version_label.dart';
+import 'package:fide/widgets/recent_project_label.dart';
 import 'package:fide/widgets/truncated_text.dart';
 import 'package:fide/widgets/window_buttons.dart';
 import 'package:flutter/services.dart';
@@ -31,9 +33,11 @@ import 'package:window_manager/window_manager.dart';
 
 // Widgets
 
-/// The window's title bar: the project menu with the project's version
-/// ([ProjectVersionBadge]), telling apart two windows on copies of one
-/// project, and its quality score ([QualityScoreButton]) beside it, the app menus where the
+/// The window's title bar: the project menu, naming the project and its
+/// version ([ProjectVersionLabel]), telling apart two windows on copies of
+/// one project, each recent project listed with its version and last
+/// change ([RecentProjectLabel]), and its
+/// quality score ([QualityScoreButton]) beside it, the app menus where the
 /// platform has no native menu bar, the side panel buttons while a project
 /// is open, the update button while a newer FIDE is out, the settings button, and the
 /// window buttons on Linux. While the settings screen shows, it holds only
@@ -134,9 +138,11 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
       builder: (_, ref, _) {
         final currentProjectPath = ref.watch(currentProjectPathProvider);
         final mruFolders = ref.watch(mruFoldersProvider);
-        // Look up the recent projects' icons ahead of the menu.
+        // Look up the recent projects' icons and versions ahead of the menu.
         for (final folder in ref.watch(accessibleMruFoldersProvider)) {
-          ref.read(projectIconPathProvider(folder));
+          ref
+            ..read(projectIconPathProvider(folder))
+            ..read(recentProjectFactsProvider(folder));
         }
         if (currentProjectPath == null) return _buildAppTitle();
         return Row(
@@ -146,7 +152,6 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
             Flexible(
               child: _buildProjectDropdown(currentProjectPath, mruFolders, ref),
             ),
-            const ProjectVersionBadge(),
             const QualityScoreButton(),
           ],
         );
@@ -154,7 +159,8 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
     );
   }
 
-  /// Builds the project name dropdown button that shows the active project and MRU list.
+  /// The project dropdown button, naming the open project and its version,
+  /// opening the recent projects and the project commands.
   Widget _buildProjectDropdown(
     String currentProjectPath,
     List<String> mruFolders,
@@ -177,10 +183,20 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
               style: AppTextStyle.body,
             ),
           ),
+          ?_buildVersion(
+            ref.watch(
+              projectMetricsProvider.select((metrics) => metrics.versionLabel),
+            ),
+          ),
         ],
       ),
     );
   }
+
+  /// The [ProjectVersionLabel] of [label]; null when there is none.
+  Widget? _buildVersion(String? label) => label == null
+      ? null
+      : ProjectVersionLabel(label, key: const Key('keyProjectVersion'));
 
   /// Builds the centred app title text widget.
   Widget _buildAppTitle() {
@@ -235,7 +251,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
   }
 
   /// The project menu: recent projects ([accessible] ones openable), then
-  /// the [AppCommand] groups; each entry's value runs it.
+  /// the [AppCommand.projectMenuGroups]; each entry's value runs it.
   List<PopupMenuEntry<VoidCallback>> _buildDropdownMenuItems(
     List<String> mruFolders,
     Set<String> accessible,
@@ -243,25 +259,40 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
     return [
       for (final folderPath in mruFolders)
         _buildRecentProjectItem(folderPath, accessible.contains(folderPath)),
-      for (final group in AppCommand.groups) ...[
-        if (mruFolders.isNotEmpty || group != AppCommand.groups.first)
-          const PopupMenuDivider(),
+      for (final (index, group) in AppCommand.projectMenuGroups.indexed) ...[
+        if (mruFolders.isNotEmpty || index > 0) const PopupMenuDivider(),
         for (final command in group) command.popupItem(context, ref),
       ],
     ];
   }
 
-  /// The menu entry switching to [folderPath], disabled and in the error
-  /// color when not [hasAccess], as the welcome screen's list shows it.
+  /// The menu entry switching to [folderPath], its version and last change
+  /// under its name ([RecentProjectLabel]; the open project's version as
+  /// the title shows it, edits included), disabled and in the error color
+  /// when not [hasAccess], as the welcome screen's list shows it.
   PopupMenuItem<VoidCallback> _buildRecentProjectItem(
     String folderPath,
     bool hasAccess,
   ) {
+    final facts =
+        ref.read(recentProjectFactsProvider(folderPath)).value ??
+        RecentProjectFacts.unknown;
+    final name = p.basename(folderPath);
     return IconMenuItem(
       value: () => ref.read(appViewProvider.notifier).loadProject(folderPath),
       icon: null,
       leading: RecentProjectIcon(projectPath: folderPath, hasAccess: hasAccess),
-      label: p.basename(folderPath),
+      label: name,
+      labelWidget: RecentProjectLabel(
+        name: name,
+        facts:
+            (folderPath == ref.read(currentProjectPathProvider)
+                    ? facts.withVersion(
+                        ref.read(projectMetricsProvider).versionLabel,
+                      )
+                    : facts)
+                .summary(),
+      ),
       enabled: hasAccess,
       isError: !hasAccess,
     );
