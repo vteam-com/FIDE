@@ -261,6 +261,13 @@ class AppStrings {
   /// The `Original` text.
   static const String original = 'Original';
 
+  /// The `No file of the project imports it` text.
+  static const String noFileImportsIt = 'No file of the project imports it';
+
+  /// The `Reading where the project uses it…` text.
+  static const String readingPackageUsage =
+      'Reading where the project uses it…';
+
   /// How `flutter pub outdated` says a newer version can't resolve with the
   /// other dependencies: the `may not be mutually compatible` text.
   static const String mayNotBeMutuallyCompatible =
@@ -564,6 +571,10 @@ class AppStrings {
   static const String aiAnswerSystem =
       'You are a Flutter/Dart expert answering questions. Answer directly and concisely. Only when the question is about this project\'s code, look it up first with the tools you are given, which read it; never change files. For a question about the whole project, list its folders first, then search for words taken from the question or from the names you listed, never words you guess. Finish with the answer itself, never a plan or what you will do next. State only what you checked in the files, and never think aloud or correct yourself in the answer. Earlier messages may be out of date: before saying what the project contains, look it up with the tools, and never report changes made in earlier turns as if they were made now. Paths are relative to the project root.';
 
+  /// The `Your reply was empty: answer the question now from what the tools returned.` text.
+  static const String aiEmptyReply =
+      'Your reply was empty: answer the question now from what the tools returned.';
+
   /// The `You are out of steps: answer the question now from the files you have read. Call no more tools, and claim nothing about files you did not read.` text.
   static const String aiOutOfSteps =
       'You are out of steps: answer the question now from the files you have read. Call no more tools, and claim nothing about files you did not read.';
@@ -636,6 +647,10 @@ class AppStrings {
   static const String replaceInFileTool =
       'Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.';
 
+  /// The `Tells how much of a package the project uses: …` text.
+  static const String packageUsageTool =
+      'Tells how much of a package the project uses: the files importing it, the names they use and where, and how many of the package\'s lines those names reach. Use it for any question about how much a package is used, or whether it could be replaced or rewritten.';
+
   /// The `Returns the content of a project file; a long one in parts, saying how to read on.` text.
   static const String readFileTool =
       'Returns the content of a project file; a long one in parts, saying how to read on.';
@@ -695,6 +710,9 @@ class AppStrings {
 
   /// The `month` noun, as counted: `1 month`.
   static const String monthNoun = 'month';
+
+  /// The `name` noun, as counted: `1 name`.
+  static const String nameNoun = 'name';
 
   /// The `occurrence` noun, as counted: `1 occurrence`.
   static const String occurrenceNoun = 'occurrence';

@@ -4,8 +4,8 @@ import 'dart:math' as math;
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/color_contrast_issues.dart';
-import 'package:fide/models/dead_package_issues.dart';
 import 'package:fide/models/dart_analysis.dart';
+import 'package:fide/models/dead_package_issues.dart';
 import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';

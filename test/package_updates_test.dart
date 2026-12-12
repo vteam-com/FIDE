@@ -5,7 +5,11 @@ import 'dart:typed_data';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dead_package.dart';
 import 'package:fide/models/dead_package_report.dart';
+import 'package:fide/models/package_declaration.dart';
+import 'package:fide/models/package_name_use.dart';
 import 'package:fide/models/package_risks.dart';
+import 'package:fide/models/package_usage.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/services/package_health_service.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/package_health.dart';
@@ -18,6 +22,7 @@ import 'package:fide/panels/left/left_panel_tabs.dart';
 import 'package:fide/panels/left/packages_panel.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/package_inline_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/package_changelog_service.dart';
@@ -663,6 +668,30 @@ void main() {
           packageChangelogProvider.overrideWith(
             (ref, _) async => Changelog.parse(_changelog),
           ),
+          packageUsageProvider.overrideWith(
+            (ref, name) async => PackageUsage(
+              package: name,
+              root: '/pub/$name',
+              files: const ['/demo/lib/main.dart'],
+              names: const [
+                PackageNameUse('get', [
+                  SourceLocation('/demo/lib/main.dart', 3),
+                ]),
+              ],
+              exportedNames: 3,
+              reached: const [
+                PackageDeclaration(
+                  'get',
+                  SourceLocation('/pub/http/lib/http.dart', 9),
+                  40,
+                ),
+              ],
+              totalLines: 900,
+            ),
+          ),
+          packageInlineOfferedProvider.overrideWith(
+            (ref, name) async => name == 'http',
+          ),
           packageHealthProvider.overrideWith(
             (ref) async => PackagesHealth(
               [
@@ -736,8 +765,17 @@ void main() {
       ),
       findsOneWidget,
     );
+    // How much of it the project uses, and Inline, as it is weak and small
+    expect(
+      find.text(
+        'Used in 1 file · 1 of its 3 names · reaching 40 of its 900 lines',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('get'), findsOneWidget);
     // A row's actions are built full and compact, for a narrow panel
     expect(find.text('Upgrade'), findsWidgets);
+    expect(find.text('Inline'), findsWidgets);
 
     // Nothing to tell at full score: a check
     await tester.ensureVisible(find.text('Up to Date'));

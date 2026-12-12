@@ -12,6 +12,7 @@ import 'package:fide/services/dead_package_analyzer.dart';
 import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/package_health_service.dart';
+import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_analyzer.dart';
 import 'package:fide/services/project_creation_service.dart';
 import 'package:fide/services/project_overview_service.dart';
@@ -51,6 +52,13 @@ final spellingAnalyzerProvider = Provider<SpellingAnalyzer>(
 /// FIDE's own check, a testing ground before fCheck may take it.
 final deadPackageAnalyzerProvider = Provider<DeadPackageAnalyzer>(
   (_) => const DeadPackageAnalyzer(),
+);
+
+/// Provides the [PackageUsageAnalyzer] telling how much of a package the
+/// project uses: FIDE's own check, a testing ground before fCheck may
+/// take it.
+final packageUsageAnalyzerProvider = Provider<PackageUsageAnalyzer>(
+  (_) => const PackageUsageAnalyzer(),
 );
 
 /// Provides the [HealthChecker] behind the health issues of the project's

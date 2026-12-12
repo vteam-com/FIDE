@@ -6,6 +6,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
+import 'package:fide/widget_services/package_usage_section.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/markdown_text.dart';
@@ -18,7 +19,7 @@ import 'package:material_ui/material_ui.dart';
 /// weakens it
 /// and what makes it sound (its last release, pub points, likes and
 /// publisher), when the version in use was released and the SDKs it
-/// requires, whether its upgrade breaks the API or other packages hold it
+/// requires, how much of it the project uses, whether its upgrade breaks the API or other packages hold it
 /// back, then, when a newer version is out, what each release after its
 /// current version changed, up to the latest, as its changelog tells.
 class PackageChangelogView extends ConsumerWidget {
@@ -63,6 +64,7 @@ class PackageChangelogView extends ConsumerWidget {
                   tone,
                   label: lines.join(AppStrings.factSeparator),
                 ),
+          if (dead == null) PackageUsageSection(name),
           if (package.canUpgrade && package.isBreaking)
             StatusIndicator.tone(
               StatusTone.warning,

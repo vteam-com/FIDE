@@ -379,7 +379,7 @@ void main() {
 
       expect(await agentOf(model).answer('2+2=', const []), '4');
 
-      expect(model.toolNames.single, ['list_files', 'search', 'read_file']);
+      expect(model.toolNames.single, ['list_files', 'search', 'read_file', 'package_usage']);
       expect(model.chats.single.first['content'], contains('never change'));
       expect(written, isEmpty);
     },

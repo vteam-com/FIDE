@@ -79,6 +79,13 @@ class AgentSkills {
         startLine: int.tryParse('${args['start_line']}') ?? 1,
       ),
     ),
+    AiSkill(
+      name: 'package_usage',
+      icon: '📦',
+      description: AppStrings.packageUsageTool,
+      parameters: {'package': 'Package name, as pubspec.yaml lists it'},
+      run: (args) => _tools.packageUsage(_argument(args, 'package')),
+    ),
   ];
 
   /// The tools changing the project and checking it.

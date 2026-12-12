@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// Writes Dart files a fix made by code once they compile: formats them,
@@ -48,17 +51,28 @@ class SourceWriter {
   }
 
   /// Drops the imports the files at [paths], absolute, written as
-  /// [checked] returned them, leave unused, and formats them again.
-  Future<void> tidy(Iterable<String> paths) async {
+  /// [checked] returned them, leave unused, or applies every fix of
+  /// [codes] (every fix the project's lints offer when empty), and
+  /// formats them again; a path may name a folder.
+  Future<void> tidy(
+    Iterable<String> paths, {
+    Set<String> codes = const {_unusedImport},
+  }) async {
     final dart = await _dart();
     for (final path in paths) {
       await _runner.run(
         dart,
-        DartFixer.applyArguments(const {_unusedImport}, target: path),
+        DartFixer.applyArguments(codes, target: path),
         workingDirectory: p.dirname(path),
       );
     }
     // dart fix leaves the line an import took blank
-    await _formatter.formatFiles(paths);
+    await _formatter.formatFiles([
+      for (final path in paths)
+        if (FileSystemEntity.isDirectorySync(path))
+          ...const ProjectFileWalker().dartFilesSync(path)
+        else
+          path,
+    ]);
   }
 }

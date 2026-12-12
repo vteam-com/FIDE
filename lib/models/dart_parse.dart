@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/source/line_info.dart';
 
 /// [content] parsed as Dart in the latest language version, keeping what
@@ -72,6 +73,19 @@ Iterable<NamedArgument> namedArguments(
 /// The argument of [arguments] named [name]; null when it isn't given.
 NamedArgument? namedArgument(ArgumentList arguments, String name) =>
     namedArguments(arguments, {name}).firstOrNull;
+
+/// The identifier tokens of [node], from its first token after its
+/// documentation and metadata to its last: the names it declares and
+/// those it refers to.
+Iterable<Token> identifierTokens(AstNode node) sync* {
+  final first = node is AnnotatedNode
+      ? node.firstTokenAfterCommentAndMetadata
+      : node.beginToken;
+  for (Token token = first; ; token = token.next!) {
+    if (token.type == TokenType.IDENTIFIER) yield token;
+    if (token == node.endToken || token.isEof) return;
+  }
+}
 
 /// The 1-based line numbers of a parsed file's offsets.
 extension LineNumbers on LineInfo {

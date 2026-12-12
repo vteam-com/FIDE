@@ -23,7 +23,8 @@ class FakeSourceWriter extends SourceWriter {
   final CodeFormatter formatter;
 
   @override
-  Future<void> tidy(Iterable<String> paths) => formatter.formatFiles(paths);
+  Future<void> tidy(Iterable<String> paths, {Set<String> codes = const {}}) =>
+      formatter.formatFiles(paths);
 }
 
 /// A [CompileChecker] taking every change as compiling.

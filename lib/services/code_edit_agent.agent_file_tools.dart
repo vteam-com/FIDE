@@ -18,6 +18,10 @@ class AgentFileTools {
   /// What the tools call as they write.
   final CodeEditHooks hooks;
 
+  /// Where a version follows a package's name, as in `dotted_border:
+  /// 3.1.0`, pasted from pubspec.yaml.
+  static final RegExp _versionStart = RegExp(r'[:\s]');
+
   /// Files read, by path, since [restrictSearch].
   final Set<String> filesRead = {};
 
@@ -94,6 +98,52 @@ class AgentFileTools {
         ? ' Call read_file with start_line ${end + 1} to read on.'
         : '';
     return '$shown[Lines ${first + 1} to $end of ${lines.length}.$more]';
+  }
+
+  /// How much the project uses [package], a name as pubspec.yaml lists
+  /// it (a version after it dropped): the files importing it, each name
+  /// they use and where, and the declarations of the package those
+  /// reach, with their lengths, so the model can tell how much rewriting
+  /// it would take.
+  ///
+  /// Throws a [FormatException] when `pub get` didn't resolve it.
+  Future<String> packageUsage(String package) async {
+    final name = package.split(_versionStart).first.trim();
+    final root = projectPath;
+    final usage = await Isolate.run(
+      () => const PackageUsageAnalyzer().analyze(root, name),
+    );
+    if (usage == null) {
+      throw FormatException(
+        '$name is not a package the project resolves: check its name in '
+        'pubspec.yaml.',
+      );
+    }
+    _addSearchTerms(name);
+    usage.names.map((use) => use.name).forEach(_addSearchTerms);
+    if (usage.isUnused) return '${AppStrings.noFileImportsIt}: $name.';
+    String places(List<SourceLocation> found) => [
+      for (final place in found.take(AppMetric.aiPackageUsagePlaces))
+        '${p.relative(place.path, from: root)}:${place.line}',
+      if (found.length > AppMetric.aiPackageUsagePlaces)
+        'and ${found.length - AppMetric.aiPackageUsagePlaces} more',
+    ].join(', ');
+    return [
+      '$name is imported by ${usage.files.length.count(AppStrings.fileNoun)}, '
+          'which use ${usage.names.length} of the '
+          '${usage.exportedNames.count(AppStrings.nameNoun)} it exports. '
+          'Those reach ${usage.reachedLines} of its '
+          '${usage.totalLines.count(AppStrings.lineNoun)} of Dart.',
+      'Names used, and where:',
+      for (final use in usage.names) '- ${use.name}: ${places(use.places)}',
+      'Its declarations they reach, with their lines:',
+      for (final declaration in usage.reached.take(
+        AppMetric.aiSearchMaxResults,
+      ))
+        '- ${declaration.name} '
+            '(${p.relative(declaration.location.path, from: usage.root)}, '
+            '${declaration.lines.count(AppStrings.lineNoun)})',
+    ].join('\n').truncated(AppMetric.aiReadFileChars);
   }
 
   /// Replaces the single occurrence of [oldText] in [path] with

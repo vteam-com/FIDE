@@ -71,6 +71,11 @@ class AppMetric {
   /// Most lines the agent's `search` returns.
   static const int aiSearchMaxResults = 50;
 
+  /// Most places of one name the agent's `package_usage` lists, the
+  /// others counted: enough to show where, few enough for a name used
+  /// hundreds of times.
+  static const int aiPackageUsagePlaces = 3;
+
   /// Most characters of a line the agent's `search` shows: a minified
   /// script's line runs to hundreds of thousands.
   static const int aiSearchLineChars = 200;
@@ -210,6 +215,11 @@ class AppMetric {
 
   /// Most quality-score points packages at risk cost together.
   static const int riskyPackagePointsMax = 30;
+
+  /// Most lines of a package's code the project may use for FIDE to
+  /// offer to inline it: a small widget or helper, which the project can
+  /// keep up itself, not a framework.
+  static const int inlinePackageMaxLines = 1000;
 
   /// Days without a release after which a package is aging: its authors
   /// may be moving on.

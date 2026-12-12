@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
@@ -12,10 +13,12 @@ import 'package:fide/models/model_message.dart';
 import 'package:fide/models/project_command.dart';
 import 'package:fide/models/prompt_intent.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/models/tool_call.dart';
 import 'package:fide/services/chat_model.dart';
+import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -215,7 +218,8 @@ class CodeEditAgent {
 
   /// Runs the tool loop of [task]: sends its system prompt and
   /// conversation to the model with its skills, runs those it calls, and
-  /// returns its first reply that calls none, or the task's stopped
+  /// returns its first reply that calls none (a question's, when empty,
+  /// asked for once more, offered no tool), or the task's stopped
   /// message after its rounds or a call repeated
   /// [AppMetric.aiMaxRepeatedCalls] times. Stopped so, the model is asked
   /// the task's last ask, when it has one, offered no tool: its reply,
@@ -242,7 +246,20 @@ class CodeEditAgent {
       messages.add(reply);
       // A reply of malformed calls only is answered by none: the model
       // gets another round, which counts, so the loop still ends
-      if (!reply.callsTools) return reply.content;
+      if (!reply.callsTools) {
+        // gemma4 ended 1 run in 3 on an empty reply after its tool's
+        // result, asked how much of a package the project uses: a
+        // question is asked once more, offered no tool
+        if (reply.content.trim().isNotEmpty || task.lastAsk == null) {
+          return reply.content;
+        }
+        return await _replyWithoutTools(
+              messages,
+              AppStrings.aiEmptyReply,
+              task,
+            ) ??
+            AppStrings.aiStoppedNoAnswer;
+      }
       for (final call in reply.calls) {
         _cancelToken.throwIfCancelled();
         final name = call.name;

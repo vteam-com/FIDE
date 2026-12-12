@@ -6,6 +6,7 @@ import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_risks.dart';
+import 'package:fide/models/package_usage.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
@@ -87,6 +88,19 @@ final deadPackagesProvider = isolatedAnalysisProvider(
   deadPackageAnalyzerProvider,
   (analyzer, projectPath) => analyzer.analyze(projectPath),
 );
+
+/// How much the open project uses the package of a name: the files
+/// importing it, the names they use and the share of its code those
+/// reach; null without a project or before `pub get` resolved it. Read
+/// off the UI thread when the package's review opens, dropped as it
+/// closes, so reopening it reads the files as they are then.
+final packageUsageProvider = FutureProvider.autoDispose
+    .family<PackageUsage?, String>((ref, name) {
+      final projectPath = ref.watch(currentProjectPathProvider);
+      if (projectPath == null) return null;
+      final analyzer = ref.watch(packageUsageAnalyzerProvider);
+      return Isolate.run(() => analyzer.analyze(projectPath, name));
+    });
 
 /// Whether the packages' check or the read of their health runs, as the
 /// Packages tab rings its icon whichever tab is selected: followed, so the

@@ -1,5 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/project_paths.dart';
@@ -9,7 +11,9 @@ import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
+import 'package:fide/providers/package_inline_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
+import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
 import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -279,6 +283,18 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             tooltip: 'Raise $name to ${package.resolvable} in pubspec.yaml',
             onPressed: () => _upgrade(package),
           ),
+        if (isOpen &&
+            !isDead &&
+            (ref.watch(packageInlineOfferedProvider(name)).value ?? false))
+          CompactTextButton(
+            icon: Icons.call_merge,
+            label: 'Inline',
+            tooltip:
+                'Copy the code the project uses from $name into '
+                'lib/${DataKeys.thirdPartyFolder}/$name, with its license, '
+                'then remove the package',
+            onPressed: () => _inline(name),
+          ),
         _pubDevButton(package),
       ],
       children: [TreeIndent(child: PackageChangelogView(package))],
@@ -295,38 +311,53 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     url: 'https://pub.dev/packages/${package.name}',
   );
 
-  /// Removes the dead package [name] from pubspec.yaml, the app blocked
-  /// meanwhile, then shows how it went in its dialog; pressing Remove
+  /// Removes the dead package [name] from pubspec.yaml; pressing Remove
   /// under its review is the confirmation.
-  Future<void> _remove(String name) async {
+  Future<void> _remove(String name) => _runOn(
+    name,
+    action: 'Remove',
+    step: 'Removing $name and running flutter pub get…',
+    run: (_) => ref.read(packageUpdatesProvider.notifier).remove([name]),
+  );
+
+  /// Inlines the package [name]: copies the code the project uses from
+  /// it into the project, then removes it; pressing Inline under its
+  /// review is the confirmation.
+  Future<void> _inline(String name) => _runOn(
+    name,
+    action: 'Inline',
+    step: 'Planning the copy of $name…',
+    run: (task) => ref.read(packageInlineControllerProvider).inline(name, task),
+  );
+
+  /// Upgrades [package] to its resolvable version; pressing Upgrade under
+  /// its review is the confirmation.
+  Future<void> _upgrade(PubOutdatedPackage package) => _runOn(
+    package.name,
+    action: 'Upgrade',
+    step:
+        'Raising ${package.name} to ${package.resolvable} and running '
+        'flutter pub get…',
+    run: (_) => ref.read(packageUpdatesProvider.notifier).upgrade([package]),
+  );
+
+  /// Runs [run], the [action] on the package [name], the app blocked
+  /// meanwhile, at [step] first, then shows how it went in its dialog,
+  /// closing the package's review once it succeeded.
+  Future<void> _runOn(
+    String name, {
+    required String action,
+    required String step,
+    required Future<ActionOutcome?> Function(BlockingTask task) run,
+  }) async {
     await BlockingTaskDialog.runToOutcome(
       context,
-      title: 'Remove $name',
-      step: 'Removing $name and running flutter pub get…',
-      run: (_) => ref.read(packageUpdatesProvider.notifier).remove([name]),
+      title: '$action $name',
+      step: step,
+      run: run,
       onOutcome: (outcome) {
         if (outcome.tone == StatusTone.success && mounted) {
           setState(() => _open.remove(name));
-        }
-      },
-    );
-  }
-
-  /// Upgrades [package] to its resolvable version, the app blocked
-  /// meanwhile, then shows how it went in its dialog; pressing Upgrade
-  /// under its review
-  /// is the confirmation.
-  Future<void> _upgrade(PubOutdatedPackage package) async {
-    await BlockingTaskDialog.runToOutcome(
-      context,
-      title: 'Upgrade ${package.name}',
-      step:
-          'Raising ${package.name} to ${package.resolvable} and running '
-          'flutter pub get…',
-      run: (_) => ref.read(packageUpdatesProvider.notifier).upgrade([package]),
-      onOutcome: (outcome) {
-        if (outcome.tone == StatusTone.success && mounted) {
-          setState(() => _open.remove(package.name));
         }
       },
     );
