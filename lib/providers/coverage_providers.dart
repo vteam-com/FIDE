@@ -45,4 +45,4 @@ final coverageProvider = projectAnalysisProvider<CoverageReport>((
 });
 
 /// The view the Test tab shows.
-final testViewProvider = settableProvider<TestView>((_) => TestView.tests);
+final testViewProvider = settableProvider<TestView>((_) => TestView.quality);

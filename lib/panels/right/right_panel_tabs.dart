@@ -15,11 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What the right panel shows under each [RightPanelTab], in tab order.
 final List<PanelTabSpec<RightPanelTab>> rightPanelTabs = [
-  PanelTabSpec(
-    RightPanelTab.info,
-    build: InfoPanel.new,
-    busy: followBusy(projectQualityBusyProvider, (busy) => busy),
-  ),
+  PanelTabSpec(RightPanelTab.info, build: InfoPanel.new),
   PanelTabSpec(
     RightPanelTab.preview,
     build: PreviewPanel.new,

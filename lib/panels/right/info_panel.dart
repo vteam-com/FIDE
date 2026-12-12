@@ -6,21 +6,19 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/class_previews_provider.dart';
 import 'package:fide/providers/outline_controller.dart';
 import 'package:fide/providers/outline_providers.dart';
-import 'package:fide/widget_services/output_panel.dart';
 import 'package:fide/widget_services/project_header.dart';
-import 'package:fide/widget_services/project_quality_card.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The Info tab: what is selected, then the open project. The selected
-/// file's path, actions and, for an image, its details; the declaration
-/// under the editor's cursor, with its callers and what it calls; the
-/// live preview of the widget class it is in, when there is one; then the
-/// project's [ProjectHeader] and [ProjectQualityCard], the same as the
-/// overview's, and what `dart analyze` printed.
+/// The Info tab, augmenting what is selected in the center panel, under
+/// the open project's [ProjectHeader]: the selected file's path, actions
+/// and, for an image, its details; the declaration under the editor's
+/// cursor, with its callers and what it calls; the live preview of the
+/// widget class it is in, when there is one. The project's quality is
+/// verified in the Test tab's Quality view.
 class InfoPanel extends ConsumerWidget {
   /// Creates the panel.
   const InfoPanel({super.key});
@@ -41,34 +39,8 @@ class InfoPanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The Info tab rings while the project's quality is analyzed
-        const HeaderBar(child: ProjectHeader(isRinged: true)),
-        Expanded(
-          child: PanelScrollView(
-            children: [
-              ...selection,
-
-              // The project's quality, once fCheck has analyzed it
-              if (ref.watch(projectQualityProvider) case final quality?)
-                ProjectQualityCard(quality),
-
-              // What dart analyze printed, links opening each place it
-              // names, until cleared
-              if (ref.watch(dartAnalysisProvider).value case final analysis?
-                  when !identical(
-                    analysis,
-                    ref.watch(clearedDartAnalysisProvider),
-                  ))
-                OutputPanel(
-                  title: 'dart analyze',
-                  text: analysis.output,
-                  onClear: () => ref
-                      .read(clearedDartAnalysisProvider.notifier)
-                      .set(analysis),
-                ),
-            ],
-          ),
-        ),
+        const HeaderBar(child: ProjectHeader()),
+        Expanded(child: PanelScrollView(children: selection)),
       ],
     );
   }

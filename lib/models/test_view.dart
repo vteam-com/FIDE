@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// The views the Test tab shows, one at a time.
 enum TestView implements SubTabView {
+  /// The project's quality score and what `dart analyze` printed.
+  quality('Quality', Icons.verified_outlined),
+
   /// The test runs and their output.
   tests('Tests', Icons.play_circle_outline),
 

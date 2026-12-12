@@ -1,7 +1,9 @@
+import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/analyzer_review_notifier.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/right_panel_tab.dart';
@@ -110,10 +112,12 @@ void showCenterView(ProviderRead read, CenterView view) {
 }
 
 /// Shows the project's quality: the overview in the center panel and the
-/// Info tab in the right panel, as the title bar's score does.
+/// Test tab's Quality view in the left panel, as the title bar's score
+/// does.
 void showProjectQuality(ProviderRead read) {
   showCenterView(read, CenterView.overview);
-  showRightPanelTab(read, RightPanelTab.info);
+  read(testViewProvider.notifier).set(TestView.quality);
+  showLeftPanelTab(read, LeftPanelTab.test);
 }
 
 /// Closes the center view, showing the editor or the project overview.

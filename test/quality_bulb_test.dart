@@ -1,9 +1,11 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/project_quality.dart';
+import 'package:fide/models/test_view.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
-import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/providers/coverage_providers.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_title_bar.dart';
@@ -76,8 +78,9 @@ void main() {
     await tester.pump(kDoubleTapTimeout);
 
     expect(container.read(centerViewProvider), CenterView.overview);
-    expect(container.read(activeRightPanelTabProvider), RightPanelTab.info);
-    expect(container.read(SidePanel.right.visibleProvider), true);
+    expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.test);
+    expect(container.read(testViewProvider), TestView.quality);
+    expect(container.read(SidePanel.left.visibleProvider), true);
   });
 
   testWidgets('the score alone while nothing needs fixing', (tester) async {

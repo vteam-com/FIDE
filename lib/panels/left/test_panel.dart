@@ -1,4 +1,5 @@
 import 'package:fide/models/test_view.dart';
+import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -7,6 +8,8 @@ import 'package:fide/widget_services/command_action_list.dart';
 import 'package:fide/widget_services/command_output.dart';
 import 'package:fide/widget_services/coverage_refresh_button.dart';
 import 'package:fide/widget_services/coverage_view.dart';
+import 'package:fide/widget_services/project_refresh_button.dart';
+import 'package:fide/widget_services/quality_view.dart';
 import 'package:fide/widget_services/test_runs.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
@@ -14,7 +17,9 @@ import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The left panel's Test tab: its views as sub tabs atop, Tests running
+/// The left panel's Test tab, the one place verifying the project: its
+/// views as sub tabs atop, Quality, the project's quality score and what
+/// `dart analyze` printed ([QualityView]), Tests running
 /// the project's tests, or a kind of them, and checking how they are
 /// organized ([TestRuns], which keep going while the panel is hidden), and
 /// Coverage, the coverage of the last full run and the path to complete it
@@ -36,17 +41,23 @@ class TestPanel extends ConsumerWidget {
           values: TestView.values,
           selected: shown,
           count: (view) => switch (view) {
+            TestView.quality =>
+              ref.watch(projectQualityProvider)?.issues.length ?? 0,
             TestView.tests => 0,
             TestView.coverage =>
               ref.watch(coverageProvider).value?.gaps.length ?? 0,
           },
           onSelected: (view) => ref.read(testViewProvider.notifier).set(view),
           actions: [
+            if (shown == TestView.quality)
+              // The Test tab rings while the project's quality is analyzed
+              const ProjectRefreshButton(isRinged: true),
             if (shown == TestView.coverage) const CoverageRefreshButton(),
           ],
         ),
         Expanded(
           child: switch (shown) {
+            TestView.quality => const QualityView(),
             TestView.tests => PanelScrollView(
               children: [
                 CommandActionList(

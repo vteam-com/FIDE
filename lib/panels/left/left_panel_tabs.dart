@@ -6,6 +6,7 @@ import 'package:fide/panels/left/packages_panel.dart';
 import 'package:fide/panels/left/search_panel.dart';
 import 'package:fide/panels/left/test_panel.dart';
 import 'package:fide/providers/follow_busy.dart';
+import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/panel_tab_badges.dart';
@@ -13,6 +14,7 @@ import 'package:fide/widget_services/project_scoped.dart';
 import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widget_services/test_runs.dart';
 import 'package:fide/widgets/panel_tab_spec.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What the left panel shows under each [LeftPanelTab], in tab order.
 final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
@@ -47,6 +49,20 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
   PanelTabSpec(
     LeftPanelTab.test,
     build: () => ProjectScoped((path) => TestPanel(projectPath: path)),
-    busy: TestRuns.coverageBusyProvider,
+    busy: _testBusy,
   ),
 ];
+
+/// Whether the Test tab's work runs, through [followBusy], never starting
+/// it: a test run or the read of the coverage report, or the analysis of
+/// the project's quality its Quality view shows.
+final Provider<bool> _testBusy = Provider<bool>(
+  (ref) =>
+      ref.watch(TestRuns.coverageBusyProvider) || ref.watch(_qualityBusy),
+);
+
+/// Whether the project's quality is being analyzed.
+final Provider<bool> _qualityBusy = followBusy(
+  projectQualityBusyProvider,
+  (busy) => busy,
+);
