@@ -1,9 +1,9 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/package_inline_plan.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/class_split_writer.dart';
@@ -11,8 +11,10 @@ import 'package:fide/services/class_splitter.dart';
 import 'package:fide/services/file_snapshot.dart';
 import 'package:fide/services/package_inline_planner.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
+import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:fide/services/source_writer.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 /// Inlines a package into the project, by code alone, one step at a
@@ -45,6 +47,8 @@ class PackageInliner {
   final ProjectMaintenanceService _maintenance;
 
   final ClassSplitWriter _splitter;
+
+  static final Logger _logger = Logger('PackageInliner');
 
   /// Inlines [package] into the project at [projectPath], reporting each
   /// step to [task] and stopping, before writing anything, when it is
@@ -84,14 +88,16 @@ class PackageInliner {
       await _maintenance.removeDependencies(projectPath, [package]);
     } on MaintenanceException {
       await snapshot.restore();
+      await _removeEmptyFolders(plan.folder);
       rethrow;
     }
     // Their import of the package, now of the copy, sorts elsewhere
     await _writer.tidy(plan.edited.keys, codes: const {_directivesOrdering});
     await _reloadWritten(plan.edited.keys);
     final split = await _split(projectPath, plan, task);
+    await _headCopies(plan);
     task.report('Fitting the copy to the project\'s lints…');
-    await _writer.tidy([plan.folder], codes: const {});
+    await _tidyCopy(plan);
     return ActionOutcome.success(
       'Inlined $package: ${plan.lines.count(AppStrings.lineNoun)} in '
       '${_relative(plan.folder, projectPath)}'
@@ -116,11 +122,59 @@ class PackageInliner {
       try {
         await _splitter.split(projectPath: projectPath, filePath: path);
         split++;
-      } on ClassSplitException {
+      } on ClassSplitException catch (e) {
         // One class already, or nothing it can move safely: left as is
+        _logger.fine('Left ${p.basename(path)} as is: ${e.message}');
+      } on StateError catch (e) {
+        // The split would not compile: the package is gone already, so
+        // the copy stays as written rather than the inline failing
+        _logger.info('Left ${p.basename(path)} as is: ${e.message}');
+      } on FileSystemException catch (e) {
+        // Moved by an earlier split
+        _logger.info('Left ${p.basename(path)} as is: $e');
       }
     }
     return split;
+  }
+
+  /// Applies every fix the project's lints offer to [plan]'s copy; one
+  /// that fails leaves the copy as it is, the package being gone already.
+  Future<void> _tidyCopy(PackageInlinePlan plan) async {
+    try {
+      await _writer.tidy([plan.folder], codes: const {});
+    } on ProcessException catch (e) {
+      _logger.info('Left the copy of ${plan.package} untidied: $e');
+    } on IOException catch (e) {
+      _logger.info('Left the copy of ${plan.package} untidied: $e');
+    }
+  }
+
+  /// Heads each Dart file of [plan]'s copy lacking it, such as those Split
+  /// Classes made, with where it came from.
+  static Future<void> _headCopies(PackageInlinePlan plan) async {
+    for (final path in const ProjectFileWalker().dartFilesSync(plan.folder)) {
+      final file = File(path);
+      final content = await file.readAsString();
+      if (!content.startsWith(plan.header)) {
+        await file.writeAsString(plan.header + content);
+      }
+    }
+  }
+
+  /// Deletes [folder], the copy's, and the folders holding it up to
+  /// `lib`, when the files put back left them empty.
+  static Future<void> _removeEmptyFolders(String folder) async {
+    if (!Directory(folder).existsSync()) return;
+    final emptied = [
+      for (final entity in Directory(folder).listSync(recursive: true))
+        if (entity is Directory) entity.path,
+    ]..sort((a, b) => b.length.compareTo(a.length));
+    for (final path in [...emptied, folder, p.dirname(folder)]) {
+      final directory = Directory(path);
+      if (directory.existsSync() && directory.listSync().isEmpty) {
+        await directory.delete();
+      }
+    }
   }
 
   /// [path] relative to the project at [projectPath].

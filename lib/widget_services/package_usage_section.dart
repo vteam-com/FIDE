@@ -67,7 +67,7 @@ class _PackageUsageSectionState extends ConsumerState<PackageUsageSection> {
         StatusIndicator.tone(
           StatusTone.info,
           label: [
-            'Used in ${usage.files.length.count(AppStrings.fileNoun)}',
+            AppStrings.usedIn(usage.files.length.count(AppStrings.fileNoun)),
             '${usage.names.length} of its '
                 '${usage.exportedNames.count(AppStrings.nameNoun)}',
             'reaching ${usage.reachedLines} of its '

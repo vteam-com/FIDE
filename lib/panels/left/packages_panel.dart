@@ -1,9 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
-import 'package:fide/models/action_outcome.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
@@ -288,11 +288,11 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             (ref.watch(packageInlineOfferedProvider(name)).value ?? false))
           CompactTextButton(
             icon: Icons.call_merge,
-            label: 'Inline',
-            tooltip:
-                'Copy the code the project uses from $name into '
-                'lib/${DataKeys.thirdPartyFolder}/$name, with its license, '
-                'then remove the package',
+            label: AppStrings.inline,
+            tooltip: AppStrings.inlineTooltip(
+              name,
+              'lib/${DataKeys.thirdPartyFolder}/$name',
+            ),
             onPressed: () => _inline(name),
           ),
         _pubDevButton(package),

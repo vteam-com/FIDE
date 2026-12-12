@@ -96,21 +96,20 @@ class FileOperations {
   }) async {
     final paths = ProjectPaths(projectPath);
     final into = p.equals(folder, projectPath)
-        ? 'the project folder'
+        ? AppStrings.theProjectFolder
         : paths.relativeOf(folder);
     final to = p.join(folder, node.name);
     await BlockingTaskDialog.runToOutcome(
       context,
       title: '${AppStrings.move} ${node.name}',
-      step: 'Moving ${node.name} into $into…',
+      step: AppStrings.movingInto(node.name, into),
       run: (task) async {
         final confirmed = await task.confirm(
-          'Moves ${paths.relativeOf(node.path)} into $into; every import, '
-          'export and part naming a Dart file it moves follows it.',
+          AppStrings.moveConfirmation(paths.relativeOf(node.path), into),
           confirmLabel: AppStrings.move,
         );
         if (!confirmed || task.isCancelled) return null;
-        return ActionGuard.run('move ${node.name}', () async {
+        return ActionGuard.run(AppStrings.moveAction(node.name), () async {
           final written = await _rename(
             node.path,
             to,
@@ -121,8 +120,11 @@ class FileOperations {
               .where((path) => !p.equals(path, to) && !p.isWithin(to, path))
               .length;
           return ActionOutcome.success(
-            'Moved ${node.name} into $into'
-            '${pointed == 0 ? '' : ', pointing ${pointed.count(AppStrings.fileNoun)} at it'}',
+            AppStrings.movedInto(
+              node.name,
+              into,
+              pointed == 0 ? null : pointed.count(AppStrings.fileNoun),
+            ),
           );
         });
       },

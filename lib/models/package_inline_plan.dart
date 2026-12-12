@@ -10,6 +10,7 @@ class PackageInlinePlan {
     required this.edited,
     required this.license,
     required this.lines,
+    required this.header,
   });
 
   /// The package inlined.
@@ -31,6 +32,10 @@ class PackageInlinePlan {
 
   /// How many lines of the package's code the copy holds.
   final int lines;
+
+  /// The comment heading each Dart file of the copy, saying where it came
+  /// from and under which license, as its notice requires.
+  final String header;
 
   /// Every Dart file the plan writes, their content by absolute path.
   Map<String, String> get dartFiles => {...copies, ...edited};

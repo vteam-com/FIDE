@@ -101,14 +101,15 @@ class AgentFileTools {
   }
 
   /// How much the project uses [package], a name as pubspec.yaml lists
-  /// it (a version after it dropped): the files importing it, each name
+  /// it (a version after it dropped) or a `package:` URI of its: the files importing it, each name
   /// they use and where, and the declarations of the package those
   /// reach, with their lengths, so the model can tell how much rewriting
   /// it would take.
   ///
   /// Throws a [FormatException] when `pub get` didn't resolve it.
   Future<String> packageUsage(String package) async {
-    final name = package.split(_versionStart).first.trim();
+    final written = package.trim();
+    final name = packageOfUri(written) ?? written.split(_versionStart).first;
     final root = projectPath;
     final usage = await Isolate.run(
       () => const PackageUsageAnalyzer().analyze(root, name),

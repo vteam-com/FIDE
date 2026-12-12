@@ -1,5 +1,5 @@
 import 'package:fide/models/project_node.dart';
-import 'package:fide/widgets/hover_fill.dart';
+import 'package:fide/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -32,8 +32,11 @@ class ProjectDropTarget extends StatelessWidget {
     onAcceptWithDetails: (details) {
       if (canMove(details.data, folder)) onMove(details.data, folder);
     },
-    builder: (_, candidates, _) => HoverFill(
-      selected: candidates.nonNulls.any((node) => canMove(node, folder)),
+    // Only the drop is filled: the rows inside fill themselves on hover
+    builder: (context, candidates, _) => ColoredBox(
+      color: candidates.nonNulls.any((node) => canMove(node, folder))
+          ? AppTheme.selectedFill(context)
+          : Colors.transparent,
       child: child,
     ),
   );

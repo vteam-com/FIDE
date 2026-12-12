@@ -344,6 +344,39 @@ class AppStrings {
   static String failed(String action, String reason) =>
       'Failed to $action: $reason';
 
+  /// The `Inline` text.
+  static const String inline = 'Inline';
+
+  /// The tooltip of Inline, copying the code the project uses from the
+  /// package [name] into [folder], relative to the project.
+  static String inlineTooltip(String name, String folder) =>
+      'Copy the code the project uses from $name into $folder, with its '
+      'license, then remove the package';
+
+  /// Where a move takes an entry dropped below the Explorer's rows.
+  static const String theProjectFolder = 'the project folder';
+
+  /// The step of moving [name] into [into].
+  static String movingInto(String name, String into) =>
+      'Moving $name into $into…';
+
+  /// What moving the entry at [from] into [into] does, asked before it
+  /// runs.
+  static String moveConfirmation(String from, String into) =>
+      'Moves $from into $into; every import, export and part naming a '
+      'Dart file it moves follows it.';
+
+  /// The action named in a failed move of [name].
+  static String moveAction(String name) => 'move $name';
+
+  /// The outcome of moving [name] into [into], [pointed] naming the files
+  /// pointed at it, if any.
+  static String movedInto(String name, String into, String? pointed) =>
+      'Moved $name into $into${pointed == null ? '' : ', pointing $pointed at it'}';
+
+  /// How many files, [files] counted in the user's locale, use a package.
+  static String usedIn(String files) => 'Used in $files';
+
   /// The tooltip of a fix button telling it takes [count] checked
   /// strings, [count] written in the user's locale.
   static String appliesToStrings(String count) =>

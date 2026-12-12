@@ -38,6 +38,35 @@ class Painter {
   'lib/src/unused.dart': 'class Unused {}\n',
 };
 
+/// A second stub package: its entry library holds only a part, named by
+/// its library name, and a barrel re-exporting a barrel.
+const Map<String, String> _kit = {
+  'pubspec.yaml': 'name: kit\nversion: 0.1.0\n',
+  'LICENSE': 'MIT License\n\nPermission is hereby granted, free of charge\n',
+  'lib/kit.dart': '''
+library kit;
+
+export 'src/widgets.dart';
+
+part 'src/impl.dart';
+''',
+  'lib/src/impl.dart': '''
+part of kit;
+
+class Impl {}
+''',
+  'lib/src/widgets.dart': "export 'button.dart';\n",
+  'lib/src/button.dart': 'class Button {}\n',
+  'lib/api.dart': '''
+import 'kit.dart';
+
+class Api {
+  final Impl impl = Impl();
+  final Button button = Button();
+}
+''',
+};
+
 /// Writes [content] at [path], making its folders.
 void _write(String path, String content) => File(path)
   ..createSync(recursive: true)
@@ -66,12 +95,16 @@ final DotOptions options = DotOptions();
     for (final MapEntry(key: path, value: content) in _package.entries) {
       _write(p.join(root.path, 'dots', path), content);
     }
+    for (final MapEntry(key: path, value: content) in _kit.entries) {
+      _write(p.join(root.path, 'kit', path), content);
+    }
     _write(
       p.join(project, '.dart_tool', 'package_config.json'),
       jsonEncode({
         'configVersion': 2,
         'packages': [
           {'name': 'dots', 'rootUri': '../../dots'},
+          {'name': 'kit', 'rootUri': '../../kit'},
         ],
       }),
     );
@@ -109,6 +142,49 @@ final DotOptions options = DotOptions();
         startsWith("import 'package:app/third_party/dots/dots.dart';"),
       );
       expect(plan.license.key, p.join(folder, 'LICENSE'));
+    });
+
+    test('copies the library of a part and the barrels between', () {
+      _write(
+        p.join(project, 'pubspec.yaml'),
+        'name: app\ndependencies:\n  kit: ^0.1.0\n',
+      );
+      _write(p.join(project, 'lib', 'main.dart'), '''
+import 'package:kit/api.dart';
+
+final Api api = Api();
+''');
+      _write(p.join(project, 'test', 'main_test.dart'), '''
+import 'package:kit/api.dart';
+
+final Api api = Api();
+''');
+      final usage = analyzer().analyze(project, 'kit')!;
+      final plan = const PackageInlinePlanner().plan(project, usage);
+      final folder = p.join(project, 'lib', 'third_party', 'kit');
+      String copy(String path) => plan.copies[p.join(folder, path)]!;
+
+      expect(plan.copies.keys.map((path) => p.relative(path, from: folder)), {
+        'kit.dart',
+        'api.dart',
+        p.join('src', 'impl.dart'),
+        p.join('src', 'widgets.dart'),
+        p.join('src', 'button.dart'),
+      });
+      expect(copy('kit.dart'), contains("part 'src/impl.dart';"));
+      expect(copy('kit.dart'), contains("export 'src/widgets.dart';"));
+      expect(
+        copy(p.join('src', 'impl.dart')),
+        contains("part of '../kit.dart';"),
+      );
+      expect(
+        copy(p.join('src', 'widgets.dart')),
+        contains("export 'button.dart';"),
+      );
+      expect(
+        plan.edited[p.join(project, 'test', 'main_test.dart')],
+        startsWith("import 'package:app/third_party/kit/api.dart';"),
+      );
     });
 
     test('refuses what the copy could not stand in for', () {
