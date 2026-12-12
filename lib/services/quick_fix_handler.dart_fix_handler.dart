@@ -1,7 +1,7 @@
 part of 'quick_fix_handler.dart';
 
 /// Runs a [QuickFix] that `dart fix` applies, such as
-/// [QuickFix.specifyTypes], for the fix's [QuickFix.dartCodes] alone.
+/// [QuickFix.specifyTypes] or [QuickFix.removeUnusedImports], for the fix's [QuickFix.dartCodes] alone.
 class DartFixHandler implements QuickFixHandler {
   /// Creates the handler applying [_fix] through [_fixer].
   const DartFixHandler(this._fixer, this._fix);

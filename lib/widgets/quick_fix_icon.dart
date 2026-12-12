@@ -15,6 +15,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.sortMembers: Icons.sort,
     QuickFix.sortDependencies: Icons.sort_by_alpha,
     QuickFix.specifyTypes: Icons.type_specimen_outlined,
+    QuickFix.removeUnusedImports: AppIcon.delete,
     QuickFix.splitClasses: Icons.call_split,
     QuickFix.fixStates: Icons.merge,
     QuickFix.upgradePackages: Icons.upgrade,

@@ -95,6 +95,15 @@ enum QuickFix {
     dartCodes: {'always_specify_types'},
   ),
 
+  /// Remove the imports `dart analyze` finds unused, unnecessary or
+  /// duplicated, with `dart fix`.
+  removeUnusedImports(
+    'Remove Unused Imports',
+    'removes the imports dart analyze finds unused, unnecessary or duplicated',
+    topics: {'unused import', 'unnecessary import', 'duplicate import'},
+    dartCodes: {'unused_import', 'unnecessary_import', 'duplicate_import'},
+  ),
+
   /// Leave each file with one public class, as fCheck's one class per
   /// file rule asks: a widget's public `State`, part of its widget, becomes
   /// private, and every other public class but one moves into its own

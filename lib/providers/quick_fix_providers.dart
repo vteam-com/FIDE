@@ -143,6 +143,10 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       ref.read(dartFixerProvider),
       QuickFix.specifyTypes,
     ),
+    QuickFix.removeUnusedImports: DartFixHandler(
+      ref.read(dartFixerProvider),
+      QuickFix.removeUnusedImports,
+    ),
     QuickFix.splitClasses: SplitClassesHandler(
       ref.read(classSplitWriterProvider),
     ),

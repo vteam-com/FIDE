@@ -151,6 +151,17 @@ void main() {
       expect(issues.single.fixRequest, isNull);
     });
 
+    test('offers Remove Unused Imports for unused imports', () {
+      const unused =
+          "warning - lib/main.dart:2:8 - Unused import: 'package:demo/a.dart'. "
+          'Try removing the import directive. - unused_import';
+
+      final issues = DartAnalysis.parse(unused, rootPath: '/demo').issues;
+
+      expect(issues.single.quickFixes, [QuickFix.removeUnusedImports]);
+      expect(issues.single.fixRequest, isNull);
+    });
+
     test('a clean project has no issue', () {
       expect(
         DartAnalysis.parse(
