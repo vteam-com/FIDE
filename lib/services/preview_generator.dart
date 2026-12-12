@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/models/unique_name.dart';
@@ -40,9 +41,6 @@ class PreviewGenerator {
 
   /// Where the wrapper's next scope goes, while it is written.
   static const String _hole = '\u0000';
-
-  /// The parameter of the wrapper function: the preview's widget.
-  static const String _child = 'child';
 
   /// The indentation of the wrapper's scopes, one per line.
   static const String _indent = '    ';
@@ -106,7 +104,7 @@ class PreviewGenerator {
       functions.add(
         '/// Provides the scopes the app provides to its widgets, which the\n'
         '/// previews of this file read.\n'
-        'Widget $wrapperName(Widget $_child) =>$wrapper;\n',
+        'Widget $wrapperName(Widget ${CodeTaxonomy.childArgument}) =>$wrapper;\n',
       );
     }
     var withPreviews = '${content.trimRight()}\n\n${functions.join('\n')}';
@@ -146,7 +144,7 @@ class PreviewGenerator {
     if (code == _hole) return null;
     // No space left at the end of a line
     return code
-        .replaceFirst(_hole, '\n$_indent$_child')
+        .replaceFirst(_hole, '\n$_indent${CodeTaxonomy.childArgument}')
         .replaceAll(' \n', '\n');
   }
 

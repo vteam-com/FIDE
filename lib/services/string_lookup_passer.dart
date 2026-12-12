@@ -11,7 +11,6 @@ import 'package:fide/models/lookup_rewrite.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/services/arb_service.dart';
-import 'package:fide/services/file_snapshot.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/lookup_field_resolver.dart';
 import 'package:fide/services/source_writer.dart';
@@ -122,21 +121,10 @@ class StringLookupPasser {
       ...localization.rejected.keys,
     ], keys);
     // The lookups compile only once the keys are generated
-    final template = await FileSnapshot.take([
-      config.templatePathIn(projectPath),
-    ]);
-    await _generator.writeTemplate(projectPath, config, {
+    final contents = await _generator.withTemplate(projectPath, config, {
       ...arb,
       ...keys.added,
-    });
-    final Map<String, String> contents;
-    try {
-      contents = await _writer.checked(result.contents, 'Passing lookups');
-    } on Exception {
-      await template.restore();
-      await _generator.generateClasses(projectPath);
-      rethrow;
-    }
+    }, () => _writer.checked(result.contents, 'Passing lookups'));
     await _writer.write(contents);
     return StringRewrite(
       action: AppStrings.localized,

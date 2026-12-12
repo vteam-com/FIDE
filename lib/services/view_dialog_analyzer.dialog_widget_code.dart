@@ -40,7 +40,7 @@ class _DialogWidgetCode {
             isRequired: true,
           ),
       ],
-      contextName: _DialogCapture.contextName,
+      contextName: CodeTaxonomy.contextName,
       buildBody: '=> $dialog;',
     ).source;
   }

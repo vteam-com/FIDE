@@ -2,9 +2,8 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/git_head_changes.dart';
 import 'package:fide/models/git_repo_location.dart';
-import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/saves_paused.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/debouncer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -45,12 +44,7 @@ final gitRepoLocationProvider = FutureProvider.autoDispose
 /// [AppDuration.saveBurstPause], and after Git actions.
 final gitHeadChangesProvider = FutureProvider.autoDispose
     .family<GitHeadChanges, String>((ref, root) {
-      final debounce = Debouncer(AppDuration.saveBurstPause);
-      ref.listen(
-        savedFilesRevisionProvider,
-        (_, _) => debounce.run(ref.invalidateSelf),
-      );
-      ref.onDispose(debounce.cancel);
+      whenSavesPause(ref, ref.invalidateSelf);
       return ref.read(gitDiffStatsReaderProvider).headChanges(root);
     }, retry: (_, _) => null);
 

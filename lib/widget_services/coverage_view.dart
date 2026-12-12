@@ -168,7 +168,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
         TreeRow.filePath(
           file.path,
           rootPath: report.rootPath,
-          onTap: () => openFileAtLine(ref.read, file.path, 1),
+          onTap: () => openFile(ref.read, file.path),
         ),
     ],
   );

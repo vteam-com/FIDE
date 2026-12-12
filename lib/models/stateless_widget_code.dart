@@ -1,3 +1,4 @@
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/widget_field_code.dart';
 
 export 'package:fide/models/widget_field_code.dart';
@@ -15,11 +16,8 @@ class StatelessWidgetCode {
     required this.buildBody,
     this.directives = const [],
     this.fields = const [],
-    this.contextName = defaultContextName,
+    this.contextName = CodeTaxonomy.contextName,
   });
-
-  /// The name `build`'s `BuildContext` parameter takes by default.
-  static const String defaultContextName = 'context';
 
   /// The indent of a member in the class.
   static const String _indent = '  ';

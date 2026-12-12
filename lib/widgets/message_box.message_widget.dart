@@ -131,7 +131,10 @@ class _MessageWidgetState extends State<MessageWidget>
               ),
               if (widget.type.messageCopyable) ...[
                 const SizedBox(width: AppSpacing.medium),
-                CopyButton(text: widget.message, tooltip: 'Copy Message'),
+                CopyButton(
+                  text: widget.message,
+                  tooltip: AppStrings.copyMessage,
+                ),
               ],
               const SizedBox(width: AppSpacing.tiny),
               CompactIconButton(

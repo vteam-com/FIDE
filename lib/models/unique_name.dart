@@ -10,6 +10,11 @@ final RegExp _leadingDigit = RegExp('^[0-9]');
 /// `$`; for building patterns.
 const String identifierPattern = r'[A-Za-z_$][\w$]*';
 
+/// A pattern matching [name] as a whole identifier: not part of a longer
+/// one, which may hold `$` as well as letters, digits and `_`.
+RegExp wholeIdentifier(String name) =>
+    RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])');
+
 /// The members every Dart object has, which a generated member can't be
 /// named after.
 const Set<String> objectMembers = {

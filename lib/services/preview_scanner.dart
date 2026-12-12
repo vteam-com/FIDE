@@ -43,32 +43,26 @@ class PreviewScanner {
     final typedefs = <String, String>{};
     final names = <String>{};
     for (final member in unit.declarations) {
+      names.addAll(namesOf(member));
       switch (member) {
         case FunctionDeclaration():
-          names.add(member.name.lexeme);
           final declaration = _function(member, lines);
           if (declaration != null) previews.add(declaration);
         case ClassDeclaration():
           final name = member.namePart.typeName.lexeme;
-          names.add(name);
-          if (_isPrivate(name)) continue;
+          if (Identifier.isPrivateName(name)) continue;
           previews.addAll(_classPreviews(name, member, lines));
           classes.add(_class(name, member, lines, kinds));
         case EnumDeclaration():
           final name = member.namePart.typeName.lexeme;
-          names.add(name);
           final first = member.body.constants.firstOrNull;
           if (first != null) enums[name] = '$name.${first.name.lexeme}';
         case GenericTypeAlias():
-          names.add(member.name.lexeme);
           typedefs[member.name.lexeme] = member.type.toSource();
         case FunctionTypeAlias():
-          names.add(member.name.lexeme);
           typedefs[member.name.lexeme] =
               '${member.returnType?.toSource() ?? _void} '
               'Function${member.parameters.toSource()}';
-        case TopLevelVariableDeclaration():
-          names.addAll(member.variables.variables.map((v) => v.name.lexeme));
         default:
       }
     }
@@ -91,12 +85,8 @@ class PreviewScanner {
       enumFirstValues: enums,
       typedefs: typedefs,
       topLevelNames: names,
-      isPart: directives.any((d) => d is PartOfDirective),
-      partOf: directives
-          .whereType<PartOfDirective>()
-          .firstOrNull
-          ?.uri
-          ?.stringValue,
+      isPart: isPartFile(unit),
+      partOf: partOfUriIn(unit),
     );
   }
 
@@ -109,7 +99,7 @@ class PreviewScanner {
       label: name,
       invocation: '$name()',
       isCallable:
-          !_isPrivate(name) &&
+          !Identifier.isPrivateName(name) &&
           !function.isGetter &&
           !function.isSetter &&
           function.functionExpression.typeParameters == null &&
@@ -136,7 +126,7 @@ class PreviewScanner {
             label: '$className.$name',
             invocation: '$className.$name()',
             isCallable:
-                !_isPrivate(name) &&
+                !Identifier.isPrivateName(name) &&
                 !member.isGetter &&
                 !member.isSetter &&
                 member.typeParameters == null &&
@@ -152,7 +142,7 @@ class PreviewScanner {
             label: call,
             invocation: '$call()',
             isCallable:
-                (name == null || !_isPrivate(name)) &&
+                (name == null || !Identifier.isPrivateName(name)) &&
                 node.abstractKeyword == null &&
                 !_hasRequired(member.parameters),
             node: member,
@@ -182,7 +172,7 @@ class PreviewScanner {
       label: label,
       invocation: invocation,
       annotations: annotations,
-      line: lines.getLocation(node.offset).lineNumber,
+      line: lines.lineAt(node.offset),
       source: node.toSource(),
     );
   }
@@ -203,7 +193,7 @@ class PreviewScanner {
         .whereType<ConstructorDeclaration>()
         .where(
           (c) =>
-              !_isPrivate(c.name?.lexeme ?? '') &&
+              !Identifier.isPrivateName(c.name?.lexeme ?? '') &&
               (!isAbstract || c.factoryKeyword != null),
         )
         .toList();
@@ -212,7 +202,7 @@ class PreviewScanner {
         constructors.firstOrNull;
     return PreviewClass(
       name: name,
-      line: lines.getLocation(node.offset).lineNumber,
+      line: lines.lineAt(node.offset),
       isWidget: kinds.isWidget(name),
       isScope: CodeTaxonomy.inheritedWidgets.contains(superclass),
       typeParameters: [
@@ -323,11 +313,8 @@ class PreviewScanner {
       return PreviewAnnotation(constant);
     }
     final all = arguments.arguments;
-    final at = all.indexWhere(
-      (argument) =>
-          argument is NamedArgument && argument.name.lexeme == sizeArgument,
-    );
-    final size = at < 0 ? null : all[at];
+    final size = namedArgument(arguments, sizeArgument);
+    final at = size == null ? -1 : all.indexOf(size);
     final start = arguments.leftParenthesis.end;
     final end = arguments.rightParenthesis.offset;
     return PreviewAnnotation(
@@ -355,6 +342,4 @@ class PreviewScanner {
 
   static bool _isConstructor(ClassMember member) =>
       member is ConstructorDeclaration;
-
-  static bool _isPrivate(String name) => name.startsWith('_');
 }

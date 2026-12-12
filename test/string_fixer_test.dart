@@ -21,6 +21,7 @@ import 'package:fide/services/string_rewriter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
+import 'fake_source_writer.dart';
 
 /// Records the fixes planned, in order, in [planned], and answers [apply]
 /// with [rewritten] strings rewritten.
@@ -110,10 +111,10 @@ void main() {
   });
 
   group('the rewriters', () {
-    final localizer = const StringLocalizer(
-      ProjectConfigReader(),
-      L10nGenerator(ProcessRunner(), arb: diskArb),
-      CodeFormatter(ProcessRunner()),
+    final localizer = StringLocalizer(
+      const ProjectConfigReader(),
+      const L10nGenerator(ProcessRunner(), arb: diskArb),
+      FakeSourceWriter.new,
       arb: diskArb,
     );
     late ReferenceFinder finder;
@@ -179,10 +180,10 @@ void main() {
     });
 
     test('making constants plans where the constants go', () async {
-      const rewriter = MakeConstantsRewriter(
+      final rewriter = MakeConstantsRewriter(
         StringConstantsExtractor(
-          CodeFormatter(ProcessRunner()),
-          ProjectConfigReader(),
+          FakeSourceWriter.new,
+          const ProjectConfigReader(),
         ),
       );
 

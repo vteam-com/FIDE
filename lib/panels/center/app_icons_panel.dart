@@ -12,15 +12,12 @@ import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/right_panel_tab.dart';
-import 'package:fide/widget_services/analysis_refresh_button.dart';
 import 'package:fide/widget_services/app_icon_slot_tile.dart';
-import 'package:fide/widget_services/center_view_close_button.dart';
+import 'package:fide/widget_services/center_page_header.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/app_icon_image.dart';
 import 'package:fide/widgets/clickable.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/no_project_placeholder.dart';
-import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -34,8 +31,12 @@ import 'package:material_ui/material_ui.dart';
 /// platform's icon and the problems fCheck finds with it, fixed in one
 /// click by regenerating the icons from one master image.
 class AppIconsPanel extends ConsumerWidget {
-  /// Creates the review of the open project's app icons.
-  const AppIconsPanel({super.key});
+  /// Creates the review of the app icons of the project at
+  /// [projectPath].
+  const AppIconsPanel({super.key, required this.projectPath});
+
+  /// The open project's root.
+  final String projectPath;
 
   /// The title of the task regenerating the icons.
   static const String _regenerateTitle = 'Regenerate App Icons';
@@ -50,8 +51,6 @@ class AppIconsPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final projectPath = ref.watch(currentProjectPathProvider);
-    if (projectPath == null) return const NoProjectPlaceholder();
     final reviewing = ref.watch(appIconReviewProvider);
     final review = reviewing.value;
     final issues = review?.issues ?? const <AppIconProblem>[];
@@ -60,17 +59,13 @@ class AppIconsPanel extends ConsumerWidget {
 
     return PageScrollView(
       children: [
-        PageHeader(
-          title: AppStrings.appIcons,
+        CenterPageHeader(
+          CenterView.appIcons,
+          analysis: appIconReviewProvider,
           subTitle: issues.isEmpty
               ? 'Every platform icon checks out'
               : '${issues.length.count(AppStrings.problemNoun)} on '
                     '${review!.brokenPlatformCount.count('platform')}',
-          logo: Icon(CenterView.appIcons.icon),
-          actions: [
-            AnalysisRefreshButton(appIconReviewProvider),
-            const CenterViewCloseButton(),
-          ],
         ),
         _masterCard(
           context,
@@ -109,7 +104,7 @@ class AppIconsPanel extends ConsumerWidget {
         spacing: AppSpacing.medium,
         children: [
           SecondaryButton(
-            icon: Icons.file_open_outlined,
+            icon: AppIcon.choose,
             label: AppStrings.choose,
             onPressed: () => _chooseMaster(ref, projectPath),
           ),

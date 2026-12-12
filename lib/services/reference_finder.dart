@@ -10,6 +10,8 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/code_taxonomy.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/lookup_field.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_edit.dart';

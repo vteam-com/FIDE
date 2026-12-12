@@ -3,12 +3,12 @@ import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/analyzer_review_notifier.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/center_view.dart';
-import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/side_panel.dart';
+import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 
 /// Shows [panel] at its own size when hidden, or hides it; when [large]
@@ -116,7 +116,7 @@ void showCenterView(ProviderRead read, CenterView view) {
 /// does.
 void showProjectQuality(ProviderRead read) {
   showCenterView(read, CenterView.overview);
-  read(testViewProvider.notifier).set(TestView.quality);
+  read(testViewProvider.notifier).select(TestView.quality);
   showLeftPanelTab(read, LeftPanelTab.test);
 }
 

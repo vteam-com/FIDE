@@ -4,10 +4,9 @@ part of 'view_dialog_review.dart';
 /// returns a widget not declared outside the views, such as an inline
 /// `AlertDialog`.
 class ViewDialog {
-  /// Creates the dialog [shows] opens at [line] of [path].
+  /// Creates the dialog [shows] opens at [location].
   const ViewDialog({
-    required this.path,
-    required this.line,
+    required this.location,
     required this.shows,
     this.builds,
     this.owner,
@@ -27,15 +26,13 @@ class ViewDialog {
   /// Why code can't extract the dialog; null when [fix] does.
   final String? noFix;
 
-  /// The 1-based line of the call opening the dialog.
-  final int line;
+  /// Where the call opening the dialog is: the view's project-relative
+  /// path, with `/` separators, and the call's line.
+  final SourceLocation location;
 
   /// The class the call is in, a `State` named after its widget; null
   /// outside a class.
   final String? owner;
-
-  /// The project-relative path of the view, with `/` separators.
-  final String path;
 
   /// The function opening the dialog, such as `showDialog`.
   final String shows;
@@ -43,8 +40,7 @@ class ViewDialog {
   /// This dialog offering [fix], or saying in [noFix] why code can't
   /// extract it.
   ViewDialog withFix({SourceFix? fix, String? noFix}) => ViewDialog(
-    path: path,
-    line: line,
+    location: location,
     shows: shows,
     builds: builds,
     owner: owner,
@@ -54,7 +50,7 @@ class ViewDialog {
 
   /// The dialog as a Markdown list item.
   String get markdown =>
-      '- $summary: `$path:$line`${noFix == null ? '' : ' ($noFix)'}';
+      '- $summary: `$location`${noFix == null ? '' : ' ($noFix)'}';
 
   /// What the call does, such as `showDialog builds an AlertDialog in
   /// SettingsScreen`.

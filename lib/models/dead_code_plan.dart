@@ -34,7 +34,7 @@ class DeadCodePlan {
   /// 3 declarations`, and what it leaves.
   String get summary => [
     'Removed ${deleted.length.count(AppStrings.fileNoun)} and '
-        '${removed.length.count('declaration')}',
+        '${removed.length.count(AppStrings.declarationNoun)}',
     if (kept.isNotEmpty) 'kept ${kept.join('; ')}',
   ].join('; ');
 }

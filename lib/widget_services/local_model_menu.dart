@@ -47,22 +47,22 @@ class LocalModelMenu extends ConsumerWidget {
     return DropdownMenuButton<VoidCallback>(
       tooltip: 'Model',
       itemBuilder: (_) => [
-        entry(active, Icons.check),
+        entry(active, DropdownMenuButton.markOf(isPicked: true)),
         for (final tag in others) entry(tag, null),
         if (toDownload.isNotEmpty) ...[
           const PopupMenuDivider(),
-          for (final tag in toDownload) entry(tag, Icons.download),
+          for (final tag in toDownload) entry(tag, AppIcon.download),
         ],
         const PopupMenuDivider(),
         IconMenuItem(
           value: () => openUrl(context, LocalModel.searchUrl),
-          icon: Icons.search,
+          icon: AppIcon.openOnSite,
           label: 'Search Models…',
         ),
         IconMenuItem(
           value: () => _download(context, ref),
           enabled: !isSettingUp,
-          icon: Icons.download,
+          icon: AppIcon.download,
           label: '${AppStrings.downloadModel}…',
         ),
       ],
@@ -73,7 +73,7 @@ class LocalModelMenu extends ConsumerWidget {
             : isReady
             ? model.label
             : LocalModel.labelOf(picked),
-        style: AppTextStyle.caption,
+        style: DropdownMenuButton.labelStyle,
       ),
     );
   }

@@ -7,15 +7,6 @@ part of 'repeated_settings_analyzer.dart';
 class _CallSite {
   const _CallSite._();
 
-  /// The method returning a widget's content.
-  static const String _buildMethod = 'build';
-
-  /// The parameter of a `build` method.
-  static const String _contextName = 'context';
-
-  /// The argument a wrapper widget takes its content in.
-  static const String _childArgument = 'child';
-
   /// The public top-level function returning [node] itself, a helper
   /// building that widget; null when [node] is anything else.
   static _Helper? helperOf(InstanceCreationExpression node) {
@@ -88,7 +79,8 @@ class _CallSite {
     final finder = _StateFinder();
     value.accept(finder);
     return finder.found.every(
-          (read) => read is SimpleIdentifier && read.name == _contextName,
+          (read) =>
+              read is SimpleIdentifier && read.name == CodeTaxonomy.contextName,
         ) &&
         !_NodeLister.nodesOf(value).any(_isBareStaticMember);
   }
@@ -138,8 +130,11 @@ class _CallSite {
       switch (parent) {
         case ReturnStatement() || ExpressionFunctionBody():
           final method = node.thisOrAncestorOfType<MethodDeclaration>();
-          return method?.name.lexeme == _buildMethod ? wrappers : null;
-        case NamedArgument(:final name) when name.lexeme == _childArgument:
+          return method?.name.lexeme == CodeTaxonomy.buildMethod
+              ? wrappers
+              : null;
+        case NamedArgument(:final name)
+            when name.lexeme == CodeTaxonomy.childArgument:
           current = parent.parent!.parent!;
           if (current is! InstanceCreationExpression) return null;
           wrappers.insert(0, current.constructorName.type.name.lexeme);

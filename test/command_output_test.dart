@@ -10,6 +10,7 @@ import 'package:fide/widget_services/command_action_list.dart';
 import 'package:fide/widget_services/command_output.dart';
 import 'package:fide/widget_services/output_panel.dart';
 import 'package:fide/widgets/action_list.dart';
+import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -119,7 +120,7 @@ void main() {
   });
 
   /// The Errors section's Fix Build button.
-  final fixBuild = find.byTooltip(AiAction.fixBuild.label);
+  final fixBuild = find.widgetWithText(AiButton, AiAction.fixBuild.label);
 
   testWidgets('the errors of a failed build offer to fix it with AI', (
     tester,

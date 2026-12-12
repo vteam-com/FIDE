@@ -8,6 +8,7 @@ import 'package:fide/models/output_severity.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
@@ -164,14 +165,14 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
         children: [
           ?_buildFilters(filter),
           if (widget.onFixBuild case final onFixBuild?)
-            CompactIconButton(
-              icon: AppIcon.ai,
+            AiButton(
+              label: AiAction.fixBuild.label,
               onPressed: onFixBuild,
-              tooltip: AiAction.fixBuild.label,
+              besideQuickFix: false,
             ),
           CopyButton(text: _shownText(filter)),
           CompactToggleButton(
-            icon: Icons.wrap_text,
+            icon: AppIcon.wrap,
             tooltip: AppStrings.wrapLines,
             isOn: _wrapText,
             onChanged: (wrap) => setState(() => _wrapText = wrap),

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/services/http_answer.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
@@ -92,9 +93,7 @@ class PubDev {
     final response = await _client
         .get(url)
         .timeout(AppDuration.packageDownloadTimeout);
-    if (response.statusCode != HttpStatus.ok) {
-      throw HttpException('$host answered ${response.statusCode}', uri: url);
-    }
+    response.checkSucceeded(url);
     return response;
   }
 }

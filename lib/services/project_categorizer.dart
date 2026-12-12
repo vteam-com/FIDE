@@ -8,6 +8,7 @@ import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/declared_class.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
@@ -221,7 +222,7 @@ class ProjectCategorizer {
           multiClassFiles[file.path] = rulePublicClasses;
         }
       } else if (category == CodeCategory.localization &&
-          file.path.endsWith(ArbService.arbExtension)) {
+          fileExtensionOf(file.path) == FileExtension.arb) {
         elements += (await factsOf(file))?.arbEntries ?? 0;
       }
     }

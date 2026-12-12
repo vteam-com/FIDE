@@ -1,5 +1,13 @@
 import 'package:fide/models/git_file_status.dart';
 
+/// The files of a [GitStatus]'s lists, as sets to look a path up in.
+typedef _Lookups = ({
+  Set<String> conflicted,
+  Set<String> staged,
+  Set<String> unstaged,
+  Set<String> untracked,
+});
+
 /// The changes of a repository's work tree as `git status` lists them:
 /// staged, unstaged, untracked and conflicted files, by repository path.
 class GitStatus {
@@ -19,12 +27,19 @@ class GitStatus {
     required this.untracked,
   });
 
-  // Hash lookups for [statusOf], built on first use so tagging every node of
-  // a large tree stays linear instead of scanning the lists per file
-  late final Set<String> _stagedSet = staged.toSet();
-  late final Set<String> _unstagedSet = unstaged.toSet();
-  late final Set<String> _untrackedSet = untracked.toSet();
-  late final Set<String> _conflictedSet = conflicted.toSet();
+  /// Hash lookups for [statusOf], built on first use so tagging every
+  /// node of a large tree stays linear instead of scanning the lists per
+  /// file; dropped by [addMove], which changes the lists, so they are
+  /// built again from what the lists hold then.
+  _Lookups? _lookups;
+
+  /// [_lookups], built from the lists when missing.
+  _Lookups get _sets => _lookups ??= (
+    conflicted: conflicted.toSet(),
+    staged: staged.toSet(),
+    unstaged: unstaged.toSet(),
+    untracked: untracked.toSet(),
+  );
 
   /// Files with a merge conflict to resolve, each listed here only, not
   /// among the staged or unstaged ones; staging one marks it resolved.
@@ -58,6 +73,7 @@ class GitStatus {
       ..remove(from)
       ..[to] = GitFileStatus.renamed;
     unstagedMovedFrom[to] = from;
+    _lookups = null;
   }
 
   /// Where the file at [path] was in HEAD before it moved there, following
@@ -72,25 +88,29 @@ class GitStatus {
   /// Status of the file at [relativePath] (relative to the repository root);
   /// a conflict takes precedence, then staged changes over unstaged ones.
   GitFileStatus statusOf(String relativePath) {
-    if (_conflictedSet.contains(relativePath)) return GitFileStatus.updated;
-    if (_stagedSet.contains(relativePath)) {
+    final sets = _sets;
+    if (sets.conflicted.contains(relativePath)) return GitFileStatus.updated;
+    if (sets.staged.contains(relativePath)) {
       return stagedKinds[relativePath] ?? GitFileStatus.added;
     }
-    if (_unstagedSet.contains(relativePath)) {
+    if (sets.unstaged.contains(relativePath)) {
       return unstagedKinds[relativePath] ?? GitFileStatus.modified;
     }
-    if (_untrackedSet.contains(relativePath)) return GitFileStatus.untracked;
+    if (sets.untracked.contains(relativePath)) return GitFileStatus.untracked;
     return GitFileStatus.clean;
   }
 
   /// Number of distinct files with conflicts, staged, unstaged or
   /// untracked changes.
-  int get changedFileCount => {
-    ..._conflictedSet,
-    ..._stagedSet,
-    ..._unstagedSet,
-    ..._untrackedSet,
-  }.length;
+  int get changedFileCount {
+    final sets = _sets;
+    return {
+      ...sets.conflicted,
+      ...sets.staged,
+      ...sets.unstaged,
+      ...sets.untracked,
+    }.length;
+  }
 
   /// Whether any conflicts, tracked or untracked changes are present.
   bool get hasChanges =>

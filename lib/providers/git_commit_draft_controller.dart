@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/git_commit_draft.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/providers/keep_while_open.dart';
@@ -70,8 +71,8 @@ class GitCommitDraftController extends Notifier<GitCommitDraft> {
   /// Git would, so no caller reports a commit that didn't happen.
   Future<void> commit() async {
     if (!state.hasMessage) {
-      throw GitException(
-        GitMessages.commit.failed,
+      throw const GitException(
+        '${DataKeys.git} ${DataKeys.commit}',
         AppStrings.commitMessageMissing,
       );
     }

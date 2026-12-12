@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/tool_call.dart';
@@ -41,7 +42,7 @@ class AgentMessage {
   /// the model can replay what it keeps in other keys.
   AgentMessage.reply(Map<String, dynamic> json)
     : role = json[ModelMessage.roleKey]?.toString() ?? '',
-      content = json[ModelMessage.contentKey]?.toString() ?? '',
+      content = json[DataKeys.content]?.toString() ?? '',
       toolName = null,
       toolCallId = null,
       _reply = json;

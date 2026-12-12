@@ -4,6 +4,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/outline_node.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/widget_wrapper.dart';
 import 'package:fide/services/widget_creation.dart';
 
@@ -141,9 +142,10 @@ class WidgetEditor {
     if (neighborIndex < 0 || neighborIndex >= elements.length) return null;
     final neighbor = elements[neighborIndex];
     final (first, second) = down ? (_widget, neighbor) : (neighbor, _widget);
-    final content = _content
-        .replaceRange(second.offset, second.end, _sourceOf(first))
-        .replaceRange(first.offset, first.end, _sourceOf(second));
+    final content = TextEdit.applyAll(_content, [
+      TextEdit.range(first.offset, first.end, _sourceOf(second)),
+      TextEdit.range(second.offset, second.end, _sourceOf(first)),
+    ]);
     return (
       content: content,
       offset: down ? second.end - _sourceOf(_widget).length : first.offset,

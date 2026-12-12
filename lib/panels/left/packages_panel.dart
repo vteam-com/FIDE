@@ -10,22 +10,20 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
-import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
 import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widgets/badge_status.dart';
-import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/header_bar.dart';
-import 'package:fide/widgets/no_project_placeholder.dart';
+import 'package:fide/widgets/open_in_fide_button.dart';
 import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
-import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
+import 'package:fide/widgets/titled_group.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_indent.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +45,10 @@ import 'package:material_ui/material_ui.dart';
 /// disabled meanwhile.
 class PackagesPanel extends ConsumerStatefulWidget {
   /// Creates the Packages tab.
-  const PackagesPanel({super.key});
+  const PackagesPanel({super.key, required this.projectPath});
+
+  /// The open project's root.
+  final String projectPath;
 
   @override
   ConsumerState<PackagesPanel> createState() => _PackagesPanelState();
@@ -59,8 +60,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final projectPath = ref.watch(currentProjectPathProvider);
-    if (projectPath == null) return const NoProjectPlaceholder();
+    final projectPath = widget.projectPath;
     final updates = ref.watch(packageUpdatesProvider);
     // Watched, so the rows show the scores once read
     ref.watch(packageHealthProvider);
@@ -73,15 +73,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
           child: Row(
             children: [
               Text(LeftPanelTab.packages.label, style: AppTextStyle.title),
-              CompactIconButton(
-                icon: FileAction.open.icon,
-                tooltip: 'Open pubspec.yaml',
-                onPressed: () => FileAction.open.run(
-                  context,
-                  ref,
-                  ProjectPaths(projectPath).pubspec,
-                ),
-              ),
+              OpenInFideButton(path: ProjectPaths(projectPath).pubspec),
               const Spacer(),
               // Every upgradable package at once, as the issues offer it,
               // confirmed alike; only while one can be
@@ -199,19 +191,22 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         ],
       ),
     ];
-    final hasDev = groups.last.$2.isNotEmpty;
+    if (groups.last.$2.isEmpty) {
+      // Regular dependencies alone need no heading
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final package in packages) row(package)],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.medium,
       children: [
         for (final (title, group) in groups)
           if (group.isNotEmpty)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (hasDev) SectionTitle(title),
-                for (final package in group) row(package),
-              ],
+            TitledGroup(
+              title,
+              children: [for (final package in group) row(package)],
             ),
       ],
     );

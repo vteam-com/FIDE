@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/models/unique_name.dart';
 
@@ -54,7 +55,7 @@ class ArbMessage {
   static final RegExp placeholderPattern = RegExp(r'\{\w+\}');
 
   /// Type of the placeholders [metadata] declares, which takes any value.
-  static const String _placeholderType = 'Object';
+  static const String _placeholderType = CodeTaxonomy.objectClass;
 
   /// Most words of the text used to name a key.
   static const int _maxKeyWords = 5;

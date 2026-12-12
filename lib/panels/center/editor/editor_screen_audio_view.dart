@@ -220,7 +220,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
             ),
           ),
           CompactTextButton(
-            icon: Icons.undo,
+            icon: AppIcon.discard,
             label: AppStrings.discard,
             tooltip: 'Discard every change not saved',
             onPressed: canEdit && !edit.isNone

@@ -2,10 +2,11 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The strip atop a file viewer (an image, a sound, an image diff): its
-/// [leading] controls at the start and its [trailing] ones, such as the
-/// zoom and the file's facts, at the end; in a narrow editor the trailing
-/// group, then each group's own items, wrap onto further lines.
+/// The strip atop a viewer (an image, a sound, an image diff, the
+/// previews): its [leading] controls at the start and its [trailing] ones,
+/// such as the zoom and the file's facts, at the end; in a narrow editor
+/// or panel the trailing group, then each group's own items, wrap onto
+/// further lines.
 class ViewerToolbar extends StatelessWidget {
   /// Creates the strip of [leading] then [trailing] items.
   const ViewerToolbar({

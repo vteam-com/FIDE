@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_package_config.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/preview_scan.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/preview_scanner.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:logging/logging.dart';
@@ -84,7 +86,7 @@ class PreviewTypeResolver {
     final lib = ProjectPaths(projectPath).libDir;
     final files = Directory(lib).existsSync()
         ? await const ProjectFileWalker()
-              .walk(lib, extension: ProjectFiles.dartExtension)
+              .walk(lib, extension: FileExtension.dart)
               .map((file) => file.path)
               .toList()
         : <String>[];
@@ -134,7 +136,7 @@ class PreviewTypeResolver {
   /// The first class of the project, by path, that code can build and
   /// that extends, implements or mixes in [name]; null without one.
   PreviewSymbol? implementationOf(String name) {
-    final word = RegExp('\\b${RegExp.escape(name)}\\b');
+    final word = wholeIdentifier(name);
     for (final path in projectFiles) {
       if (!word.hasMatch(contentOf(path))) continue;
       final scan = scanOf(path);
@@ -232,7 +234,7 @@ class PreviewTypeResolver {
       for (final MapEntry(key: name, value: declared) in _declared(
         library,
       ).entries)
-        if (!_isPrivate(name)) name: declared,
+        if (!Identifier.isPrivateName(name)) name: declared,
     };
     final sdk = <String>{};
     for (final directive in scanOf(library).exports) {
@@ -286,6 +288,4 @@ class PreviewTypeResolver {
       return '';
     }
   }
-
-  static bool _isPrivate(String name) => name.startsWith('_');
 }

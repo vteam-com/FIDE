@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/preview_scan.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/preview_scanner.dart';
 import 'package:fide/services/project_file_walker.dart';
@@ -31,7 +31,7 @@ class PreviewProjectScanner {
     final files = <PreviewFileScan>[];
     await for (final entity in const ProjectFileWalker().walk(
       folder,
-      extension: ProjectFiles.dartExtension,
+      extension: FileExtension.dart,
     )) {
       final content = entity.readAsStringSync();
       if (!content.contains(PreviewScanner.previewClass)) continue;

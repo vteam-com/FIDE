@@ -76,11 +76,11 @@ class _Creations extends RecursiveAstVisitor<void> {
     final name = creation.typeName;
     created.add(name);
     if (!_routeCalls.contains(name)) return;
-    for (final argument
-        in creation.arguments.arguments.whereType<NamedArgument>()) {
-      if (_routeArguments.contains(argument.name.lexeme)) {
-        routes.addAll(_screensOf(argument.argumentExpression));
-      }
+    for (final argument in namedArguments(
+      creation.arguments,
+      _routeArguments,
+    )) {
+      routes.addAll(_screensOf(argument.argumentExpression));
     }
   }
 

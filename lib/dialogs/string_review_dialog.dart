@@ -6,16 +6,18 @@ import 'package:fide/models/hardcoded_string_role.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
+import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_checkbox.dart';
-import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/open_in_fide_button.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
-import 'package:fide/widgets/section_title.dart';
+import 'package:fide/widgets/row_text_indent.dart';
 import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/titled_group.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The body of the dialog showing a project's hardcoded strings grouped
@@ -113,23 +115,32 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
   }
 
   /// The button applying [fix], or the AI when null, to [strings], its
-  /// tooltip telling how many.
+  /// tooltip telling how many; the AI's [besideQuickFix] when a fix of the
+  /// group is offered beside it.
   Widget _action({
-    required IconData icon,
-    required String label,
     required StringFix? fix,
     required List<HardcodedString> strings,
-  }) => Tooltip(
-    // How many it takes goes in the tooltip, the label naming the action
-    message: AppStrings.appliesToStrings(strings.length.localized),
-    child: PrimaryButton(
-      icon: icon,
-      label: label,
-      onPressed: strings.isEmpty
-          ? null
-          : () => Navigator.of(context).pop((fix: fix, strings: strings)),
-    ),
-  );
+    bool besideQuickFix = false,
+  }) {
+    final VoidCallback? onPressed = strings.isEmpty
+        ? null
+        : () => Navigator.of(context).pop((fix: fix, strings: strings));
+    return Tooltip(
+      // How many it takes goes in the tooltip, the label naming the action
+      message: AppStrings.appliesToStrings(strings.length.localized),
+      child: fix == null
+          ? AiButton(
+              label: AppStrings.fixWithAi,
+              onPressed: onPressed,
+              besideQuickFix: besideQuickFix,
+            )
+          : PrimaryButton(
+              icon: fix.quickFix.icon,
+              label: fix.label,
+              onPressed: onPressed,
+            ),
+    );
+  }
 
   /// The actions that can take some of [strings] of [role]: each fix of
   /// the group on the checked strings it can take, and the AI on those no
@@ -139,30 +150,26 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     List<HardcodedString> strings,
   ) {
     final forAi = strings.where((string) => !_isFixable(string)).toList();
+    final fixes = [
+      for (final fix in StringReview.fixesFor(role))
+        if (strings.any((string) => _verdicts[string]!.canTake(fix))) fix,
+    ];
     return Wrap(
       spacing: AppSpacing.medium,
       runSpacing: AppSpacing.medium,
       children: [
-        for (final fix in StringReview.fixesFor(role))
-          if (strings.any((string) => _verdicts[string]!.canTake(fix)))
-            _action(
-              icon: fix.quickFix.icon,
-              label: fix.label,
-              fix: fix,
-              strings: [
-                for (final string in strings)
-                  if (_selected.contains(string) &&
-                      _verdicts[string]!.canTake(fix))
-                    string,
-              ],
-            ),
-        if (forAi.isNotEmpty)
+        for (final fix in fixes)
           _action(
-            icon: AppIcon.ai,
-            label: AppStrings.fixWithAi,
-            fix: null,
-            strings: forAi,
+            fix: fix,
+            strings: [
+              for (final string in strings)
+                if (_selected.contains(string) &&
+                    _verdicts[string]!.canTake(fix))
+                  string,
+            ],
           ),
+        if (forAi.isNotEmpty)
+          _action(fix: null, strings: forAi, besideQuickFix: fixes.isNotEmpty),
       ],
     );
   }
@@ -173,30 +180,24 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     BuildContext context,
     fcheck.HardcodedStringRole role,
     List<HardcodedString> strings,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: AppSpacing.tiny,
-    children: [
-      SectionTitle(
-        role.label,
-        count: strings.length,
-        action: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CompactTextButton(
-              label: 'Select All',
-              onPressed: () =>
-                  setState(() => _selected.addAll(strings.where(_isFixable))),
-            ),
-            CompactTextButton(
-              label: 'Select None',
-              onPressed: () => setState(() => _selected.removeAll(strings)),
-            ),
-          ],
+  ) => TitledGroup(
+    role.label,
+    count: strings.length,
+    action: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CompactTextButton(
+          label: 'Select All',
+          onPressed: () =>
+              setState(() => _selected.addAll(strings.where(_isFixable))),
         ),
-      ),
-      Text(role.explanation, style: AppTextStyle.secondary(context)),
-    ],
+        CompactTextButton(
+          label: 'Select None',
+          onPressed: () => setState(() => _selected.removeAll(strings)),
+        ),
+      ],
+    ),
+    children: [Text(role.explanation, style: AppTextStyle.secondary(context))],
   );
 
   /// Whether a fix of its group can take [string]; the AI fixes the
@@ -229,20 +230,16 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
               message: isSelected ? AppStrings.unselect : AppStrings.select,
               child: AppCheckbox(value: isSelected, onChanged: (_) => toggle()),
             )
-          : const Icon(AppIcon.ai),
+          // As wide as a checkbox, so every string's text lines up
+          : const SizedBox.square(
+              dimension: AppSize.compactControl,
+              child: Icon(AppIcon.ai),
+            ),
       name: '"${string.message.text}"',
       path: string.path,
       line: string.line,
       actions: [
-        if (isFixable)
-          CompactIconButton(
-            // File menus' Open in FIDE, at the string's line: the glyph and
-            // name FileAction.open draws from, which a dialog, below
-            // widget_services in the layers, can't import
-            icon: AppIcon.openInFide,
-            tooltip: AppStrings.openInFide,
-            onPressed: open,
-          ),
+        if (isFixable) OpenInFideButton(path: string.path, line: string.line),
       ],
       onTap: isFixable ? toggle : open,
     );
@@ -251,14 +248,8 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         row,
-        Padding(
-          // Under the string's text, past its checkbox or mark
-          padding: EdgeInsetsDirectional.only(
-            start:
-                AppPadding.listItem.left +
-                (isFixable ? AppSize.compactControl : AppIconSize.medium) +
-                AppSpacing.tiny,
-          ),
+        // Under the string's text, past its checkbox or mark
+        RowTextIndent(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

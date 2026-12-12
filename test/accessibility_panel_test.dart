@@ -75,7 +75,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.lightTheme,
-          home: const Scaffold(body: AccessibilityPanel()),
+          home: const Scaffold(body: AccessibilityPanel(projectPath: _project)),
         ),
       ),
     );

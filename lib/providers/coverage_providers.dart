@@ -2,11 +2,9 @@ import 'dart:isolate';
 
 import 'package:fide/models/coverage_hints.dart';
 import 'package:fide/models/coverage_report.dart';
-import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/project_analysis_provider.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/providers/settable.dart';
 import 'package:fide/services/coverage_analyzer.dart';
 import 'package:fide/services/coverage_ignorer.dart';
 import 'package:fide/services/widget_test_generator.dart';
@@ -43,6 +41,3 @@ final coverageProvider = projectAnalysisProvider<CoverageReport>((
   final analyzer = ref.watch(coverageAnalyzerProvider);
   return () => Isolate.run(() => analyzer.analyze(projectPath, hints: hints));
 });
-
-/// The view the Test tab shows.
-final testViewProvider = settableProvider<TestView>((_) => TestView.quality);

@@ -7,7 +7,7 @@ class _FileFacts {
   /// Reads the facts of [content], the file at [path] as [stamp]
   /// describes it.
   factory _FileFacts(String path, String content, FileStamp stamp) {
-    if (path.endsWith(ArbService.arbExtension)) {
+    if (fileExtensionOf(path) == FileExtension.arb) {
       return _FileFacts._(stamp, arbEntries: ArbService.countEntries(content));
     }
     if (!FileTypeUtils.isDartFile(path)) return _FileFacts._(stamp);

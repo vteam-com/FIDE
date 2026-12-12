@@ -92,10 +92,8 @@ class IconWriter {
   }
 
   /// The text of project-relative [path], or null when it can't be read.
-  String? read(String path) {
-    final file = File(p.join(root, path));
-    return file.existsSync() ? file.readAsStringSync() : null;
-  }
+  String? read(String path) =>
+      ProjectConfigReader.readIfExistsSync(p.join(root, path));
 
   /// The JSON object at project-relative [path]; null when it is missing
   /// or not a JSON object.

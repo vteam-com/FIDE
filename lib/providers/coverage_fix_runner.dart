@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/locale_number.dart';
@@ -68,17 +69,19 @@ class CoverageFixRunner {
   /// Wraps the declarations of [gaps] in `coverage:ignore` comments, so
   /// the report leaves them out; [task]'s Cancel stops it before it
   /// writes anything.
-  Future<ActionOutcome> ignore(List<CoverageGap> gaps, BlockingTask task) =>
-      _edits.apply(
-        task: task,
-        () => _ignorer.plan([
-          for (final gap in gaps)
-            (path: gap.location.path, line: gap.location.line),
-        ]),
-        done: (_) =>
-            'Left ${gaps.length.count('entry point')} out of the coverage '
-            'report',
-      );
+  Future<ActionOutcome> ignore(
+    List<CoverageGap> gaps,
+    BlockingTask task,
+  ) => _edits.apply(
+    task: task,
+    () => _ignorer.plan([
+      for (final gap in gaps)
+        (path: gap.location.path, line: gap.location.line),
+    ]),
+    done: (_) =>
+        'Left ${gaps.length.count(AppStrings.entryPointNoun)} out of the coverage '
+        'report',
+  );
 
   /// Writes a test pumping each widget of [files], in the project at
   /// [rootPath], each file's tests checked to compile, then drops the

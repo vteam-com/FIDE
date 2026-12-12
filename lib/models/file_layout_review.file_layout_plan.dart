@@ -133,13 +133,12 @@ class _LayoutPlanner {
     if (users.isEmpty || !users.every(moves.containsKey)) return null;
     final helper = FileMove(
       category: user.category,
-      path: path,
+      location: SourceLocation(path, 1),
       target: p.posix.join(
         p.posix.dirname(user.target),
         p.posix.basename(path),
       ),
       name: p.posix.basenameWithoutExtension(path),
-      line: 1,
       parts: _review.parts[path] ?? const [],
     );
     final taken = {..._files, ...paths.values};

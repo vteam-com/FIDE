@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -46,7 +47,7 @@ void main() {
     expect(
       relative(
         await const ProjectFileWalker()
-            .walk(project.path, extension: '.dart')
+            .walk(project.path, extension: FileExtension.dart)
             .toList(),
       ),
       [p.join('lib', 'main.dart'), p.join('lib', 'src', 'a.dart')],
@@ -81,7 +82,7 @@ void main() {
 
       final files = await const ProjectFileWalker().filesIn(
         p.join(project.path, 'l10n'),
-        extension: '.arb',
+        extension: FileExtension.arb,
       );
 
       expect(relative([for (final path in files) File(path)]), [
@@ -90,7 +91,7 @@ void main() {
       expect(
         await const ProjectFileWalker().filesIn(
           p.join(project.path, 'missing'),
-          extension: '.arb',
+          extension: FileExtension.arb,
         ),
         isEmpty,
       );

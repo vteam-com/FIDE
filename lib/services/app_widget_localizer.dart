@@ -42,7 +42,7 @@ class AppWidgetLocalizer {
   /// null when it passes none.
   static String? appTitle(String content) {
     for (final app in _apps(content)) {
-      if (_argument(app.arguments, _titleParameter)?.argumentExpression
+      if (namedArgument(app.arguments, _titleParameter)?.argumentExpression
           case StringLiteral(:final stringValue?)) {
         return stringValue;
       }
@@ -57,8 +57,8 @@ class AppWidgetLocalizer {
   /// delegates and supported locales, however it computes them.
   static bool isLocalized(String content) => _apps(content).any(
     (app) =>
-        _argument(app.arguments, _delegatesParameter) != null &&
-        _argument(app.arguments, _localesParameter) != null,
+        namedArgument(app.arguments, _delegatesParameter) != null &&
+        namedArgument(app.arguments, _localesParameter) != null,
   );
 
   /// [content] with its first app widget given the delegates and locales
@@ -78,18 +78,18 @@ class AppWidgetLocalizer {
     final arguments = app.arguments;
     final outputClass = config.outputClass;
     final added = [
-      if (_argument(arguments, _delegatesParameter) == null)
+      if (namedArgument(arguments, _delegatesParameter) == null)
         '$_delegatesParameter: $outputClass.localizationsDelegates',
-      if (_argument(arguments, _localesParameter) == null)
+      if (namedArgument(arguments, _localesParameter) == null)
         '$_localesParameter: $outputClass.supportedLocales',
     ];
-    final title = _argument(arguments, _titleParameter);
+    final title = namedArgument(arguments, _titleParameter);
     // A closure can't be part of a constant
     final looksUpTitle =
         hasTitleKey &&
         !app.isConst &&
         title != null &&
-        _argument(arguments, _titleLookup) == null;
+        namedArgument(arguments, _titleLookup) == null;
     if (added.isEmpty && !looksUpTitle) return content;
 
     var localized = content;
@@ -125,13 +125,6 @@ class AppWidgetLocalizer {
     parseDart(content).unit.accept(visitor);
     return visitor.apps;
   }
-
-  /// The argument named [name] in [arguments]; null when there is none.
-  static NamedArgument? _argument(ArgumentList arguments, String name) =>
-      arguments.arguments
-          .whereType<NamedArgument>()
-          .where((argument) => argument.name.lexeme == name)
-          .firstOrNull;
 
   /// What follows an argument added before the one at [offset] in
   /// [content]: a line break with that argument's indent when it starts

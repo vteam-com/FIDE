@@ -12,11 +12,11 @@ class _Extraction {
   /// what they name is taken: `SharedText`.
   static const String _sharedPrefix = 'Shared';
 
-  /// Name of the parameter every widget takes its key in.
-  static const String _keyName = 'key';
-
   /// Names a field of the new widget can't take.
-  static const Set<String> _reservedNames = {'build', 'context'};
+  static const Set<String> _reservedNames = {
+    CodeTaxonomy.buildMethod,
+    CodeTaxonomy.contextName,
+  };
 
   /// The project-relative folder the new widget goes in.
   static final String _widgetsFolder = CodeCategory.widgets.directories.first;
@@ -78,7 +78,7 @@ class _Extraction {
           elements == null) {
         return null;
       }
-      if (name != _keyName) types.addAll(elements);
+      if (name != CodeTaxonomy.keyParameter) types.addAll(elements);
     }
     final framework = WidgetExtraction.frameworkIn(first.file.scope);
     final imports = <String>{};
@@ -94,7 +94,7 @@ class _Extraction {
     }
     final fields = {
       for (final MapEntry(key: name, value: parameter) in parameters.entries)
-        if (name != _keyName) name: parameter,
+        if (name != CodeTaxonomy.keyParameter) name: parameter,
     };
     final required = {
       for (final name in fields.keys)
@@ -126,7 +126,7 @@ class _Extraction {
     final positional = _positional(fields);
     final arguments = [
       for (final name in positional) call.argumentNamed(name)!.source,
-      for (final name in [_keyName, ..._named(fields)])
+      for (final name in [CodeTaxonomy.keyParameter, ..._named(fields)])
         if (call.argumentNamed(name) case final argument?)
           '${_fieldName(name, fields)}: ${argument.source}',
     ];
@@ -221,7 +221,7 @@ class _Extraction {
       for (final name in fixed.toList()..sort())
         if (_token.firstMatch(first.argumentNamed(name)!.source)?[1]
             case final value?)
-          value[0].toUpperCase() + value.substring(1),
+          value.capitalized,
     }.take(_maxNameWords);
     final named = '${words.join()}$widget';
     if (words.isNotEmpty && !_takenNames.contains(named)) return named;

@@ -31,6 +31,5 @@ class PreviewDeclaration {
   });
 
   /// Whether the declaration builds the widget class [className].
-  bool builds(String className) =>
-      RegExp('\\b${RegExp.escape(className)}\\b').hasMatch(source);
+  bool builds(String className) => wholeIdentifier(className).hasMatch(source);
 }

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:path/path.dart' as p;
 
@@ -54,7 +55,7 @@ class ClassSplitResult {
     for (final MapEntry(key: state, value: methods) in movedOutOfStates.entries)
       'Moved ${methods.join(', ')} out of $state, for tests to call',
     if (cleanedTests.isNotEmpty)
-      'Removed ${cleanedTests.values.fold(0, (sum, count) => sum + count).count('test statement')} reaching into them from ${cleanedTests.keys.map(p.basename).join(', ')}',
+      'Removed ${cleanedTests.values.fold(0, (sum, count) => sum + count).count(AppStrings.testStatementNoun)} reaching into them from ${cleanedTests.keys.map(p.basename).join(', ')}',
     if (privatizedStates.isNotEmpty)
       'Made ${privatizedStates.join(', ')} private',
     if (createdFiles.isNotEmpty)

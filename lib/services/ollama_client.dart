@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/text_tool_calls.dart';
@@ -243,7 +244,7 @@ class OllamaClient implements ChatModel {
     )) {
       final message = chunk['message'];
       final words = message is Map
-          ? message[ModelMessage.contentKey]
+          ? message[DataKeys.content]
           : chunk['response'];
       if (words is String && words.isNotEmpty) {
         text.write(words);

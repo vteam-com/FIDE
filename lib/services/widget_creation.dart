@@ -1,4 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/text_case.dart';
 
 /// A widget created in code, read from its syntax alone, without types:
 /// `Text('a')`, `const Padding(...)`, `ListView.builder(...)`,
@@ -40,8 +42,9 @@ class WidgetCreation {
 
   /// The class created, without its import prefix or constructor name:
   /// `ListView` for `ListView.builder`, `Text` for `material.Text`.
-  String get typeName =>
-      name.split('.').firstWhere(isTypeName, orElse: () => name);
+  String get typeName => name
+      .split('.')
+      .firstWhere((part) => part.isCapitalized, orElse: () => name);
 
   /// The widget [expression] creates, or null when it creates none: a
   /// constructor call, spelled from a capital letter when read without
@@ -62,8 +65,8 @@ class WidgetCreation {
         ].join('.');
         return WidgetCreation._(name, constructorName.offset, argumentList);
       case MethodInvocation(:final target, :final methodName)
-          when isTypeName(methodName.name) ||
-              (target is SimpleIdentifier && isTypeName(target.name)):
+          when methodName.name.isCapitalized ||
+              (target is SimpleIdentifier && target.name.isCapitalized):
         // A constructor read without types: `Text(...)`,
         // `ListView.builder(...)`, `material.Text(...)`
         final name = target == null
@@ -79,17 +82,8 @@ class WidgetCreation {
     }
   }
 
-  /// Whether [name] is spelled as a type is, from a capital letter.
-  static bool isTypeName(String name) {
-    final first = name.replaceFirst('_', '');
-    return first.isNotEmpty && first[0] != first[0].toLowerCase();
-  }
-
   /// What fills the first of [slots] the widget is given; null when it is
   /// given none.
-  Expression? _slotValue(Set<String> slots) => arguments.arguments
-      .whereType<NamedArgument>()
-      .where((argument) => slots.contains(argument.name.lexeme))
-      .firstOrNull
-      ?.argumentExpression;
+  Expression? _slotValue(Set<String> slots) =>
+      namedArguments(arguments, slots).firstOrNull?.argumentExpression;
 }

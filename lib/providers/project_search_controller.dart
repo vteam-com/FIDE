@@ -4,14 +4,12 @@ import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/editor_search.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/project_search_state.dart';
-import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/search_options.dart';
-import 'package:fide/providers/analyzer_fix_controller.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/generations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -107,22 +105,27 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
   }) async {
     final ProjectSearchState(:query, :options, :matchingFiles) = state;
     try {
-      var count = 0;
-      final files = await ref.read(projectEditorProvider).applyEdits(() async {
-        final replaced = await ref
-            .read(projectSearchServiceProvider)
-            .replaceAll(matchingFiles, query, replacement, options: options);
-        task?.cancelToken.throwIfCancelled();
-        count = replaced.count;
-        return replaced.files;
+      return await ActionGuard.run('replace', () async {
+        var count = 0;
+        final files = await ref.read(projectEditorProvider).applyEdits(
+          () async {
+            final replaced = await ref
+                .read(projectSearchServiceProvider)
+                .replaceAll(
+                  matchingFiles,
+                  query,
+                  replacement,
+                  options: options,
+                );
+            task?.cancelToken.throwIfCancelled();
+            count = replaced.count;
+            return replaced.files;
+          },
+        );
+        return ActionOutcome.success(
+          EditorSearch.replacedMessage(count, fileCount: files.length),
+        );
       });
-      return ActionOutcome.success(
-        EditorSearch.replacedMessage(count, fileCount: files.length),
-      );
-    } on AiCancelledException {
-      return const ActionOutcome.info(AnalyzerFixController.cancelledMessage);
-    } catch (e) {
-      return ActionOutcome.failure(ReadableError.failed('replace', e));
     } finally {
       if (ref.mounted) unawaited(search(projectPath, query));
     }

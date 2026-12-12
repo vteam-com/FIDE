@@ -6,18 +6,15 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/wcag_color.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
-import 'package:fide/providers/editor_navigation.dart';
-import 'package:fide/widget_services/analysis_refresh_button.dart';
-import 'package:fide/widget_services/center_view_close_button.dart';
+import 'package:fide/widget_services/center_page_header.dart';
+import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/card_grid.dart';
 import 'package:fide/widgets/color_sample.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/detail_section.dart';
-import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
-import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,8 +25,11 @@ import 'package:material_ui/material_ui.dart';
 /// at WCAG 2 level AA, the color scheme of each theme its app renders,
 /// and every color its code writes, the most used first.
 class AccessibilityPanel extends ConsumerWidget {
-  /// Creates the review of the open project's colors.
-  const AccessibilityPanel({super.key});
+  /// Creates the review of the colors of the project at [projectPath].
+  const AccessibilityPanel({super.key, required this.projectPath});
+
+  /// The open project's root.
+  final String projectPath;
 
   /// The roles shown for each color scheme: the fills text is drawn on
   /// most, each followed by its on-color, then the outline.
@@ -64,8 +64,6 @@ class AccessibilityPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final projectPath = ref.watch(currentProjectPathProvider);
-    if (projectPath == null) return const NoProjectPlaceholder();
     final analysis = ref.watch(colorContrastProvider);
     return ProjectAnalysisView(
       analysis: analysis,
@@ -74,20 +72,15 @@ class AccessibilityPanel extends ConsumerWidget {
           ? const NoProjectPlaceholder()
           : PageScrollView(
               children: [
-                PageHeader(
-                  title: CenterView.accessibility.label,
+                CenterPageHeader(
+                  CenterView.accessibility,
+                  analysis: colorContrastProvider,
                   subTitle: summaryOf(report),
-                  logo: Icon(CenterView.accessibility.icon),
-                  actions: [
-                    AnalysisRefreshButton(colorContrastProvider),
-                    const CenterViewCloseButton(),
-                  ],
                 ),
                 CardGrid(
                   children: [
-                    _contrastCard(report, projectPath),
-                    for (final scheme in report.schemes)
-                      _schemeCard(ref, scheme, projectPath),
+                    _contrastCard(report),
+                    for (final scheme in report.schemes) _schemeCard(scheme),
                   ],
                 ),
                 _colorsCard(report),
@@ -99,7 +92,7 @@ class AccessibilityPanel extends ConsumerWidget {
   /// How many elements of [report] read at WCAG 2 level AA, the elements
   /// by kind and by contrast range, and the issue listing those that fall
   /// short, its findings under [projectPath].
-  Widget _contrastCard(ColorContrastReport report, String projectPath) {
+  Widget _contrastCard(ColorContrastReport report) {
     final checks = report.checks;
     // Each element counts in the highest range it reaches; the last
     // range takes any ratio
@@ -170,11 +163,7 @@ class AccessibilityPanel extends ConsumerWidget {
 
   /// The color scheme of one theme the app renders: how it is made, where
   /// the code under [projectPath] defines it, and its main roles.
-  Widget _schemeCard(
-    WidgetRef ref,
-    ColorSchemeSummary scheme,
-    String projectPath,
-  ) {
+  Widget _schemeCard(ColorSchemeSummary scheme) {
     final given = scheme.givenRoles;
     final path = scheme.path;
     final line = scheme.line;
@@ -191,13 +180,12 @@ class AccessibilityPanel extends ConsumerWidget {
         spacing: AppSpacing.large,
         children: [
           if (path != null && line != null)
-            LocationRow(
-              icon: const Icon(Icons.palette_outlined, size: AppIconSize.small),
+            FileLocationRow(
+              icon: Icons.palette_outlined,
               name: 'Color scheme',
               path: path,
               line: line,
               rootPath: projectPath,
-              onTap: () => openFileAtLine(ref.read, path, line),
             ),
           DetailSection('Roles', [
             for (final role in _shownRoles)

@@ -391,7 +391,7 @@ void main() {
         GitMessages.describeLoadError(
           const GitException('git status', 'not a repo'),
         ),
-        'Failed to get Git status: not a repo',
+        'Failed to get the Git status: not a repo',
       );
       expect(GitMessages.describeLoadError(StateError('x')), 'x');
     });

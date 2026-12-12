@@ -15,6 +15,7 @@ import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
+import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/screens/create_project_screen.dart';
 import 'package:fide/screens/main_layout.dart';
@@ -73,6 +74,7 @@ class _FIDEState extends ConsumerState<FIDE> {
     await ref.read(markdownPreviewProvider.notifier).load();
     await ref.read(mruFoldersProvider.notifier).load();
     await ref.read(localModelProvider.notifier).load();
+    await ref.read(testViewProvider.notifier).load();
     if (mounted) await ref.read(appViewProvider.notifier).openRecentProject();
   }
 

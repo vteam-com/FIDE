@@ -1,3 +1,4 @@
+import 'package:fide/models/line_column.dart';
 import 'package:fide/panels/center/editor/editor_code_view.dart';
 import 'package:fide/panels/center/editor/editor_controllers.dart';
 import 'package:fide/panels/center/editor/editor_coverage.dart';
@@ -99,7 +100,7 @@ class EditorCodePane extends ConsumerWidget {
           ListenableBuilder(
             listenable: session,
             builder: (_, _) {
-              final (:line, :column) = session.cursor;
+              final LineColumn(:line, :column) = session.cursor;
               return EditorScreenStatusBar(
                 showDiffView: session.showsDiff,
                 regionsExpanded: controllers.folding.regionsExpanded,

@@ -4,17 +4,15 @@ import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_role_style.dart';
-import 'package:fide/providers/service_providers.dart';
-import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/file_actions.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
+import 'package:fide/widgets/open_in_fide_button.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_row.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -22,7 +20,7 @@ import 'package:path/path.dart' as p;
 /// its path and actions, fCheck's findings about it, and the files it
 /// imports and those importing it, each a jump to that file in the graph
 /// or to its source.
-class ArchitectureDetails extends ConsumerWidget {
+class ArchitectureDetails extends StatelessWidget {
   /// Creates the details of [file] in [graph].
   const ArchitectureDetails({
     super.key,
@@ -42,7 +40,7 @@ class ArchitectureDetails extends ConsumerWidget {
   final ValueChanged<String?> onSelect;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final layer = graph.layers[file];
     return PanelScrollView(
       children: [
@@ -51,7 +49,7 @@ class ArchitectureDetails extends ConsumerWidget {
               ? 'Layer $layer'
               : AppStrings.unlayered,
           action: CompactIconButton(
-            icon: AppIcon.clear,
+            icon: AppIcon.close,
             tooltip: 'Clear Selection',
             onPressed: () => onSelect(null),
           ),
@@ -61,14 +59,12 @@ class ArchitectureDetails extends ConsumerWidget {
           StatusIndicator.tone(StatusTone.warning, label: issue),
         _section(
           context,
-          ref,
           title: 'Imports',
           role: ArchitectureRole.callee,
           files: graph.callees[file] ?? const [],
         ),
         _section(
           context,
-          ref,
           title: 'Imported by',
           role: ArchitectureRole.caller,
           files: graph.callers[file] ?? const [],
@@ -81,8 +77,7 @@ class ArchitectureDetails extends ConsumerWidget {
   /// the role's color: pressing one shows it in the graph, its button
   /// opens it.
   Widget _section(
-    BuildContext context,
-    WidgetRef ref, {
+    BuildContext context, {
     required String title,
     required ArchitectureRole role,
     required List<String> files,
@@ -107,15 +102,7 @@ class ArchitectureDetails extends ConsumerWidget {
               rootPath: graph.rootPath,
               note: graph.isLayered ? 'Layer ${graph.layers[related]}' : null,
               onTap: () => onSelect(related),
-              actions: [
-                CompactIconButton(
-                  icon: FileAction.open.icon,
-                  tooltip: FileAction.open.labelIn(
-                    ref.read(desktopShellProvider),
-                  ),
-                  onPressed: () => FileAction.open.run(context, ref, related),
-                ),
-              ],
+              actions: [OpenInFideButton(path: related)],
             ),
         ],
       ),

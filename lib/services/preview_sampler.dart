@@ -32,9 +32,6 @@ class PreviewSampler {
   /// The library declaring Material's `Colors` and `Icons`.
   static const String _materialImport = 'package:flutter/material.dart';
 
-  /// The parameter of a scope taking the widget below it.
-  static const String _child = 'child';
-
   static const String _dynamic = 'dynamic';
   static const String _void = 'void';
 
@@ -151,7 +148,7 @@ class PreviewSampler {
       bound[parameters[i]] = symbol;
     }
     for (final parameter in scope.type.requiredParameters) {
-      if (parameter.name == _child) continue;
+      if (parameter.name == CodeTaxonomy.childArgument) continue;
       final type = parameter.type ?? '';
       final symbol =
           bound[type] ?? _resolver.resolve(type, library: scope.symbol.library);
@@ -194,7 +191,8 @@ class PreviewSampler {
       for (final parameter in type.requiredParameters) {
         final parameterType = parameter.type;
         final bound = typeArguments[parameterType];
-        final sample = child != null && parameter.name == _child
+        final sample =
+            child != null && parameter.name == CodeTaxonomy.childArgument
             ? child
             : bound != null
             ? _declared(bound, name: parameter.name, depth: depth + 1)

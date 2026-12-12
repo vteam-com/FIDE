@@ -3,7 +3,7 @@ import 'dart:isolate';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/project_files.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/project_file_walker.dart';
 
 /// Runs fcheck on a project, on a background isolate: the analysis behind
@@ -48,7 +48,7 @@ class CodeReview {
     final before = {
       await for (final file in const ProjectFileWalker().walk(
         root.path,
-        extension: ProjectFiles.dartExtension,
+        extension: FileExtension.dart,
       ))
         file.path: file.readAsStringSync(),
     };

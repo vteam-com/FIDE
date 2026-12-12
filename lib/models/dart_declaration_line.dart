@@ -1,3 +1,5 @@
+import 'package:fide/models/unique_name.dart';
+
 /// Reads what a line of Dart code declares, from its text alone, as a
 /// diff shows it: no parsing, as a diff holds pieces of files.
 abstract final class DartDeclarationLine {
@@ -101,5 +103,5 @@ abstract final class DartDeclarationLine {
   /// [code] without [name], its first use as a whole word, so the lines
   /// of a declaration renamed read alike.
   static String unnamed(String code, String name) =>
-      code.replaceFirst(RegExp('\\b${RegExp.escape(name)}\\b'), '\u0000');
+      code.replaceFirst(wholeIdentifier(name), '\u0000');
 }

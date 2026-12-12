@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:fide/models/source_location.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/models/class_split_result.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
@@ -131,7 +133,7 @@ void main() {
       task: BlockingTask('Splitting')..cancel(),
     );
 
-    expect(outcome.message, AnalyzerFixController.cancelledMessage);
+    expect(outcome.message, ActionGuard.cancelledMessage);
     expect(outcome.tone, StatusTone.info);
     expect(written, isEmpty);
     expect(deleted, isEmpty);
@@ -164,17 +166,16 @@ void main() {
       const [
         FileMove(
           category: CodeCategory.widgets,
-          path: 'lib/card.dart',
+          location: SourceLocation('lib/card.dart', 1),
           target: 'lib/widgets/card.dart',
           name: 'Card',
-          line: 1,
         ),
       ],
       key: 'move',
       task: task,
     );
 
-    expect(outcome.message, AnalyzerFixController.cancelledMessage);
+    expect(outcome.message, ActionGuard.cancelledMessage);
     expect(outcome.tone, StatusTone.info);
     expect(written, isEmpty);
     expect(deleted, isEmpty);

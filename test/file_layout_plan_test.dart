@@ -1,15 +1,15 @@
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/import_graph.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The move of the model at [path] to `lib/models`.
 FileMove _toModels(String path) => FileMove(
   category: CodeCategory.models,
-  path: path,
+  location: SourceLocation(path, 1),
   target: 'lib/models/${path.split('/').last}',
   name: path,
-  line: 1,
 );
 
 /// `lib/p/a.dart` uses `lib/r/c.dart`, which `lib/r/f.dart` uses too;

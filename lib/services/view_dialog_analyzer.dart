@@ -14,6 +14,7 @@ import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/stateless_widget_code.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unique_name.dart';
@@ -88,7 +89,7 @@ class ViewDialogAnalyzer {
     final apart = <String>{};
     for (final file in files.values) {
       for (final declaration in file.unit.declarations) {
-        final names = _namesOf(declaration);
+        final names = namesOf(declaration);
         declared.addAll(names);
         if (declaration is ClassDeclaration &&
             !views.contains(paths.relativeOf(file.path))) {
@@ -150,19 +151,4 @@ class ViewDialogAnalyzer {
       }),
     );
   }
-
-  /// The names [declaration] declares at the top level.
-  static Iterable<String> _namesOf(CompilationUnitMember declaration) =>
-      switch (declaration) {
-        ClassDeclaration(:final namePart) => [namePart.typeName.lexeme],
-        EnumDeclaration(:final namePart) => [namePart.typeName.lexeme],
-        ExtensionTypeDeclaration(:final namePart) => [namePart.typeName.lexeme],
-        MixinDeclaration(:final name) => [name.lexeme],
-        FunctionDeclaration(:final name) => [name.lexeme],
-        TypeAlias(:final name) => [name.lexeme],
-        TopLevelVariableDeclaration(:final variables) => [
-          for (final variable in variables.variables) variable.name.lexeme,
-        ],
-        _ => const [],
-      };
 }

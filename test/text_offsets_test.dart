@@ -1,3 +1,4 @@
+import 'package:fide/models/line_column.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -5,10 +6,10 @@ void main() {
   const text = 'ab\ncde\n\nf';
 
   test('positionOf counts lines and columns from 1', () {
-    expect(TextOffsets.positionOf(text, 0), (line: 1, column: 1));
-    expect(TextOffsets.positionOf(text, 4), (line: 2, column: 2));
-    expect(TextOffsets.positionOf(text, 7), (line: 3, column: 1));
-    expect(TextOffsets.positionOf(text, 99), (line: 4, column: 2));
+    expect(TextOffsets.positionOf(text, 0), const LineColumn(1, 1));
+    expect(TextOffsets.positionOf(text, 4), const LineColumn(2, 2));
+    expect(TextOffsets.positionOf(text, 7), const LineColumn(3, 1));
+    expect(TextOffsets.positionOf(text, 99), const LineColumn(4, 2));
   });
 
   test('offsetOf inverts positionOf and clamps the column', () {
@@ -35,12 +36,12 @@ void main() {
 
   /// The position of [offset] in [text] by counting the newlines before
   /// it, as positionOf did before it stopped copying the text.
-  ({int line, int column}) positionByCopy(String text, int offset) {
+  LineColumn positionByCopy(String text, int offset) {
     final end = offset.clamp(0, text.length);
     final before = text.substring(0, end);
-    return (
-      line: '\n'.allMatches(before).length + 1,
-      column: end - before.lastIndexOf('\n'),
+    return LineColumn(
+      '\n'.allMatches(before).length + 1,
+      end - before.lastIndexOf('\n'),
     );
   }
 

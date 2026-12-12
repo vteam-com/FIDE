@@ -11,6 +11,7 @@ import 'package:fide/providers/dart_language_server_provider.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/panel_island.dart';
+import 'package:fide/widget_services/project_scoped.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/resizable_splitter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,9 +105,13 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
     // Determine the main content to display
     final Widget mainContent = switch (ref.watch(centerViewProvider)) {
       CenterView.overview => const ProjectOverviewPanel(),
-      CenterView.appIcons => const AppIconsPanel(),
+      CenterView.appIcons => ProjectScoped(
+        (path) => AppIconsPanel(projectPath: path),
+      ),
       CenterView.architecture => const ArchitecturePanel(),
-      CenterView.accessibility => const AccessibilityPanel(),
+      CenterView.accessibility => ProjectScoped(
+        (path) => AccessibilityPanel(projectPath: path),
+      ),
       null when activeFile != null => _editorOf(activeFile),
       null => const ProjectOverviewPanel(),
     };

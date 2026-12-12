@@ -19,6 +19,9 @@ class PrefKeys {
   /// Which view the Strings tab shows: `localization` or `spelling`.
   static const String stringsView = 'strings_view';
 
+  /// Which view the Test tab shows: `quality`, `tests` or `coverage`.
+  static const String testView = 'test_view';
+
   /// Local model the AI panel answers with, as its Ollama tag; a
   /// `LocalModel` name, as earlier versions saved, reads as its tag.
   static const String localModel = 'local_model';

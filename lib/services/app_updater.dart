@@ -5,6 +5,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/app_release.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/services/http_answer.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -112,7 +113,7 @@ abstract class AppUpdater {
   /// system; throws when GitHub can't be reached or answers with an error.
   Future<AppRelease?> latestRelease() async {
     final response = await client.get(latestReleaseUrl);
-    _checkAnswered(response, latestReleaseUrl);
+    response.checkSucceeded(latestReleaseUrl);
     return AppRelease.fromGitHub(jsonDecode(response.body), assetName);
   }
 
@@ -172,7 +173,7 @@ abstract class AppUpdater {
     if (response.statusCode != HttpStatus.ok) {
       await response.stream.drain<void>();
     }
-    _checkAnswered(response, url);
+    response.checkSucceeded(url);
     await response.stream.pipe(File(path).openWrite());
   }
 
@@ -203,17 +204,5 @@ abstract class AppUpdater {
       staging,
       ...relaunch,
     ], mode: ProcessStartMode.detached);
-  }
-
-  /// Throws when [response], from [url], is no success.
-  static void _checkAnswered(http.BaseResponse response, Uri url) {
-    if (response.statusCode != HttpStatus.ok) {
-      throw HttpException(
-        '${url.host} answered ${response.statusCode} '
-                '${response.reasonPhrase ?? ''}'
-            .trim(),
-        uri: url,
-      );
-    }
   }
 }

@@ -647,7 +647,9 @@ void main() {
             ),
           ),
         ],
-        child: const MaterialApp(home: Scaffold(body: PackagesPanel())),
+        child: const MaterialApp(
+          home: Scaffold(body: PackagesPanel(projectPath: '/demo')),
+        ),
       ),
     );
     await tester.pumpAndSettle();

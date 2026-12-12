@@ -12,6 +12,7 @@ import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_name.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/widget_creation.dart';
@@ -188,13 +189,12 @@ class FileLayoutAnalyzer {
     if (ownUnit ? file.isIgnoredAt(main) : file.isIgnored) return null;
     return FileMove(
       category: category,
-      path: relative,
+      location: SourceLocation(relative, ownUnit ? file.lineOf(main) : 1),
       target: p.posix.join(
         FileLayoutReview.targetOf(category),
         p.posix.basename(relative),
       ),
-      name: _Library.typeNameOf(main)!,
-      line: ownUnit ? file.lineOf(main) : 1,
+      name: typeNameOf(main)!,
       parts: library.relativeParts,
     );
   }
@@ -269,8 +269,7 @@ class FileLayoutAnalyzer {
           declared
               .where(
                 (declaration) =>
-                    ProjectName.normalize(_Library.typeNameOf(declaration)!) ==
-                    stem,
+                    ProjectName.normalize(typeNameOf(declaration)!) == stem,
               )
               .firstOrNull ??
           declared.first;

@@ -43,11 +43,10 @@ class CoverageIgnorer {
   /// wrapped; null when there is none to wrap.
   static String? _wrapped(String content, Set<int> lines) {
     final unit = parseDart(content).unit;
-    int lineAt(int offset) => unit.lineInfo.getLocation(offset).lineNumber;
     final edits = <TextEdit>[];
     for (final declaration in _declarations(unit)) {
       final first = declaration.firstTokenAfterCommentAndMetadata.offset;
-      if (!lines.contains(lineAt(first))) continue;
+      if (!lines.contains(unit.lineInfo.lineAt(first))) continue;
       final start = TextOffsets.lineStartOf(content, declaration.offset);
       final before = content.substring(0, start).trimRight();
       if (before.endsWith(startComment)) continue;

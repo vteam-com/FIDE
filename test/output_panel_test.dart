@@ -4,6 +4,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
+import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widget_services/output_panel.dart';
@@ -52,11 +53,16 @@ void main() {
     tester,
   ) async {
     await show(tester, 'error');
-    expect(find.byTooltip(AiAction.fixBuild.label), findsNothing);
+    expect(
+      find.widgetWithText(AiButton, AiAction.fixBuild.label),
+      findsNothing,
+    );
 
     var fixes = 0;
     await show(tester, 'error', onFixBuild: () => fixes++);
-    await tester.tap(find.byTooltip(AiAction.fixBuild.label).hitTestable());
+    await tester.tap(
+      find.widgetWithText(AiButton, AiAction.fixBuild.label).hitTestable(),
+    );
 
     expect(fixes, 1);
   });

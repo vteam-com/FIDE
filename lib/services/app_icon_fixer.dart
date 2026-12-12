@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:image/image.dart' as img;
@@ -64,7 +65,10 @@ class AppIconFixer {
     return Isolate.run(() {
       final folder = p.dirname(masterPath);
       final writer = IconWriter.load(folder, masterPath);
-      final name = p.setExtension(p.basename(masterPath), _pngExtension);
+      final name = p.setExtension(
+        p.basename(masterPath),
+        '.${FileExtension.png}',
+      );
       writer.png(
         name,
         math.max(writer.masterSide, AppIconChecker.appStoreIconSize),
@@ -72,9 +76,6 @@ class AppIconFixer {
       return p.join(folder, name);
     });
   }
-
-  /// Extension of the master [fixMaster] writes.
-  static const String _pngExtension = '.png';
 
   /// Writes [platform]'s icons in the project at [projectPath] from the
   /// image at [masterPath] with its [PlatformIconWriter], off the UI

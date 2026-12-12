@@ -10,8 +10,7 @@ import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/code_category_icon.dart';
-import 'package:fide/widgets/compact_text_button.dart';
-import 'package:fide/widgets/primary_button.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -56,53 +55,47 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
           null => null,
         };
     final along = move.along;
-    return ActionCard(
+    return ActionCard.finding(
       icon: move.category.icon,
       title: p.posix.basename(move.path),
       description:
           'From ${p.posix.dirname(move.path)} to '
           '${p.posix.dirname(move.target)}'
           '${move.parts.isEmpty ? '' : ', with ${move.parts.length.count('part')}'}',
-      action: blocker != null
-          ? null
-          : PrimaryButton(
-              icon: AppIcon.fix,
-              label: AppStrings.move,
-              onPressed: running != null
-                  ? null
-                  : () => _move(
-                      context,
-                      ref,
-                      move.planned,
-                      key: move,
-                      title: AppStrings.move,
-                    ),
+      fixes: [
+        if (blocker == null)
+          FixAction(
+            AppStrings.move,
+            () => _move(
+              context,
+              ref,
+              move.planned,
+              key: move,
+              title: AppStrings.move,
             ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.medium,
-        children: [
-          if (blocker != null)
-            Text(blocker, style: AppTextStyle.secondary(context)),
-          if (along.isNotEmpty)
-            Text(
-              'Moves along, so no Layers issue is added: '
-              '${along.map((each) => p.posix.basename(each.path)).join(', ')}',
-              style: AppTextStyle.secondary(context),
-            ),
-          for (final issue in move.fixedIssues)
-            Text(
-              'Fixes a Layers issue: $issue',
-              style: AppTextStyle.secondary(context),
-            ),
-          FileLocationRow(
-            name: move.name,
-            path: ProjectPaths(projectPath).absoluteOf(move.path),
-            line: move.line,
-            rootPath: projectPath,
           ),
-        ],
-      ),
+      ],
+      isRunning: running != null,
+      noFix: blocker,
+      details: [
+        if (along.isNotEmpty)
+          Text(
+            'Moves along, so no Layers issue is added: '
+            '${along.map((each) => p.posix.basename(each.path)).join(', ')}',
+            style: AppTextStyle.secondary(context),
+          ),
+        for (final issue in move.fixedIssues)
+          Text(
+            'Fixes a Layers issue: $issue',
+            style: AppTextStyle.secondary(context),
+          ),
+        FileLocationRow(
+          name: move.name,
+          path: ProjectPaths(projectPath).absoluteOf(move.path),
+          line: move.location.line,
+          rootPath: projectPath,
+        ),
+      ],
     );
   }
 
@@ -141,19 +134,16 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
         if (move.canMove) move,
     ];
     if (movable.length < minMoveAll) return null;
-    return CompactTextButton(
-      icon: AppIcon.fix,
-      label: AppStrings.moveAll,
-      onPressed: running != null
-          ? null
-          : () => _move(
-              context,
-              ref,
-              review.allPlanOf(kind).moves,
-              key: kind,
-              title: AppStrings.moveAll,
-            ),
-    );
+    return FixAction(
+      AppStrings.moveAll,
+      () => _move(
+        context,
+        ref,
+        review.allPlanOf(kind).moves,
+        key: kind,
+        title: AppStrings.moveAll,
+      ),
+    ).compactButton(isRunning: running != null);
   }
 
   /// Moves the files of [moves], the app blocked meanwhile by a dialog

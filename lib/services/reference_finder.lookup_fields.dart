@@ -189,7 +189,7 @@ class _FieldUseVisitor extends RecursiveAstVisitor<void> {
   void visitSimpleIdentifier(SimpleIdentifier node) {
     final element = node.element;
     if (element is PropertyAccessorElement && _isField(element.variable)) {
-      final line = _unit.lineInfo.getLocation(node.offset).lineNumber;
+      final line = _unit.lineInfo.lineAt(node.offset);
       if (element is SetterElement) {
         assignments.add(line);
       } else {
@@ -245,7 +245,7 @@ class _FieldUseVisitor extends RecursiveAstVisitor<void> {
         final name = element?.name;
         if (name != null &&
             name != '_' &&
-            element?.type.element?.name == 'BuildContext') {
+            element?.type.element?.name == CodeTaxonomy.buildContextClass) {
           return name;
         }
       }
@@ -262,7 +262,7 @@ class _FieldUseVisitor extends RecursiveAstVisitor<void> {
                   ?.declaredFragment
                   ?.element,
             );
-        return isStateMember ? 'context' : null;
+        return isStateMember ? CodeTaxonomy.contextName : null;
       }
     }
     return null;

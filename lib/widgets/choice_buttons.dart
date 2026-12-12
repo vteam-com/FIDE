@@ -64,18 +64,29 @@ class ChoiceButtons<T> extends StatelessWidget {
     );
   }
 
+  /// The color of a glyph telling whether what it stands for
+  /// [isAvailable], such as a platform the project configures, wherever
+  /// it is told: the success green when it is, `onSurfaceVariant` when
+  /// not.
+  static Color availabilityColor(
+    ColorScheme colorScheme, {
+    required bool isAvailable,
+  }) => isAvailable
+      ? StatusTone.success.readableIn(colorScheme)
+      : colorScheme.onSurfaceVariant;
+
   /// [icon] of [value]; when not picked and [isAvailable] is given, in
   /// the success green if available, in `onSurfaceVariant` if not.
   Widget _glyph(BuildContext context, T value) {
     final glyph = icon(value);
     final isAvailable = this.isAvailable;
     if (value == selected || isAvailable == null) return glyph;
-    final colorScheme = Theme.of(context).colorScheme;
     return IconTheme.merge(
       data: IconThemeData(
-        color: isAvailable(value)
-            ? StatusTone.success.readableIn(colorScheme)
-            : colorScheme.onSurfaceVariant,
+        color: availabilityColor(
+          Theme.of(context).colorScheme,
+          isAvailable: isAvailable(value),
+        ),
       ),
       child: glyph,
     );

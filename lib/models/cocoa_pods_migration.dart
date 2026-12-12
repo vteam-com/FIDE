@@ -139,7 +139,8 @@ class CocoaPodsMigration {
       ),
     if (handAddedPods.isNotEmpty)
       QualityIssue(
-        label: '${handAddedPods.length.count('pod')} added by hand',
+        label:
+            '${handAddedPods.length.count(AppStrings.podNoun)} added by hand',
         title: 'Pod added by hand',
         guidance: _handAddedGuidance,
         findings: [

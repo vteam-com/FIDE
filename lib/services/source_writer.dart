@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/compile_checker.dart';
+import 'package:fide/services/dart_fixer.dart';
+import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:path/path.dart' as p;
 
@@ -23,6 +23,9 @@ class SourceWriter {
 
   final ProcessRunner _runner;
 
+  /// The diagnostic code of an import nothing uses.
+  static const String _unusedImport = 'unused_import';
+
   /// [contents], by absolute path, formatted, once they compile no worse
   /// than the files do now; throws, saying what breaks, naming the change
   /// [action], such as `Removing dead code`.
@@ -39,8 +42,7 @@ class SourceWriter {
   /// then drops the imports they leave unused and formats them again.
   Future<void> write(Map<String, String> contents) async {
     for (final MapEntry(key: path, value: content) in contents.entries) {
-      await File(path).create(recursive: true);
-      await File(path).writeAsString(content);
+      await const FileContentReader().write(path, content);
     }
     await tidy(contents.keys);
   }
@@ -50,12 +52,11 @@ class SourceWriter {
   Future<void> tidy(Iterable<String> paths) async {
     final dart = await _dart();
     for (final path in paths) {
-      await _runner.run(dart, [
-        'fix',
-        '--apply',
-        '--code=unused_import',
-        path,
-      ], workingDirectory: p.dirname(path));
+      await _runner.run(
+        dart,
+        DartFixer.applyArguments(const {_unusedImport}, target: path),
+        workingDirectory: p.dirname(path),
+      );
     }
     // dart fix leaves the line an import took blank
     await _formatter.formatFiles(paths);

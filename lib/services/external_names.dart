@@ -4,7 +4,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
-import 'package:fide/models/project_files.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/spelling_checker.dart';
 
 /// The names a project's Dart code uses but none of its files declares:
@@ -25,7 +25,7 @@ class ExternalNames {
     final declared = <String>{};
     final used = <String>{};
     for (final MapEntry(key: path, value: content) in contents.entries) {
-      if (!path.endsWith(ProjectFiles.dartExtension)) continue;
+      if (fileExtensionOf(path) != FileExtension.dart) continue;
       final unit = parseString(
         content: content,
         path: path,

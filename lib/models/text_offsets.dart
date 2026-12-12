@@ -1,3 +1,5 @@
+import 'package:fide/models/line_column.dart';
+
 /// Converts between character offsets in a text and 1-based line and
 /// column positions; edits at offsets are `TextEdit`s.
 class TextOffsets {
@@ -52,7 +54,7 @@ class TextOffsets {
 
   /// The 1-based line and column of [offset] in [text]; offsets past the
   /// end count as the end.
-  static ({int line, int column}) positionOf(String text, int offset) {
+  static LineColumn positionOf(String text, int offset) {
     final end = offset.clamp(0, text.length);
     var line = 1;
     var lastNewline = -1;
@@ -64,7 +66,7 @@ class TextOffsets {
       line++;
       lastNewline = newline;
     }
-    return (line: line, column: end - lastNewline);
+    return LineColumn(line, end - lastNewline);
   }
 
   /// The offset of 1-based [line] and [column] in [text], with the column

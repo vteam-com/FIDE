@@ -55,8 +55,7 @@ class _DialogFinder extends RecursiveAstVisitor<void> {
     calls.add(
       _DialogCall(
         ViewDialog(
-          path: relativePath,
-          line: file.lineOf(node),
+          location: SourceLocation(relativePath, file.lineOf(node)),
           shows: shows,
           builds: builds,
           owner: owner,
@@ -70,14 +69,10 @@ class _DialogFinder extends RecursiveAstVisitor<void> {
   String relativeOf(String path) => ProjectPaths(projectPath).relativeOf(path);
 
   /// The builder among [arguments]; null when there is none.
-  static Expression? builderOf(ArgumentList arguments) => arguments.arguments
-      .whereType<NamedArgument>()
-      .where(
-        (argument) =>
-            ViewDialogAnalyzer.builderArguments.contains(argument.name.lexeme),
-      )
-      .firstOrNull
-      ?.argumentExpression;
+  static Expression? builderOf(ArgumentList arguments) => namedArguments(
+    arguments,
+    ViewDialogAnalyzer.builderArguments,
+  ).firstOrNull?.argumentExpression;
 
   /// What [builder] returns: its expression, or the one statement of its
   /// block returning it; null for any other builder.

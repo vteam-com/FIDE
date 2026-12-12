@@ -1,3 +1,4 @@
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:path/path.dart' as p;
@@ -5,9 +6,6 @@ import 'package:path/path.dart' as p;
 /// The files of a project the user works on, leaving out tool output and
 /// hidden folders and files; `ProjectFileWalker` finds them on disk.
 class ProjectFiles {
-  /// The extension of Dart files, as `ProjectFileWalker` takes it.
-  static const String dartExtension = '.dart';
-
   /// Folders left out besides hidden ones: tool output, installed
   /// dependencies and Git data.
   static const Set<String> skippedFolders = {
@@ -28,9 +26,10 @@ class ProjectFiles {
       file.path,
   ];
 
-  /// Whether the file at [path] is listed when looking for [extension]:
-  /// it has that extension, when one is given, and isn't left out.
+  /// Whether the file at [path] is listed when looking for [extension],
+  /// a [FileExtension]: it has that extension, when one is given, and
+  /// isn't left out.
   static bool isListed(String path, String? extension) =>
       !isSkipped(p.basename(path)) &&
-      (extension == null || p.extension(path) == extension);
+      (extension == null || fileExtensionOf(path) == extension);
 }

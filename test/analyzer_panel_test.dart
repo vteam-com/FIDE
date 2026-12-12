@@ -165,17 +165,15 @@ const FileLayoutReview _layoutReview = FileLayoutReview(
   moves: [
     FileMove(
       category: CodeCategory.widgets,
-      path: 'lib/screens/score_card.dart',
+      location: SourceLocation('lib/screens/score_card.dart', 3),
       target: 'lib/widgets/score_card.dart',
       name: 'ScoreCard',
-      line: 3,
     ),
     FileMove(
       category: CodeCategory.models,
-      path: 'lib/services/score.dart',
+      location: SourceLocation('lib/services/score.dart', 1),
       target: 'lib/models/score.dart',
       name: 'Score',
-      line: 1,
       blocker: 'lib/models/score.dart already exists',
     ),
   ],
@@ -228,7 +226,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.lightTheme,
-          home: const Scaffold(body: AnalyzerPanel()),
+          home: const Scaffold(body: AnalyzerPanel(projectPath: '/p')),
         ),
       ),
     );

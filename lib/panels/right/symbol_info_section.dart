@@ -2,13 +2,14 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_controller.dart';
 import 'package:fide/providers/outline_providers.dart';
 import 'package:fide/widget_services/search_result_row.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/section_panel.dart';
-import 'package:fide/widgets/section_title.dart';
+import 'package:fide/widgets/titled_group.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,7 +72,7 @@ class SymbolInfoSection extends ConsumerWidget {
   /// moved it.
   Widget _buildCallees(WidgetRef ref, String? rootPath) {
     final callees = ref.watch(
-      calleesProvider((path: path, line: node.line, column: node.column)),
+      calleesProvider(SourceLocation(path, node.line, column: node.column)),
     );
     if (callees.hasError && !callees.hasValue) return const SizedBox.shrink();
     return _buildPlaces(
@@ -93,23 +94,16 @@ class SymbolInfoSection extends ConsumerWidget {
     required String pending,
     required String none,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.tiny,
-      children: [
-        SectionTitle(title),
-        switch (places) {
-          null => EmptyLabel(pending),
-          [] => EmptyLabel(none),
-          _ => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final place in places)
-                SearchResultRow(result: place, rootPath: rootPath),
-            ],
-          ),
-        },
-      ],
+    return TitledGroup(
+      title,
+      children: switch (places) {
+        null => [EmptyLabel(pending)],
+        [] => [EmptyLabel(none)],
+        _ => [
+          for (final place in places)
+            SearchResultRow(result: place, rootPath: rootPath),
+        ],
+      },
     );
   }
 }

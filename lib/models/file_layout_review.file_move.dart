@@ -1,19 +1,18 @@
 part of 'file_layout_review.dart';
 
 /// A library to move into the folder of its [category]: the file at
-/// [path], with its parts, to [target], and the files it takes [along]
+/// [path] ([location], its main type's declaration), with its parts, to [target], and the files it takes [along]
 /// so the project gains no Layers issue; [blocker] says why it can't
 /// move there, and [addedIssue] which Layers issue moving it would add,
 /// when it can't.
 class FileMove {
-  /// Creates the move of the library at [path], declaring [name] on
-  /// [line], to [target].
+  /// Creates the move of the library declaring [name] at [location], to
+  /// [target].
   const FileMove({
     required this.category,
-    required this.path,
+    required this.location,
     required this.target,
     required this.name,
-    required this.line,
     this.parts = const [],
     this.along = const [],
     this.fixedIssues = const [],
@@ -41,8 +40,9 @@ class FileMove {
   /// none. Moved with other files, it may add none.
   final String? addedIssue;
 
-  /// 1-based line of [name]'s declaration.
-  final int line;
+  /// Where [name] is declared: the library's project-relative path, with
+  /// `/` separators, and the declaration's line.
+  final SourceLocation location;
 
   /// The main type the file declares.
   final String name;
@@ -51,7 +51,7 @@ class FileMove {
   final List<String> parts;
 
   /// Project-relative path of the library, with `/` separators.
-  final String path;
+  String get path => location.path;
 
   /// Project-relative path the library moves to, with `/` separators.
   final String target;

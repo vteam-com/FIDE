@@ -97,17 +97,6 @@ class _Library {
             when !Identifier.isPrivateName(name))
           declaration,
   ];
-
-  /// The name of the type [declaration] declares; null when it declares
-  /// none.
-  static String? typeNameOf(CompilationUnitMember declaration) =>
-      switch (declaration) {
-        ClassDeclaration(:final namePart) => namePart.typeName.lexeme,
-        EnumDeclaration(:final namePart) => namePart.typeName.lexeme,
-        ExtensionTypeDeclaration(:final namePart) => namePart.typeName.lexeme,
-        MixinDeclaration(:final name) => name.lexeme,
-        _ => null,
-      };
 }
 
 /// Finds async code: an `async` body, or a declared `Future`, `FutureOr`

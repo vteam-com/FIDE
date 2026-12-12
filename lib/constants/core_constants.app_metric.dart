@@ -204,7 +204,7 @@ class AppMetric {
   /// Quality-score points each package at risk costs (discontinued, or at
   /// a version retracted or under a security advisory): as much as a
   /// `dart analyze` error, as it endangers the app as much.
-  static const int riskyPackagePoints = 10;
+  static const int riskyPackagePoints = dartErrorPoints;
 
   /// Most quality-score points packages at risk cost together.
   static const int riskyPackagePointsMax = 30;

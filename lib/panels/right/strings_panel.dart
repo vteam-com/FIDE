@@ -6,7 +6,6 @@ import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/strings_view_notifier.dart';
 import 'package:fide/widget_services/analysis_refresh_button.dart';
 import 'package:fide/widget_services/spelling_card.dart';
-import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/refresh_button.dart';
@@ -34,9 +33,6 @@ class _StringsPanelState extends ConsumerState<StringsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(currentProjectPathProvider) == null) {
-      return const NoProjectPlaceholder();
-    }
     final shown = ref.watch(stringsViewProvider);
     final spelling = ref.watch(spellingProvider);
     final localization = ref.watch(localizationControllerProvider);

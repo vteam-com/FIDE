@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 
@@ -20,14 +21,16 @@ extension RelativeTime on DateTime {
     ).difference(DateTime(year, month, day)).inDays;
     if (days == 0) return 'today';
     if (days == 1) return 'yesterday';
-    if (days < DateTime.daysPerWeek) return _ago(days, 'day');
+    if (days < DateTime.daysPerWeek) {
+      return _ago(days.count(AppStrings.dayNoun));
+    }
     if (days < AppMetric.daysPerMonth) {
-      return _ago(days ~/ DateTime.daysPerWeek, 'week');
+      return _ago((days ~/ DateTime.daysPerWeek).count(AppStrings.weekNoun));
     }
     if (days < AppMetric.daysPerYear) {
-      return _ago(days ~/ AppMetric.daysPerMonth, 'month');
+      return _ago((days ~/ AppMetric.daysPerMonth).count(AppStrings.monthNoun));
     }
-    return _ago(days ~/ AppMetric.daysPerYear, 'year');
+    return _ago(yearsIn(days));
   }
 
   /// This moment's date and time to the second, such as
@@ -37,6 +40,10 @@ extension RelativeTime on DateTime {
   /// What separates the seconds from their fraction in [toString].
   static const String _fractionSeparator = '.';
 
-  /// `[count] [unit]s ago`, singular when [count] is one.
-  static String _ago(int count, String unit) => '${count.count(unit)} ago';
+  /// The whole years in [days], counted: `1 year`, `3 years`.
+  static String yearsIn(int days) =>
+      (days ~/ AppMetric.daysPerYear).count(AppStrings.yearNoun);
+
+  /// [counted], such as `2 weeks`, ago.
+  static String _ago(String counted) => '$counted ago';
 }

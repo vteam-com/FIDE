@@ -11,10 +11,10 @@ import 'package:fide/models/lookup_rewrite.dart';
 import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/arb_service.dart';
-import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/hardcoded_string_finder.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
 
 /// Localizes hardcoded strings without AI: [plan] lists the strings
@@ -26,12 +26,13 @@ import 'package:path/path.dart' as p;
 /// keywords surround it; this class only edits the text.
 class StringLocalizer {
   /// Creates a localizer reading project settings with [_config],
-  /// regenerating through [_generator], formatting through [_formatter]
-  /// and reading ARB files with [arb].
+  /// regenerating through [_generator], writing the open project's files
+  /// with the writer [_writer] returns, null while none is open, and
+  /// reading ARB files with [arb].
   const StringLocalizer(
     this._config,
     this._generator,
-    this._formatter, {
+    this._writer, {
     required this._arb,
   });
 
@@ -41,7 +42,10 @@ class StringLocalizer {
   /// Reason for strings with braces, read as ARB placeholders.
   static const String braces = 'with braces';
 
-  final CodeFormatter _formatter;
+  /// The change a failed compile check names.
+  static const String _action = 'Localizing strings';
+
+  final SourceWriter? Function() _writer;
 
   final ProjectConfigReader _config;
 
@@ -88,11 +92,12 @@ class StringLocalizer {
 
   /// Replaces the [selected] strings of [plan] with lookups, adds their
   /// messages to the template ARB file and regenerates the localizations
-  /// class.
+  /// class; throws, changing nothing, when the lookups don't compile.
   Future<StringRewrite> apply(
     LocalizationPlan plan,
     Iterable<HardcodedString> selected,
   ) async {
+    final writer = _writer() ?? (throw StateError('No project is open'));
     final config = plan.config;
     final arb = await readTemplate(plan.projectPath, config, arb: _arb);
     final keys = ArbKeys(arb);
@@ -102,11 +107,10 @@ class StringLocalizer {
       selected,
     );
     var localized = 0;
-    final changedFiles = <String>[];
+    final rewritten = <String, String>{};
     for (final MapEntry(key: path, value: strings) in byFile.entries) {
-      final file = File(path);
       final rewrite = rewriteSource(
-        await file.readAsString(),
+        await File(path).readAsString(),
         strings,
         config: config,
         keys: keys,
@@ -120,23 +124,23 @@ class StringLocalizer {
         );
       }
       if (rewrite.localized == 0) continue;
-      await file.writeAsString(rewrite.content);
-      changedFiles.add(path);
+      rewritten[path] = rewrite.content;
       localized += rewrite.localized;
     }
-    // Once for all files, rather than a formatter run per file
-    await _formatter.formatFiles(changedFiles);
-
-    if (keys.added.isNotEmpty) {
-      await _generator.writeTemplate(plan.projectPath, config, {
-        ...arb,
-        ...keys.added,
-      });
-    }
+    Future<Map<String, String>> check() => writer.checked(rewritten, _action);
+    // The lookups compile only once the keys are generated
+    final contents = keys.added.isEmpty
+        ? await check()
+        : await _generator.withTemplate(plan.projectPath, config, {
+            ...arb,
+            ...keys.added,
+          }, check);
+    // Once for all files, rather than a write and format per file
+    await writer.write(contents);
     return StringRewrite(
       action: AppStrings.localized,
       rewritten: localized,
-      changedFiles: changedFiles,
+      changedFiles: contents.keys.toList(),
       skipped: skipped,
     );
   }

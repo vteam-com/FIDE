@@ -17,7 +17,7 @@ enum HotReload {
   /// Hot restart: the app starts over on the saved code, its state reset.
   restart(
     'Hot Restart',
-    Icons.restart_alt,
+    AppIcon.restart,
     AppShortcut.hotRestart,
     ActionStatus.restarting,
   );

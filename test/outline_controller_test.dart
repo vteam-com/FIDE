@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/line_column.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/search_result.dart';
@@ -39,7 +40,7 @@ class _FakeFinder extends ReferenceFinder {
     required int column,
   }) async {
     finds++;
-    if (fail) throw StateError('cannot analyze');
+    if (fail) throw Exception('cannot analyze');
     return [
       SearchResult(
         location: SourceLocation(filePath, line),
@@ -221,7 +222,7 @@ void main() {
       File(path).readAsStringSync(),
       contains("return Center(child: Center(child: Text('a'),));"),
     );
-    expect(at, (line: 3, column: 26));
+    expect(at, const LineColumn(3, 26));
     expect(outline().editedWidget, isNull);
     expect(
       [for (final node in outline().nodes) node.name],

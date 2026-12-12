@@ -14,6 +14,7 @@ import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
+import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
 import 'package:fide/widgets/location_row.dart';
@@ -215,18 +216,11 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
             onPressed: () => _fix(quickFix),
           ),
       if (fixRequest != null)
-        // Secondary to the instant quick fixes
-        quickFixes.isEmpty
-            ? PrimaryButton(
-                icon: AppIcon.ai,
-                label: issue.aiActionLabel!,
-                onPressed: () => _askAi(fixRequest),
-              )
-            : SecondaryButton(
-                icon: AppIcon.ai,
-                label: issue.aiActionLabel!,
-                onPressed: () => _askAi(fixRequest),
-              ),
+        AiButton(
+          label: issue.aiActionLabel!,
+          onPressed: () => _askAi(fixRequest),
+          besideQuickFix: quickFixes.isNotEmpty,
+        ),
     ];
   }
 

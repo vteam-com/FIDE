@@ -12,8 +12,6 @@ import 'package:fide/services/arb_translator.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/locale_files.dart';
 import 'package:fide/services/localization_setup.dart';
-import 'package:fide/services/string_constants_extractor.dart';
-import 'package:fide/services/string_localizer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provides the [L10nGenerator] running `flutter gen-l10n` for every
@@ -47,16 +45,6 @@ final localeFilesProvider = Provider<LocaleFiles>(
   ),
 );
 
-/// Provides the [StringLocalizer] behind the Localize Strings quick fix.
-final stringLocalizerProvider = Provider<StringLocalizer>(
-  (ref) => StringLocalizer(
-    ref.watch(projectConfigReaderProvider),
-    ref.watch(l10nGeneratorProvider),
-    ref.watch(codeFormatterProvider),
-    arb: ref.watch(arbServiceProvider),
-  ),
-);
-
 /// Provides the [ArbMigrator] behind the Migrate to ARB quick fix.
 final arbMigratorProvider = Provider<ArbMigrator>(
   (ref) => ArbMigrator(
@@ -86,15 +74,6 @@ final arbTranslatorProvider = Provider<ArbTranslator>(
     ref.watch(projectConfigReaderProvider),
     ref.watch(l10nGeneratorProvider),
     arb: ref.watch(arbServiceProvider),
-  ),
-);
-
-/// Provides the [StringConstantsExtractor] behind the Make string
-/// constants quick fix.
-final stringConstantsExtractorProvider = Provider<StringConstantsExtractor>(
-  (ref) => StringConstantsExtractor(
-    ref.watch(codeFormatterProvider),
-    ref.watch(projectConfigReaderProvider),
   ),
 );
 

@@ -5,7 +5,6 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/command_action_list.dart';
 import 'package:fide/widget_services/command_output.dart';
 import 'package:fide/widget_services/run_actions.dart';
-import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/platform_selector.dart';
@@ -17,7 +16,10 @@ import 'package:material_ui/material_ui.dart';
 /// build, run and clean actions ([RunActions]) and their output.
 class ExecutePanel extends ConsumerStatefulWidget {
   /// Creates the panel.
-  const ExecutePanel({super.key});
+  const ExecutePanel({super.key, required this.projectPath});
+
+  /// The open project's root.
+  final String projectPath;
 
   @override
   ConsumerState<ExecutePanel> createState() => _ExecutePanelState();
@@ -32,12 +34,8 @@ class _ExecutePanelState extends ConsumerState<ExecutePanel> {
 
   @override
   Widget build(BuildContext context) {
-    final currentProjectPath = ref.watch(currentProjectPathProvider);
+    final currentProjectPath = widget.projectPath;
     final platform = ref.watch(selectedPlatformProvider);
-
-    if (currentProjectPath == null) {
-      return const NoProjectPlaceholder();
-    }
 
     final supportedPlatforms = ref
         .watch(projectConfigReaderProvider)

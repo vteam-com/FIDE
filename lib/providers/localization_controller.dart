@@ -192,14 +192,14 @@ class LocalizationController extends Notifier<LocalizationState>
           comparisons: arbFiles.comparisons,
           malformedArbFiles: arbFiles.malformed,
           templateLocale: arbFiles.templateLocale,
-          clearLoadError: true,
+          failed: (message: null),
         ),
       );
-    } catch (e) {
+    } on Exception catch (e) {
       if (!built.mounted) return;
       updateState(
         (state) => state.copyWith(
-          loadError: ReadableError.failed('load the ARB files', e),
+          failed: (message: ReadableError.failed('load the ARB files', e)),
         ),
       );
     }

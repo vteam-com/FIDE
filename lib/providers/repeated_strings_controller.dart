@@ -1,16 +1,14 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/constants_class.dart';
-import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/repeated_string.dart';
-import 'package:fide/providers/analyzer_fix_controller.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_overview_providers.dart';
-import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/string_constants_extractor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -75,7 +73,7 @@ class RepeatedStringsController {
       for (final group in repeated)
         if (!group.isData) group.value,
     };
-    try {
+    return ActionGuard.run('share the strings', () async {
       final data = await _extractor.plan(
         projectPath,
         metrics,
@@ -97,10 +95,6 @@ class RepeatedStringsController {
       return rewrite.rewritten == 0
           ? ActionOutcome.info(rewrite.summary)
           : ActionOutcome.success(rewrite.summary);
-    } on AiCancelledException {
-      return const ActionOutcome.info(AnalyzerFixController.cancelledMessage);
-    } catch (e) {
-      return ActionOutcome.failure(ReadableError.describe(e));
-    }
+    });
   }
 }

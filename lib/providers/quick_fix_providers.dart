@@ -13,7 +13,9 @@ import 'package:fide/services/quick_fix_handler.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/services/reference_finder.dart';
 import 'package:fide/services/source_writer.dart';
+import 'package:fide/services/string_constants_extractor.dart';
 import 'package:fide/services/string_fixer.dart';
+import 'package:fide/services/string_localizer.dart';
 import 'package:fide/services/string_lookup_passer.dart';
 import 'package:fide/services/string_rewriter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,6 +59,27 @@ final sourceWriterProvider = Provider<SourceWriter?>((ref) {
     () => ref.read(bundledDartProvider.future),
   );
 });
+
+/// Provides the [StringLocalizer] behind the Localize Strings quick fix,
+/// writing through the open project's [sourceWriterProvider].
+final stringLocalizerProvider = Provider<StringLocalizer>(
+  (ref) => StringLocalizer(
+    ref.watch(projectConfigReaderProvider),
+    ref.watch(l10nGeneratorProvider),
+    () => ref.read(sourceWriterProvider),
+    arb: ref.watch(arbServiceProvider),
+  ),
+);
+
+/// Provides the [StringConstantsExtractor] behind the Make string
+/// constants quick fix and Share Strings, writing through the open
+/// project's [sourceWriterProvider].
+final stringConstantsExtractorProvider = Provider<StringConstantsExtractor>(
+  (ref) => StringConstantsExtractor(
+    () => ref.read(sourceWriterProvider),
+    ref.watch(projectConfigReaderProvider),
+  ),
+);
 
 /// Provides the [DartFixer] behind the quick fixes `dart fix` applies.
 final dartFixerProvider = Provider<DartFixer>(

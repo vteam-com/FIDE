@@ -3,6 +3,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:fide/widget_services/command_action_list.dart';
 import 'package:fide/widget_services/command_output.dart';
@@ -47,7 +48,7 @@ class TestPanel extends ConsumerWidget {
             TestView.coverage =>
               ref.watch(coverageProvider).value?.gaps.length ?? 0,
           },
-          onSelected: (view) => ref.read(testViewProvider.notifier).set(view),
+          onSelected: ref.read(testViewProvider.notifier).select,
           actions: [
             if (shown == TestView.quality)
               // The Test tab rings while the project's quality is analyzed

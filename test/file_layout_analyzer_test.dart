@@ -83,7 +83,7 @@ void main() {
       'models lib/services/score.dart -> lib/models/score.dart',
     ]);
     expect(layout.moves.first.name, 'HomeScreen');
-    expect(layout.moves.first.line, 3);
+    expect(layout.moves.first.location.line, 3);
     expect(layout.packageName, 'demo');
   });
 

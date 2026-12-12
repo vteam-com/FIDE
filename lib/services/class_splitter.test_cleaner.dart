@@ -227,7 +227,7 @@ class _TestCleaner {
         if (_callOf(node.parent) case final call?) return (null, call);
       }
     }
-    final line = _unit.lineInfo.getLocation(reach.offset).lineNumber;
+    final line = _unit.lineInfo.lineAt(reach.offset);
     throw ClassSplitException(
       '${p.basename(_unit.path)}:$line reaches into ${_state.name} outside '
       'a test; check its widget there instead first',

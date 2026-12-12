@@ -11,10 +11,9 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unique_name.dart';
-import 'package:fide/services/code_formatter.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/hardcoded_string_finder.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
 
 /// Makes hardcoded strings that are data, such as Firestore collection and
@@ -25,9 +24,10 @@ import 'package:path/path.dart' as p;
 /// fCheck does not report strings declared `const`, so the moved strings
 /// stop counting as hardcoded.
 class StringConstantsExtractor {
-  /// Creates an extractor formatting through [_formatter] and reading the
+  /// Creates an extractor writing the open project's files with the
+  /// writer [_writer] returns, null while none is open, and reading the
   /// package name with [_config].
-  const StringConstantsExtractor(this._formatter, this._config);
+  const StringConstantsExtractor(this._writer, this._config);
 
   /// Reason for strings with interpolations, which cannot be constant.
   static const String interpolated = 'with interpolations';
@@ -40,7 +40,10 @@ class StringConstantsExtractor {
     r"static const String (?<name>\w+) = '(?<value>(?:[^'\\]|\\.)*)';",
   );
 
-  final CodeFormatter _formatter;
+  /// The change a failed compile check names.
+  static const String _action = 'Making constants';
+
+  final SourceWriter? Function() _writer;
 
   final ProjectConfigReader _config;
 
@@ -89,6 +92,7 @@ class StringConstantsExtractor {
   Future<StringRewrite> applyAll(
     List<({ConstantsPlan plan, Iterable<HardcodedString> selected})> picks,
   ) async {
+    final writer = _writer() ?? (throw StateError('No project is open'));
     final skipped = <String, int>{};
     final namers = <_Namer>[];
     final byFile = await _pick(picks, namers, skipped);
@@ -108,13 +112,14 @@ class StringConstantsExtractor {
       rewritten += kept.length;
     }
     await _addImports(contents, importsByFile);
-    final changedFiles = await _write(contents, namers);
-    // Once for all files, rather than a formatter run per file
-    await _formatter.formatFiles(changedFiles);
+    _addConstants(contents, namers);
+    final checked = await writer.checked(contents, _action);
+    // Once for all files, rather than a write and format per file
+    await writer.write(checked);
     return StringRewrite(
       action: 'Made constants of',
       rewritten: rewritten,
-      changedFiles: changedFiles,
+      changedFiles: checked.keys.toList(),
       skipped: skipped,
     );
   }
@@ -214,32 +219,19 @@ class StringConstantsExtractor {
     }
   }
 
-  /// Writes [contents] and each of [namers]' constants files that gained
-  /// a constant; the paths written.
-  static Future<List<String>> _write(
-    Map<String, String> contents,
-    List<_Namer> namers,
-  ) async {
-    final changedFiles = <String>[];
-    for (final MapEntry(key: path, value: content) in contents.entries) {
-      await File(path).writeAsString(content);
-      changedFiles.add(path);
-    }
+  /// Adds to [contents] each of [namers]' constants files that gained a
+  /// constant.
+  static void _addConstants(Map<String, String> contents, List<_Namer> namers) {
     for (final namer in namers) {
       if (namer.added.isEmpty) continue;
       final plan = namer.plan;
-      await const FileContentReader().write(
-        plan.constantsPath,
-        _declare(
-          namer.existing,
-          plan.className,
-          plan.constantsClass,
-          namer.added,
-        ),
+      contents[plan.constantsPath] = _declare(
+        namer.existing,
+        plan.className,
+        plan.constantsClass,
+        namer.added,
       );
-      changedFiles.add(plan.constantsPath);
     }
-    return changedFiles;
   }
 
   /// The constants file [existing] (a new one declaring [className], of

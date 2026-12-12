@@ -7,11 +7,9 @@ import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/spelling_sort.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/planned_edits.dart';
 import 'package:fide/providers/spelling_providers.dart';
 import 'package:fide/services/cspell_words.dart';
-import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widget_services/planned_edit_task.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -20,6 +18,7 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/open_in_fide_button.dart';
 import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
@@ -64,6 +63,21 @@ class SpellingCard extends ConsumerStatefulWidget {
         );
     ref.invalidate(spellingProvider);
     return outcome;
+  }
+
+  /// Lists [word] as right in the word list of the project at [rootPath],
+  /// as Accept Word does wherever it is offered, telling only when that
+  /// fails.
+  static Future<void> acceptWord(
+    BuildContext context,
+    WidgetRef ref,
+    String rootPath,
+    String word,
+  ) async {
+    final outcome = await acceptWords(ref, rootPath, [word]);
+    if (!outcome.succeeded && context.mounted) {
+      MessageBox.showOutcome(context, outcome);
+    }
   }
 
   @override
@@ -176,24 +190,20 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           onSelected: (sort) => setState(() => _sort = sort),
         ),
         CompactTextButton(
-          icon: Icons.done_all,
+          icon: AppIcon.accept,
           label: AppStrings.acceptAll,
           tooltip: 'Lists the words shown as right',
           onPressed: places.isEmpty
               ? null
               : () => _acceptAll([for (final entry in places) entry.key]),
         ),
-        CompactIconButton(
-          icon: FileAction.open.icon,
+        OpenInFideButton(
+          path: wordList.line == null ? null : wordList.path,
+          line: wordList.line,
           tooltip: wordList.line == null
               ? 'No word list yet: Accept creates '
                     '${p.relative(wordList.path, from: spelling.rootPath)}'
-              : 'Open Word List: '
-                    '${p.relative(wordList.path, from: spelling.rootPath)}',
-          onPressed: switch (wordList.line) {
-            final line? => () => openFileAtLine(ref.read, wordList.path, line),
-            null => null,
-          },
+              : null,
         ),
       ],
     );
@@ -240,18 +250,6 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     );
   }
 
-  /// Lists [word] as right, telling only when that fails.
-  Future<void> _accept(String word) async {
-    final outcome = await SpellingCard.acceptWords(
-      ref,
-      widget.spelling.rootPath,
-      [word],
-    );
-    if (!outcome.succeeded && mounted) {
-      MessageBox.showOutcome(context, outcome);
-    }
-  }
-
   /// [word] and how often it is written, toggling the rows of its
   /// [places], with Fix Word and Accept Word.
   Widget _branchOf(String word, List<SpellingFinding> places) {
@@ -271,7 +269,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
         CompactIconButton(
           icon: AppIcon.accept,
           tooltip: AppStrings.acceptWord,
-          onPressed: () => _accept(word),
+          onPressed: () => SpellingCard.acceptWord(context, ref, root, word),
         ),
       ],
       children: [

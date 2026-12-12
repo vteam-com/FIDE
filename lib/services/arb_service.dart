@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/loaded_arb_files.dart';
 import 'package:fide/models/localization_data.dart';
@@ -32,9 +33,6 @@ class ArbService {
 
   /// ARB key naming the file's locale.
   static const String localeKey = '@@locale';
-
-  /// Extension of ARB files.
-  static const String arbExtension = '.arb';
 
   /// Byte-order mark some editors put at the start of ARB files.
   static const String _byteOrderMark = '\uFEFF';
@@ -94,7 +92,7 @@ class ArbService {
   /// Paths of the ARB files directly in [directory]; none when it does
   /// not exist.
   Future<List<String>> arbFilesIn(String directory) =>
-      _walker.filesIn(directory, extension: arbExtension);
+      _walker.filesIn(directory, extension: FileExtension.arb);
 
   /// Number of translatable entries (keys not starting with `@`) in ARB
   /// [content], or null when it isn't valid.
@@ -142,7 +140,7 @@ class ArbService {
     if (await directory.exists()) {
       await for (final file in _walker.walk(
         directoryPath,
-        extension: arbExtension,
+        extension: FileExtension.arb,
       )) {
         ArbFile? arbFile;
         try {

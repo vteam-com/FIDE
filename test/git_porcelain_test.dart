@@ -136,6 +136,18 @@ void main() {
       expect(status.mayHaveMoves, isFalse);
     });
 
+    test('addMove after a lookup tells the moved files anew', () {
+      final status = movedStatus();
+      expect(status.statusOf('lib/a.dart'), GitFileStatus.untracked);
+      final count = status.changedFileCount;
+
+      status.addMove('a.dart', 'lib/a.dart');
+
+      expect(status.statusOf('lib/a.dart'), GitFileStatus.renamed);
+      expect(status.statusOf('a.dart'), GitFileStatus.clean);
+      expect(status.changedFileCount, count - 1);
+    });
+
     test('addMove pairs only a deletion with an untracked file', () {
       final status = movedStatus()
         ..addMove('c.dart', 'other.dart')
@@ -236,17 +248,12 @@ void main() {
   });
 
   group('GitException', () {
-    test('explains the failed attempt with the details when there are', () {
-      const failed = GitException('git push', ' rejected \n');
+    test('reads as what git said, else as the command that failed', () {
       expect(
-        failed.explain('Failed to push changes'),
-        'Failed to push changes: rejected',
+        const GitException('git push', ' rejected \n').toString(),
+        'rejected',
       );
-      expect(failed.toString(), 'git push: rejected');
-      expect(
-        const GitException('git push').explain('Failed to push changes'),
-        'Failed to push changes',
-      );
+      expect(const GitException('git push').toString(), 'git push');
     });
   });
 }

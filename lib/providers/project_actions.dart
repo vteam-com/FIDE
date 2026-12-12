@@ -1,5 +1,5 @@
 import 'package:fide/models/action_outcome.dart';
-import 'package:fide/models/readable_error.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,8 +11,8 @@ mixin ProjectActions<T> on Notifier<T> {
   String? get projectPath;
 
   /// Runs [action] on the open project with the state marked busy by
-  /// [busy], turning a thrown error into a failure saying it failed to
-  /// [failedAction], such as `wire the app`; null when no project is open.
+  /// [busy], turning an expected failure ([ActionGuard.run]) into one
+  /// saying it failed to [failedAction], such as `wire the app`; null when no project is open.
   @protected
   Future<ActionOutcome?> runAction(
     String failedAction,
@@ -26,9 +26,7 @@ mixin ProjectActions<T> on Notifier<T> {
     final built = ref;
     updateState((state) => busy(state, true));
     try {
-      return await action(path);
-    } catch (e) {
-      return ActionOutcome.failure(ReadableError.failed(failedAction, e));
+      return await ActionGuard.run(failedAction, () => action(path));
     } finally {
       if (built.mounted) updateState((state) => busy(state, false));
     }

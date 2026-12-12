@@ -4,12 +4,12 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/constants_plan.dart';
 import 'package:fide/models/hardcoded_string.dart';
-import 'package:fide/services/code_formatter.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/string_constants_extractor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'fake_source_writer.dart';
 
 void main() {
   late Directory root;
@@ -81,9 +81,9 @@ class DataKeys {
       skipped: const {},
     );
 
-    final result = await const StringConstantsExtractor(
-      CodeFormatter(ProcessRunner()),
-      ProjectConfigReader(),
+    final result = await StringConstantsExtractor(
+      FakeSourceWriter.new,
+      const ProjectConfigReader(),
     ).apply(plan, strings);
 
     expect(result.rewritten, 4);
@@ -125,9 +125,9 @@ final users = db.collection('users');
     final data = planOf(ConstantsClass.dataKeys, "'users'");
     final text = planOf(ConstantsClass.appStrings, "'Settings'");
     final result =
-        await const StringConstantsExtractor(
-          CodeFormatter(ProcessRunner()),
-          ProjectConfigReader(),
+        await StringConstantsExtractor(
+          FakeSourceWriter.new,
+          const ProjectConfigReader(),
         ).applyAll([
           (plan: data, selected: data.candidates),
           (plan: text, selected: text.candidates),
@@ -169,9 +169,9 @@ final users = db.collection('users');
       skipped: const {},
     );
 
-    final result = await const StringConstantsExtractor(
-      CodeFormatter(ProcessRunner()),
-      ProjectConfigReader(),
+    final result = await StringConstantsExtractor(
+      FakeSourceWriter.new,
+      const ProjectConfigReader(),
     ).apply(plan, [string]);
 
     expect(result.rewritten, 1);

@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
@@ -48,7 +49,7 @@ class EditorScreenStatusBar extends StatelessWidget {
 
   /// The diagnostics on the cursor line, the Dart language server's and
   /// the quality findings, with their most severe tone; none when null.
-  final ({StatusTone tone, String message})? findings;
+  final ActionOutcome? findings;
 
   /// How many search matches the file has.
   final int matchCount;
@@ -119,13 +120,10 @@ class EditorScreenStatusBar extends StatelessWidget {
     if (current == null || showDiffView) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xLarge),
-      child: Tooltip(
-        message: current.message,
-        child: DefaultTextStyle.merge(
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          child: StatusIndicator.tone(current.tone, label: current.message),
-        ),
+      child: StatusIndicator.tone(
+        current.tone,
+        label: current.message,
+        isTruncated: true,
       ),
     );
   }

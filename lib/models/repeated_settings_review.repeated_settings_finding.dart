@@ -69,7 +69,8 @@ class RepeatedSettingsFinding {
     return [
       'Repeated widget settings "$title" (${kind.label}): $widget is built '
           '${setting == null ? 'alike' : 'alike except for `$setting`'} in '
-          '$locationCount places of $fileCount files, written as:',
+          '${locationCount.count(AppStrings.placeNoun)} of '
+          '${fileCount.count(AppStrings.fileNoun)}, written as:',
       ...places,
       '${kind.aiTask}${suggestion == null ? '' : ' Hint: $suggestion.'}',
     ].join('\n');

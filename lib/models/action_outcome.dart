@@ -1,7 +1,7 @@
 import 'package:fide/models/status_tone.dart';
 
-/// How a panel action ended: the message to show the user, in the tone
-/// of its meaning.
+/// A message to show the user, in the tone of its meaning: how a panel
+/// action ended, or what is wrong on the editor's caret line.
 class ActionOutcome {
   /// What to tell the user.
   final String message;
@@ -23,4 +23,11 @@ class ActionOutcome {
 
   /// Whether the action succeeded.
   bool get succeeded => tone == StatusTone.success;
+
+  @override
+  int get hashCode => Object.hash(message, tone);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ActionOutcome && other.message == message && other.tone == tone;
 }

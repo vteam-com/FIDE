@@ -1,3 +1,5 @@
+import 'package:fide/constants/data_keys.dart';
+
 /// The message format of chats with a model, Ollama's: the keys of a
 /// message and of the tool calls it lists, its roles, and builders.
 class ModelMessage {
@@ -7,17 +9,11 @@ class ModelMessage {
   /// Key of who wrote a message: one of the roles below.
   static const String roleKey = 'role';
 
-  /// Key of a message's text.
-  static const String contentKey = 'content';
-
   /// Key of the calls an assistant message wants run.
   static const String toolCallsKey = 'tool_calls';
 
   /// Key of the function a tool call makes or a tool definition offers.
   static const String functionKey = 'function';
-
-  /// Key of a function's name.
-  static const String nameKey = 'name';
 
   /// Key of the arguments of a function call.
   static const String argumentsKey = 'arguments';
@@ -46,7 +42,7 @@ class ModelMessage {
   /// A message from [role] saying [content].
   static Map<String, String> of(String role, String content) => {
     roleKey: role,
-    contentKey: content,
+    DataKeys.content: content,
   };
 
   /// What the user says: [content].
@@ -57,6 +53,6 @@ class ModelMessage {
     String name,
     Map<String, dynamic> arguments,
   ) => {
-    functionKey: {nameKey: name, argumentsKey: arguments},
+    functionKey: {DataKeys.name: name, argumentsKey: arguments},
   };
 }

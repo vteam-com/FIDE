@@ -6,8 +6,8 @@ import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
+import 'package:fide/models/line_column.dart';
 import 'package:fide/models/readable_error.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_language_server.dart';
@@ -64,7 +64,7 @@ class EditorSession extends ChangeNotifier {
 
   /// The caret's line and column since the last change; null until
   /// [cursor] computes them.
-  ({int line, int column})? _cursor;
+  LineColumn? _cursor;
 
   ({String oldText, String newText})? _diff;
 
@@ -102,13 +102,13 @@ class EditorSession extends ChangeNotifier {
 
   /// What the caret is on, with [finding], its line's problems; null
   /// without a file, a valid selection, or the file's own text.
-  EditorCaret? caret({({StatusTone tone, String message})? finding}) {
+  EditorCaret? caret({ActionOutcome? finding}) {
     final selection = code.selection;
     // A placeholder's offsets are not the file's
     if (_filePath.isEmpty || _isUnreadable || !selection.isValid) {
       return null;
     }
-    final (:line, :column) = cursor;
+    final LineColumn(:line, :column) = cursor;
     final lineIndex = line - 1;
     return EditorCaret.at(
       filePath: _filePath,
@@ -124,8 +124,7 @@ class EditorSession extends ChangeNotifier {
 
   /// Line and column of the caret in the text, 1-based; computed once
   /// per change from the controller's line index.
-  ({int line, int column}) get cursor =>
-      _cursor ??= _cursorAt(code.selection.base.offset);
+  LineColumn get cursor => _cursor ??= _cursorAt(code.selection.base.offset);
 
   /// The sides of the diff view once [loadDiff] loaded them: the
   /// committed text and the editor's; null until then and after
@@ -330,13 +329,10 @@ class EditorSession extends ChangeNotifier {
 
   /// The 1-based line and column of [offset], clamped to the text, from
   /// the controller's line index instead of a scan of the text.
-  ({int line, int column}) _cursorAt(int offset) {
+  LineColumn _cursorAt(int offset) {
     final clamped = offset.clamp(0, code.length);
     final line = code.getLineAtOffset(clamped);
-    return (
-      line: line + 1,
-      column: clamped - code.getLineStartOffset(line) + 1,
-    );
+    return LineColumn(line + 1, clamped - code.getLineStartOffset(line) + 1);
   }
 
   /// On an edit, marks the text dirty when it differs from [savedText] and

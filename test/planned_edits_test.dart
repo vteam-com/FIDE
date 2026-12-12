@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:fide/providers/analyzer_fix_controller.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/planned_edits.dart';
 import 'package:fide/providers/project_editor.dart';
@@ -87,7 +87,7 @@ void main() {
       done: (_) => 'Fixed',
     );
 
-    expect(outcome.message, AnalyzerFixController.cancelledMessage);
+    expect(outcome.message, ActionGuard.cancelledMessage);
     // The unsaved edits were saved, but no fix was written
     expect(
       File(path).readAsStringSync(),

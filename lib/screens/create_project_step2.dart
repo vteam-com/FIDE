@@ -3,7 +3,6 @@ import 'package:fide/models/language_catalog.dart';
 import 'package:fide/providers/create_project_draft_notifier.dart';
 import 'package:fide/widgets/check_list_tile.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
-import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/step_header.dart';
@@ -49,24 +48,12 @@ class CreateProjectStep2 extends ConsumerWidget {
           const SectionTitle('Default Language'),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: DropdownMenuButton<String>(
+            child: DropdownMenuButton<String>.choice(
               tooltip: 'Default Language',
-              initialValue: draft.defaultLanguage,
-              itemBuilder: (_) => [
-                for (final language in draft.languages)
-                  IconMenuItem(
-                    value: language,
-                    icon: language == draft.defaultLanguage
-                        ? Icons.check
-                        : null,
-                    label: LanguageCatalog.labelOf(language),
-                  ),
-              ],
+              values: draft.languages,
+              selected: draft.defaultLanguage,
+              labelOf: LanguageCatalog.labelOf,
               onSelected: notifier.setDefaultLanguage,
-              label: Text(
-                LanguageCatalog.labelOf(draft.defaultLanguage),
-                style: AppTextStyle.body,
-              ),
             ),
           ),
         ],

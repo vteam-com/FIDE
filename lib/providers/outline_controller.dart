@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/line_column.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/readable_error.dart';
@@ -13,11 +14,16 @@ import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/debouncer.dart';
+import 'package:fide/services/generations.dart';
+import 'package:fide/services/reference_finder.dart';
 import 'package:fide/services/widget_editor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 
 part 'outline_controller.outline_state.dart';
+
+final Logger _logger = Logger('OutlineController');
 
 /// The outline of a file, kept while its project tree row shows it.
 final outlineControllerProvider = NotifierProvider.autoDispose
@@ -35,8 +41,8 @@ class OutlineController extends Notifier<OutlineState> {
   /// The file outlined.
   final String filePath;
 
-  /// Bumped per consumer lookup so a stale answer is dropped.
-  int _consumersGeneration = 0;
+  /// Ids of the consumer lookups started, so a stale answer is dropped.
+  final Generations _consumersLookups = Generations();
 
   /// The pending parse, while edits are debounced.
   final Debouncer _parse = Debouncer(AppDuration.updateDebounce);
@@ -128,10 +134,7 @@ class OutlineController extends Notifier<OutlineState> {
   /// saving the open files, formats the file and returns the 1-based line
   /// and column the edited widget starts at now; throws, writing nothing,
   /// when [node] isn't in the file any more or [edit] doesn't apply to it.
-  Future<({int line, int column})> editWidget(
-    OutlineNode node,
-    WidgetEdit edit,
-  ) async {
+  Future<LineColumn> editWidget(OutlineNode node, WidgetEdit edit) async {
     state = state.copyWith(edited: (node: node));
     try {
       int? offset;
@@ -207,23 +210,34 @@ class OutlineController extends Notifier<OutlineState> {
         selected.kind.isCountable &&
         // Overrides are reached through the overridden member
         !selected.isOverride;
-    final generation = ++_consumersGeneration;
+    final generation = _consumersLookups.start();
     state = state.copyWith(
       counted: (node: countable ? selected : null),
       found: (uses: null),
     );
-    if (!countable) return;
+    if (countable) unawaited(_findConsumers(finder, selected, generation));
+  }
 
-    finder
-        .find(filePath: filePath, line: selected.line, column: selected.column)
-        .then((uses) {
-          if (!ref.mounted || generation != _consumersGeneration) return;
-          state = state.copyWith(found: (uses: uses));
-        })
-        .catchError((Object _) {
-          // No count when the code can't be analyzed
-          if (!ref.mounted || generation != _consumersGeneration) return;
-          state = state.copyWith(counted: (node: null));
-        });
+  /// Finds the consumers of [node] through [finder] for the lookup
+  /// [generation], showing them unless a newer lookup started meanwhile;
+  /// no count when the code can't be analyzed.
+  Future<void> _findConsumers(
+    ReferenceFinder finder,
+    OutlineNode node,
+    int generation,
+  ) async {
+    try {
+      final uses = await finder.find(
+        filePath: filePath,
+        line: node.line,
+        column: node.column,
+      );
+      if (!ref.mounted || !_consumersLookups.holds(generation)) return;
+      state = state.copyWith(found: (uses: uses));
+    } on Exception catch (e) {
+      _logger.fine('No consumers of ${node.name} in $filePath: $e');
+      if (!ref.mounted || !_consumersLookups.holds(generation)) return;
+      state = state.copyWith(counted: (node: null));
+    }
   }
 }

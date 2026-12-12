@@ -5,12 +5,13 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/empty_label.dart';
+import 'package:fide/widgets/locale_badge.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
-import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/surface_padding.dart';
+import 'package:fide/widgets/titled_group.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One ARB key: its name, then one row per locale, the template's first,
@@ -57,29 +58,30 @@ class LocalizationEntryWidget extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.tiny),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.tiny,
+      // The key, flagged when its English text is under other keys too
+      child: TitledGroup(
+        comparison.key,
+        action: showWarning
+            ? BadgeStatus.warning(text: 'Duplicate Text')
+            : null,
         children: [
-          // The key, flagged when its English text is under other keys too
-          SectionTitle(
-            comparison.key,
-            action: showWarning
-                ? BadgeStatus.warning(text: 'Duplicate Text')
-                : null,
-          ),
           // One row per locale, the template's first
           Column(
             spacing: AppSpacing.medium,
             children: [
               _localeRow(
                 template,
+                template,
                 templateValue == null
                     ? const EmptyLabel('Not in the template file')
                     : _valueBox(templateValue, AppTextStyle.code),
               ),
               for (final locale in others)
-                _localeRow(locale, _otherValue(context, locale, template)),
+                _localeRow(
+                  locale,
+                  template,
+                  _otherValue(context, locale, template),
+                ),
             ],
           ),
         ],
@@ -87,14 +89,14 @@ class LocalizationEntryWidget extends StatelessWidget {
     );
   }
 
-  /// The row of [locale]: its badge, as `LocaleBadges` shows it, then
-  /// [value].
-  static Widget _localeRow(String locale, Widget value) {
+  /// The row of [locale]: its [LocaleBadge], the default's when it is the
+  /// [template]'s, then [value].
+  static Widget _localeRow(String locale, String template, Widget value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.medium,
       children: [
-        BadgeStatus.info(text: LanguageCatalog.badgeOf(locale)),
+        LocaleBadge(locale, isDefault: locale == template),
         Expanded(child: value),
       ],
     );

@@ -112,7 +112,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       actions: [
         _buildChangeNavigation(),
         CompactToggleButton(
-          icon: Icons.wrap_text,
+          icon: AppIcon.wrap,
           tooltip: AppStrings.wrapLines,
           isOn: _wrapLines,
           onChanged: _setWrapLines,

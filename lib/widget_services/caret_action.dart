@@ -120,7 +120,7 @@ enum CaretAction {
         goToDefinition => ref.read(activeEditorProvider).goToDefinition(),
         rename => _rename(context, ref, caret),
         searchInFiles => _search(ref, caret),
-        acceptWord => _accept(ref, caret),
+        acceptWord => _accept(context, ref, caret),
         closeCoverageGap => _coverage(context, ref, caret),
       };
 
@@ -165,11 +165,15 @@ enum CaretAction {
   }
 
   /// Accepts the unknown word of [caret]'s name, as the Strings tab does.
-  static Future<void> _accept(WidgetRef ref, EditorCaret caret) async {
+  static Future<void> _accept(
+    BuildContext context,
+    WidgetRef ref,
+    EditorCaret caret,
+  ) async {
     final word = _unknownWord(ref, caret);
     final rootPath = ref.read(spellingProvider).value?.rootPath;
     if (word == null || rootPath == null) return;
-    await SpellingCard.acceptWords(ref, rootPath, [word]);
+    await SpellingCard.acceptWord(context, ref, rootPath, word);
   }
 
   /// Asks for a new name and renames the declaration of [caret]'s name,

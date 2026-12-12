@@ -62,10 +62,9 @@ class _MovePlanner {
       for (final move in ordered)
         FileMove(
           category: move.category,
-          path: move.path,
+          location: move.location,
           target: move.target,
           name: move.name,
-          line: move.line,
           parts: move.parts,
           blocker: blockerOf(move),
         ),
@@ -106,10 +105,9 @@ class _MovePlanner {
   /// along, the Layers issues it fixes, or the one it would add.
   static FileMove _planned(FileMove move, FileLayoutPlan plan) => FileMove(
     category: move.category,
-    path: move.path,
+    location: move.location,
     target: move.target,
     name: move.name,
-    line: move.line,
     parts: move.parts,
     along: plan.addedIssue == null ? plan.moves.skip(1).toList() : const [],
     fixedIssues: plan.fixedIssues,

@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/open_url.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,7 @@ class OpenOnSiteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CompactIconButton(
-    icon: Icons.public,
+    icon: AppIcon.openOnSite,
     tooltip: 'Open on $site',
     onPressed: () => openUrl(context, url),
   );

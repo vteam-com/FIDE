@@ -11,14 +11,12 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
   /// [parameters], its context first.
   _DialogCapture(this.finder, this.dialog, this._parameters);
 
-  /// The name of `build`'s context, which the builder's becomes.
-  static const String contextName = 'context';
-
-  /// The `State` getter of the widget it belongs to.
-  static const String _widgetGetter = 'widget';
-
   /// Names a field of the new widget can't take.
-  static const Set<String> _reservedNames = {'build', contextName, 'key'};
+  static const Set<String> _reservedNames = {
+    CodeTaxonomy.buildMethod,
+    CodeTaxonomy.contextName,
+    CodeTaxonomy.keyParameter,
+  };
 
   /// Added to a field name that is a keyword or reserved.
   static const String _nameSuffix = 'Value';
@@ -83,7 +81,9 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
     }
     final index = _parameters.indexOf(element);
     if (index == 0) {
-      if (node.name != contextName) _replace(node, contextName);
+      if (node.name != CodeTaxonomy.contextName) {
+        _replace(node, CodeTaxonomy.contextName);
+      }
       return;
     }
     if (index > 0) {
@@ -269,7 +269,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
         ? null
         : node;
     if (owner.name == CodeTaxonomy.stateClass &&
-        element.name == _widgetGetter) {
+        element.name == CodeTaxonomy.widgetGetter) {
       _widgetField(node);
     } else if (owner.name == CodeTaxonomy.stateClass) {
       refuse('No automatic fix: it reads the view\'s ${node.name}.');
@@ -321,7 +321,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
           refuse('No automatic fix: it calls widget.${methodName.name}.');
           return;
         }
-        final argument = '$_widgetGetter.${methodName.name}';
+        final argument = '$CodeTaxonomy.widgetGetter.${methodName.name}';
         // `widget.x(…)` calls the field `x(…)`
         if (_capture(methodName.name, type, argument, node) case final field?) {
           replacements[node.offset] = TextEdit.range(

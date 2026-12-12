@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:path/path.dart' as p;
 
@@ -41,7 +42,7 @@ class ProjectFileWalker {
   List<String> dartFilesSync(String root) => [
     for (final entity in entitiesSync(root))
       if (entity is File &&
-          ProjectFiles.isListed(entity.path, ProjectFiles.dartExtension))
+          ProjectFiles.isListed(entity.path, FileExtension.dart))
         p.normalize(entity.path),
   ]..sort();
 
@@ -75,6 +76,6 @@ class ProjectFileWalker {
   /// finds them.
   Future<List<String>> dartFiles(String root) => walk(
     root,
-    extension: ProjectFiles.dartExtension,
+    extension: FileExtension.dart,
   ).map((file) => file.path).toList();
 }

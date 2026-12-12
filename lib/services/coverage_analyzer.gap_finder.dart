@@ -84,7 +84,6 @@ class CoverageGapFinder {
     LineInfo lines,
     WidgetKinds kinds,
   ) {
-    int lineAt(int offset) => lines.getLocation(offset).lineNumber;
     _Declaration declaration(
       AnnotatedNode node,
       String name, {
@@ -92,26 +91,26 @@ class CoverageGapFinder {
       bool isWidget = false,
     }) => (
       name: name,
-      first: lineAt(node.firstTokenAfterCommentAndMetadata.offset),
-      last: lineAt(node.end),
+      first: lines.lineAt(node.firstTokenAfterCommentAndMetadata.offset),
+      last: lines.lineAt(node.end),
       ownerLines: ownerLines,
       isWidget: isWidget,
     );
     final owner = switch (node) {
       ClassDeclaration() => _ownerName(node, kinds),
-      MixinDeclaration(:final name) => name.lexeme,
-      EnumDeclaration(:final namePart) => namePart.typeName.lexeme,
-      ExtensionDeclaration(:final name) => name?.lexeme ?? 'extension',
+      MixinDeclaration() ||
+      EnumDeclaration() ||
+      ExtensionDeclaration() => nameOf(node) ?? 'extension',
       _ => null,
     };
     final members = membersOf(node);
     final isWidget =
         node is ClassDeclaration && kinds.declaresWidgetOrState(node);
     if (owner != null) {
-      final first = lineAt(node.firstTokenAfterCommentAndMetadata.offset);
+      final first = lines.lineAt(node.firstTokenAfterCommentAndMetadata.offset);
       final last = members.isEmpty
-          ? lineAt(node.end)
-          : lineAt(members.first.offset) - 1;
+          ? lines.lineAt(node.end)
+          : lines.lineAt(members.first.offset) - 1;
       final header = {for (var line = first; line <= last; line++) line};
       return [
         declaration(node, owner, isWidget: isWidget),

@@ -173,7 +173,7 @@ class PackageHealth {
   /// misses some; empty when nothing does.
   List<String> get weaknesses => [
     if (freshness case PackageFreshness.aging || PackageFreshness.stale)
-      'No release in ${(checkedAt.difference(lastRelease!).inDays ~/ AppMetric.daysPerYear).count('year')}',
+      'No release in ${RelativeTime.yearsIn(checkedAt.difference(lastRelease!).inDays)}',
     if (_pointsPenalty > 0) '$_points pub points',
   ];
 

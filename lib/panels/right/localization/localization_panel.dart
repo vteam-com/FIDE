@@ -14,11 +14,11 @@ import 'package:fide/panels/right/localization/localization_entry_widget.dart';
 import 'package:fide/panels/right/localization/localization_setup_widget.dart';
 import 'package:fide/panels/right/localization/repeated_strings_section.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/issue_section.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/bullet_list.dart';
@@ -27,6 +27,7 @@ import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
+import 'package:fide/widgets/row_text_indent.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/split_pane.dart';
@@ -454,8 +455,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       children: [
         StatusIndicator.tone(StatusTone.error, label: label),
         const SizedBox(height: AppSpacing.tiny),
-        Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.huge),
+        RowTextIndent(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -467,7 +467,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
               for (final filePath in malformedFiles)
                 TreeRow.filePath(
                   filePath,
-                  onTap: () => FileAction.open.run(context, ref, filePath),
+                  onTap: () => openFile(ref.read, filePath),
                 ),
             ],
           ),

@@ -44,8 +44,8 @@ class AppIcon {
   static const IconData accept = Icons.check;
 
   /// Searching the text of the project's files, the Search tab and
-  /// Search in Files: the outlined magnifier, apart from [find].
-  static const IconData searchInFiles = Icons.search_outlined;
+  /// Search in Files: lines under a magnifier, apart from [find].
+  static const IconData searchInFiles = Icons.manage_search;
 
   /// A fix FIDE's own code makes at once, such as Fix, Fix All or
   /// Generate Previews: the magic wand.
@@ -53,4 +53,26 @@ class AppIcon {
 
   /// Opens a file, or a place in it, in FIDE's editor.
   static const IconData openInFide = Icons.edit_note;
+
+  /// Opening a page on a web site in the system browser, such as a
+  /// package's on pub.dev or Ollama's list of models: the globe.
+  static const IconData openOnSite = Icons.public;
+
+  /// Downloading what FIDE needs from the internet, such as an Ollama
+  /// model: apart from the editor's Save and the Git tab's Pull.
+  static const IconData download = Icons.download_for_offline_outlined;
+
+  /// Picking a file or a folder on disk, such as a master image or a
+  /// project's parent folder: Apple's `Choose…`, apart from opening one.
+  static const IconData choose = Icons.more_horiz;
+
+  /// Undoing changes not yet saved or committed, such as the Git tab's
+  /// Discard or an audio edit's.
+  static const IconData discard = Icons.undo;
+
+  /// Wrapping long lines in a view, such as an output or a diff.
+  static const IconData wrap = Icons.wrap_text;
+
+  /// Starting over, such as Hot Restart or restarting the previews.
+  static const IconData restart = Icons.restart_alt;
 }

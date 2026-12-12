@@ -15,7 +15,6 @@ import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
-import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:flutter/services.dart';
@@ -145,19 +144,12 @@ class _AIPanelState extends ConsumerState<AIPanel> {
           tooltip: 'Clear Chat',
           onPressed: notifier.clear,
         ),
-        DropdownMenuButton<AiAction>(
+        DropdownMenuButton<AiAction>.choice(
           tooltip: 'Action',
-          initialValue: selected,
-          itemBuilder: (_) => [
-            for (final action in AiAction.values)
-              IconMenuItem(
-                value: action,
-                icon: action == selected ? Icons.check : null,
-                label: action.label,
-              ),
-          ],
+          values: AiAction.values,
+          selected: selected,
+          labelOf: (action) => action.label,
           onSelected: notifier.selectAction,
-          label: Text(selected.label, style: AppTextStyle.caption),
         ),
         CompactToggleButton(
           icon: Icons.build_outlined,

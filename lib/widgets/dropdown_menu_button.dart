@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A "pick one" menu: the current value [label] then a drop-down arrow,
@@ -18,6 +19,26 @@ class DropdownMenuButton<T> extends StatelessWidget {
     this.tooltip,
   });
 
+  /// Creates the menu picking one of [values], [selected] checked among
+  /// them and named as the current value, each entry named by [labelOf].
+  DropdownMenuButton.choice({
+    super.key,
+    required Iterable<T> values,
+    required T selected,
+    required String Function(T value) labelOf,
+    required this.onSelected,
+    this.tooltip,
+  }) : initialValue = selected,
+       itemBuilder = ((_) => [
+         for (final value in values)
+           IconMenuItem(
+             value: value,
+             icon: markOf(isPicked: value == selected),
+             label: labelOf(value),
+           ),
+       ]),
+       label = Text(labelOf(selected), style: labelStyle);
+
   /// The entry highlighted when the menu opens, such as the current one.
   final T? initialValue;
 
@@ -27,6 +48,9 @@ class DropdownMenuButton<T> extends StatelessWidget {
   /// The current value, such as a project or file name; shortened when
   /// space runs out.
   final Widget label;
+
+  /// The style of a current value named in text, in every menu alike.
+  static const TextStyle labelStyle = AppTextStyle.body;
 
   /// Called with the picked entry's value.
   final PopupMenuItemSelected<T> onSelected;
@@ -56,4 +80,9 @@ class DropdownMenuButton<T> extends StatelessWidget {
       ),
     );
   }
+
+  /// The glyph of an entry: the check mark when it is the one
+  /// [isPicked], none for the others.
+  static IconData? markOf({required bool isPicked}) =>
+      isPicked ? Icons.check : null;
 }

@@ -33,6 +33,25 @@ abstract final class CodeTaxonomy {
   /// The class a widget's `State` extends.
   static const String stateClass = 'State';
 
+  /// The method building a widget's content.
+  static const String buildMethod = 'build';
+
+  /// The class of the context a widget is built in.
+  static const String buildContextClass = 'BuildContext';
+
+  /// The name a widget's [buildMethod] gives its [buildContextClass], and
+  /// the getter a `State` reads it through.
+  static const String contextName = 'context';
+
+  /// The parameter every widget takes its key in.
+  static const String keyParameter = 'key';
+
+  /// The argument a wrapper widget takes the widget below it in.
+  static const String childArgument = 'child';
+
+  /// The getter of a `State` reading the widget it belongs to.
+  static const String widgetGetter = 'widget';
+
   /// The method of a `StatefulWidget` creating its `State`.
   static const String createState = 'createState';
 
@@ -135,7 +154,7 @@ abstract final class CodeTaxonomy {
   /// The framework classes the code of a widget extracted into its own
   /// file names.
   static const List<String> extractedWidgetNames = [
-    'BuildContext',
+    buildContextClass,
     'StatelessWidget',
     widgetClass,
   ];

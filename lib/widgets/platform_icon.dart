@@ -1,9 +1,11 @@
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/svg_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The bundled SVG icon of [platform], tinted by state: primary when
-/// [isSelected], muted when [isSupported], faint otherwise.
+/// The bundled SVG icon of [platform], green when the project
+/// [isSupported] it, dimmed when not, as the Run tab's platform picker
+/// tells it ([ChoiceButtons.availabilityColor]).
 class PlatformIcon extends StatelessWidget {
   /// Creates the icon of [platform].
   const PlatformIcon({
@@ -11,11 +13,7 @@ class PlatformIcon extends StatelessWidget {
     required this.platform,
     required this.size,
     required this.isSupported,
-    this.isSelected = false,
   });
-
-  /// Whether to draw the icon in the primary color.
-  final bool isSelected;
 
   /// Whether the project has a folder for [platform].
   final bool isSupported;
@@ -28,15 +26,13 @@ class PlatformIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return IconTheme.merge(
       data: IconThemeData(
         size: size,
-        color: isSelected
-            ? theme.colorScheme.primary
-            : isSupported
-            ? theme.colorScheme.onSurfaceVariant
-            : theme.disabledColor,
+        color: ChoiceButtons.availabilityColor(
+          Theme.of(context).colorScheme,
+          isAvailable: isSupported,
+        ),
       ),
       child: SvgIcon(platform.iconAsset),
     );

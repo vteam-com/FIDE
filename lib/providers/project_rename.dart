@@ -1,5 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/models/project_files.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_editor.dart';
@@ -43,7 +43,7 @@ Future<Map<String, String>> renameInProject(
           for (final path in await mover.listDartFiles(projectPath))
             if (p.isWithin(from, path)) path,
         ]
-      : [if (p.extension(from) == ProjectFiles.dartExtension) from];
+      : [if (fileExtensionOf(from) == FileExtension.dart) from];
   final moves = {
     for (final path in dartFiles)
       paths.relativeOf(path): paths.relativeOf(

@@ -119,7 +119,7 @@ extension QualityIssues on fcheck.ProjectMetrics {
       if (sync.generatedOnlyKeys.isNotEmpty)
         sync.generatedOnlyKeys.length.count(AppStrings.keyNoun),
       if (sync.handWrittenMembers.isNotEmpty)
-        sync.handWrittenMembers.length.count('hand-written member'),
+        sync.handWrittenMembers.length.count(AppStrings.handWrittenMemberNoun),
     ];
     return QualityIssue(
       tone: StatusTone.error,

@@ -37,9 +37,6 @@ class GitPanel extends ConsumerStatefulWidget {
 }
 
 class _GitPanelState extends ConsumerState<GitPanel> {
-  /// Glyph of Discard, for one file and for a whole section alike.
-  static const IconData _discardIcon = Icons.undo;
-
   /// Title of the changes not staged, and of their pane while there are
   /// none; each title also names its pane.
   static const String _changesTitle = 'Changes';
@@ -81,9 +78,9 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   }
 
   /// Reloads the repository and fetches from the remote, so Pull shows
-  /// commits that arrived there, as File › Refresh Status does.
+  /// commits that arrived there: File › Refresh Status.
   void _refresh() {
-    if (mounted) _repo.refresh();
+    if (mounted) refreshProjectGitStatus(ref);
   }
 
   /// Runs a Git [action] on the repository and shows its [outcome] as
@@ -281,7 +278,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
           ),
         if (canDiscard && onDiscard != null)
           CompactTextButton(
-            icon: _discardIcon,
+            icon: AppIcon.discard,
             onPressed: () => onDiscard(files),
             label: 'Discard All',
           ),
@@ -315,7 +312,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                 ),
               if (canDiscard && onDiscard != null)
                 CompactIconButton(
-                  icon: _discardIcon,
+                  icon: AppIcon.discard,
                   onPressed: () => onDiscard([file]),
                   tooltip: 'Discard Changes',
                 ),

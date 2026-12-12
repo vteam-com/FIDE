@@ -4,6 +4,7 @@ import 'package:analyzer/dart/analysis/session.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:path/path.dart' as p;
 
 /// Compile errors [session] reports for [path], each as
@@ -15,7 +16,7 @@ Future<List<String>> compileErrors(AnalysisSession session, String path) async {
     for (final diagnostic in result.diagnostics)
       if (diagnostic.severity == Severity.error)
         '${p.basename(path)}:'
-            '${result.lineInfo.getLocation(diagnostic.offset).lineNumber}: '
+            '${result.lineInfo.lineAt(diagnostic.offset)}: '
             '${diagnostic.message}',
   ];
 }

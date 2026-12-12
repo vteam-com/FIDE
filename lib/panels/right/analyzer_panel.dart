@@ -7,13 +7,11 @@ import 'package:fide/panels/right/repeated_settings_list.dart';
 import 'package:fide/panels/right/view_dialog_list.dart';
 import 'package:fide/providers/analyzer_review_notifier.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
 import 'package:fide/providers/view_dialog_review_provider.dart';
 import 'package:fide/widget_services/analysis_refresh_button.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,8 +24,11 @@ import 'package:material_ui/material_ui.dart';
 /// settings it writes more than once, removed with Fix; the Dialogs in
 /// Views, the dialogs its views build themselves.
 class AnalyzerPanel extends ConsumerStatefulWidget {
-  /// Creates the reviews of the open project.
-  const AnalyzerPanel({super.key});
+  /// Creates the reviews of the project at [projectPath].
+  const AnalyzerPanel({super.key, required this.projectPath});
+
+  /// The open project's folder.
+  final String projectPath;
 
   @override
   ConsumerState<AnalyzerPanel> createState() => _AnalyzerPanelState();
@@ -48,8 +49,7 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final projectPath = ref.watch(currentProjectPathProvider);
-    if (projectPath == null) return const NoProjectPlaceholder();
+    final projectPath = widget.projectPath;
     return switch (ref.watch(analyzerReviewProvider)) {
       AnalyzerReview.layout => _review<FileLayoutReview>(
         AnalyzerReview.layout,

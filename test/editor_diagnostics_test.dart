@@ -1,4 +1,5 @@
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
@@ -84,10 +85,10 @@ void main() {
       ..show(path, const [magicNumbers, secrets]);
 
     expect(diagnostics.onLine(0), isNull);
-    expect(diagnostics.onLine(1), (
-      tone: StatusTone.error,
-      message: 'Secrets: api key · Magic numbers: 42',
-    ));
+    expect(
+      diagnostics.onLine(1),
+      const ActionOutcome.failure('Secrets: api key · Magic numbers: 42'),
+    );
   });
 
   test('clears the findings without issues', () {

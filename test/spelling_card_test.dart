@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -80,7 +81,9 @@ void main() {
     addTearDown(mouse.removePointer);
     // Over the row's Accept button, at its far end
     await mouse.moveTo(
-      tester.getCenter(find.byIcon(Icons.check).hitTestable().first),
+      tester.getCenter(
+        find.byTooltip(AppStrings.acceptWord).hitTestable().first,
+      ),
     );
     await tester.pump();
     expect(fillOf(tester, 'landsacpe'), hover);

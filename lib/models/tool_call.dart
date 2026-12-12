@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/model_message.dart';
 
 /// One call of a tool a model's reply asks for, read from its
@@ -24,7 +25,7 @@ class ToolCall {
     if (function is! Map) return null;
     final given = function[ModelMessage.argumentsKey];
     return ToolCall(
-      name: function[ModelMessage.nameKey]?.toString() ?? '',
+      name: function[DataKeys.name]?.toString() ?? '',
       arguments: given is Map<String, dynamic>
           ? given
           : const <String, dynamic>{},

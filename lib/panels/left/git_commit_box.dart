@@ -7,6 +7,7 @@ import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/widget_services/project_git_actions.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/optional_tooltip.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:flutter/services.dart';
@@ -112,10 +113,10 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
           ),
         ),
         // A merge conflict left unresolved blocks every commit
-        Tooltip(
+        OptionalTooltip(
           message: widget.hasConflicts
               ? AppStrings.resolveConflictsBeforeCommit
-              : '',
+              : null,
           child: Row(
             spacing: AppSpacing.medium,
             children: [

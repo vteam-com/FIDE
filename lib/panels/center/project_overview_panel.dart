@@ -20,6 +20,7 @@ import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/strings_view_notifier.dart';
+import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/coverage_card.dart';
 import 'package:fide/widget_services/issue_row.dart';
@@ -238,7 +239,6 @@ class ProjectOverviewPanel extends ConsumerWidget {
                 platform: platform,
                 size: AppIconSize.large,
                 isSupported: platforms.contains(platform),
-                isSelected: platforms.contains(platform),
               ),
             ),
         ],
@@ -290,7 +290,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
 
   /// Shows the left panel's Test tab on its Coverage view.
   static void _showCoverage(WidgetRef ref) {
-    ref.read(testViewProvider.notifier).set(TestView.coverage);
+    ref.read(testViewProvider.notifier).select(TestView.coverage);
     showLeftPanelTab(ref.read, LeftPanelTab.test);
   }
 

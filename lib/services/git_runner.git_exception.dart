@@ -3,7 +3,7 @@ part of 'git_runner.dart';
 /// A Git command that failed or couldn't be started.
 ///
 /// Carries what git said, not how to tell the user: callers word the
-/// failure with [explain].
+/// failure through `ReadableError.failed`, which reads [toString].
 class GitException implements Exception {
   /// The command line that failed, e.g. `git push`.
   final String command;
@@ -14,13 +14,10 @@ class GitException implements Exception {
   /// Creates the failure of [command] with optional [details].
   const GitException(this.command, [this.details = '']);
 
-  /// [action], the attempt as the caller words it (`Failed to push
-  /// changes`), followed by the details when there are any.
-  String explain(String action) {
-    final trimmed = details.trim();
-    return trimmed.isEmpty ? action : '$action: $trimmed';
-  }
-
+  /// What git said, else the [command] that failed.
   @override
-  String toString() => explain(command);
+  String toString() {
+    final trimmed = details.trim();
+    return trimmed.isEmpty ? command : trimmed;
+  }
 }

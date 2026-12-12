@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/app_view_state.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -18,9 +19,12 @@ final projectOpenErrorProvider = settableProvider<String?>((_ /*ref*/) => null);
 /// when it fails, the welcome screen; closing it returns to the welcome
 /// screen. [ProjectManager] does the loading.
 class AppViewNotifier extends Notifier<AppViewState> {
+  /// What opening a project does, as a failure words it.
+  static const String _loadProject = 'load the project';
+
   /// Message shown when a picked folder is no Flutter project.
-  static const String invalidProjectMessage =
-      'Failed to load project. Please ensure it is a valid Flutter project.';
+  static String get invalidProjectMessage =>
+      AppStrings.failed(_loadProject, AppStrings.notAFlutterProject);
 
   @override
   AppViewState build() {
@@ -64,8 +68,8 @@ class AppViewNotifier extends Notifier<AppViewState> {
       final folder = await ref.read(folderPickerProvider)();
       if (folder == null || await loadProject(folder)) return;
       _reportOpenError(invalidProjectMessage);
-    } catch (e) {
-      _reportOpenError(ReadableError.failed('load the project', e));
+    } on Exception catch (e) {
+      _reportOpenError(ReadableError.failed(_loadProject, e));
     }
   }
 

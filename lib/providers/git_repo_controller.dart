@@ -8,15 +8,16 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
 import 'package:fide/providers/keep_while_open.dart';
+import 'package:fide/providers/saves_paused.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/debouncer.dart';
 import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/git_work_tree.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'git_repo_controller.git_activity.dart';
 part 'git_repo_controller.git_messages.dart';
+part 'git_repo_controller.git_outcome.dart';
 part 'git_repo_controller.git_repo_state.dart';
 
 /// The Git state of the repository at a project path, loaded once read
@@ -49,23 +50,18 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// Whether a reload was asked for after the running one started.
   bool _reloadPending = false;
 
-  /// Waits for saves and file changes to pause before reloading.
-  final Debouncer _reloadDebounce = Debouncer(AppDuration.saveBurstPause);
-
   @override
   Future<GitRepoState> build() {
     keepWhileOpen(ref, projectPath);
     // Files saved or changed on disk: the changes listed may be stale. A
     // save also updates the tree a moment later: both read Git once
-    ref.listen(savedFilesRevisionProvider, (_, _) => _scheduleReload());
-    ref.listen(projectTreeRevisionProvider, (_, _) => _scheduleReload());
-    ref.onDispose(_reloadDebounce.cancel);
+    whenSavesPause(
+      ref,
+      reload,
+      revisions: [savedFilesRevisionProvider, projectTreeRevisionProvider],
+    );
     return _load();
   }
-
-  /// Reloads once saves and file changes pause for
-  /// [AppDuration.saveBurstPause].
-  void _scheduleReload() => _reloadDebounce.run(reload);
 
   /// Reads the repository again, keeping the current state on show until
   /// the new one is ready.
@@ -115,7 +111,10 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
     try {
       diff = await ref.read(gitDiffsProvider).stagedDiff(projectPath);
     } on GitException catch (e) {
-      throw GitException(GitMessages.stagedDiffFailed, e.details);
+      throw GitException(
+        e.command,
+        ReadableError.failed(GitMessages.readStagedDiff, e),
+      );
     }
     // The project's recent messages show the model its style
     final recent = await ref

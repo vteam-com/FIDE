@@ -1,11 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:fide/models/readable_error.dart';
-import 'package:fide/providers/analyzer_fix_controller.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/project_editor.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/services/chat_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provides the [PlannedEdits] writing through the editor's open
@@ -24,6 +22,9 @@ class PlannedEdits {
   /// The outcome of a task that planned nothing to write.
   static const String nothingChanged = 'Nothing was changed';
 
+  /// What a failed write failed to do, unless the caller names it.
+  static const String writeChanges = 'write the changes';
+
   final ApplyEdits _applyEdits;
 
   /// Writes the files [plan] returns, text by absolute path, unless
@@ -31,14 +32,16 @@ class PlannedEdits {
   /// nothing. The outcome is
   /// a success saying [done] of the files written, information saying
   /// [unchanged] (else [nothingChanged]) when [plan] returned none, or that
-  /// the task was cancelled, or the failure [plan] or the write threw.
+  /// the task was cancelled, or that it failed to [failure] with what
+  /// [plan] or the write threw.
   Future<ActionOutcome> apply(
     Future<Map<String, String>> Function() plan, {
     BlockingTask? task,
     required String Function(Map<String, String> written) done,
     String Function()? unchanged,
-  }) async {
-    try {
+    String failure = writeChanges,
+  }) {
+    return ActionGuard.run(failure, () async {
       final written = await _applyEdits(() async {
         final planned = await plan();
         // Thrown, not empty: nothing planned is written
@@ -51,10 +54,6 @@ class PlannedEdits {
       return written.isEmpty
           ? ActionOutcome.info(unchanged?.call() ?? nothingChanged)
           : ActionOutcome.success(done(written));
-    } on AiCancelledException {
-      return const ActionOutcome.info(AnalyzerFixController.cancelledMessage);
-    } on Object catch (error) {
-      return ActionOutcome.failure(ReadableError.describe(error));
-    }
+    });
   }
 }

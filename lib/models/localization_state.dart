@@ -58,16 +58,15 @@ class LocalizationState {
     return checks?.status ?? LocalizationStatus.checking;
   }
 
-  /// Returns a copy with the given fields replaced; [clearLoadError] drops
-  /// [loadError].
+  /// Returns a copy with the given fields replaced; [loadError] is
+  /// replaced by [failed]'s message when given, as it can become null.
   LocalizationState copyWith({
     LocalizationChecks? checks,
     bool? checkFailed,
     List<ArbFile>? arbFiles,
     List<ArbComparison>? comparisons,
     List<String>? malformedArbFiles,
-    String? loadError,
-    bool clearLoadError = false,
+    ({String? message})? failed,
     bool? isBusy,
     String? templateLocale,
   }) {
@@ -77,7 +76,7 @@ class LocalizationState {
       arbFiles: arbFiles ?? this.arbFiles,
       comparisons: comparisons ?? this.comparisons,
       malformedArbFiles: malformedArbFiles ?? this.malformedArbFiles,
-      loadError: clearLoadError ? null : loadError ?? this.loadError,
+      loadError: failed == null ? loadError : failed.message,
       isBusy: isBusy ?? this.isBusy,
       templateLocale: templateLocale ?? this.templateLocale,
     );

@@ -4,13 +4,12 @@ import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
-import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/source_fix.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/compile_checker.dart';
@@ -32,9 +31,6 @@ final analyzerFixControllerProvider =
 /// project's files, one at a time; its state is the key of the one being written, null while none
 /// is, the buttons disabled meanwhile.
 class AnalyzerFixController extends Notifier<Object?> {
-  /// The outcome of a change the user cancelled, before it wrote anything.
-  static const String cancelledMessage = 'Cancelled; nothing changed';
-
   /// Writes the files a fix edits.
   late ApplyEdits _applyEdits;
 
@@ -86,7 +82,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     ImportGraph layers = const ImportGraph({}),
     String? packageName,
     BlockingTask? task,
-  }) => _run(key ?? fix, () async {
+  }) => _run(key ?? fix, 'apply the fix', () async {
     var count = 0;
     await _applyEdits(() async {
       for (final path in fix.created.keys) {
@@ -130,7 +126,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     required Object key,
     String? packageName,
     BlockingTask? task,
-  }) => _run(key, () async {
+  }) => _run(key, 'move the files', () async {
     final paths = {for (final move in moves) ...move.paths};
     final absolute = ProjectPaths(projectPath).absoluteOf;
     await _applyMoves(
@@ -166,6 +162,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     BlockingTask? task,
   }) => _run(
     key ?? filePath,
+    'split the file',
     () async => (await _splitter.split(
       projectPath: projectPath,
       filePath: filePath,
@@ -199,15 +196,18 @@ class AnalyzerFixController extends Notifier<Object?> {
   }
 
   /// Runs [task] with the state at [key], its outcome a success saying
-  /// what [task] returns, or the failure it threw.
-  Future<ActionOutcome> _run(Object key, Future<String> Function() task) async {
+  /// what [task] returns, or that it failed to [failure].
+  Future<ActionOutcome> _run(
+    Object key,
+    String failure,
+    Future<String> Function() task,
+  ) async {
     _update(key);
     try {
-      return ActionOutcome.success(await task());
-    } on AiCancelledException {
-      return const ActionOutcome.info(cancelledMessage);
-    } catch (e) {
-      return ActionOutcome.failure(ReadableError.describe(e));
+      return await ActionGuard.run(
+        failure,
+        () async => ActionOutcome.success(await task()),
+      );
     } finally {
       _update(null);
     }

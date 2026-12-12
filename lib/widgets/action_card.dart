@@ -1,5 +1,8 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/bullet_list.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +39,48 @@ class ActionCard extends StatelessWidget {
          icon: AppIcon.fix,
          label: label,
          onPressed: onPressed,
+       );
+
+  /// Creates the card of a finding, titled [title] under [icon], with
+  /// [description]: its [fixes] as buttons, disabled while [isRunning], or
+  /// when there is none, why ([noFix]) and Fix with AI calling
+  /// [onFixWithAi], when given; then its [details], such as where it is.
+  ActionCard.finding({
+    super.key,
+    required IconData this.icon,
+    required this.title,
+    required List<FixAction> fixes,
+    required bool isRunning,
+    required List<Widget> details,
+    this.description,
+    String? noFix,
+    VoidCallback? onFixWithAi,
+  }) : steps = const [],
+       action = fixes.isEmpty
+           ? (onFixWithAi == null
+                 ? null
+                 : AiButton(
+                     label: AppStrings.fixWithAi,
+                     onPressed: onFixWithAi,
+                     besideQuickFix: false,
+                   ))
+           : Wrap(
+               spacing: AppSpacing.medium,
+               runSpacing: AppSpacing.medium,
+               children: [
+                 for (final fix in fixes) fix.button(isRunning: isRunning),
+               ],
+             ),
+       child = Builder(
+         builder: (context) => Column(
+           crossAxisAlignment: CrossAxisAlignment.start,
+           spacing: AppSpacing.medium,
+           children: [
+             if (fixes.isEmpty && noFix != null)
+               Text(noFix, style: AppTextStyle.secondary(context)),
+             ...details,
+           ],
+         ),
        );
 
   /// Button that starts the task, aligned to the end of the card.

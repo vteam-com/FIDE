@@ -133,7 +133,7 @@ class _CallCollector {
     ResolvedUnitResult result,
     String path,
   ) => RepeatedSettingsLocation(
-    SourceLocation(path, result.lineInfo.getLocation(node.offset).lineNumber),
+    SourceLocation(path, result.lineInfo.lineAt(node.offset)),
     className: _CallSite.ownerOf(node.thisOrAncestorOfType<ClassDeclaration>()),
     isInView: views.contains(path),
   );

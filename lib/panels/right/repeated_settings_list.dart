@@ -9,9 +9,7 @@ import 'package:fide/providers/ai_request.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/code_category_icon.dart';
-import 'package:fide/widgets/compact_text_button.dart';
-import 'package:fide/widgets/primary_button.dart';
-import 'package:fide/widgets/secondary_button.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -41,9 +39,9 @@ class RepeatedSettingsList
   /// The review shown.
   final RepeatedSettingsReview review;
 
-  /// [finding]'s card: its title, the fix it calls for with its
-  /// [_actionsOf], why code can't fix it when it can't, and each way its
-  /// code is written with where.
+  /// [finding]'s card: its title, the fix it calls for with a button per
+  /// fix, or why code can't fix it and Fix with AI, and each way its code
+  /// is written with where; the fixes disabled while one is [running].
   @override
   Widget card(
     BuildContext context,
@@ -51,26 +49,26 @@ class RepeatedSettingsList
     RepeatedSettingsFinding finding, {
     required Object? running,
   }) {
-    return ActionCard(
-      action: _actionsOf(context, ref, finding, running: running),
+    return ActionCard.finding(
       icon: _iconOf(finding.kind),
       title: finding.title,
       description:
           '${finding.locationCount.count(AppStrings.placeNoun)} in '
           '${finding.fileCount.count(AppStrings.fileNoun)}'
           '${finding.suggestion == null ? '' : ': ${finding.suggestion}'}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.medium,
-        children: [
-          if (finding.fixes.isEmpty)
-            Text(finding.noFix, style: AppTextStyle.secondary(context)),
-          for (final variant in finding.variants) ...[
-            SelectableText(variant.source, style: AppTextStyle.code),
-            for (final location in variant.locations) _rowOf(location),
-          ],
+      fixes: [
+        for (final fix in finding.fixes)
+          FixAction(fix.label, () => _fix(context, ref, fix)),
+      ],
+      isRunning: running != null,
+      noFix: finding.noFix,
+      onFixWithAi: () => ref.read(aiRequestsProvider).ask(finding.aiRequest),
+      details: [
+        for (final variant in finding.variants) ...[
+          SelectableText(variant.source, style: AppTextStyle.code),
+          for (final location in variant.locations) _rowOf(location),
         ],
-      ),
+      ],
     );
   }
 
@@ -130,47 +128,15 @@ class RepeatedSettingsList
         if (finding.fixes case [final fix] when fix.nameHint == null) fix,
     ];
     if (fixes.length < minFixAll) return null;
-    return CompactTextButton(
-      icon: AppIcon.fix,
-      label: AppStrings.fixAll,
-      onPressed: running != null
-          ? null
-          : () => _fix(
-              context,
-              ref,
-              SourceFix.all(AppStrings.fixAll, fixes),
-              key: kind,
-            ),
-    );
-  }
-
-  /// [finding]'s actions: a button per fix, or Ask AI when code can make
-  /// none; the fixes disabled while one is [running].
-  Widget _actionsOf(
-    BuildContext context,
-    WidgetRef ref,
-    RepeatedSettingsFinding finding, {
-    required Object? running,
-  }) {
-    if (finding.fixes.isEmpty) {
-      return SecondaryButton(
-        icon: AppIcon.ai,
-        label: AppStrings.fixWithAi,
-        onPressed: () => ref.read(aiRequestsProvider).ask(finding.aiRequest),
-      );
-    }
-    return Wrap(
-      spacing: AppSpacing.medium,
-      runSpacing: AppSpacing.medium,
-      children: [
-        for (final fix in finding.fixes)
-          PrimaryButton(
-            icon: AppIcon.fix,
-            label: fix.label,
-            onPressed: running != null ? null : () => _fix(context, ref, fix),
-          ),
-      ],
-    );
+    return FixAction(
+      AppStrings.fixAll,
+      () => _fix(
+        context,
+        ref,
+        SourceFix.all(AppStrings.fixAll, fixes),
+        key: kind,
+      ),
+    ).compactButton(isRunning: running != null);
   }
 
   /// Makes [fix]'s edits, asking the name of the widget it extracts when

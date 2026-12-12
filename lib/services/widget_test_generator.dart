@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:analyzer/dart/ast/ast.dart';
@@ -133,13 +132,13 @@ class WidgetTestGenerator {
     String path,
   ) {
     var testPath = ProjectPaths(projectPath).mirrorTestOf(path);
-    var existing = _read(testPath);
+    var existing = ProjectConfigReader.readIfExistsSync(testPath);
     if (existing != null && _mainBodyEnd(existing) == null) {
       testPath = testPath.replaceFirst(
         RegExp('${ProjectPaths.testSuffix}\$'),
         _besideSuffix,
       );
-      existing = _read(testPath);
+      existing = ProjectConfigReader.readIfExistsSync(testPath);
     }
     return (testPath: testPath, existing: existing);
   }
@@ -186,11 +185,5 @@ class WidgetTestGenerator {
       BlockFunctionBody(:final block) => block.rightBracket.offset,
       _ => null,
     };
-  }
-
-  /// The content of the file at [path]; null when there is none.
-  static String? _read(String path) {
-    final file = File(path);
-    return file.existsSync() ? file.readAsStringSync() : null;
   }
 }

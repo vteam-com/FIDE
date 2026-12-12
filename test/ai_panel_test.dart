@@ -155,7 +155,7 @@ void main() {
       expect(find.text('${model.minMemoryGb} GB+ RAM'), findsWidgets);
     }
     // The two recommended, then Download Model…
-    expect(find.byIcon(Icons.download), findsNWidgets(3));
+    expect(find.byIcon(AppIcon.download), findsNWidgets(3));
     expect(find.text('Search Models…'), findsOneWidget);
     final top = tester.getTopLeft(find.byIcon(Icons.check)).dy;
     final other = tester.getTopLeft(find.text(_llama)).dy;

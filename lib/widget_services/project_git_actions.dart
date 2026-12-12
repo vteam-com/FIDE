@@ -32,7 +32,7 @@ Future<void> runGitAction(
     if (context.mounted) MessageBox.showSuccess(context, outcome.succeeded);
   } on GitException catch (e) {
     if (context.mounted) {
-      MessageBox.showError(context, e.explain(outcome.failed));
+      MessageBox.showError(context, outcome.failure(e));
     }
   }
 }

@@ -24,7 +24,6 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/filter_field.dart';
-import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
@@ -35,6 +34,7 @@ import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_depth.dart';
 import 'package:fide/widgets/tree_indent.dart';
 import 'package:fide/widgets/tree_row.dart';
+import 'package:fide/widgets/viewer_toolbar.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,7 +104,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     final generation = ref.watch(previewCodeActionsProvider);
     return Column(
       children: [
-        HeaderBar(child: _buildToolbar(state)),
+        _buildToolbar(state),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -123,13 +123,11 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     );
   }
 
-  /// The scope, brightness, zoom and restart controls, wrapping onto a
-  /// second line in a narrow panel.
+  /// The scope, brightness and backdrop controls, then the zoom and
+  /// restart ones, wrapping onto further lines in a narrow panel.
   Widget _buildToolbar(PreviewState state) {
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
+    return ViewerToolbar(
+      leading: [
         ChoiceButtons<PreviewScope>(
           values: PreviewScope.values,
           selected: ref.watch(previewScopeProvider),
@@ -142,13 +140,15 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
           onSelected: _controller.setBrightness,
         ),
         const ImageBackdropButtons(),
+      ],
+      trailing: [
         ZoomButtons.canvas(
           controller: _zoom,
           onZoomOut: () => _zoomTo(AppZoom.smaller(_scale)),
           onZoomIn: () => _zoomTo(AppZoom.larger(_scale)),
         ),
         CompactIconButton.header(
-          icon: Icons.restart_alt,
+          icon: AppIcon.restart,
           tooltip: 'Restart Previews',
           onPressed: state.isBusy ? null : _controller.restart,
         ),

@@ -6,9 +6,9 @@ import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/arb_migration.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_translations.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/hand_written_l10n.dart';
 import 'package:fide/models/l10n_config.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/code_formatter.dart';
@@ -240,7 +240,7 @@ class ArbMigrator {
     }
     await for (final file in _walker.walk(
       ProjectPaths(projectPath).libDir,
-      extension: ProjectFiles.dartExtension,
+      extension: FileExtension.dart,
     )) {
       final path = file.path;
       if (p.isWithin(outputDir, path) || p.equals(p.dirname(path), outputDir)) {
@@ -267,7 +267,7 @@ class ArbMigrator {
     return {
       for (final path in await _walker.filesIn(
         outputDir,
-        extension: ProjectFiles.dartExtension,
+        extension: FileExtension.dart,
       ))
         if (L10nConfig.localeParts(p.basename(path))
             case (:final prefix, :final locale) when prefix == '${stem}_')
@@ -283,7 +283,7 @@ class ArbMigrator {
   Future<void> _restore(FileSnapshot snapshot, String outputDir) async {
     for (final path in await _walker.filesIn(
       outputDir,
-      extension: ProjectFiles.dartExtension,
+      extension: FileExtension.dart,
     )) {
       if (!snapshot.contains(path)) await File(path).delete();
     }
@@ -297,8 +297,8 @@ class ArbMigrator {
     String outputDir,
     List<String> others,
   ) async => FileSnapshot.take([
-    ...await _walker.filesIn(arbDir, extension: ArbService.arbExtension),
-    ...await _walker.filesIn(outputDir, extension: ProjectFiles.dartExtension),
+    ...await _walker.filesIn(arbDir, extension: FileExtension.arb),
+    ...await _walker.filesIn(outputDir, extension: FileExtension.dart),
     ...others,
   ]);
 

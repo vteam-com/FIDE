@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/text_tool_calls.dart';
 
@@ -14,7 +15,7 @@ class OllamaToolCallRepair {
   /// the same broken call.
   static const Map<String, String> unreadableCall = {
     ModelMessage.roleKey: ModelMessage.userRole,
-    ModelMessage.contentKey:
+    DataKeys.content:
         'Your last tool call could not be read. Call the tool again, '
         'writing the whole call: every <parameter=…> closed by '
         '</parameter>, then </function> before </tool_call>.',
@@ -26,12 +27,12 @@ class OllamaToolCallRepair {
   static Map<String, dynamic> withWrittenCalls(Map<String, dynamic> reply) {
     final calls = reply[ModelMessage.toolCallsKey];
     if (calls is List && calls.isNotEmpty) return reply;
-    final content = reply[ModelMessage.contentKey]?.toString() ?? '';
+    final content = reply[DataKeys.content]?.toString() ?? '';
     final written = TextToolCalls.parse(content);
     if (written.isEmpty) return reply;
     return {
       ...reply,
-      ModelMessage.contentKey: TextToolCalls.textBefore(content),
+      DataKeys.content: TextToolCalls.textBefore(content),
       ModelMessage.toolCallsKey: written,
     };
   }

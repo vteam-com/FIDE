@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/jsonc_word_list.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
@@ -60,7 +61,10 @@ class CspellWords {
   static const String _newConfigVersion = '0.2';
 
   /// Extensions of the YAML configuration files.
-  static const List<String> _yamlExtensions = ['.yaml', '.yml'];
+  static const Set<String> _yamlExtensions = {
+    FileExtension.yaml,
+    FileExtension.yml,
+  };
 
   /// The words the project at [projectPath] accepts, lowercase, from its
   /// cSpell configuration file and its VS Code settings.
@@ -164,5 +168,5 @@ class CspellWords {
 
   /// Whether the file at [path] is a YAML configuration file.
   static bool _isYaml(String path) =>
-      _yamlExtensions.contains(p.extension(path));
+      _yamlExtensions.contains(fileExtensionOf(path));
 }

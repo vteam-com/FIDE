@@ -7,10 +7,11 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_code_plan.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/import_graph.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_edit.dart';
+import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/dead_declaration_cut.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/source_writer.dart';
@@ -68,7 +69,7 @@ class DeadCodeRemover {
       if (!Directory(folder).existsSync()) continue;
       await for (final file in const ProjectFileWalker().walk(
         folder,
-        extension: ProjectFiles.dartExtension,
+        extension: FileExtension.dart,
       )) {
         contents[paths.relativeOf(file.path)] = await file.readAsString();
       }
@@ -260,7 +261,7 @@ class DeadCodeRemover {
   /// The first file of [others] but [path] naming [name] as a word; null
   /// when none does: fCheck reports dead what only [path] names.
   static String? _userOf(String name, String path, Map<String, String> others) {
-    final word = RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])');
+    final word = wholeIdentifier(name);
     return others.entries
         .where((entry) => entry.key != path && word.hasMatch(entry.value))
         .firstOrNull
@@ -350,7 +351,7 @@ class _DeclarationFinder extends RecursiveAstVisitor<void> {
   /// nearer its line than the one found so far.
   void _consider(AstNode node, Token name) {
     if (name.lexeme != _issue.name) return;
-    final line = _unit.lineInfo.getLocation(name.offset).lineNumber;
+    final line = _unit.lineInfo.lineAt(name.offset);
     final distance = (line - (_issue.lineNumber ?? line)).abs();
     if (_distance >= 0 && distance >= _distance) return;
     found = node;
@@ -360,11 +361,7 @@ class _DeclarationFinder extends RecursiveAstVisitor<void> {
   /// The name of the class, mixin, enum or extension declaring [method].
   static String? _ownerName(MethodDeclaration method) =>
       switch (method.parent?.parent) {
-        ClassDeclaration(:final namePart) => namePart.typeName.lexeme,
-        EnumDeclaration(:final namePart) => namePart.typeName.lexeme,
-        MixinDeclaration(:final name) => name.lexeme,
-        ExtensionDeclaration(:final name) => name?.lexeme,
-        ExtensionTypeDeclaration(:final namePart) => namePart.typeName.lexeme,
+        final CompilationUnitMember owner => nameOf(owner),
         _ => null,
       };
 }

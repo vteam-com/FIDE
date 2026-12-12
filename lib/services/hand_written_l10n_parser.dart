@@ -57,10 +57,10 @@ class HandWrittenL10nParser {
             }
           }
         default:
-          final name = _nameOf(declaration);
-          if (name == null || !wanted.contains(name)) continue;
+          final names = namesOf(declaration);
+          if (!names.any(wanted.contains)) continue;
           parts.add(content.substring(declaration.offset, declaration.end));
-          topLevelNames.add(name);
+          topLevelNames.addAll(names);
       }
     }
     return HandWrittenL10n(
@@ -70,15 +70,4 @@ class HandWrittenL10nParser {
       extensionMembers: extensionMembers,
     );
   }
-
-  /// The declared name of a top-level [declaration], if it has one.
-  static String? _nameOf(CompilationUnitMember declaration) =>
-      switch (declaration) {
-        ClassDeclaration(:final namePart) => namePart.typeName.lexeme,
-        FunctionDeclaration(:final name) => name.lexeme,
-        MixinDeclaration(:final name) => name.lexeme,
-        TopLevelVariableDeclaration(:final variables) =>
-          variables.variables.first.name.lexeme,
-        _ => null,
-      };
 }

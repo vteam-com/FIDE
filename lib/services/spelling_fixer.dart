@@ -1,3 +1,4 @@
+import 'package:fide/models/text_case.dart';
 import 'package:fide/services/external_names.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -100,10 +101,7 @@ class SpellingFixer {
     if (matched.length > 1 && matched == matched.toUpperCase()) {
       return replacement.toUpperCase();
     }
-    if (matched[0] == matched[0].toUpperCase() &&
-        matched[0] != matched[0].toLowerCase()) {
-      return replacement[0].toUpperCase() + replacement.substring(1);
-    }
+    if (matched.isCapitalized) return replacement.capitalized;
     return replacement;
   }
 

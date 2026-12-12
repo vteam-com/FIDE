@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
+import 'package:fide/models/line_column.dart';
 import 'package:fide/models/open_documents.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/text_offsets.dart';
@@ -65,7 +66,7 @@ void main() {
     expect(session.code.text, 'void main() {}\n');
     expect(session.isDirty, isFalse);
     expect(session.savedText, 'void main() {}\n');
-    expect(session.cursor, (line: 1, column: 1));
+    expect(session.cursor, const LineColumn(1, 1));
     expect(session.canFormat, isTrue);
     expect(changes, 0);
   });
@@ -89,7 +90,7 @@ void main() {
     session.code.selection = const TextSelection.collapsed(offset: 5);
 
     expect(changes, 1);
-    expect(session.cursor, (line: 1, column: 6));
+    expect(session.cursor, const LineColumn(1, 6));
     expect(published, isEmpty);
   });
 
@@ -144,7 +145,7 @@ void main() {
     );
 
     expect(session.code.selection, const TextSelection.collapsed(offset: 2));
-    expect(session.cursor, (line: 1, column: 3));
+    expect(session.cursor, const LineColumn(1, 3));
   });
 
   test('cursor matches TextOffsets.positionOf at every offset', () {
@@ -164,7 +165,7 @@ void main() {
   test('restoreSelection moves the caret without publishing', () {
     session.restoreSelection(const TextSelection.collapsed(offset: 5));
 
-    expect(session.cursor, (line: 1, column: 6));
+    expect(session.cursor, const LineColumn(1, 6));
     expect(changes, 0);
   });
 

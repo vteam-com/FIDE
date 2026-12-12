@@ -137,7 +137,7 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
       const SizedBox(width: AppSpacing.xLarge),
       SecondaryButton(
         onPressed: _handleBrowseDirectory,
-        icon: Icons.folder_open,
+        icon: AppIcon.choose,
         label: AppStrings.choose,
       ),
     ],

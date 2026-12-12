@@ -8,6 +8,7 @@ import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:path/path.dart' as p;
 
 /// Applies `dart fix` to a project for chosen diagnostic codes, then
@@ -35,15 +36,22 @@ class DartFixer {
   /// `prefix0` in `import 'package:app/a.dart' as prefix0;`.
   static final RegExp _generatedPrefix = RegExp(r'^prefix\d+$');
 
+  /// The arguments of `dart fix` applying the fixes of [codes] to the
+  /// file or folder [target], the working folder when not given.
+  static List<String> applyArguments(
+    Iterable<String> codes, {
+    String? target,
+  }) => ['fix', '--apply', for (final code in codes) '--code=$code', ?target];
+
   /// Applies `dart fix` for [codes] to the project at [projectPath];
   /// returns the absolute paths of the files it changed. Throws with the
   /// tool's message when it fails.
   Future<List<String>> apply(String projectPath, Set<String> codes) async {
-    final result = await _runner.run(await _dart(), [
-      'fix',
-      '--apply',
-      for (final code in codes) '--code=$code',
-    ], workingDirectory: projectPath);
+    final result = await _runner.run(
+      await _dart(),
+      applyArguments(codes),
+      workingDirectory: projectPath,
+    );
     if (result.exitCode != 0) {
       throw Exception('dart fix failed: ${'${result.stderr}'.trim()}');
     }
@@ -60,7 +68,9 @@ class DartFixer {
       final content = await file.readAsString();
       final folder = p.dirname(path);
       final root = roots[folder] ??= await _packageRootOf(path, projectPath);
-      if (!names.containsKey(root)) names[root] = await _packageName(root);
+      if (!names.containsKey(root)) {
+        names[root] = await const ProjectConfigReader().packageName(root);
+      }
       final name = names[root];
       final cleaned = withoutSelfImports(
         content,
@@ -88,17 +98,6 @@ class DartFixer {
       }
     }
     return projectPath;
-  }
-
-  /// The name the `pubspec.yaml` of the package at [root] gives it; null
-  /// when it can't be read.
-  static Future<String?> _packageName(String root) async {
-    try {
-      final content = await File(p.join(root, Pubspec.fileName)).readAsString();
-      return Pubspec.parse(content).name;
-    } on IOException {
-      return null;
-    }
   }
 
   /// [content] of the file at [path], in the package [packageName] at

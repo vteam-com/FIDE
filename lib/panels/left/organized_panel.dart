@@ -277,21 +277,17 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
   Widget _buildAssetGroup(AssetKind kind, List<ProjectNode> files) {
     final expansionKey = 'assets_${kind.name}';
     final isExpanded = expandedState[expansionKey] ?? false;
-    final color = Theme.of(context).colorScheme.primary;
-    return TreeBranch(
-      header: TreeRow(
-        icon: Icon(kind.icon, color: color, size: AppIconSize.medium),
-        name: kind.label,
-        nameStyle: AppTextStyle.body.copyWith(color: isExpanded ? color : null),
-        onTap: () => setState(() => expandedState[expansionKey] = !isExpanded),
-        trailing: [
-          ContainerCounter(
-            count: files.length,
-            tooltip: '${kind.label} in the project assets',
-          ),
-        ],
+    return TreeBranch.toggled(
+      icon: Icon(
+        kind.icon,
+        color: Theme.of(context).colorScheme.primary,
+        size: AppIconSize.medium,
       ),
+      name: kind.label,
+      isCode: false,
+      count: files.length,
       isExpanded: isExpanded,
+      onToggle: () => setState(() => expandedState[expansionKey] = !isExpanded),
       children: [for (final file in files) _buildNode(file)],
     );
   }

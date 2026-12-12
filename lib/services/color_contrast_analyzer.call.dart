@@ -30,10 +30,7 @@ class _Call {
 
   /// Whether the call constructs a class or calls one's static member, as
   /// its name is capitalized, private ones too.
-  bool get isClass {
-    final name = typeName.startsWith('_') ? typeName.substring(1) : typeName;
-    return name.isNotEmpty && name[0] != name[0].toLowerCase();
-  }
+  bool get isClass => typeName.isCapitalized;
 
   /// The positional arguments, in order.
   List<Expression> get positional => [
@@ -42,14 +39,8 @@ class _Call {
   ];
 
   /// The value of the named argument [name]; null when not given.
-  Expression? operator [](String name) {
-    for (final argument in arguments.arguments) {
-      if (argument is NamedArgument && argument.name.lexeme == name) {
-        return argument.argumentExpression;
-      }
-    }
-    return null;
-  }
+  Expression? operator [](String name) =>
+      namedArgument(arguments, name)?.argumentExpression;
 
   /// The named arguments: each name with its value.
   Iterable<(String, Expression)> get named => [
@@ -70,7 +61,7 @@ class _Call {
     MethodInvocation(:final target, :final methodName, :final argumentList) =>
       switch (target) {
         null => _Call._(node, methodName.name, null, argumentList),
-        SimpleIdentifier(:final name) when _isClassName(name) => _Call._(
+        SimpleIdentifier(:final name) when name.isCapitalized => _Call._(
           node,
           name,
           methodName.name,
@@ -80,8 +71,4 @@ class _Call {
       },
     _ => null,
   };
-
-  /// Whether [name] is capitalized, as class names are.
-  static bool _isClassName(String name) =>
-      name.isNotEmpty && name[0] != name[0].toLowerCase();
 }

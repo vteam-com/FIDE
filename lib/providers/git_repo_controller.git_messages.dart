@@ -1,70 +1,66 @@
 part of 'git_repo_controller.dart';
 
-/// How a Git action's outcome is worded for the user: what to show when
-/// it [succeeded], and the [failed] attempt a [GitException] explains.
-typedef GitOutcome = ({String succeeded, String failed});
-
 /// The user-facing wording of every Git action the Git panel, the native
 /// menu and the repository controller run; the service itself only
 /// reports what git said.
 abstract final class GitMessages {
   /// Outcome of making the project a repository.
-  static const GitOutcome initRepository = (
+  static const GitOutcome initRepository = GitOutcome(
     succeeded: 'Git repository initialized successfully',
-    failed: 'Failed to initialize Git repository',
+    action: 'initialize the Git repository',
   );
 
   /// Outcome of staging files.
-  static const GitOutcome stage = (
+  static const GitOutcome stage = GitOutcome(
     succeeded: 'Files staged successfully',
-    failed: 'Failed to stage files',
+    action: 'stage the files',
   );
 
   /// Outcome of unstaging files.
-  static const GitOutcome unstage = (
+  static const GitOutcome unstage = GitOutcome(
     succeeded: 'Files unstaged successfully',
-    failed: 'Failed to unstage files',
+    action: 'unstage the files',
   );
 
   /// Outcome of discarding changes.
-  static const GitOutcome discard = (
+  static const GitOutcome discard = GitOutcome(
     succeeded: 'Changes discarded successfully',
-    failed: 'Failed to discard changes',
+    action: 'discard the changes',
   );
 
   /// Outcome of committing.
-  static const GitOutcome commit = (
+  static const GitOutcome commit = GitOutcome(
     succeeded: 'Changes committed successfully',
-    failed: 'Failed to commit changes',
+    action: 'commit the changes',
   );
 
   /// Outcome of amending the last commit.
-  static const GitOutcome amend = (
+  static const GitOutcome amend = GitOutcome(
     succeeded: 'Last commit amended successfully',
-    failed: 'Failed to amend last commit',
+    action: 'amend the last commit',
   );
 
   /// Outcome of pushing.
-  static const GitOutcome push = (
+  static const GitOutcome push = GitOutcome(
     succeeded: 'Changes pushed successfully',
-    failed: 'Failed to push changes',
+    action: 'push the changes',
   );
 
   /// Outcome of pulling.
-  static const GitOutcome pull = (
+  static const GitOutcome pull = GitOutcome(
     succeeded: 'Changes pulled successfully',
-    failed: 'Failed to pull changes',
+    action: 'pull the changes',
   );
 
-  /// The failed attempt to read the repository's status.
-  static const String statusFailed = 'Failed to get Git status';
+  /// What reading the repository's status does, as a failure words it.
+  static const String readStatus = 'get the Git status';
 
-  /// The failed attempt to read the staged diff.
-  static const String stagedDiffFailed = 'Failed to get staged diff';
+  /// What reading the staged diff does, as a failure words it.
+  static const String readStagedDiff = 'get the staged diff';
 
   /// Words [error] from loading the repository: a [GitException] as the
   /// failed status read, anything else as it describes itself.
   static String describeLoadError(Object error) => error is GitException
-      ? error.explain(statusFailed)
+      ? ReadableError.failed(readStatus, error)
       : ReadableError.describe(error);
 }

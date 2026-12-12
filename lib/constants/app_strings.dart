@@ -328,6 +328,10 @@ class AppStrings {
   /// Why the analyzer could not read [path].
   static String cantAnalyze(String path) => "Can't analyze $path";
 
+  /// Why a folder picked as a project failed to open.
+  static const String notAFlutterProject =
+      'make sure it is a valid Flutter project';
+
   /// What the app says when [action] failed, such as `load the project`,
   /// with the [reason] it failed: every failure reads alike.
   static String failed(String action, String reason) =>
@@ -402,6 +406,9 @@ class AppStrings {
 
   /// Copying a file's name.
   static const String copyName = 'Copy Name';
+
+  /// Copying the text a message bar shows.
+  static const String copyMessage = 'Copy Message';
 
   /// Told once a file's absolute path is copied.
   static const String fullPathCopied = 'Full path copied to clipboard';
@@ -644,8 +651,20 @@ class AppStrings {
   /// The `color` noun, as counted: `1 color`.
   static const String colorNoun = 'color';
 
+  /// The `day` noun, as counted: `1 day`.
+  static const String dayNoun = 'day';
+
+  /// The `declaration` noun, as counted: `1 declaration`.
+  static const String declarationNoun = 'declaration';
+
+  /// The `dialog` noun, as counted: `1 dialog`.
+  static const String dialogNoun = 'dialog';
+
   /// The `element` noun, as counted: `1 element`.
   static const String elementNoun = 'element';
+
+  /// The `entry point` noun, as counted: `1 entry point`.
+  static const String entryPointNoun = 'entry point';
 
   /// The `file` noun, as counted: `1 file`.
   static const String fileNoun = 'file';
@@ -655,6 +674,9 @@ class AppStrings {
 
   /// The `folder` noun, as counted: `1 folder`.
   static const String folderNoun = 'folder';
+
+  /// The `hand-written member` noun, as counted: `1 hand-written member`.
+  static const String handWrittenMemberNoun = 'hand-written member';
 
   /// The `import` noun, as counted: `1 import`.
   static const String importNoun = 'import';
@@ -671,6 +693,9 @@ class AppStrings {
   /// The `line` noun, as counted: `1 line`.
   static const String lineNoun = 'line';
 
+  /// The `month` noun, as counted: `1 month`.
+  static const String monthNoun = 'month';
+
   /// The `occurrence` noun, as counted: `1 occurrence`.
   static const String occurrenceNoun = 'occurrence';
 
@@ -680,17 +705,32 @@ class AppStrings {
   /// The `place` noun, as counted: `1 place`.
   static const String placeNoun = 'place';
 
+  /// The `pod` noun, as counted: `1 pod`.
+  static const String podNoun = 'pod';
+
   /// The `problem` noun, as counted: `1 problem`.
   static const String problemNoun = 'problem';
 
   /// The `string` noun, as counted: `1 string`.
   static const String stringNoun = 'string';
 
+  /// The `test statement` noun, as counted: `1 test statement`.
+  static const String testStatementNoun = 'test statement';
+
+  /// The `view` noun, as counted: `1 view`.
+  static const String viewNoun = 'view';
+
+  /// The `week` noun, as counted: `1 week`.
+  static const String weekNoun = 'week';
+
   /// The `widget` noun, as counted: `1 widget`.
   static const String widgetNoun = 'widget';
 
   /// The `word` noun, as counted: `1 word`.
   static const String wordNoun = 'word';
+
+  /// The `year` noun, as counted: `1 year`.
+  static const String yearNoun = 'year';
 
   /// The plural of [classNoun], which takes `es`.
   static const String classesNoun = 'classes';

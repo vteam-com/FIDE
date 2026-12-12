@@ -1,3 +1,4 @@
+import 'package:fide/models/line_column.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -101,7 +102,10 @@ class DocumentState {
   TextSelection _selectionIn(String moved) {
     final lastLine = TextOffsets.positionOf(moved, moved.length).line;
     int movedOffset(int offset) {
-      final (:line, :column) = TextOffsets.positionOf(content, offset);
+      final LineColumn(:line, :column) = TextOffsets.positionOf(
+        content,
+        offset,
+      );
       return TextOffsets.offsetOf(
             moved,
             line.clamp(1, lastLine),

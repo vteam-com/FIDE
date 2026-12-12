@@ -62,7 +62,7 @@ class TextToolCalls {
     try {
       final call = jsonDecode(json);
       if (call case {
-        ModelMessage.nameKey: final String name,
+        DataKeys.name: final String name,
         ModelMessage.argumentsKey: final Map<String, dynamic> arguments,
       }) {
         return ModelMessage.toolCall(name, arguments);

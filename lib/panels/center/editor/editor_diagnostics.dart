@@ -1,5 +1,6 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/status_tone.dart';
@@ -59,17 +60,17 @@ class EditorDiagnostics {
 
   /// The diagnostics on 0-based [line], most severe first, as one message
   /// with its tone; null when the line has none.
-  ({StatusTone tone, String message})? onLine(int line) {
+  ActionOutcome? onLine(int line) {
     final onLine = [
       for (final diagnostic in _shown)
         if (diagnostic.range['start']?['line'] == line) diagnostic,
     ]..sort((a, b) => a.severity.compareTo(b.severity));
     if (onLine.isEmpty) return null;
-    return (
-      tone: _toneOf(onLine.first.severity),
-      message: onLine
+    return ActionOutcome.toned(
+      onLine
           .map((diagnostic) => diagnostic.message)
           .join(AppStrings.factSeparator),
+      _toneOf(onLine.first.severity),
     );
   }
 

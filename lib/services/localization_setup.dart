@@ -1,10 +1,10 @@
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/localization_checks.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/services/app_widget_localizer.dart';
@@ -240,7 +240,7 @@ class LocalizationSetup {
     final others = [
       await for (final file in _walker.walk(
         paths.libDir,
-        extension: ProjectFiles.dartExtension,
+        extension: FileExtension.dart,
       ))
         if (!p.equals(file.path, paths.mainDart)) file.path,
     ]..sort();

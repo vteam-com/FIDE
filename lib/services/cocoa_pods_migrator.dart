@@ -28,7 +28,7 @@ class CocoaPodsMigrator {
   static const String _xcconfigFolder = 'Flutter';
 
   /// Extension of the Xcode configuration files.
-  static const String _xcconfigExtension = '.xcconfig';
+  static const String _xcconfigExtension = 'xcconfig';
 
   /// An `#include` line of an xcconfig file reading a CocoaPods file.
   static final RegExp _podsInclude = RegExp(

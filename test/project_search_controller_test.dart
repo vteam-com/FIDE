@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/models/project_search_hits.dart';
 import 'package:fide/models/search_options.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/project_search_controller.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
@@ -145,7 +145,7 @@ void main() {
         task: BlockingTask('Replacing')..cancel(),
       );
 
-      expect(outcome.message, AnalyzerFixController.cancelledMessage);
+      expect(outcome.message, ActionGuard.cancelledMessage);
       expect(file.readAsStringSync(), '// foo and foo\n');
     });
   });

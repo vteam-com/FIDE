@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/color_contrast_issues.dart';
-import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_overview.dart';
@@ -112,24 +110,18 @@ final healthIndicatorsProvider = projectAnalysisProvider<HealthIndicators>((
 /// What the color contrast analyzer finds in the current project, or null
 /// without one; run again once saves pause, one run at a time, off the UI
 /// thread.
-final colorContrastProvider = projectAnalysisProvider<ColorContrastReport>((
-  ref,
-  projectPath,
-) {
-  final analyzer = ref.watch(colorContrastAnalyzerProvider);
-  return () => Isolate.run(() => analyzer.analyze(projectPath));
-});
+final colorContrastProvider = isolatedAnalysisProvider(
+  colorContrastAnalyzerProvider,
+  (analyzer, projectPath) => analyzer.analyze(projectPath),
+);
 
 /// The spelling of the current project's Dart code, or null without a
 /// project: its words no known word matches, run again once saves pause,
 /// one run at a time, off the UI thread.
-final spellingProvider = projectAnalysisProvider<SpellingReport>((
-  ref,
-  projectPath,
-) {
-  final analyzer = ref.watch(spellingAnalyzerProvider);
-  return () => Isolate.run(() => analyzer.analyze(projectPath));
-});
+final spellingProvider = isolatedAnalysisProvider(
+  spellingAnalyzerProvider,
+  (analyzer, projectPath) => analyzer.analyze(projectPath),
+);
 
 /// The open project's quality: fCheck's score less what `dart analyze`'s
 /// diagnostics, the colors below WCAG 2 level AA, the packages at risk

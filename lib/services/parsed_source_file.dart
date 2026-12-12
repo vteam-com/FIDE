@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
@@ -73,13 +75,11 @@ class ParsedSourceFile {
   /// The 1-based line [node] starts on: for a declaration, the line of
   /// its keyword or name, after its doc comment and annotations, where an
   /// ignore comment ends and a finding points.
-  int lineOf(AstNode node) => unit.lineInfo
-      .getLocation(
-        node is AnnotatedNode
-            ? node.firstTokenAfterCommentAndMetadata.offset
-            : node.offset,
-      )
-      .lineNumber;
+  int lineOf(AstNode node) => unit.lineInfo.lineAt(
+    node is AnnotatedNode
+        ? node.firstTokenAfterCommentAndMetadata.offset
+        : node.offset,
+  );
 
   /// Whether [line] has a comment skipping the analyzer.
   bool _skips(String line) {
@@ -124,7 +124,7 @@ class ParsedSourceFile {
   /// Whether [path] names a Dart file neither its name nor its folder
   /// says is generated.
   static bool _hasHandWrittenName(String path) =>
-      path.endsWith(ProjectFiles.dartExtension) &&
+      fileExtensionOf(path) == FileExtension.dart &&
       !generatedSuffixes.any(path.endsWith) &&
       !isGeneratedLocalizations(path);
 

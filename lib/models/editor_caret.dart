@@ -1,5 +1,5 @@
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/editor_search.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/unique_name.dart';
 
 /// What the editor's caret is on, for the Info tab to help with: the name
@@ -29,7 +29,7 @@ class EditorCaret {
     required int caretColumn,
     required int selectionStart,
     required String selected,
-    ({StatusTone tone, String message})? finding,
+    ActionOutcome? finding,
   }) {
     final seed = EditorSearch.seedFrom(selected);
     final index = caretColumn - 1;
@@ -63,7 +63,7 @@ class EditorCaret {
 
   /// The findings of the caret's line, most severe first, as one message
   /// with its tone; null when it has none.
-  final ({StatusTone tone, String message})? finding;
+  final ActionOutcome? finding;
 
   /// 1-based line of the caret.
   final int line;

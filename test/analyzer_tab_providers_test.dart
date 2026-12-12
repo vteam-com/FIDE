@@ -1,6 +1,7 @@
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
@@ -13,10 +14,9 @@ FileLayoutReview _layout(int count) => FileLayoutReview(
     for (var index = 0; index < count; index++)
       FileMove(
         category: CodeCategory.widgets,
-        path: 'lib/w$index.dart',
+        location: SourceLocation('lib/w$index.dart', 1),
         target: 'lib/widgets/w$index.dart',
         name: 'W$index',
-        line: 1,
       ),
   ],
   fileCount: count,

@@ -22,7 +22,7 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
   PanelTabSpec(LeftPanelTab.organized, build: OrganizedPanel.new),
   PanelTabSpec(
     LeftPanelTab.packages,
-    build: PackagesPanel.new,
+    build: () => ProjectScoped((path) => PackagesPanel(projectPath: path)),
     // Read through follow: the header never starts the check
     badge: follow(
       packageUpdatesProvider,
@@ -43,7 +43,7 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
   ),
   PanelTabSpec(
     LeftPanelTab.run,
-    build: ExecutePanel.new,
+    build: () => ProjectScoped((path) => ExecutePanel(projectPath: path)),
     busy: RunActions.busyProvider,
   ),
   PanelTabSpec(
@@ -57,8 +57,7 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
 /// it: a test run or the read of the coverage report, or the analysis of
 /// the project's quality its Quality view shows.
 final Provider<bool> _testBusy = Provider<bool>(
-  (ref) =>
-      ref.watch(TestRuns.coverageBusyProvider) || ref.watch(_qualityBusy),
+  (ref) => ref.watch(TestRuns.coverageBusyProvider) || ref.watch(_qualityBusy),
 );
 
 /// Whether the project's quality is being analyzed.

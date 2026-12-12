@@ -10,6 +10,7 @@ import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/preview_code_actions.dart';
 import 'package:fide/providers/preview_controller.dart';
 import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/widget_services/project_scoped.dart';
 import 'package:fide/widgets/panel_tab_spec.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,12 +24,12 @@ final List<PanelTabSpec<RightPanelTab>> rightPanelTabs = [
   ),
   PanelTabSpec(
     RightPanelTab.strings,
-    build: StringsPanel.new,
+    build: () => ProjectScoped((_ /* projectPath */) => const StringsPanel()),
     badge: stringsTabCountProvider,
   ),
   PanelTabSpec(
     RightPanelTab.analyzer,
-    build: AnalyzerPanel.new,
+    build: () => ProjectScoped((path) => AnalyzerPanel(projectPath: path)),
     badge: analyzerFindingCountProvider,
     busy: analyzerBusyProvider,
   ),

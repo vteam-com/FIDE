@@ -24,9 +24,6 @@ class _SharedWidget {
     required this.wrappers,
   });
 
-  /// Name of the parameter every widget takes its key in.
-  static const String _keyParameter = 'key';
-
   /// Whether its unnamed constructor is `const`.
   final bool isConst;
 
@@ -98,8 +95,8 @@ class _SharedWidget {
     final passed = <_Parameter>{};
     for (final argument in call.arguments) {
       if (built.settings.containsKey(argument.name)) continue;
-      final parameter = argument.name == _keyParameter
-          ? _parameterNamed(_keyParameter)
+      final parameter = argument.name == CodeTaxonomy.keyParameter
+          ? _parameterNamed(CodeTaxonomy.keyParameter)
           : _parameterOf(built.argumentNamed(argument.name)?.field);
       if (parameter == null) return null;
       passed.add(parameter);

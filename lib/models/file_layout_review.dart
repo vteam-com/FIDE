@@ -3,6 +3,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:path/path.dart' as p;
 
 part 'file_layout_review.file_layout_plan.dart';

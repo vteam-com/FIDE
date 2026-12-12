@@ -90,8 +90,8 @@ class _Privatizer {
           if (state.root == unit.unit)
             for (final token
                 in state.documentationComment?.tokens ?? const <Token>[])
-              for (final match in RegExp(
-                '\\b${RegExp.escape(name)}\\b',
+              for (final match in wholeIdentifier(
+                name,
               ).allMatches(token.lexeme))
                 TextEdit(token.offset + match.start, name.length, privateName),
         ]),

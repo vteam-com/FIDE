@@ -58,7 +58,7 @@ class AiSkill {
   Map<String, dynamic> toTool() => {
     'type': ModelMessage.functionKey,
     ModelMessage.functionKey: {
-      ModelMessage.nameKey: name,
+      DataKeys.name: name,
       'description': description,
       'parameters': {
         'type': 'object',
