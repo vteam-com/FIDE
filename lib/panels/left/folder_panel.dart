@@ -10,6 +10,8 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/folder_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/file_tree_row.dart';
+import 'package:fide/widget_services/movable_tree_row.dart';
+import 'package:fide/widget_services/project_drop_target.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/folder_node.dart';
 import 'package:fide/widgets/sub_tab_bar.dart';
@@ -22,7 +24,8 @@ part 'folder_panel.node_builder.dart';
 
 /// The Explorer tab, showing one of two views picked from its sub tabs:
 /// the project's folders and files as they are on disk, filtered by name
-/// from the field at the bottom, or fCheck's folder layers
+/// from the field at the bottom, each dragged onto a folder to move it
+/// there, imports following a Dart file, or fCheck's folder layers
 /// ([FolderLayersPanel]).
 class FolderPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
@@ -234,7 +237,14 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
         rootPath: root.path,
         onNodeTapped: toggleOrOpenNode,
         onShowContextMenu: showNodeContextMenu,
+        onMove: moveNode,
       ),
+    );
+    // Dropped below the rows, an entry moves to the project folder
+    final target = ProjectDropTarget(
+      folder: root.path,
+      onMove: moveNode,
+      child: tree,
     );
 
     return LayoutBuilder(
@@ -243,9 +253,12 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
           children: [
             // Unbounded parents get a fixed-height tree instead of Expanded
             if (constraints.maxHeight.isFinite)
-              Expanded(child: tree)
+              Expanded(child: target)
             else
-              SizedBox(height: AppSize.folderPanelFallbackHeight, child: tree),
+              SizedBox(
+                height: AppSize.folderPanelFallbackHeight,
+                child: target,
+              ),
             FilterField(controller: _filter.controller),
           ],
         );

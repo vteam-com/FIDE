@@ -1,13 +1,25 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
+import 'package:fide/models/project_node.dart';
+import 'package:fide/panels/left/folder_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_rename.dart';
+import 'package:fide/widgets/primary_button.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'open_project_helper.dart';
+
+/// How long real time passes between frames while a move runs on disk.
+const Duration _diskStep = Duration(milliseconds: 100);
+
+/// Most waits of [_diskStep] for a move on disk to end.
+const int _diskWaits = 100;
 
 void main() {
   late Directory project;
@@ -144,5 +156,86 @@ void main() {
     expect(read('lib/models/score.dart'), 'class Score {}\n');
     expect(read('lib/main.dart'), "import 'models/score.dart';\n");
     expect(written.keys, unorderedEquals([moved, main]));
+  });
+
+  testWidgets('a Dart file dragged onto a folder of the Explorer moves '
+      'there once confirmed, its imports following', (tester) async {
+    final score = write('lib/score.dart', 'class Score {}\n');
+    write('lib/main.dart', "import 'score.dart';\n");
+    write('test/score_test.dart', "import 'package:demo/score.dart';\n");
+    final models = Directory(p.join(project.path, 'lib/models'))..createSync();
+    final lib = p.join(project.path, 'lib');
+    final root = ProjectNode(
+      name: 'demo',
+      path: project.path,
+      type: ProjectNodeType.directory,
+      children: [
+        ProjectNode(
+          name: 'lib',
+          path: lib,
+          type: ProjectNodeType.directory,
+          children: [
+            ProjectNode(
+              name: 'models',
+              path: models.path,
+              type: ProjectNodeType.directory,
+            ),
+            ProjectNode(
+              name: 'score.dart',
+              path: score,
+              type: ProjectNodeType.file,
+            ),
+          ],
+        ),
+      ],
+    );
+    final explorer = ProviderContainer(
+      parent: container,
+      overrides: [
+        currentProjectRootProvider.overrideWith((_) => root),
+        projectLoadedProvider.overrideWith((_) => true),
+      ],
+    );
+    addTearDown(explorer.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: explorer,
+        child: const MaterialApp(home: Scaffold(body: FolderPanel())),
+      ),
+    );
+    await tester.tap(find.text('lib'));
+    await tester.pump();
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('score.dart')),
+    );
+    await gesture.moveBy(const Offset(0, kTouchSlop * 2));
+    await gesture.moveTo(tester.getCenter(find.text('models')));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PrimaryButton, AppStrings.move));
+    // The move runs on disk: real time passes between frames until its
+    // outcome shows
+    final moved = find.textContaining('Moved score.dart into lib/models');
+    for (var wait = 0; wait < _diskWaits && moved.evaluate().isEmpty; wait++) {
+      await tester.runAsync(() => Future<void>.delayed(_diskStep));
+      await tester.pump();
+    }
+
+    expect(read('lib/models/score.dart'), 'class Score {}\n');
+    expect(read('lib/main.dart'), "import 'models/score.dart';\n");
+    expect(
+      read('test/score_test.dart'),
+      "import 'package:demo/models/score.dart';\n",
+    );
+    expect(moved, findsOneWidget);
+    await tester.tap(find.text(AppStrings.close));
+    await tester.pumpAndSettle();
+    // The analyses the writes woke up wait for saves to pause: the panel
+    // gone, none is left to run
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(AppDuration.saveBurstPause);
+    await tester.pump();
   });
 }

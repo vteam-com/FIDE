@@ -13,7 +13,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
   /// Root of the tree the panel is showing, if a project is loaded.
   ProjectNode? projectRoot;
 
-  /// Create, rename and delete flows for the context menu.
+  /// Create, rename, move and delete flows for the context menu and drops.
   late final FileOperations _fileOperations = FileOperations(
     ref.read(fileEntryServiceProvider),
     (from, to, {required isDirectory}) =>
@@ -100,6 +100,20 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
       case NodeAction.delete:
         _fileOperations.deleteFile(context, node, refreshProjectTree);
     }
+  }
+
+  /// Moves [node], dropped on the tree, into [folder], imports following
+  /// a Dart file it moves ([FileOperations.move]).
+  void moveNode(ProjectNode node, String folder) {
+    final root = projectRoot;
+    if (root == null) return;
+    _fileOperations.move(
+      context,
+      node,
+      folder,
+      refreshProjectTree,
+      projectPath: root.path,
+    );
   }
 
   /// Shows an error message with a copy button.

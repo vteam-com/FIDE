@@ -9,8 +9,10 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/git_file_status_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/widget_services/project_drop_target.dart';
 import 'package:fide/widgets/filename_widget.dart';
 import 'package:fide/widgets/filter_field.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -223,5 +225,55 @@ void main() {
       // Centered in the view
       expect((box.center - view.center).distance, lessThan(1));
     }
+  });
+
+  testWidgets('a row dragged onto a folder asks to move it there, imports '
+      'following; dropped where it is, nothing happens', (tester) async {
+    await _pumpExplorer(tester);
+
+    /// Drags the row named [from] onto the row named [onto].
+    Future<void> drag(String from, String onto) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(from)),
+      );
+      await gesture.moveBy(const Offset(0, kTouchSlop * 2));
+      await gesture.moveTo(tester.getCenter(find.text(onto)));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    await drag('dir0', 'dir0');
+    expect(find.text('Move dir0'), findsNothing);
+
+    await drag('dir0', 'dir1');
+    expect(find.text('Move dir0'), findsOneWidget);
+    expect(
+      find.textContaining('Moves dir0 into dir1; every import, export'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move dir0'), findsNothing);
+  });
+
+  test('an entry moves into any folder but its own and its descendants', () {
+    final file = ProjectNode(
+      name: 'a.dart',
+      path: '/p/lib/a.dart',
+      type: ProjectNodeType.file,
+    );
+    final folder = ProjectNode(
+      name: 'lib',
+      path: '/p/lib',
+      type: ProjectNodeType.directory,
+    );
+
+    expect(ProjectDropTarget.canMove(file, '/p/lib/widgets'), isTrue);
+    expect(ProjectDropTarget.canMove(file, '/p'), isTrue);
+    expect(ProjectDropTarget.canMove(file, '/p/lib'), isFalse);
+    expect(ProjectDropTarget.canMove(folder, '/p/lib'), isFalse);
+    expect(ProjectDropTarget.canMove(folder, '/p/lib/widgets'), isFalse);
+    expect(ProjectDropTarget.canMove(folder, '/p/test'), isTrue);
   });
 }

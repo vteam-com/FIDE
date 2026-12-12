@@ -1,6 +1,6 @@
 part of 'shared_panel_utils.dart';
 
-/// The tree panels' create, rename and delete flows: asks the user through
+/// The tree panels' create, rename, move and delete flows: asks the user through
 /// dialogs, does the work through [FileEntryService], renaming as
 /// [renameInProject] does, refreshes the tree and reports the outcome.
 class FileOperations {
@@ -82,6 +82,52 @@ class FileOperations {
       return files;
     },
   );
+
+  /// Moves [node] into [folder], in the project at [projectPath], every
+  /// directive naming a Dart file it moves following it, as Rename does;
+  /// the app is blocked meanwhile, the move confirmed first in its dialog,
+  /// as a drop can be a slip, then how it went shown there.
+  Future<void> move(
+    BuildContext context,
+    ProjectNode node,
+    String folder,
+    VoidCallback onRefresh, {
+    required String projectPath,
+  }) async {
+    final paths = ProjectPaths(projectPath);
+    final into = p.equals(folder, projectPath)
+        ? 'the project folder'
+        : paths.relativeOf(folder);
+    final to = p.join(folder, node.name);
+    await BlockingTaskDialog.runToOutcome(
+      context,
+      title: '${AppStrings.move} ${node.name}',
+      step: 'Moving ${node.name} into $into…',
+      run: (task) async {
+        final confirmed = await task.confirm(
+          'Moves ${paths.relativeOf(node.path)} into $into; every import, '
+          'export and part naming a Dart file it moves follows it.',
+          confirmLabel: AppStrings.move,
+        );
+        if (!confirmed || task.isCancelled) return null;
+        return ActionGuard.run('move ${node.name}', () async {
+          final written = await _rename(
+            node.path,
+            to,
+            isDirectory: node.isDirectory,
+          );
+          onRefresh();
+          final pointed = written.keys
+              .where((path) => !p.equals(path, to) && !p.isWithin(to, path))
+              .length;
+          return ActionOutcome.success(
+            'Moved ${node.name} into $into'
+            '${pointed == 0 ? '' : ', pointing ${pointed.count(AppStrings.fileNoun)} at it'}',
+          );
+        });
+      },
+    );
+  }
 
   /// Asks for a name and creates a file or folder in [parent].
   Future<void> _createEntry(

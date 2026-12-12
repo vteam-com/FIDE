@@ -1,8 +1,13 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/dialogs/blocking_task_dialog.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/file_system_item.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_node.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';

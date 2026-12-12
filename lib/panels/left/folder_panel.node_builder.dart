@@ -2,7 +2,8 @@ part of 'folder_panel.dart';
 
 /// The row of one node of the Explorer's tree: a directory, whose children
 /// have rows of their own, or a file, highlighted when selected or
-/// revealed, with its outline under it while selected.
+/// revealed, with its outline under it while selected; dragged onto a
+/// folder, it moves there ([MovableTreeRow]).
 class NodeBuilder extends StatelessWidget {
   /// Creates the row of [node].
   const NodeBuilder({
@@ -15,6 +16,7 @@ class NodeBuilder extends StatelessWidget {
     this.rootPath,
     required this.onNodeTapped,
     required this.onShowContextMenu,
+    required this.onMove,
   });
 
   /// Whether a directory [node] is open.
@@ -25,6 +27,9 @@ class NodeBuilder extends StatelessWidget {
 
   /// The node shown.
   final ProjectNode node;
+
+  /// Moves the entry dropped on the row into a folder.
+  final void Function(ProjectNode moved, String folder) onMove;
 
   /// Called with the node tapped and whether it is expanded: toggles a
   /// directory, opens a file.
@@ -44,6 +49,11 @@ class NodeBuilder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return MovableTreeRow(node: node, onMove: onMove, child: _row());
+  }
+
+  /// The row of [node], a folder's or a file's.
+  Widget _row() {
     if (node.isDirectory) {
       return FolderNode(
         node: node,
