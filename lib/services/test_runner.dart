@@ -1,12 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/output_log.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/test_run_outcome.dart';
 import 'package:fide/models/test_suite.dart';
-import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/coverage_harness.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/test_suite_inspector.dart';
@@ -29,26 +27,18 @@ class TestRunner {
   const TestRunner(this._builds, this._inspector);
 
   /// Runs `flutter test` on [path], a test file or folder relative to
-  /// [projectPath], for the AI agent: the line it ends on when every test
-  /// passes, else the failures (each failed test's report and stack
-  /// trace, as the console's Errors filter shows them), cut to
-  /// [AppMetric.aiBuildErrorChars].
-  Future<String> failuresOf(String projectPath, String path) async {
+  /// [projectPath], collecting what it prints rather than streaming it.
+  Future<TestRunOutcome> runCollected(String projectPath, String path) async {
     final written = OutputLogChange();
     final exitCode = await _builds.test(
       projectPath,
       BuildOutput(onOutput: written.addOutput, onError: written.addError),
       paths: [path],
     );
-    final log = OutputLog.empty.apply(written);
-    if (exitCode == 0) {
-      final last = const LineSplitter()
-          .convert(log.output)
-          .lastWhere((line) => line.trim().isNotEmpty, orElse: () => '');
-      return 'Tests passed. ${last.trim()}';
-    }
-    final failures = log.errorEntries.isEmpty ? log.text : log.errorEntries;
-    return 'Tests failed:\n${failures.truncated(AppMetric.aiBuildErrorChars)}';
+    return TestRunOutcome(
+      passed: exitCode == 0,
+      log: OutputLog.empty.apply(written),
+    );
   }
 
   /// Runs `flutter test` in [projectPath] on the files [select] picks from

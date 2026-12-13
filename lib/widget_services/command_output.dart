@@ -1,3 +1,6 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/output_fix.dart';
 import 'package:fide/providers/ai_request.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/widget_services/output_panel.dart';
@@ -57,14 +60,19 @@ class CommandOutput extends ConsumerWidget {
       errorLines: errorLines,
       failed: failed,
       onClear: () => ref.read(commandRunnerProvider.notifier).clearLog(logKey),
-      onFixBuild: isLastBuildFailure
-          ? () => ref.read(aiRequestsProvider).fixBuild()
-          : null,
-      onFixErrors: errorEntries.isEmpty
+      fix: isLastBuildFailure
+          ? OutputFix(
+              AiAction.fixBuild.label,
+              () => ref.read(aiRequestsProvider).fixBuild(),
+            )
+          : errorEntries.isEmpty
           ? null
-          : () => ref
-                .read(aiRequestsProvider)
-                .fixErrors(errorEntries, errorSource),
+          : OutputFix(
+              AppStrings.fixErrors,
+              () => ref
+                  .read(aiRequestsProvider)
+                  .fixErrors(errorEntries, errorSource),
+            ),
     );
   }
 }

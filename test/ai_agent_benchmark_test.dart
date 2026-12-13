@@ -494,15 +494,23 @@ void main() {
                 isDirectory: FileSystemEntity.isDirectorySync(from),
               )).keys,
               // As the AI panel's agents read them
-              findReferences: (path, line, column) =>
-                  finder.find(filePath: path, line: line, column: column),
-              diagnostics: (path) =>
-                  _checker.diagnosticsUnder(projectRoot, path, AiCancelToken()),
-              runTests: (path) => _tests.failuresOf(projectRoot, path),
-              gitChanges: (path) => GitDiffs(_git).changesUnder(
-                projectRoot,
-                p.relative(path, from: projectRoot),
-                commits: AppMetric.aiGitCommitsListed,
+              insights: AgentInsights(
+                findReferences: (path, line, column) => finder.find(
+                  filePath: p.join(projectRoot, path),
+                  line: line,
+                  column: column,
+                ),
+                diagnostics: (path) => _checker.diagnosticsUnder(
+                  projectRoot,
+                  path,
+                  AiCancelToken(),
+                ),
+                runTests: (path) => _tests.runCollected(projectRoot, path),
+                gitChanges: (path) => GitDiffs(_git).changesUnder(
+                  projectRoot,
+                  path,
+                  commits: AppMetric.aiGitCommitsListed,
+                ),
               ),
             ),
           );

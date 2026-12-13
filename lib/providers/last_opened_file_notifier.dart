@@ -26,7 +26,8 @@ class LastOpenedFileNotifier extends PersistedNotifier<String?> {
   /// Starts with no file; [save] records each file opened and [tryReopen]
   /// restores the saved one, checking it with [fileContentReaderProvider]
   /// and showing it as the [selectedFileProvider].
-  LastOpenedFileNotifier() : super(null);
+  @override
+  String? initialValue() => null;
 
   @override
   String? read(SharedPreferences prefs) =>

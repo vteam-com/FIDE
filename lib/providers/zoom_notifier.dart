@@ -11,7 +11,8 @@ final zoomProvider = NotifierProvider<ZoomNotifier, double>(ZoomNotifier.new);
 /// menu and persisted to preferences.
 class ZoomNotifier extends PersistedNotifier<double> {
   /// Starts at [AppZoom.actualSize]; call [load] to restore the saved zoom.
-  ZoomNotifier() : super(AppZoom.actualSize);
+  @override
+  double initialValue() => AppZoom.actualSize;
 
   @override
   double? read(SharedPreferences prefs) => prefs.getDouble(PrefKeys.zoom);

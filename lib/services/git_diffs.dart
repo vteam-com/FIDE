@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/git_changes.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_entry_service.dart';
 import 'package:fide/services/git_runner.dart';
@@ -30,41 +31,34 @@ class GitDiffs {
   final FileEntryService _entries;
 
   /// What changed under [path] (a file or folder, relative to the
-  /// repository folder [root], `.` for all) for the AI agent: its last
-  /// [commits] touching it, then the files changed since the last commit,
-  /// staged or not, untracked ones too, then their diff against it, moves
-  /// shown as renames; each part left out when git can't tell it, as in a
-  /// repository with no commit yet.
-  Future<String> changesUnder(
+  /// repository folder [root], `.` for all): its last [commits] touching
+  /// it, the files changed since the last commit, and their diff against
+  /// it.
+  Future<GitChanges> changesUnder(
     String root,
     String path, {
     required int commits,
   }) async {
     Future<String> git(List<String> args) async =>
         (await _git.outputOf(root, args))?.trimRight() ?? '';
-    final log = await git([
-      'log',
-      '-$commits',
-      '--date=relative',
-      '--format=%h %ad %s',
-      '--',
-      path,
-    ]);
-    final status = await git([
-      'status',
-      '--short',
-      '--untracked-files=all',
-      '--',
-      path,
-    ]);
-    final diff = await git([DataKeys.diff, DataKeys.head, '-M', '--', path]);
-    return [
-      if (log.isNotEmpty) 'Last commits:\n$log',
-      status.isEmpty
-          ? 'Nothing changed since the last commit.'
-          : 'Changed since the last commit (git status):\n$status',
-      if (diff.isNotEmpty) 'Diff against the last commit:\n$diff',
-    ].join('\n\n');
+    return GitChanges(
+      log: await git([
+        'log',
+        '-$commits',
+        '--date=relative',
+        '--format=%h %ad %s',
+        '--',
+        path,
+      ]),
+      status: await git([
+        'status',
+        '--short',
+        '--untracked-files=all',
+        '--',
+        path,
+      ]),
+      diff: await git([DataKeys.diff, DataKeys.head, '-M', '--', path]),
+    );
   }
 
   /// The two sides of the change to the absolute [filePath] since HEAD:

@@ -2,7 +2,6 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
-import 'package:fide/models/code_declaration.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/ai_prompt_quote.dart';
@@ -67,21 +66,23 @@ enum CaretAction {
 
   /// Whether the action applies to [caret]: the declaration actions to a
   /// name of a Dart file, in an open project; the search to any text;
-  /// Accept Word to a name holding a word the Spelling check flags there.
-  bool appliesTo(EditorCaret caret, WidgetRef ref) =>
+  /// Accept Word to a name holding a word the Spelling check flags there;
+  /// Ask AI to any place of a file of the open project.
+  bool appliesTo(EditorCaret caret, WidgetRef ref) {
+    final onName = caret.name.isNotEmpty;
+    return switch (this) {
       // Cheap, as the light bulb asks on each caret move: the quote, which
       // may parse the file, is made once pressed
-      this == askAi && _relativePath(ref, caret) != null ||
-      caret.name.isNotEmpty &&
-          switch (this) {
-            askAi => false,
-            searchInFiles => true,
-            acceptWord => _unknownWord(ref, caret) != null,
-            closeCoverageGap => _gapAt(ref, caret) != null,
-            goToDefinition || rename =>
-              FileTypeUtils.isDartFile(caret.filePath) &&
-                  ref.read(referenceFinderProvider) != null,
-          };
+      askAi => _relativePath(ref, caret) != null,
+      searchInFiles => onName,
+      acceptWord => onName && _unknownWord(ref, caret) != null,
+      closeCoverageGap => onName && _gapAt(ref, caret) != null,
+      goToDefinition || rename =>
+        onName &&
+            FileTypeUtils.isDartFile(caret.filePath) &&
+            ref.read(referenceFinderProvider) != null,
+    };
+  }
 
   /// The light bulb's menu for [caret]: the actions applying to its name,
   /// then the file's reveals (in the system's file manager, FIDE's
@@ -157,20 +158,10 @@ enum CaretAction {
             document.filePath != path ||
             !FileTypeUtils.isDartFile(path)
         ? null
-        : CodeDeclarations.of(document.content)
-              .where(
-                (declaration) =>
-                    declaration.line <= caret.line &&
-                    caret.line <= declaration.endLine,
-              )
-              .fold<CodeDeclaration?>(
-                null,
-                (innermost, declaration) =>
-                    innermost == null ||
-                        declaration.lineCount < innermost.lineCount
-                    ? declaration
-                    : innermost,
-              );
+        : CodeDeclarations.innermostAt(
+            CodeDeclarations.of(document.content),
+            caret.line,
+          );
     return PromptQuotes.of(
       relative,
       holder?.line ?? caret.line,

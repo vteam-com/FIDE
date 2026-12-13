@@ -11,9 +11,10 @@ import 'package:fide/services/declaration_finder.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:path/path.dart' as p;
 
-/// Finds the uses of the declaration of a name, the line and column
-/// given, through the project's resolved analysis (`CodeNavigator.find`),
-/// so `add` finds the calls of that `add` alone.
+/// Finds the uses of the declaration at a 1-based line and column of a
+/// file, by path relative to the project root, through the project's
+/// resolved analysis (`CodeNavigator.find`), so `add` finds the calls of
+/// that `add` alone.
 typedef UsesFinder = Future<List<SearchResult>> Function(
   String filePath,
   int line,
@@ -66,7 +67,7 @@ class DeclarationUses {
     if (found.length > 1) return _ambiguous(name, found);
     final SourceDeclaration(:path, :declaration) = found.single;
     final uses = await _uses(
-      _files.resolve(path),
+      path,
       declaration.start.line,
       declaration.start.column,
     );
@@ -107,17 +108,11 @@ class DeclarationUses {
       final declarations = byFile[path] ??= CodeDeclarations.of(
         await _files.read(path),
       );
-      final line = use.location.line;
-      CodeDeclaration? innermost;
-      for (final declaration in declarations) {
-        if (declaration.line <= line &&
-            line <= declaration.endLine &&
-            (innermost == null ||
-                declaration.lineCount < innermost.lineCount)) {
-          innermost = declaration;
-        }
-      }
-      if (innermost != null) holders[use] = innermost;
+      final holder = CodeDeclarations.innermostAt(
+        declarations,
+        use.location.line,
+      );
+      if (holder != null) holders[use] = holder;
     }
     return holders;
   }

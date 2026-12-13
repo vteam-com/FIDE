@@ -42,9 +42,7 @@ abstract final class PromptQuotes {
       }
       final path = match.namedGroup('path')!;
       final file = p.normalize(p.join(projectPath, path));
-      if (!p.isWithin(projectPath, file) || !File(file).existsSync()) {
-        continue;
-      }
+      if (!p.isWithin(projectPath, file)) continue;
       final first = int.parse(match.namedGroup('first')!);
       final last = int.tryParse(match.namedGroup('last') ?? '') ?? first;
       try {

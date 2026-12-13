@@ -18,6 +18,22 @@ abstract final class CodeDeclarations {
     ];
   }
 
+  /// The innermost of [declarations] spanning the 1-based [line]: a
+  /// method rather than its class; null when none does.
+  static CodeDeclaration? innermostAt(
+    Iterable<CodeDeclaration> declarations,
+    int line,
+  ) {
+    CodeDeclaration? innermost;
+    for (final declaration in declarations) {
+      if (declaration.contains(line) &&
+          (innermost == null || declaration.lineCount < innermost.lineCount)) {
+        innermost = declaration;
+      }
+    }
+    return innermost;
+  }
+
   /// The declarations [declaration] makes: itself, each of its variables
   /// for a variable list, then its members.
   static Iterable<CodeDeclaration> _topLevel(

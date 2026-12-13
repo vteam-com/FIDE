@@ -1,4 +1,5 @@
 import 'package:fide/models/dart_analysis.dart';
+import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/dart_analyzer.dart';
@@ -62,13 +63,16 @@ void main() {
       _FakeBuilds(const [], 0),
     );
 
+    /// The report of what `dart analyze` finds under [path].
+    Future<String> reportOf(String path) async => AgentReports.diagnostics(
+      await checker.diagnosticsUnder(_root, path, AiCancelToken()),
+      projectPath: _root,
+      path: path,
+    );
+
     test('lists the findings of a file, errors first', () async {
       expect(
-        await checker.diagnosticsUnder(
-          _root,
-          '$_root/lib/a.dart',
-          AiCancelToken(),
-        ),
+        await reportOf('lib/a.dart'),
         'lib/a.dart:2: error: Undefined name. (undefined_identifier)\n'
         'lib/a.dart:4: warning: Unused field. (unused_field)\n'
         'lib/a.dart:9: info: Sort members. (sort_members)',
@@ -76,28 +80,27 @@ void main() {
     });
 
     test('lists those of a folder, and says when it finds none', () async {
-      final all = await checker.diagnosticsUnder(
-        _root,
-        '$_root/lib',
-        AiCancelToken(),
-      );
-      expect(all.split('\n'), hasLength(4));
-
       expect(
-        await checker.diagnosticsUnder(_root, '$_root/test', AiCancelToken()),
-        'dart analyze finds no problem in test.',
+        await checker.diagnosticsUnder(_root, 'lib', AiCancelToken()),
+        hasLength(4),
       );
+
+      expect(await reportOf('test'), 'dart analyze finds no problem in test.');
     });
   });
 
   group('run_tests', () {
     /// The report of a test run printing [lines], exiting with [exitCode].
-    Future<String> reportOf(List<String> lines, {int exitCode = 0}) {
+    Future<String> reportOf(List<String> lines, {int exitCode = 0}) async {
       final builds = _FakeBuilds(lines, exitCode);
-      return TestRunner(
+      final outcome = await TestRunner(
         builds,
         const TestSuiteInspector(ProjectFileWalker()),
-      ).failuresOf(_root, 'test/cart_test.dart');
+      ).runCollected(_root, 'test/cart_test.dart');
+      expect(builds.tested, [
+        ['test/cart_test.dart'],
+      ]);
+      return AgentReports.testRun(outcome);
     }
 
     test('says the tests passed, with the line the run ends on', () async {

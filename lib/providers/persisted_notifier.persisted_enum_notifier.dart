@@ -5,15 +5,21 @@ part of 'persisted_notifier.dart';
 /// starting one.
 abstract class PersistedEnumNotifier<T extends Enum>
     extends PersistedNotifier<T> {
-  /// Starts at [initial] until [load] restores the value saved under
+  /// Starts at [_initial] until [load] restores the value saved under
   /// [_key]; a saved name none of [_values] has is ignored.
-  PersistedEnumNotifier(super.initial, this._key, this._values);
+  PersistedEnumNotifier(this._initial, this._key, this._values);
+
+  /// The value shown until [load] restores the saved one.
+  final T _initial;
 
   /// The preference the value's name is saved under.
   final String _key;
 
   /// Every value the preference may name.
   final List<T> _values;
+
+  @override
+  T initialValue() => _initial;
 
   @override
   T? read(SharedPreferences prefs) {

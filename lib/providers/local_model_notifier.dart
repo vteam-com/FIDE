@@ -15,18 +15,12 @@ final localModelProvider = NotifierProvider<LocalModelNotifier, String>(
 /// recommends ([LocalModel]) or any other downloaded, picked in the AI
 /// panel's footer and persisted to preferences.
 class LocalModelNotifier extends PersistedNotifier<String> {
-  /// Starts at [LocalModel.defaultModel] until built; call [load] to
-  /// restore the saved choice.
-  LocalModelNotifier() : super(LocalModel.defaultModel.tag);
-
   /// The model for the computer's memory ([LocalModel.forMemory]) until
   /// [load] restores the one picked: Qwen3 Coder on 32 GB or more, as
   /// MiMo, made for 16 GB, is less reliable at multi-file edits.
   @override
-  String build() {
-    super.build();
-    return LocalModel.forMemory(ref.watch(systemMemoryGbProvider)).tag;
-  }
+  String initialValue() =>
+      LocalModel.forMemory(ref.watch(systemMemoryGbProvider)).tag;
 
   /// The saved tag; a [LocalModel] name, as earlier versions saved, reads
   /// as its tag.

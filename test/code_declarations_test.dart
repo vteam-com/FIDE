@@ -80,6 +80,23 @@ void main() {
     expect(method.isNamed('Box'), isFalse);
   });
 
+  test('the innermost declaration holding a line is found', () {
+    final declarations = CodeDeclarations.of(
+      [
+        'class Box {', // 1
+        '  void open() {', // 2
+        '    print(1);', // 3
+        '  }', // 4
+        '}', // 5
+        '', // 6
+      ].join('\n'),
+    );
+
+    expect(CodeDeclarations.innermostAt(declarations, 3)?.name, 'open');
+    expect(CodeDeclarations.innermostAt(declarations, 5)?.name, 'Box');
+    expect(CodeDeclarations.innermostAt(declarations, 6), isNull);
+  });
+
   test('a kind is asked for by its label, its group or any', () {
     expect(CodeDeclarationKind.method.matches('function'), isTrue);
     expect(CodeDeclarationKind.method.matches('Method'), isTrue);

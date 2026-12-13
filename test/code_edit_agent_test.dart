@@ -3,9 +3,12 @@ import 'dart:isolate';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/chat_message.dart';
+import 'package:fide/models/git_changes.dart';
+import 'package:fide/models/output_log.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
+import 'package:fide/models/test_run_outcome.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/project_file_store.dart';
@@ -1166,7 +1169,7 @@ void main() {
 
     /// Uses the analyzer would resolve: `add` called once, in Home.build.
     Future<List<SearchResult>> uses(String path, int line, int column) async {
-      expect((path, line, column), ('/project/lib/cart.dart', 2, 3));
+      expect((path, line, column), ('lib/cart.dart', 2, 3));
       return [
         SearchResult(
           location: const SourceLocation('/project/lib/home.dart', 3),
@@ -1221,10 +1224,7 @@ void main() {
         onStep: (_) {},
         onFileWritten: (_) async {},
         checkBuild: () async => '',
-        findReferences: (_, _, _) async => const [],
-        diagnostics: (_) async => '',
-        gitChanges: (_) async => '',
-        runTests: (_) async => '',
+        insights: _insightsOf(),
       ),
     );
     List<String> offered(String request, {required bool edits}) => [
@@ -1278,10 +1278,12 @@ void main() {
         onStep: (_) {},
         onFileWritten: (_) async {},
         checkBuild: () async => '',
-        runTests: (path) async {
-          ran.add(path);
-          return 'Tests passed.';
-        },
+        insights: _insightsOf(
+          runTests: (path) async {
+            ran.add(path);
+            return TestRunOutcome(passed: true, log: OutputLog.empty);
+          },
+        ),
       ),
     );
 
@@ -1290,3 +1292,15 @@ void main() {
     expect(ran, ['test/cart_test.dart']);
   });
 }
+
+/// Insights reading nothing, the tests run through [runTests] when given.
+AgentInsights _insightsOf({
+  Future<TestRunOutcome> Function(String path)? runTests,
+}) => AgentInsights(
+  findReferences: (_, _, _) async => const [],
+  diagnostics: (_) async => const [],
+  gitChanges: (_) async => const GitChanges(log: '', status: '', diff: ''),
+  runTests:
+      runTests ??
+      (_) async => TestRunOutcome(passed: true, log: OutputLog.empty),
+);

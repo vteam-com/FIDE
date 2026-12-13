@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/output_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/ai_button.dart';
@@ -16,7 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   /// Shows an [OutputPanel] of [text], cleared by [onClear] and fixed by
-  /// [onFixBuild].
+  /// [onFixBuild] as Fix Build.
   Future<void> show(
     WidgetTester tester,
     String text, {
@@ -33,7 +34,9 @@ void main() {
             text: text,
             failed: failed,
             onClear: onClear ?? () {},
-            onFixBuild: onFixBuild,
+            fix: onFixBuild == null
+                ? null
+                : OutputFix(AiAction.fixBuild.label, onFixBuild),
           ),
         ),
       ),

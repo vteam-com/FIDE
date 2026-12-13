@@ -1,9 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/file_location.dart';
 import 'package:fide/models/output_entries.dart';
 import 'package:fide/models/output_filter.dart';
+import 'package:fide/models/output_fix.dart';
 import 'package:fide/models/output_severity.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -44,8 +44,7 @@ class OutputPanel extends ConsumerStatefulWidget {
     this.errorLines = const {},
     this.failed = false,
     required this.onClear,
-    this.onFixBuild,
-    this.onFixErrors,
+    this.fix,
   });
 
   /// The indexes of the lines of [text] that came as errors (stderr).
@@ -61,13 +60,9 @@ class OutputPanel extends ConsumerStatefulWidget {
   /// the text, which hides the section until there is output again.
   final VoidCallback onClear;
 
-  /// Hands the failed build to the AI to fix, as the header's Fix Build
-  /// button does, the AI panel's [AiAction.fixBuild]; no button when null.
-  final VoidCallback? onFixBuild;
-
-  /// Hands the errors shown to the AI to fix, as the header's Fix Errors
-  /// button does, when [onFixBuild] is null; no button when null.
-  final VoidCallback? onFixErrors;
+  /// The fix the header's AI button offers: Fix Build for a failed
+  /// build, Fix Errors for other errors; no button when null.
+  final OutputFix? fix;
 
   /// The command output shown.
   final String text;
@@ -171,12 +166,10 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
         spacing: AppSpacing.tiny,
         children: [
           ?_buildFilters(filter),
-          if (widget.onFixBuild ?? widget.onFixErrors case final onFix?)
+          if (widget.fix case final fix?)
             AiButton(
-              label: widget.onFixBuild == null
-                  ? AppStrings.fixErrors
-                  : AiAction.fixBuild.label,
-              onPressed: onFix,
+              label: fix.label,
+              onPressed: fix.onPressed,
               besideQuickFix: false,
             ),
           CopyButton(text: _shownText(filter)),

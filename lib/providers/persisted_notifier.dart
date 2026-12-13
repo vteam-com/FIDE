@@ -22,14 +22,9 @@ final sharedPreferencesProvider = FutureProvider<SharedPreferences>(
 /// one. Preferences are optional: a failed load or save leaves the value
 /// shown as it is, and a load ending after [persist] showed a newer value,
 /// or after the notifier was built again, keeps that one. A subclass only
-/// says how its value is [read] and written ([write]).
+/// says what it starts at ([initialValue]) and how its value is [read]
+/// and written ([write]).
 abstract class PersistedNotifier<T> extends Notifier<T> {
-  /// Starts at [_initial] until [load] restores the saved value.
-  PersistedNotifier(this._initial);
-
-  /// The value shown until [load] restores the saved one.
-  final T _initial;
-
   /// The preferences the value is saved in.
   late Future<SharedPreferences> _prefs;
 
@@ -37,11 +32,17 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
   /// doesn't overwrite it.
   int _persisted = 0;
 
+  /// Starts at [initialValue] until [load] restores the saved value.
   @override
   T build() {
     _prefs = ref.watch(sharedPreferencesProvider.future);
-    return _initial;
+    return initialValue();
   }
+
+  /// The value shown until [load] restores the saved one, read as the
+  /// notifier builds, so it may watch other providers through [ref].
+  @protected
+  T initialValue();
 
   /// The value saved in [prefs], or null when none was.
   @protected

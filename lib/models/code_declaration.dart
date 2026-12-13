@@ -47,6 +47,9 @@ class CodeDeclaration {
     _ => name,
   };
 
+  /// Whether it spans the 1-based [line], from [line] to [endLine].
+  bool contains(int line) => this.line <= line && line <= endLine;
+
   /// Whether [written], a name as the model wrote it, names this
   /// declaration: its own name, or its [qualifiedName].
   bool isNamed(String written) => written == name || written == qualifiedName;

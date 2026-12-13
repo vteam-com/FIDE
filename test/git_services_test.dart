@@ -6,6 +6,7 @@ import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/git_sync_counts.dart';
+import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/git_diff_stats_reader.dart';
 import 'package:fide/services/git_diffs.dart';
 import 'package:fide/services/git_history.dart';
@@ -203,8 +204,10 @@ void main() {
     File(path.join(repo.path, 'lib', 'new.dart')).writeAsStringSync('new\n');
     File(path.join(repo.path, 'other.txt')).writeAsStringSync('elsewhere\n');
 
-    final changes = await diffs.changesUnder(repo.path, 'lib', commits: 5);
+    final found = await diffs.changesUnder(repo.path, 'lib', commits: 5);
+    final changes = AgentReports.gitChanges(found);
 
+    expect(found.status.split('\n'), [' M lib/main.dart', '?? lib/new.dart']);
     expect(changes, startsWith('Last commits:\n'));
     expect(changes, contains(' init'));
     expect(changes, contains(' M lib/main.dart'));
@@ -214,7 +217,9 @@ void main() {
   });
 
   test('changes under a clean path say nothing changed', () async {
-    final changes = await diffs.changesUnder(repo.path, '.', commits: 5);
+    final changes = AgentReports.gitChanges(
+      await diffs.changesUnder(repo.path, '.', commits: 5),
+    );
 
     expect(changes, contains('Nothing changed since the last commit.'));
     expect(changes, isNot(contains('Diff')));

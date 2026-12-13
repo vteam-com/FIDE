@@ -24,9 +24,10 @@ final accessibleMruFoldersProvider = Provider<Set<String>>(
 /// The only writer of [PrefKeys.mruFolders]; every screen that lists or
 /// edits recent projects goes through it.
 class MruFoldersNotifier extends PersistedNotifier<List<String>> {
-  /// Creates an empty list; call [load] to restore the saved one, dropping
+  /// Starts with no folder; call [load] to restore the saved ones, dropping
   /// the folders [fileEntryServiceProvider] no longer finds.
-  MruFoldersNotifier() : super(const []);
+  @override
+  List<String> initialValue() => const [];
 
   /// The saved folders that exist, normalized as projects load, each
   /// once: a path saved with a trailing slash is the same folder.

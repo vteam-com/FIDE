@@ -203,34 +203,47 @@ class CodeEditAgentFactory {
         build: checksWithBuild,
         onBuildErrors: _onBuildErrors,
       ),
-      findReferences: (filePath, line, column) async {
-        final navigator = _navigator();
-        if (navigator == null) throw StateError('No project is open.');
-        try {
-          return await navigator.find(
-            filePath: filePath,
+      insights: _insights(projectPath, cancel),
+    );
+  }
+
+  /// What an agent editing the project at [projectPath], stopped by
+  /// [cancel], reads beyond its files; see [AgentInsights].
+  AgentInsights _insights(String projectPath, AiCancelToken cancel) =>
+      AgentInsights(
+        findReferences: (path, line, column) => _readable(() async {
+          final navigator = _navigator();
+          if (navigator == null) throw StateError('No project is open.');
+          return navigator.find(
+            filePath: p.join(projectPath, path),
             line: line,
             column: column,
           );
-        } on Exception catch (e) {
-          // The agent tells the model what failed, which may then search
-          throw StateError(ReadableError.describe(e));
-        }
-      },
-      diagnostics: (path) async {
-        try {
-          return await _checker.diagnosticsUnder(projectPath, path, cancel);
-        } on Exception catch (e) {
-          cancel.throwIfCancelled();
-          throw StateError(ReadableError.describe(e));
-        }
-      },
-      gitChanges: (path) => _git.changesUnder(
-        projectPath,
-        p.relative(path, from: projectPath),
-        commits: AppMetric.aiGitCommitsListed,
-      ),
-      runTests: (path) => _tests.failuresOf(projectPath, path),
-    );
+        }, cancel),
+        diagnostics: (path) => _readable(
+          () => _checker.diagnosticsUnder(projectPath, path, cancel),
+          cancel,
+        ),
+        gitChanges: (path) => _git.changesUnder(
+          projectPath,
+          path,
+          commits: AppMetric.aiGitCommitsListed,
+        ),
+        runTests: (path) => _tests.runCollected(projectPath, path),
+      );
+
+  /// What [read] completes with; its failure, unless [cancel] stopped it,
+  /// as a [StateError] saying why, which the agent tells the model, which
+  /// may then search instead.
+  static Future<T> _readable<T>(
+    Future<T> Function() read,
+    AiCancelToken cancel,
+  ) async {
+    try {
+      return await read();
+    } on Exception catch (e) {
+      cancel.throwIfCancelled();
+      throw StateError(ReadableError.describe(e));
+    }
   }
 }

@@ -14,7 +14,8 @@ final markdownPreviewProvider = NotifierProvider<MarkdownPreviewNotifier, bool>(
 /// last chose.
 class MarkdownPreviewNotifier extends PersistedNotifier<bool> {
   /// Starts showing the text; call [load] to restore the saved choice.
-  MarkdownPreviewNotifier() : super(false);
+  @override
+  bool initialValue() => false;
 
   @override
   bool? read(SharedPreferences prefs) =>

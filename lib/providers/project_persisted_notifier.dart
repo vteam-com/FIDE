@@ -11,9 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// nothing to save while none is open. A subclass only says how its value
 /// is decoded ([fromJson]) and encoded ([toJson]).
 abstract class ProjectPersistedNotifier<T> extends PersistedNotifier<T> {
-  /// Starts at [initial] until [load] restores the value saved for the
+  /// Starts at [_initial] until [load] restores the value saved for the
   /// project under [_keyPrefix].
-  ProjectPersistedNotifier(super.initial, this._keyPrefix);
+  ProjectPersistedNotifier(this._initial, this._keyPrefix);
+
+  /// The value shown until [load] restores the one saved for the project.
+  final T _initial;
 
   /// What the preference key of a project's value starts with.
   final String _keyPrefix;
@@ -39,6 +42,9 @@ abstract class ProjectPersistedNotifier<T> extends PersistedNotifier<T> {
     _loaded = _projectPath == null ? Future.value() : load();
     return initial;
   }
+
+  @override
+  T initialValue() => _initial;
 
   /// The value [json], decoded from what [toJson] saved; throws for
   /// invalid saved data, which [load] ignores.

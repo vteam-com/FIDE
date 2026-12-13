@@ -1,5 +1,3 @@
-import 'package:fide/constants/core_constants.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/output_log.dart';
@@ -21,15 +19,11 @@ class BuildChecker {
 
   final FlutterBuildService _builds;
 
-  /// What `dart analyze` finds under the absolute [path], a file or
-  /// folder of the project at [projectPath], for the AI agent: the
-  /// errors, then the warnings, then the infos, one `path:line: severity:
-  /// message (code)` per line, at most [AppMetric.aiDiagnosticsListed],
-  /// the others counted; a line saying so when it finds none. [cancel]
-  /// stops the analysis.
+  /// What `dart analyze` finds under [path], a file or folder relative to
+  /// the project at [projectPath]; [cancel] stops the analysis.
   ///
   /// Throws when `dart analyze` can't analyze the project.
-  Future<String> diagnosticsUnder(
+  Future<List<DartDiagnostic>> diagnosticsUnder(
     String projectPath,
     String path,
     AiCancelToken cancel,
@@ -38,37 +32,14 @@ class BuildChecker {
       projectPath,
       stop: cancel.whenCancelled,
     );
-    // Errors first, then warnings, then the infos
-    const order = [StatusTone.error, StatusTone.warning];
-    int rank(DartDiagnostic diagnostic) {
-      final index = order.indexOf(diagnostic.tone);
-      return index < 0 ? order.length : index;
-    }
-
-    final found = [
-      for (final diagnostic in analysis.diagnostics)
-        if (diagnostic.path == path || p.isWithin(path, diagnostic.path))
-          diagnostic,
-    ]..sort((a, b) => rank(a) - rank(b));
-    final where = p.relative(path, from: projectPath);
-    if (found.isEmpty) return 'dart analyze finds no problem in $where.';
-    final listed = found.take(AppMetric.aiDiagnosticsListed);
+    final under = p.join(projectPath, path);
     return [
-      for (final diagnostic in listed)
-        '${p.relative(diagnostic.path, from: projectPath)}:${diagnostic.line}: '
-            '${_severityOf(diagnostic.tone)}: ${diagnostic.message} '
-            '(${diagnostic.code})',
-      if (found.length > listed.length)
-        '… and ${found.length - listed.length} more.',
-    ].join('\n');
+      for (final diagnostic in analysis.diagnostics)
+        if (p.equals(diagnostic.path, under) ||
+            p.isWithin(under, diagnostic.path))
+          diagnostic,
+    ];
   }
-
-  /// How `dart analyze` names a finding of [tone].
-  static String _severityOf(StatusTone tone) => switch (tone) {
-    StatusTone.error => DataKeys.error,
-    StatusTone.warning => 'warning',
-    _ => 'info',
-  };
 
   /// The compile errors of the project at [projectPath], one
   /// `path:line: message` per line, empty when there are none, as
