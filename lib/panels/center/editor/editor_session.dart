@@ -8,6 +8,7 @@ import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/editor_diff_outcome.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_language_server.dart';
@@ -41,7 +42,9 @@ class EditorSession extends ChangeNotifier {
     // Opening a file, CodeForge would show the server the file as saved,
     // read from disk, unless it is served from a URL
     if (languageServer != null) code.fileUrl = _servedFromEditor;
-    code.addListener(_onCodeChanged);
+    code
+      ..setUndoController(undo)
+      ..addListener(_onCodeChanged);
   }
 
   /// The [CodeForgeController.fileUrl] telling CodeForge that the text is
@@ -51,6 +54,11 @@ class EditorSession extends ChangeNotifier {
 
   /// The editor's text and selection.
   final CodeForgeController code;
+
+  /// The edits of [code] to undo and redo, kept while the diff view stands
+  /// in for the editor, so a change it discards can be undone, and cleared
+  /// when another file loads, whose offsets they aren't.
+  final UndoRedoController undo = UndoRedoController();
 
   final OpenDocumentsNotifier _documents;
 
@@ -159,6 +167,21 @@ class EditorSession extends ChangeNotifier {
       notifyListeners();
     }
     return refusal;
+  }
+
+  /// Puts back a change of the [diff] as committed: applies [edit], made
+  /// on the diff's modified text, to the editor's text as one edit to
+  /// undo, then shows the diff of the text it leaves. An edit made on a
+  /// text the editor no longer holds is dropped.
+  void discardChange(TextEdit edit) {
+    final diff = _diff;
+    if (diff == null || diff.newText != code.text) return;
+    // Never merged with the typing before it, so undone alone
+    final step = undo.beginCompoundOperation();
+    code.replaceRange(edit.offset, edit.end, edit.replacement);
+    step.end();
+    _diff = (oldText: diff.oldText, newText: code.text);
+    notifyListeners();
   }
 
   /// Forgets the loaded [diff].
@@ -274,6 +297,7 @@ class EditorSession extends ChangeNotifier {
     _isUnreadable = document.isUnreadable;
     if (_isUnreadable || wasUnreadable) code.readOnly = _isUnreadable;
     _quietly(() => code.text = document.content);
+    undo.clear();
     _showToLanguageServer();
     restoreSelection(document.selection);
     _publishedVersion = code.contentVersion;
@@ -324,6 +348,7 @@ class EditorSession extends ChangeNotifier {
     }
     if (code.openedFile case final shown?) _languageServer?.close(shown);
     code.dispose();
+    undo.dispose();
     super.dispose();
   }
 

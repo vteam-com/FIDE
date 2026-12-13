@@ -5,11 +5,13 @@ import 'package:fide/models/editor_diff_outcome.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/models/open_documents.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/git_diffs.dart';
 import 'package:fide/services/git_runner.dart';
+import 'package:fide/services/line_diff.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -235,6 +237,46 @@ void main() {
     session.load(documents.state.active!);
 
     expect(session.showsDiff, isFalse);
+  });
+
+  test('discardChange puts a change back as one edit to undo', () async {
+    git.headText = 'a\nb\nc\n';
+    session.code.text = 'a\nB\nc\nd\n';
+    // Typed before: the discard is undone alone, not with it
+    session.code.replaceRange(0, 0, 'x');
+    session.code.replaceRange(0, 1, '');
+    await session.loadDiff();
+    final rows = LineDiff.computeLines('a\nb\nc\n', 'a\nB\nc\nd\n');
+    final starts = LineDiff.changeStarts(rows);
+
+    session.discardChange(LineDiff.discardChange(rows, starts.first));
+
+    expect(session.code.text, 'a\nb\nc\nd\n');
+    expect(session.diff, (oldText: 'a\nb\nc\n', newText: 'a\nb\nc\nd\n'));
+    expect(documents.state.active!.content, 'a\nb\nc\nd\n');
+
+    session.undo.undo();
+    expect(session.code.text, 'a\nB\nc\nd\n');
+  });
+
+  test('discardChange drops an edit made on another text', () async {
+    git.headText = 'a\n';
+    session.code.text = 'b\n';
+    await session.loadDiff();
+    session.code.text = 'c\n';
+
+    session.discardChange(const TextEdit(0, 1, 'a'));
+
+    expect(session.code.text, 'c\n');
+  });
+
+  test('load forgets the edits of the file shown before', () {
+    session.code.replaceRange(0, 0, '// ');
+    expect(session.undo.canUndo, isTrue);
+
+    session.load(documents.state.active!);
+
+    expect(session.undo.canUndo, isFalse);
   });
 
   test('caret tells the name at the caret and its line', () {

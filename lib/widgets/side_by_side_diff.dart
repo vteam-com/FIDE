@@ -4,9 +4,11 @@ import 'package:fide/models/diff_row.dart';
 import 'package:fide/models/diff_type.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unified_diff.dart';
 import 'package:fide/services/line_diff.dart';
 import 'package:fide/widgets/busy_bar.dart';
+import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/diff_sides_box.dart';
 import 'package:fide/widgets/loading_indicator.dart';
@@ -24,13 +26,16 @@ part 'side_by_side_diff.minimap.dart';
 /// added lines in green, and lines edited in place as one row with their
 /// changed characters marked, with buttons to jump between changes and a
 /// minimap of where the changes are; lines wider than their side scroll
-/// sideways, or wrap while Wrap Lines is on.
+/// sideways, or wrap while Wrap Lines is on. Given [onDiscardChange], each
+/// change offers Discard Change in a gutter between the sides, as VS Code
+/// and JetBrains IDEs do.
 class SideBySideDiff extends StatefulWidget {
   /// Creates a diff of [oldText] against [newText].
   const SideBySideDiff({
     super.key,
     required this.oldText,
     required this.newText,
+    this.onDiscardChange,
   });
 
   /// The modified version, shown on the right.
@@ -39,11 +44,18 @@ class SideBySideDiff extends StatefulWidget {
   /// The original version, shown on the left.
   final String oldText;
 
+  /// Applies the edit of [newText] putting a change back as [oldText] has
+  /// it; no change can be discarded when null.
+  final ValueChanged<TextEdit>? onDiscardChange;
+
   @override
   State<SideBySideDiff> createState() => _SideBySideDiffState();
 }
 
 class _SideBySideDiffState extends State<SideBySideDiff> {
+  /// [_changeStarts], to tell a row starting a change.
+  Set<int> _changeStartSet = const {};
+
   /// Where each change starts in [_lines].
   List<int> _changeStarts = const [];
 
@@ -164,7 +176,8 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
           ? (index, _ /* dimensions */) => geometry.heightOf(index)
           : null,
       itemCount: lines.length,
-      itemBuilder: (_ /* context */, index) => _buildRow(lines[index], index),
+      itemBuilder: (_ /* context */, index) =>
+          _buildRow(lines, lines[index], index),
     );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,14 +236,17 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     );
   }
 
-  /// Diff row [index]: the original side, a divider and the modified
-  /// side, the deleted side tinted red and the added one green, the side
-  /// missing the line hatched; a modified line marks its changed
-  /// characters more.
-  Widget _buildRow(DiffRow line, int index) {
+  /// Diff row [index] of [lines]: the original side, a divider, the
+  /// gutter while changes can be discarded, and the modified side, the
+  /// deleted side tinted red and the added one green, the side missing the
+  /// line hatched; a modified line marks its changed characters more.
+  Widget _buildRow(List<DiffRow> lines, DiffRow line, int index) {
     final modified = line.type == DiffType.modification;
     final top = _geometry.topOf(index);
+    final onDiscardChange = widget.onDiscardChange;
     return Row(
+      // A wrapped row's button beside its first line
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSide(
           line.oldLine,
@@ -240,6 +256,19 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
           top,
         ),
         const PaneDivider(),
+        if (onDiscardChange != null)
+          SizedBox(
+            width: AppSize.diffGutterWidth,
+            height: AppSize.diffRowHeight,
+            child: _changeStartSet.contains(index)
+                ? CompactIconButton(
+                    icon: AppIcon.discard,
+                    tooltip: AppStrings.discardChange,
+                    onPressed: () =>
+                        onDiscardChange(LineDiff.discardChange(lines, index)),
+                  )
+                : null,
+          ),
         _buildSide(
           line.newLine,
           line.newContent,
@@ -475,6 +504,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     final isFirst = _lines == null;
     _lines = lines;
     _changeStarts = LineDiff.changeStarts(lines);
+    _changeStartSet = _changeStarts.toSet();
     if (!isFirst || _changeStarts.isEmpty) return;
     final first = _changeStarts.first;
     WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
@@ -483,9 +513,13 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   }
 
   /// Width left for the code on one side of rows [rowsWidth] wide, after
-  /// the divider, the side's padding, its line number and its mark.
+  /// the divider, the gutter while changes can be discarded, the side's
+  /// padding, its line number and its mark.
   double _sideTextWidth(double rowsWidth) =>
-      (rowsWidth - AppBorderWidth.thin) / _sides -
+      (rowsWidth -
+              AppBorderWidth.thin -
+              (widget.onDiscardChange == null ? 0 : AppSize.diffGutterWidth)) /
+          _sides -
       AppPadding.listItem.horizontal -
       AppSize.diffLineNumberWidth -
       AppSize.diffMarkWidth;

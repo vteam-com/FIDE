@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/text_edit.dart';
 import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,5 +67,41 @@ void main() {
     final next = tester.getTopLeft(find.text('three').last).dy;
     expect(next, greaterThanOrEqualTo(wrapped.bottom));
     expect(next, lessThan(wrapped.bottom + AppSize.diffRowHeight));
+  });
+
+  testWidgets('Discard Change shows on each change and hands its edit', (
+    tester,
+  ) async {
+    const oldText = 'one\ntwo\nthree\nfour';
+    const newText = 'one\nTWO\nthree\nfour\nfive';
+    final discarded = <TextEdit>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: _diffWidth,
+            height: _diffHeight,
+            child: SideBySideDiff(
+              oldText: oldText,
+              newText: newText,
+              onDiscardChange: discarded.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final buttons = find.byTooltip(AppStrings.discardChange);
+    expect(buttons, findsNWidgets(2));
+
+    await tester.tap(buttons.last);
+
+    expect(TextEdit.applyAll(newText, discarded), 'one\nTWO\nthree\nfour');
+  });
+
+  testWidgets('no Discard Change without a handler', (tester) async {
+    await _pumpDiff(tester);
+
+    expect(find.byTooltip(AppStrings.discardChange), findsNothing);
   });
 }

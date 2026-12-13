@@ -88,6 +88,7 @@ class EditorCodePane extends ConsumerWidget {
           Expanded(
             child: EditorCodeView(
               controller: controllers.code,
+              undoController: session.undo,
               language: language,
               caret: controllers.caret,
               menuRequests: controllers.actionsRequests,

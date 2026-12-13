@@ -72,6 +72,10 @@ class AppSize {
   /// row takes.
   static const double diffRowHeight = 20;
 
+  /// Width of the gutter between a diff's sides holding each change's
+  /// Discard Change button, as wide as a row is tall.
+  static const double diffGutterWidth = diffRowHeight;
+
   /// Width of the strip beside a diff that maps its changed lines.
   static const double diffMinimapWidth = 12;
 

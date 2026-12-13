@@ -26,6 +26,7 @@ class EditorCodeView extends StatelessWidget {
   const EditorCodeView({
     super.key,
     required this.controller,
+    required this.undoController,
     required this.language,
     required this.caret,
     required this.menuRequests,
@@ -60,6 +61,9 @@ class EditorCodeView extends StatelessWidget {
   /// The editor's keys.
   final CodeForgeKeyboardShortcuts shortcuts;
 
+  /// The edits to undo and redo, kept by the session, so they outlast
+  /// this view.
+  final UndoRedoController undoController;
   @override
   Widget build(BuildContext context) {
     // CodeForge reads its popups' styles once, so a new theme makes a new
@@ -88,6 +92,7 @@ class EditorCodeView extends StatelessWidget {
               child: CodeForge(
                 key: ValueKey(brightness),
                 controller: controller,
+                undoController: undoController,
                 // With a language server CodeForge needs the file, which
                 // the session already shows it, if any
                 filePath: controller.openedFile ?? '',

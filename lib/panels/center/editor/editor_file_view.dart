@@ -85,12 +85,23 @@ class EditorFileView extends StatelessWidget {
     };
   }
 
-  /// The file's side-by-side diff against its committed text.
+  /// The file's side-by-side diff against its committed text, each
+  /// change discarded at a click into the editor's text, rebuilt as the
+  /// session's diff changes.
   Widget _buildDiff() {
-    final diff = session.diff;
-    if (diff == null) {
-      return const EmptyState(message: 'No diff data available');
-    }
-    return SideBySideDiff(oldText: diff.oldText, newText: diff.newText);
+    return ListenableBuilder(
+      listenable: session,
+      builder: (_ /* context */, _ /* child */) {
+        final diff = session.diff;
+        if (diff == null) {
+          return const EmptyState(message: 'No diff data available');
+        }
+        return SideBySideDiff(
+          oldText: diff.oldText,
+          newText: diff.newText,
+          onDiscardChange: session.discardChange,
+        );
+      },
+    );
   }
 }

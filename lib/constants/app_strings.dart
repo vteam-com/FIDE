@@ -133,6 +133,9 @@ class AppStrings {
   /// The `Discard` text.
   static const String discard = 'Discard';
 
+  /// The `Discard Change` text: a diff's change put back as committed.
+  static const String discardChange = 'Discard Change';
+
   /// The `Every fCheck analyzer at 100%, nothing from dart analyze nor the color contrast check` text.
   static const String qualityAllClear =
       'Every fCheck analyzer at 100%, nothing from dart analyze nor the color contrast check';
