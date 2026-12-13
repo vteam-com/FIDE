@@ -22,6 +22,9 @@ class AgentFileTools {
   /// 3.1.0`, pasted from pubspec.yaml.
   static final RegExp _versionStart = RegExp(r'[:\s]');
 
+  /// Sets a type's members apart from it in [outlineFile]'s lines.
+  static const String _outlineIndent = '  ';
+
   /// Files read, by path, since [restrictSearch].
   final Set<String> filesRead = {};
 
@@ -98,6 +101,66 @@ class AgentFileTools {
         ? ' Call read_file with start_line ${end + 1} to read on.'
         : '';
     return '$shown[Lines ${first + 1} to $end of ${lines.length}.$more]';
+  }
+
+  /// Where the project's hand-written Dart code declares [written], a
+  /// name or `Type.member`: one `path:line-end: kind name: first line`
+  /// per declaration, at most [AppMetric.aiSearchMaxResults] of them.
+  /// Searching for a class's name, qwen3-coder and MiMo named a file
+  /// using it, not the one declaring it.
+  Future<String> findDeclaration(String written) async {
+    final name = written.trim();
+    final found = <String>[];
+    for (final path in await files.dartFilesNaming(name.split('.').first)) {
+      final content = await files.read(path);
+      final lines = const LineSplitter().convert(content);
+      for (final declaration in CodeDeclarations.of(content)) {
+        if (!declaration.isNamed(name)) continue;
+        found.add(
+          '$path:${declaration.line}-${declaration.endLine}: '
+          '${declaration.kind.label} ${declaration.qualifiedName}: '
+          '${lines[declaration.line - 1].trim().truncated(AppMetric.aiSearchLineChars)}',
+        );
+        _addSearchTerms(path);
+      }
+    }
+    if (found.isEmpty) {
+      return 'No declaration of $name in the project\'s Dart code: it may '
+          'come from a package or the SDK, or be spelled otherwise.';
+    }
+    _addSearchTerms(name);
+    return found.take(AppMetric.aiSearchMaxResults).join('\n');
+  }
+
+  /// The declarations of the Dart file at [path], each on a line as
+  /// `line-end: kind name`, its types' members indented under them, so the
+  /// model reads only the lines it needs, at most
+  /// [AppMetric.aiReadFileChars] of them.
+  ///
+  /// Throws a [FormatException] when [path] is no Dart file.
+  Future<String> outlineFile(String path) async {
+    if (fileExtensionOf(path) != FileExtension.dart) {
+      throw FormatException('$path is no Dart file: read it with read_file.');
+    }
+    final content = await files.read(path);
+    final declarations = CodeDeclarations.of(content);
+    final lines = const LineSplitter()
+        .convert(content)
+        .length
+        .count(AppStrings.lineNoun);
+    declarations
+        .map((declaration) => declaration.name)
+        .forEach(_addSearchTerms);
+    if (declarations.isEmpty) {
+      return '$path declares nothing ($lines).';
+    }
+    return [
+      '$path, $lines; read a part with read_file and start_line:',
+      for (final declaration in declarations)
+        '${declaration.line}-${declaration.endLine}: '
+            '${declaration.container == null ? '' : _outlineIndent}'
+            '${declaration.kind.label} ${declaration.name}',
+    ].join('\n').truncated(AppMetric.aiReadFileChars);
   }
 
   /// How much the project uses [package], a name as pubspec.yaml lists

@@ -123,6 +123,17 @@ void main() {
     ]);
   });
 
+  test('lists the hand-written Dart files holding a whole name', () async {
+    await store.write('lib/analyzer.dart', 'class DartAnalyzer {}');
+    await store.write('lib/other.dart', 'class DartAnalyzerTest {}');
+    await store.write('lib/main.g.dart', 'class DartAnalyzer {}');
+    await store.write('lib/notes.md', 'DartAnalyzer');
+
+    expect(await store.dartFilesNaming('DartAnalyzer'), [
+      p.join('lib', 'analyzer.dart'),
+    ]);
+  });
+
   test('refuses paths outside the project', () {
     expect(() => store.resolve('../escape.dart'), throwsFormatException);
     expect(store.read('../escape.dart'), throwsFormatException);

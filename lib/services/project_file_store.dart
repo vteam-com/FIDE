@@ -4,6 +4,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/project_search_hits.dart';
+import 'package:fide/models/search_options.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_truncation.dart';
@@ -136,6 +137,24 @@ class ProjectFileStore {
         '${p.relative(hit.location.path, from: root)}:${hit.location.line}: '
             '${hit.lineContent.trim().truncated(AppMetric.aiSearchLineChars)}',
     ];
+  }
+
+  /// The hand-written Dart files of the source folders holding [name] as
+  /// a whole word, its case matched, relative to [root] and sorted: those
+  /// that may declare it, however many other files use it.
+  Future<List<String>> dartFilesNaming(String name) async {
+    final hits = await searcher.searchFolders(
+      ProjectPaths(root).sourceDirs,
+      name,
+      options: const SearchOptions(matchCase: true, wholeWord: true),
+      // Only the files holding it are needed, never its lines
+      limit: 0,
+    );
+    return [
+      for (final path in hits.files.toSet())
+        if (await ParsedSourceFile.readsAsHandWrittenDart(path))
+          p.relative(path, from: root),
+    ]..sort();
   }
 
   /// Where the file at [path] comes in [search]'s lines.

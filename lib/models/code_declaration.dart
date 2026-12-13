@@ -1,0 +1,42 @@
+import 'package:fide/models/code_declaration_kind.dart';
+
+/// A declaration of a Dart file, top-level or a member of a type, with
+/// the lines it spans, as the AI agent finds and outlines it.
+class CodeDeclaration {
+  /// Creates the declaration of [name], a [kind] spanning [line] to
+  /// [endLine], a member of [container] when it has one.
+  const CodeDeclaration({
+    required this.name,
+    required this.kind,
+    required this.line,
+    required this.endLine,
+    this.container,
+  });
+
+  /// The name it declares; a constructor's is its type's, then its own
+  /// after a dot when named.
+  final String name;
+
+  /// What it declares.
+  final CodeDeclarationKind kind;
+
+  /// The 1-based line of its first token after its documentation and
+  /// metadata.
+  final int line;
+
+  /// The 1-based line it ends on.
+  final int endLine;
+
+  /// The type holding it, a member; null at the top level.
+  final String? container;
+
+  /// Its name, after its type's when a member, as `Foo.bar`.
+  String get qualifiedName => switch (container) {
+    final type? when kind != CodeDeclarationKind.constructor => '$type.$name',
+    _ => name,
+  };
+
+  /// Whether [written], a name as the model wrote it, names this
+  /// declaration: its own name, or its [qualifiedName].
+  bool isNamed(String written) => written == name || written == qualifiedName;
+}

@@ -748,6 +748,14 @@ class AppStrings {
   static const String packageUsageTool =
       'Tells how much of a package the project uses: the files importing it, the names they use and where, and how many of the package\'s lines those names reach. Use it for any question about how much a package is used, or whether it could be replaced or rewritten.';
 
+  /// The `Tells where the project's Dart code declares a name: …` text.
+  static const String findDeclarationTool =
+      'Tells where the project\'s Dart code declares a name: each file and lines of its declaration, what it is and its first line. Use it to find where a class, function or member is defined; search finds every file using it instead.';
+
+  /// The `Lists the declarations of a Dart file: …` text.
+  static const String outlineFileTool =
+      'Lists the declarations of a Dart file: its classes, functions and their members, each with the lines it spans. Call it before reading a long file, then read only the part you need with read_file and start_line.';
+
   /// The `Returns the content of a project file; a long one in parts, saying how to read on.` text.
   static const String readFileTool =
       'Returns the content of a project file; a long one in parts, saying how to read on.';

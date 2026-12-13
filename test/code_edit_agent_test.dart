@@ -51,6 +51,12 @@ class _MemoryFileStore extends ProjectFileStore {
   ];
 
   @override
+  Future<List<String>> dartFilesNaming(String name) async => [
+    for (final MapEntry(key: path, value: content) in files.entries)
+      if (path.endsWith('.dart') && content.contains(name)) path,
+  ]..sort();
+
+  @override
   Future<void> write(String path, String content) async {
     files[_relative(path)] = content;
   }
@@ -302,6 +308,59 @@ void main() {
     );
   });
 
+  test('finds where a name is declared, not where it is used', () async {
+    store.files
+      ..['lib/analyzer.dart'] = [
+        '/// Runs the analysis.',
+        'class DartAnalyzer {',
+        '  const DartAnalyzer();',
+        '',
+        '  int analyze(String root) => 0;',
+        '}',
+      ].join('\n')
+      ..['lib/main.dart'] = 'final analyzer = const DartAnalyzer();';
+    final tools = agentOf(FakeChatModel()).tools;
+
+    expect(
+      await tools.findDeclaration('DartAnalyzer'),
+      'lib/analyzer.dart:2-6: class DartAnalyzer: class DartAnalyzer {\n'
+      'lib/analyzer.dart:3-3: constructor DartAnalyzer: '
+      'const DartAnalyzer();',
+    );
+    expect(
+      await tools.findDeclaration('DartAnalyzer.analyze'),
+      'lib/analyzer.dart:5-5: method DartAnalyzer.analyze: '
+      'int analyze(String root) => 0;',
+    );
+    expect(
+      await tools.findDeclaration('Missing'),
+      startsWith('No declaration of Missing'),
+    );
+  });
+
+  test('outlines a Dart file with the lines of each declaration', () async {
+    store.files['lib/shape.dart'] = [
+      'enum Shape {',
+      '  circle;',
+      '',
+      '  double get area => 0;',
+      '}',
+      '',
+      'void draw() {}',
+    ].join('\n');
+    final tools = agentOf(FakeChatModel()).tools;
+
+    expect(
+      await tools.outlineFile('lib/shape.dart'),
+      'lib/shape.dart, 7 lines; read a part with read_file and start_line:\n'
+      '1-5: enum Shape\n'
+      '2-2:   enum value circle\n'
+      '4-4:   getter area\n'
+      '7-7: function draw',
+    );
+    expect(tools.outlineFile('pubspec.yaml'), throwsFormatException);
+  });
+
   test('tool results name the call they answer', () async {
     final model = FakeChatModel(
       chatReplies: [
@@ -383,6 +442,7 @@ void main() {
         'list_files',
         'search',
         'read_file',
+        'outline_file',
         'package_usage',
       ]);
       expect(model.chats.single.first['content'], contains('never change'));

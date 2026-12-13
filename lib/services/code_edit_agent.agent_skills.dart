@@ -26,12 +26,13 @@ class AgentSkills {
   /// Creates the skills running [_tools] and [_hooks].
   AgentSkills(this._tools, this._hooks);
 
-  /// The tools the model may call: reading the project always; editing
-  /// it when [edits], running the commands FIDE allows and FIDE's own
+  /// The tools the model may call: reading the project always; finding
+  /// declarations and editing it when [edits], running the commands FIDE allows and FIDE's own
   /// whole-project [fixes], only those the request names, when the caller
   /// runs them.
   List<AiSkill> of({required bool edits, List<QuickFix> fixes = const []}) => [
     ..._readSkills,
+    if (edits) ..._lookupSkills,
     if (edits) ..._editSkills,
     if (edits) ?_renameSkill(),
     if (edits) ?_commandSkill(),
@@ -80,11 +81,34 @@ class AgentSkills {
       ),
     ),
     AiSkill(
+      name: 'outline_file',
+      icon: '🗂️',
+      description: AppStrings.outlineFileTool,
+      parameters: {'path': 'Dart file relative to the project root'},
+      run: (args) => _tools.outlineFile(_argument(args, DataKeys.path)),
+    ),
+    AiSkill(
       name: 'package_usage',
       icon: '📦',
       description: AppStrings.packageUsageTool,
       parameters: {'package': 'Package name, as pubspec.yaml lists it'},
       run: (args) => _tools.packageUsage(_argument(args, 'package')),
+    ),
+  ];
+
+  /// The tools reading the project that only a change gets, its request
+  /// naming what to change: offered find_declaration, gemma4 failed
+  /// "Which class runs dart analyze?" 7 times in 8, most often answering
+  /// without a search, against 3 in 8 without it.
+  late final List<AiSkill> _lookupSkills = [
+    AiSkill(
+      name: 'find_declaration',
+      icon: '🎯',
+      description: AppStrings.findDeclarationTool,
+      parameters: {
+        'name': 'Name of a class, function, method or field, or Type.member',
+      },
+      run: (args) => _tools.findDeclaration(_argument(args, DataKeys.name)),
     ),
   ];
 
