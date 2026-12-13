@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/platform_info_section.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -73,7 +74,10 @@ class _ExecutePanelState extends ConsumerState<ExecutePanel> {
                   : platform.enableInstructions,
             ),
           ),
-        CommandOutput(logKey: RunActions.logKeyOf(platform)),
+        CommandOutput(
+          logKey: RunActions.logKeyOf(platform),
+          errorSource: AppStrings.aiErrorsOfApp,
+        ),
       ],
     );
   }

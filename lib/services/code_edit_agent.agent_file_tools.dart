@@ -133,6 +133,16 @@ class AgentFileTools {
     return found.join('\n');
   }
 
+  /// Where the project uses the declaration of [name], a name or
+  /// `Type.member`, each use with the declaration holding it, resolved by
+  /// [find] ([DeclarationUses.describe]); a question may then search for
+  /// what it lists.
+  Future<String> findReferences(String name, UsesFinder find) async {
+    final found = await DeclarationUses(files, find).describe(name);
+    const LineSplitter().convert(found).forEach(_addSearchTerms);
+    return found;
+  }
+
   /// The declarations of the Dart file at [path], each on a line as
   /// `line-end: kind name`, its types' members indented under them, so the
   /// model reads only the lines it needs, at most

@@ -88,6 +88,29 @@ class AppMetric {
   /// script's line runs to hundreds of thousands.
   static const int aiSearchLineChars = 200;
 
+  /// Most uses the agent's `find_references` lists, the others counted.
+  static const int aiReferencesListed = 30;
+
+  /// Most findings the agent's `diagnostics` lists, errors first, the
+  /// others counted.
+  static const int aiDiagnosticsListed = 40;
+
+  /// Most characters of what changed since the last commit the agent's
+  /// `git_changes` returns: the files changed, then their diff, cut.
+  static const int aiGitChangesChars = 6000;
+
+  /// Most commits the agent's `git_changes` lists, the latest first.
+  static const int aiGitCommitsListed = 5;
+
+  /// Most lines a prompt's quote of the code (`lib/a.dart:12-30`) sends
+  /// the model, from its first line: a quote is meant to be read whole,
+  /// a file to be outlined first.
+  static const int aiQuotedLinesMax = 200;
+
+  /// Most quotes of the code (`lib/a.dart:12-30`) a prompt sends the
+  /// model the lines of.
+  static const int aiQuotesMax = 3;
+
   /// Most characters of the staged changes the commit message writer
   /// reads, as a digest of the whole change.
   static const int aiCommitDiffChars = 12000;

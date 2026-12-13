@@ -161,8 +161,30 @@ class AppStrings {
   /// The `Fix` text.
   static const String fix = 'Fix';
 
+  /// The `Ask AI` text: the AI panel's free-form action, and the editor's
+  /// action quoting the code at the caret in its prompt.
+  static const String askAi = 'Ask AI';
+
   /// The `Fix All` text.
   static const String fixAll = 'Fix All';
+
+  /// The `Fix Errors` text: the console's AI button on errors other than
+  /// a failed build's.
+  static const String fixErrors = 'Fix Errors';
+
+  /// Where the errors Fix Errors sends come from, in the Test tab.
+  static const String aiErrorsOfTests = 'a test run';
+
+  /// Where the errors Fix Errors sends come from, in the Run tab.
+  static const String aiErrorsOfApp = 'running the app';
+
+  /// The `Fix the cause of these errors from …` text: the request Fix
+  /// Errors sends the AI, before the errors.
+  static String aiFixErrorsRequest(String source) =>
+      'Fix the cause of these errors from $source in the project\'s code. '
+      'Find where each comes from in the stack trace, read that code, and '
+      'change what is wrong, not the test checking it unless the test is '
+      'wrong.';
 
   /// The `Fix Size in Code: the code sets this size; resize the preview or switch its width or height to change it` text.
   static const String previewSizeInCode =
@@ -760,6 +782,26 @@ class AppStrings {
   static const String outlineFileTool =
       'Lists the declarations of a Dart file: its classes, functions and their members, each with the lines it spans. Call it before reading a long file, then read only the part you need with read_file and start_line.';
 
+  /// The `Lists where the project uses a declaration: …` text.
+  static const String findReferencesTool =
+      'Lists where the project uses a class, function, method or field, resolved by the Dart analyzer: each use with its file, line and the declaration holding it. Use it for who calls or uses something, what a change to it would affect, or whether it is used at all; search matches text instead, other names alike.';
+
+  /// The `Lists what dart analyze finds in a file or folder: …` text.
+  static const String diagnosticsTool =
+      'Lists what dart analyze finds in a project file or folder: its errors, warnings and lints, each with its line and code. Use it for what is wrong with some code or why it does not compile.';
+
+  /// The `Tells what changed in a file or folder: …` text.
+  static const String gitChangesTool =
+      'Tells what changed in a project file or folder: its last commits, the files changed since the last commit, and their diff. Use it for what was changed recently, what a change did, or why something broke since it last worked.';
+
+  /// The `Runs flutter test on a test file or folder: …` text.
+  static const String runTestsTool =
+      'Runs flutter test on a test file or folder and returns whether the tests pass, or each failure with its stack trace. Use it when the request is about tests or behavior, to check the change works, not only compiles.';
+
+  /// The `File or folder relative to the project root, or "." for the whole project` text.
+  static const String toolScopeParameter =
+      'File or folder relative to the project root, or "." for the whole project';
+
   /// The `Returns the content of a project file; a long one in parts, saying how to read on.` text.
   static const String readFileTool =
       'Returns the content of a project file; a long one in parts, saying how to read on.';
@@ -843,6 +885,9 @@ class AppStrings {
 
   /// The `test statement` noun, as counted: `1 test statement`.
   static const String testStatementNoun = 'test statement';
+
+  /// The `use` noun, as counted: `1 use`.
+  static const String useNoun = 'use';
 
   /// The `view` noun, as counted: `1 view`.
   static const String viewNoun = 'view';

@@ -24,7 +24,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Command output in a collapsible section, its lines in the order they
 /// came, errors and warnings in their colors, with Copy, Wrap and Clear in
-/// its header, led by Fix Build when the output is a failed build's.
+/// its header, led by Fix Build when the output is a failed build's, or
+/// by Fix Errors when it shows other errors, such as a failed test's or
+/// an exception the running app threw.
 ///
 /// Its errors and warnings ([OutputEntries]) can be shown alone, each
 /// with the lines continuing it and Show in Context, which shows it among
@@ -43,6 +45,7 @@ class OutputPanel extends ConsumerStatefulWidget {
     this.failed = false,
     required this.onClear,
     this.onFixBuild,
+    this.onFixErrors,
   });
 
   /// The indexes of the lines of [text] that came as errors (stderr).
@@ -61,6 +64,10 @@ class OutputPanel extends ConsumerStatefulWidget {
   /// Hands the failed build to the AI to fix, as the header's Fix Build
   /// button does, the AI panel's [AiAction.fixBuild]; no button when null.
   final VoidCallback? onFixBuild;
+
+  /// Hands the errors shown to the AI to fix, as the header's Fix Errors
+  /// button does, when [onFixBuild] is null; no button when null.
+  final VoidCallback? onFixErrors;
 
   /// The command output shown.
   final String text;
@@ -164,10 +171,12 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
         spacing: AppSpacing.tiny,
         children: [
           ?_buildFilters(filter),
-          if (widget.onFixBuild case final onFixBuild?)
+          if (widget.onFixBuild ?? widget.onFixErrors case final onFix?)
             AiButton(
-              label: AiAction.fixBuild.label,
-              onPressed: onFixBuild,
+              label: widget.onFixBuild == null
+                  ? AppStrings.fixErrors
+                  : AiAction.fixBuild.label,
+              onPressed: onFix,
               besideQuickFix: false,
             ),
           CopyButton(text: _shownText(filter)),

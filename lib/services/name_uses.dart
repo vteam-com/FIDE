@@ -30,14 +30,20 @@ class NameUses extends GeneralizingAstVisitor<void> {
 
   final List<NameUse> _uses = [];
 
-  /// The class, function, method or variable declaration of [unit]
-  /// starting at [offset], as the outline lists them.
+  /// The type, enum value, function, method or variable declaration of
+  /// [unit] starting at [offset], as the outline and the AI agent's
+  /// `CodeDeclarations` list them.
   static Declaration? declarationAt(CompilationUnit unit, int offset) {
     Declaration? found;
     void visit(AstNode node) {
       if (found != null) return;
       if (node.offset == offset &&
           (node is ClassDeclaration ||
+              node is MixinDeclaration ||
+              node is EnumDeclaration ||
+              node is EnumConstantDeclaration ||
+              node is ExtensionTypeDeclaration ||
+              node is TypeAlias ||
               node is FunctionDeclaration ||
               node is MethodDeclaration ||
               node is VariableDeclaration)) {

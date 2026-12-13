@@ -173,4 +173,53 @@ class PromptIntent {
   /// Whether [prompt] points at the file open in the editor, as "this
   /// file" or "here" do.
   static bool refersToOpenFile(String prompt) => _openFile.hasMatch(prompt);
+
+  /// Words asking who uses something: calls, uses, references, callers,
+  /// what depends on it or what a change would break.
+  static final RegExp _usesTopic = RegExp(
+    r'\b(calls?|called|calling|callers?|uses?|used|using|usages?|'
+    r'references?|referenced|depends?|dependents?|affects?|affected|'
+    r'breaks?|impact)\b',
+    caseSensitive: false,
+  );
+
+  /// Words asking what is wrong with the code.
+  static final RegExp _problemsTopic = RegExp(
+    r'\b(errors?|warnings?|lints?|wrong|problems?|issues?|bugs?|broken|'
+    r'fails?|failing|compiles?|diagnostics?)\b',
+    caseSensitive: false,
+  );
+
+  /// Words asking what changed in the code.
+  static final RegExp _changesTopic = RegExp(
+    r'\b(chang(e|es|ed)|commits?|committed|diffs?|recent|recently|'
+    r'history|modified|today|yesterday|since|broke)\b',
+    caseSensitive: false,
+  );
+
+  /// Whether the question [prompt] asks who uses something, so it is
+  /// offered `find_references`; offered every reading tool, gemma4
+  /// answered more questions without reading the code.
+  static bool asksAboutUses(String prompt) => _usesTopic.hasMatch(prompt);
+
+  /// Whether the question [prompt] asks what is wrong with the code, so
+  /// it is offered `diagnostics`: offered it, gemma4 asked "which class
+  /// runs dart analyze?" answered that the tool runs it.
+  static bool asksAboutProblems(String prompt) =>
+      _problemsTopic.hasMatch(prompt);
+
+  /// Whether the question [prompt] asks what changed in the code, so it
+  /// is offered `git_changes`.
+  static bool asksAboutChanges(String prompt) => _changesTopic.hasMatch(prompt);
+
+  /// Words asking about the tests.
+  static final RegExp _testsTopic = RegExp(
+    r'\b(tests?|testing|tested|specs?)\b',
+    caseSensitive: false,
+  );
+
+  /// Whether the request [prompt] is about the tests (writing them, making
+  /// them pass, a failure from a test run), so an edit is offered
+  /// `run_tests`.
+  static bool asksAboutTests(String prompt) => _testsTopic.hasMatch(prompt);
 }

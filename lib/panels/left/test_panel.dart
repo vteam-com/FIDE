@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
@@ -65,7 +66,10 @@ class TestPanel extends ConsumerWidget {
                   actions: _actions(context, ref),
                   logKey: TestRuns.logKey,
                 ),
-                const CommandOutput(logKey: TestRuns.logKey),
+                const CommandOutput(
+                  logKey: TestRuns.logKey,
+                  errorSource: AppStrings.aiErrorsOfTests,
+                ),
               ],
             ),
             TestView.coverage => const CoverageView(),

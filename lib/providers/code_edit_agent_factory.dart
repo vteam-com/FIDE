@@ -1,3 +1,4 @@
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -7,10 +8,14 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
+import 'package:fide/services/code_navigator.dart';
+import 'package:fide/services/git_diffs.dart';
 import 'package:fide/services/project_command_service.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:fide/services/quick_fix_runner.dart';
+import 'package:fide/services/test_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 /// Provides the [BuildChecker] the AI agent checks its work with.
 final buildCheckerProvider = Provider<BuildChecker>(
@@ -38,6 +43,9 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
       isDirectory: ref.read(fileEntryServiceProvider).folderExists(from),
     )).keys,
     platform: () => ref.read(selectedPlatformProvider),
+    navigator: () => ref.read(referenceFinderProvider),
+    git: ref.watch(gitDiffsProvider),
+    tests: ref.watch(testRunnerProvider),
     onBuildErrors: (errors) =>
         ref.read(commandRunnerProvider.notifier).reportBuildErrors(errors),
   ),
@@ -46,15 +54,18 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
 /// Makes the [CodeEditAgent]s that edit a project for the AI panel, with
 /// the hooks wiring them to FIDE: the files they write reload in the
 /// editor, FIDE's quick fixes and the commands it allows run when the
-/// model asks, files rename as the project tree does, and their work is
-/// checked for compile errors.
+/// model asks, files rename as the project tree does, their work is
+/// checked for compile errors and by the tests, and they read the uses
+/// the resolved analysis finds, what `dart analyze` finds and what Git
+/// says changed.
 class CodeEditAgentFactory {
   /// Creates a factory of agents asking [_model], reading, searching and
   /// listing a project's files through [_files], reloading the ones they write in [_documents], renaming
   /// files with [_rename], running [_quickFixes] and the commands they ask
   /// for with [_commands], and checking their work with [_checker], a
   /// build being for the [_platform] selected, its errors reported to
-  /// [_onBuildErrors].
+  /// [_onBuildErrors]; they find uses through the project's [_navigator],
+  /// read what changed with [_git] and run tests with [_tests].
   CodeEditAgentFactory({
     required this._model,
     required this._checker,
@@ -65,6 +76,9 @@ class CodeEditAgentFactory {
     required this._rename,
     required this._platform,
     required this._onBuildErrors,
+    required this._navigator,
+    required this._git,
+    required this._tests,
   });
 
   final ChatModel _model;
@@ -87,6 +101,13 @@ class CodeEditAgentFactory {
   final FlutterPlatform Function() _platform;
 
   final void Function(String errors) _onBuildErrors;
+
+  /// The open project's resolved analysis; null while none is open.
+  final CodeNavigator? Function() _navigator;
+
+  final GitDiffs _git;
+
+  final TestRunner _tests;
 
   /// An agent that edits the project at [projectPath], reporting each of
   /// its steps to [onStep] and its replies as they stream in to [onText],
@@ -182,6 +203,34 @@ class CodeEditAgentFactory {
         build: checksWithBuild,
         onBuildErrors: _onBuildErrors,
       ),
+      findReferences: (filePath, line, column) async {
+        final navigator = _navigator();
+        if (navigator == null) throw StateError('No project is open.');
+        try {
+          return await navigator.find(
+            filePath: filePath,
+            line: line,
+            column: column,
+          );
+        } on Exception catch (e) {
+          // The agent tells the model what failed, which may then search
+          throw StateError(ReadableError.describe(e));
+        }
+      },
+      diagnostics: (path) async {
+        try {
+          return await _checker.diagnosticsUnder(projectPath, path, cancel);
+        } on Exception catch (e) {
+          cancel.throwIfCancelled();
+          throw StateError(ReadableError.describe(e));
+        }
+      },
+      gitChanges: (path) => _git.changesUnder(
+        projectPath,
+        p.relative(path, from: projectPath),
+        commits: AppMetric.aiGitCommitsListed,
+      ),
+      runTests: (path) => _tests.failuresOf(projectPath, path),
     );
   }
 }

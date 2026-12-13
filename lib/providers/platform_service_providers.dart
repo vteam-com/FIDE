@@ -15,6 +15,7 @@ import 'package:fide/services/login_shell_environment.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
+import 'package:fide/services/system_memory.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,6 +55,11 @@ final projectFileWalkerProvider = Provider<ProjectFileWalker>(
 final hostOperatingSystemProvider = Provider<String>(
   (_) => Platform.operatingSystem,
 );
+
+/// The computer's memory in GB, read once ([SystemMemory.gigabytes]);
+/// null when it can't be read. Override in tests to pick the default
+/// local model.
+final systemMemoryGbProvider = Provider<int?>((_) => SystemMemory.gigabytes());
 
 /// Provides the [DesktopShell] of the platform FIDE runs on, chosen once.
 final desktopShellProvider = Provider<DesktopShell>(

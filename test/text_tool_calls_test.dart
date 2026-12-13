@@ -1,4 +1,5 @@
 import 'package:fide/models/text_tool_calls.dart';
+import 'package:fide/services/ollama_tool_call_repair.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -49,6 +50,24 @@ void main() {
       expect(TextToolCalls.parse(plain), isEmpty);
       expect(TextToolCalls.parse('<tool_call>{"name": }</tool_call>'), isEmpty);
       expect(TextToolCalls.textBefore(plain), plain);
+    });
+  });
+
+  group('OllamaToolCallRepair', () {
+    test('cuts a call started but never written off the answer', () {
+      final reply = OllamaToolCallRepair.withWrittenCalls({
+        'role': 'assistant',
+        'content': 'The first pair to repeat is 26.\n<tool_call>',
+      });
+
+      expect(reply['content'], 'The first pair to repeat is 26.');
+      expect(reply.containsKey('tool_calls'), isFalse);
+    });
+
+    test('leaves an answer without a call as it is', () {
+      final answer = {'role': 'assistant', 'content': 'It prints 1.'};
+
+      expect(OllamaToolCallRepair.withWrittenCalls(answer), same(answer));
     });
   });
 }

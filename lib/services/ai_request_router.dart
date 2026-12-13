@@ -13,6 +13,7 @@ import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:fide/services/file_content_reader.dart';
+import 'package:fide/services/prompt_quotes.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -136,14 +137,20 @@ class AiRequestRouter {
       );
       if (fixesBuild) return agent.fixBuild(_buildErrors(), text);
       final history = historyOf(messages);
+      // The code it quotes, as the editor's Ask AI does, goes with it
+      final quoted = await PromptQuotes.withCode(
+        text,
+        projectPath,
+        _reader.read,
+      );
       if (asksForChange) {
-        return agent.edit(_withSelectedFile(text, projectPath), history);
+        return agent.edit(_withSelectedFile(quoted, projectPath), history);
       }
       // A question names the open file only when it points at it
       return agent.answer(
         PromptIntent.refersToOpenFile(text)
-            ? _withSelectedFile(text, projectPath)
-            : text,
+            ? _withSelectedFile(quoted, projectPath)
+            : quoted,
         history,
       );
     }

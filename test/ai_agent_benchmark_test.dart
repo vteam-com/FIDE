@@ -1,14 +1,24 @@
 import 'dart:io';
 
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/project_rename.dart';
+import 'package:fide/services/build_checker.dart';
+import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/dart_analyzer.dart';
+import 'package:fide/services/flutter_build_service.dart';
+import 'package:fide/services/git_diffs.dart';
+import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/ollama_client.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_file_store.dart';
+import 'package:fide/services/project_file_walker.dart';
+import 'package:fide/services/reference_finder.dart';
+import 'package:fide/services/test_runner.dart';
+import 'package:fide/services/test_suite_inspector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -241,6 +251,21 @@ final List<_Task> _tasks = [
         : 'missed $_longestFunction: ${outcome.reply}',
   ),
   (
+    name: 'references',
+    project: null,
+    run: (agent, _) =>
+        agent.answer('Which methods call Cart.add in this app?', const []),
+    // _addSample calls List.add, which a text search takes for Cart.add
+    check: (outcome) {
+      if (!outcome.reply.contains('_buy')) {
+        return 'missed _buy: ${outcome.reply}';
+      }
+      return outcome.reply.contains('_addSample')
+          ? 'named _addSample: ${outcome.reply}'
+          : null;
+    },
+  ),
+  (
     name: 'largeQuestion',
     project: Directory.current.path,
     run: (agent, _) => agent.answer(
@@ -371,6 +396,21 @@ Future<List<String>> _errorsOf(String root) async {
   ];
 }
 
+/// Git, as the AI panel's agents run it.
+const GitRunner _git = GitRunner(ProcessRunner());
+
+/// What the agents' `diagnostics` reads `dart analyze` with.
+const BuildChecker _checker = BuildChecker(
+  DartAnalyzer(ProcessRunner()),
+  FlutterBuildService(ProcessRunner()),
+);
+
+/// What the agents' `run_tests` runs the tests with.
+const TestRunner _tests = TestRunner(
+  FlutterBuildService(ProcessRunner()),
+  TestSuiteInspector(ProjectFileWalker()),
+);
+
 /// Copies the folder [from] into the new folder [to].
 void _copy(String from, String to) {
   for (final entity in Directory(from).listSync(recursive: true)) {
@@ -425,10 +465,20 @@ void main() {
           // The AI panel's rename, the project tree's
           final container = ProviderContainer();
           openProjectAt(container, root.path);
+          final projectRoot = task.project ?? root.path;
+          final finder = ReferenceFinder(
+            projectPath: projectRoot,
+            dartSdkPath: () async => p.join(
+              Platform.environment['FLUTTER_ROOT']!,
+              'bin',
+              'cache',
+              'dart-sdk',
+            ),
+          );
           final agent = CodeEditAgent(
             model,
             files: ProjectFileStore(
-              task.project ?? root.path,
+              projectRoot,
               reader: diskReader,
               searcher: diskSearch,
               walker: diskWalker,
@@ -443,6 +493,17 @@ void main() {
                 to,
                 isDirectory: FileSystemEntity.isDirectorySync(from),
               )).keys,
+              // As the AI panel's agents read them
+              findReferences: (path, line, column) =>
+                  finder.find(filePath: path, line: line, column: column),
+              diagnostics: (path) =>
+                  _checker.diagnosticsUnder(projectRoot, path, AiCancelToken()),
+              runTests: (path) => _tests.failuresOf(projectRoot, path),
+              gitChanges: (path) => GitDiffs(_git).changesUnder(
+                projectRoot,
+                p.relative(path, from: projectRoot),
+                commits: AppMetric.aiGitCommitsListed,
+              ),
             ),
           );
           final watch = Stopwatch()..start();
@@ -470,6 +531,7 @@ void main() {
               took: watch.elapsed,
             ));
           } finally {
+            finder.dispose();
             container.dispose();
             root.deleteSync(recursive: true);
           }

@@ -3,6 +3,7 @@ import 'package:analyzer/source/line_info.dart';
 import 'package:fide/models/code_declaration.dart';
 import 'package:fide/models/code_declaration_kind.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/line_column.dart';
 
 /// Reads the declarations of Dart code from its AST: the top-level ones
 /// and the members of each type, in the order the code has them.
@@ -24,8 +25,20 @@ abstract final class CodeDeclarations {
     LineInfo lines,
   ) sync* {
     final kind = _kindOf(declaration);
-    for (final name in namesOf(declaration)) {
-      yield _declared(declaration, name, kind, lines);
+    if (declaration case TopLevelVariableDeclaration(:final variables)) {
+      for (final variable in variables.variables) {
+        yield _declared(
+          declaration,
+          variable.name.lexeme,
+          kind,
+          lines,
+          at: variable,
+        );
+      }
+    } else {
+      for (final name in namesOf(declaration)) {
+        yield _declared(declaration, name, kind, lines);
+      }
     }
     final type = typeNameOf(declaration) ?? nameOf(declaration);
     if (type == null) return;
@@ -73,6 +86,7 @@ abstract final class CodeDeclarations {
           CodeDeclarationKind.field,
           lines,
           container: type,
+          at: variable,
         ),
     ],
     ConstructorDeclaration(:final name) => [
@@ -102,18 +116,25 @@ abstract final class CodeDeclarations {
         _ => CodeDeclarationKind.variable,
       };
 
-  /// The declaration of [name] that [node] makes.
+  /// The declaration of [name] that [node] makes, found by the resolved
+  /// analysis [at] that node, or at the variable it declares among
+  /// others.
   static CodeDeclaration _declared(
     AnnotatedNode node,
     String name,
     CodeDeclarationKind kind,
     LineInfo lines, {
     String? container,
-  }) => CodeDeclaration(
-    name: name,
-    kind: kind,
-    line: lines.lineAt(node.firstTokenAfterCommentAndMetadata.offset),
-    endLine: lines.lineAt(node.end),
-    container: container,
-  );
+    AstNode? at,
+  }) {
+    final start = lines.getLocation((at ?? node).offset);
+    return CodeDeclaration(
+      name: name,
+      kind: kind,
+      line: lines.lineAt(node.firstTokenAfterCommentAndMetadata.offset),
+      endLine: lines.lineAt(node.end),
+      start: LineColumn(start.lineNumber, start.columnNumber),
+      container: container,
+    );
+  }
 }

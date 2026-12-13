@@ -1,15 +1,18 @@
 import 'package:fide/models/code_declaration_kind.dart';
+import 'package:fide/models/line_column.dart';
 
 /// A declaration of a Dart file, top-level or a member of a type, with
 /// the lines it spans, as the AI agent finds and outlines it.
 class CodeDeclaration {
   /// Creates the declaration of [name], a [kind] spanning [line] to
-  /// [endLine], a member of [container] when it has one.
+  /// [endLine], its node starting at [start], a member of [container]
+  /// when it has one.
   const CodeDeclaration({
     required this.name,
     required this.kind,
     required this.line,
     required this.endLine,
+    required this.start,
     this.container,
   });
 
@@ -26,6 +29,11 @@ class CodeDeclaration {
 
   /// The 1-based line it ends on.
   final int endLine;
+
+  /// Where its node starts, its documentation and metadata included: the
+  /// place the resolved analysis finds it at (`CodeNavigator.find`), a
+  /// field's or variable's at its own name, as one list declares several.
+  final LineColumn start;
 
   /// The type holding it, a member; null at the top level.
   final String? container;

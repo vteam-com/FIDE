@@ -12,6 +12,7 @@ import 'package:fide/models/ollama_model.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/panels/right/ai_panel.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
+import 'package:fide/providers/ai_prompt_quote.dart';
 import 'package:fide/providers/ollama_model_provider.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -100,6 +101,21 @@ void main() {
       find.text('Start a conversation with the AI assistant'),
       findsNothing,
     );
+  });
+
+  testWidgets('takes the editor\'s quote of the code into the prompt', (
+    tester,
+  ) async {
+    final container = await pump(tester, FakeChatModel());
+    await tester.enterText(find.byType(TextField), 'explain');
+
+    container.read(aiPromptQuoteProvider.notifier).quote('lib/a.dart:3-9');
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'explain lib/a.dart:3-9 ');
+    expect(field.focusNode!.hasFocus, isTrue);
+    expect(container.read(aiPromptQuoteProvider), isNull);
   });
 
   testWidgets('a slash command shows the tools without asking the model', (

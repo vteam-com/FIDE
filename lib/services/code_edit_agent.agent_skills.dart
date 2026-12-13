@@ -26,14 +26,22 @@ class AgentSkills {
   /// Creates the skills running [_tools] and [_hooks].
   AgentSkills(this._tools, this._hooks);
 
-  /// The tools the model may call: reading the project always; finding
-  /// declarations and editing it when [edits], running the commands FIDE allows and FIDE's own
-  /// whole-project [fixes], only those the request names, when the caller
-  /// runs them.
-  List<AiSkill> of({required bool edits, List<QuickFix> fixes = const []}) => [
+  /// The tools the model may call: reading the project always, and those
+  /// reading a topic (uses, problems, changes) when the [request] names
+  /// it; finding declarations and editing it when [edits], running the
+  /// tests when it also names them, running the commands FIDE allows and
+  /// FIDE's own whole-project [fixes], only those the request names, when
+  /// the caller runs them.
+  List<AiSkill> of({
+    required bool edits,
+    List<QuickFix> fixes = const [],
+    String request = '',
+  }) => [
     ..._readSkills,
+    ..._topicSkills(request),
     if (edits) ..._lookupSkills,
     if (edits) ..._editSkills,
+    if (edits && PromptIntent.asksAboutTests(request)) ?_runTests,
     if (edits) ?_renameSkill(),
     if (edits) ?_commandSkill(),
     if (edits) ?_quickFixSkill(fixes),
@@ -43,13 +51,20 @@ class AgentSkills {
   /// fix, whereas a request is offered only the fixes it names; the
   /// caller's hooks decide which of the rename, command and quick fix
   /// tools are there.
-  SkillCatalog get catalog => (
-    reading: _readSkills,
-    changing: [
-      for (final skill in of(edits: true, fixes: QuickFix.values))
-        if (!_readSkills.contains(skill)) skill,
-    ],
-  );
+  SkillCatalog get catalog {
+    final reading = [
+      ..._readSkills,
+      for (final skill in [_references, _diagnostics, _gitChanges]) ?skill,
+    ];
+    return (
+      reading: reading,
+      changing: [
+        for (final skill in of(edits: true, fixes: QuickFix.values))
+          if (!reading.contains(skill)) skill,
+        ?_runTests,
+      ],
+    );
+  }
 
   /// The tools reading the project.
   late final List<AiSkill> _readSkills = [
@@ -115,6 +130,30 @@ class AgentSkills {
       run: (args) => _tools.packageUsage(_argument(args, 'package')),
     ),
   ];
+
+  /// The tools reading the topics [request] names, as a local model
+  /// offered tools its task doesn't need does worse: offered every one,
+  /// qwen3-coder, its feature built, ran tests the app hadn't and
+  /// analyzed each file again, 12 steps instead of 8.
+  List<AiSkill> _topicSkills(String request) => [
+    if (PromptIntent.asksAboutUses(request)) ?_references,
+    if (PromptIntent.asksAboutProblems(request)) ?_diagnostics,
+    if (PromptIntent.asksAboutChanges(request)) ?_gitChanges,
+  ];
+
+  /// The tool listing a declaration's uses; null when the caller resolves
+  /// none.
+  late final AiSkill? _references = _referencesSkill();
+
+  /// The tool listing what `dart analyze` finds; null when the caller
+  /// analyzes none.
+  late final AiSkill? _diagnostics = _diagnosticsSkill();
+
+  /// The tool telling what changed; null when the caller reads no Git.
+  late final AiSkill? _gitChanges = _gitChangesSkill();
+
+  /// The tool running the tests; null when the caller runs none.
+  late final AiSkill? _runTests = _runTestsSkill();
 
   /// The tools reading the project that only a change gets, its request
   /// naming what to change: offered find_declaration, gemma4 failed
@@ -192,6 +231,73 @@ class AgentSkills {
       },
     ),
   ];
+
+  /// The tool listing where the project uses a declaration, each use with
+  /// the declaration holding it; null when the caller resolves none.
+  AiSkill? _referencesSkill() {
+    final find = _hooks.findReferences;
+    if (find == null) return null;
+    return AiSkill(
+      name: 'find_references',
+      icon: '🔗',
+      description: AppStrings.findReferencesTool,
+      parameters: {
+        'name': 'Name of a class, function, method or field, or Type.member',
+      },
+      run: (args) =>
+          _tools.findReferences(_argument(args, DataKeys.name), find),
+    );
+  }
+
+  /// The tool telling what `dart analyze` finds in a file or folder; null
+  /// when the caller analyzes none.
+  AiSkill? _diagnosticsSkill() {
+    final diagnostics = _hooks.diagnostics;
+    if (diagnostics == null) return null;
+    return AiSkill(
+      name: 'diagnostics',
+      icon: '🩺',
+      description: AppStrings.diagnosticsTool,
+      parameters: {'path': AppStrings.toolScopeParameter},
+      run: (args) =>
+          diagnostics(_tools.files.resolve(_argument(args, DataKeys.path))),
+    );
+  }
+
+  /// The tool telling what changed in a file or folder since the last
+  /// commit; null when the caller reads no Git history.
+  AiSkill? _gitChangesSkill() {
+    final gitChanges = _hooks.gitChanges;
+    if (gitChanges == null) return null;
+    return AiSkill(
+      name: 'git_changes',
+      icon: '🕘',
+      description: AppStrings.gitChangesTool,
+      parameters: {'path': AppStrings.toolScopeParameter},
+      run: (args) async => (await gitChanges(
+        _tools.files.resolve(_argument(args, DataKeys.path)),
+      )).truncated(AppMetric.aiGitChangesChars),
+    );
+  }
+
+  /// The tool running the tests of a file or folder; null when the caller
+  /// runs none.
+  AiSkill? _runTestsSkill() {
+    final runTests = _hooks.runTests;
+    if (runTests == null) return null;
+    return AiSkill(
+      name: 'run_tests',
+      icon: '🧪',
+      description: AppStrings.runTestsTool,
+      parameters: {'path': 'Test file or folder, such as test/cart_test.dart'},
+      run: (args) {
+        final path = _argument(args, DataKeys.path);
+        // Kept inside the project, as every path a tool takes
+        _tools.files.resolve(path);
+        return runTests(path);
+      },
+    );
+  }
 
   /// The tool renaming or moving a project file or folder, the imports
   /// naming it following it; null when the caller renames none.

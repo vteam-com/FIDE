@@ -50,6 +50,9 @@ class TextToolCalls {
       ?_fromJson(call.namedGroup(DataKeys.json)!),
   ];
 
+  /// Whether [content] starts writing a call, finished or not.
+  static bool startsCall(String content) => _callStart.hasMatch(content);
+
   /// What [content] says before its first written call, trimmed.
   static String textBefore(String content) {
     final start = content.indexOf(_callStart);

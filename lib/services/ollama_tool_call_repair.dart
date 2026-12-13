@@ -23,17 +23,19 @@ class OllamaToolCallRepair {
 
   /// [reply], with the tool calls the model wrote in its text as its
   /// `tool_calls` when Ollama found none, so they run, and so the history
-  /// shows the model proper calls rather than text it would imitate.
+  /// shows the model proper calls rather than text it would imitate. A
+  /// call started but never written is cut off the text: qwen3-coder
+  /// ended 3 answers in 6 on a bare `<tool_call>`, shown to the user.
   static Map<String, dynamic> withWrittenCalls(Map<String, dynamic> reply) {
     final calls = reply[ModelMessage.toolCallsKey];
     if (calls is List && calls.isNotEmpty) return reply;
     final content = reply[DataKeys.content]?.toString() ?? '';
+    if (!TextToolCalls.startsCall(content)) return reply;
     final written = TextToolCalls.parse(content);
-    if (written.isEmpty) return reply;
     return {
       ...reply,
       DataKeys.content: TextToolCalls.textBefore(content),
-      ModelMessage.toolCallsKey: written,
+      if (written.isNotEmpty) ModelMessage.toolCallsKey: written,
     };
   }
 }

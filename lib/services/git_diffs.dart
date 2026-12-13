@@ -29,6 +29,44 @@ class GitDiffs {
   final FileContentReader _reader;
   final FileEntryService _entries;
 
+  /// What changed under [path] (a file or folder, relative to the
+  /// repository folder [root], `.` for all) for the AI agent: its last
+  /// [commits] touching it, then the files changed since the last commit,
+  /// staged or not, untracked ones too, then their diff against it, moves
+  /// shown as renames; each part left out when git can't tell it, as in a
+  /// repository with no commit yet.
+  Future<String> changesUnder(
+    String root,
+    String path, {
+    required int commits,
+  }) async {
+    Future<String> git(List<String> args) async =>
+        (await _git.outputOf(root, args))?.trimRight() ?? '';
+    final log = await git([
+      'log',
+      '-$commits',
+      '--date=relative',
+      '--format=%h %ad %s',
+      '--',
+      path,
+    ]);
+    final status = await git([
+      'status',
+      '--short',
+      '--untracked-files=all',
+      '--',
+      path,
+    ]);
+    final diff = await git([DataKeys.diff, DataKeys.head, '-M', '--', path]);
+    return [
+      if (log.isNotEmpty) 'Last commits:\n$log',
+      status.isEmpty
+          ? 'Nothing changed since the last commit.'
+          : 'Changed since the last commit (git status):\n$status',
+      if (diff.isNotEmpty) 'Diff against the last commit:\n$diff',
+    ].join('\n\n');
+  }
+
   /// The two sides of the change to the absolute [filePath] since HEAD:
   /// its committed content (empty when it isn't in HEAD) and [newText], or
   /// without it the working copy. Null when the file isn't in a Git

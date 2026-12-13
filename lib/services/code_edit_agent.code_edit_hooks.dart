@@ -36,6 +36,28 @@ class CodeEditHooks {
   /// caller renames none.
   final Future<Iterable<String>> Function(String from, String to)? renameFile;
 
+  /// Finds the uses of the declaration starting at a 1-based line and
+  /// column of a file, by absolute path, through the project's resolved
+  /// analysis; throws a [StateError] saying why when it can't. Null when
+  /// the caller resolves none.
+  final UsesFinder? findReferences;
+
+  /// Tells what changed under an absolute path of the project, a file or
+  /// folder: its last commits, the files changed since, and their diff.
+  /// Null when the caller reads no Git history.
+  final Future<String> Function(String path)? gitChanges;
+
+  /// Tells what `dart analyze` finds under an absolute path of the
+  /// project, a file or folder, one finding per line; throws a
+  /// [StateError] when it can't analyze. Null when the caller analyzes
+  /// none.
+  final Future<String> Function(String path)? diagnostics;
+
+  /// Runs the tests at a path relative to the project, a test file or
+  /// folder, and tells whether they pass, or how they fail. Null when the
+  /// caller runs none.
+  final Future<String> Function(String path)? runTests;
+
   /// Creates hooks from the caller's callbacks.
   const CodeEditHooks({
     required this.onStep,
@@ -45,5 +67,9 @@ class CodeEditHooks {
     this.runCommand,
     this.renameFile,
     this.onText,
+    this.findReferences,
+    this.gitChanges,
+    this.diagnostics,
+    this.runTests,
   });
 }

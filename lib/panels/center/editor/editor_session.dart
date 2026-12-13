@@ -118,6 +118,8 @@ class EditorSession extends ChangeNotifier {
     }
     final LineColumn(:line, :column) = cursor;
     final lineIndex = line - 1;
+    final first = _cursorAt(selection.start).line;
+    final end = _cursorAt(selection.end);
     return EditorCaret.at(
       filePath: _filePath,
       line: line,
@@ -126,6 +128,9 @@ class EditorSession extends ChangeNotifier {
       caretColumn: column,
       selectionStart: selection.start,
       selected: selection.isCollapsed ? '' : selection.textInside(code.text),
+      firstLine: first,
+      // Whole lines selected end at the start of the next one
+      lastLine: end.column == 1 && end.line > first ? end.line - 1 : end.line,
       finding: finding,
     );
   }

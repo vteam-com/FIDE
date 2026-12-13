@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
@@ -20,6 +21,7 @@ import 'fake_chat_model.dart';
 
 const String _id = 'run';
 const String _log = 'log';
+const String _source = 'a test run';
 
 void main() {
   /// Shows a [CommandActionList] with one action and the [CommandOutput]
@@ -59,7 +61,7 @@ void main() {
                       ),
                     ],
                   ),
-                  const CommandOutput(logKey: _log),
+                  const CommandOutput(logKey: _log, errorSource: _source),
                 ],
               ),
             ),
@@ -197,15 +199,40 @@ void main() {
     await finish(tester, next);
   });
 
-  testWidgets('errors of a run that is no build offer no AI fix', (
+  testWidgets('errors of a run that is no build offer to fix them', (
     tester,
   ) async {
-    final (_, output, exit) = await start(tester);
-    output.onError('1 test failed');
+    final model = FakeChatModel(answer: (_) => 'Fixed the total.');
+    final (container, output, exit) = await start(tester, model: model);
+    output
+      ..onOutput('00:01 +0: loading test/cart_test.dart')
+      // flutter test prints a failure on stdout, with its stack trace
+      ..onOutput('══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞══')
+      ..onOutput('Expected: <3>')
+      ..onOutput('  Actual: <2>')
+      ..onOutput('#0      main.<anonymous closure> (test/cart_test.dart:9:5)')
+      ..onOutput('════════════════════════════════════════════════════');
     await finish(tester, exit, exitCode: 1);
 
-    expect(find.textContaining('1 test failed', findRichText: true), findsOne);
     expect(fixBuild, findsNothing);
+    await tester.tap(
+      find.widgetWithText(AiButton, AppStrings.fixErrors).hitTestable(),
+    );
+    await tester.pump();
+
+    final request = container.read(aiChatProvider).messages.first.content;
+    expect(request, startsWith(AppStrings.aiFixErrorsRequest(_source)));
+    expect(request, contains('Actual: <2>'));
+    expect(request, contains('test/cart_test.dart:9:5'));
+    expect(request, isNot(contains('loading')));
+  });
+
+  testWidgets('a run without errors offers no AI fix', (tester) async {
+    final (_, output, exit) = await start(tester);
+    output.onOutput('All tests passed!');
+    await finish(tester, exit);
+
+    expect(find.byType(AiButton), findsNothing);
   });
 
   testWidgets('a build that succeeds again takes the AI fix away', (

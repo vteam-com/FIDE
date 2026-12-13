@@ -1,4 +1,7 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/text_truncation.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/right_panel_tab.dart';
@@ -34,6 +37,14 @@ class AiRequests {
   /// failed build (`lastBuildErrorsProvider`), so the agent edits the
   /// project files until it builds.
   void fixBuild() => _send('', AiAction.fixBuild);
+
+  /// Shows the AI panel and has it send [errors], which came from
+  /// [source] (a test run, the app running), as an Ask AI request to fix
+  /// their cause, so the agent edits the project files.
+  void fixErrors(String errors, String source) => ask(
+    '${AppStrings.aiFixErrorsRequest(source)}\n\n```\n'
+    '${errors.trim().truncated(AppMetric.aiBuildErrorChars)}\n```',
+  );
 
   /// Shows the AI panel and has it send [text] for [action].
   void _send(String text, AiAction action) {

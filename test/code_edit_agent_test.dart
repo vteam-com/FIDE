@@ -4,6 +4,8 @@ import 'dart:isolate';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/project_file_store.dart';
@@ -811,6 +813,20 @@ void main() {
     expect(second, startsWith('No answer: the AI stopped before finding one'));
   });
 
+  test('a short answer naming a next step in its middle is shown', () async {
+    const answers = [
+      'The first pair to repeat is 26. Let me know if you meant another.',
+      'It is 26. I will add it repeats at places 21 and 22. None is sooner.',
+    ];
+    final model = FakeChatModel(
+      chatReplies: [for (final text in answers) answer(text)],
+    );
+
+    for (final text in answers) {
+      expect(await agentOf(model).answer('which pair?', const []), text);
+    }
+  });
+
   test('an answer says how many files it read', () async {
     final model = FakeChatModel(
       chatReplies: [
@@ -1136,5 +1152,141 @@ void main() {
       '    2 | final a = b;\n'
       'lib/gone.dart:1: Missing file.',
     );
+  });
+
+  group('find_references', () {
+    const cart = 'class Cart {\n  void add() {}\n}';
+    const home = [
+      'class Home {', // 1
+      '  void build() {', // 2
+      '    Cart().add();', // 3
+      '  }', // 4
+      '}', // 5
+    ];
+
+    /// Uses the analyzer would resolve: `add` called once, in Home.build.
+    Future<List<SearchResult>> uses(String path, int line, int column) async {
+      expect((path, line, column), ('/project/lib/cart.dart', 2, 3));
+      return [
+        SearchResult(
+          location: const SourceLocation('/project/lib/home.dart', 3),
+          lineContent: home[2],
+          matchStart: 11,
+          matchEnd: 14,
+        ),
+      ];
+    }
+
+    setUp(() {
+      store.files
+        ..['lib/cart.dart'] = cart
+        ..['lib/home.dart'] = home.join('\n');
+    });
+
+    test('lists each use with the declaration holding it', () async {
+      final found = await agentOf(FakeChatModel()).tools
+          .findReferences('Cart.add', uses);
+
+      expect(
+        found,
+        'Cart.add (lib/cart.dart:2) has 1 use in 1 file:\n'
+        'lib/home.dart:3 (in Home.build): Cart().add();',
+      );
+    });
+
+    test('asks for one of several declarations of a name', () async {
+      store.files['lib/list.dart'] = 'class Items {\n  void add() {}\n}';
+
+      final found = await agentOf(FakeChatModel()).tools
+          .findReferences('add', uses);
+
+      expect(found, startsWith('add is declared 2 times; call again'));
+      expect(found, contains('Cart.add (lib/cart.dart:2)'));
+      expect(found, contains('Items.add (lib/list.dart:2)'));
+    });
+
+    test('says when the project declares no such name', () async {
+      final found = await agentOf(FakeChatModel()).tools
+          .findReferences('Missing', uses);
+
+      expect(found, startsWith('No declaration of Missing'));
+    });
+  });
+
+  test('the tools FIDE hooks up are offered as their tasks need', () {
+    final agent = CodeEditAgent(
+      FakeChatModel(),
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: (_) {},
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        findReferences: (_, _, _) async => const [],
+        diagnostics: (_) async => '',
+        gitChanges: (_) async => '',
+        runTests: (_) async => '',
+      ),
+    );
+    List<String> offered(String request, {required bool edits}) => [
+      for (final skill in agent.skills.of(edits: edits, request: request))
+        skill.name,
+    ];
+    const topics = ['find_references', 'diagnostics', 'git_changes'];
+    for (final edits in [false, true]) {
+      List<String> asked(String request) => offered(request, edits: edits);
+
+      // A request gets the topic tools its words name, no other
+      for (final topic in [...topics, 'run_tests']) {
+        expect(asked('Which class runs dart analyze?'), isNot(contains(topic)));
+        expect(asked('Add a reset button'), isNot(contains(topic)));
+      }
+      expect(
+        asked('Which methods call Cart.add?'),
+        contains('find_references'),
+      );
+      expect(asked('What is wrong with cart.dart?'), contains('diagnostics'));
+      expect(asked('What changed in lib today?'), contains('git_changes'));
+    }
+    // Only an edit naming the tests runs them
+    expect(
+      offered('Make the cart tests pass', edits: true),
+      contains('run_tests'),
+    );
+    expect(
+      offered('Why do the cart tests fail?', edits: false),
+      isNot(contains('run_tests')),
+    );
+    // The settings list every tool, whatever the request
+    final catalog = agent.skills.catalog;
+    expect(catalog.reading.map((skill) => skill.name), containsAll(topics));
+    expect(catalog.changing.map((skill) => skill.name), contains('run_tests'));
+  });
+
+  test('run_tests keeps to the project', () async {
+    final ran = <String>[];
+    final model = FakeChatModel(
+      chatReplies: [
+        toolCall('run_tests', {'path': '../other/test'}),
+        toolCall('run_tests', {'path': 'test/cart_test.dart'}),
+        answer('The tests pass.'),
+      ],
+    );
+    final agent = CodeEditAgent(
+      model,
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: (_) {},
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        runTests: (path) async {
+          ran.add(path);
+          return 'Tests passed.';
+        },
+      ),
+    );
+
+    await agent.edit('make the tests pass', const []);
+
+    expect(ran, ['test/cart_test.dart']);
   });
 }

@@ -31,6 +31,9 @@ class ProjectFileStore {
     required this.walker,
   });
 
+  /// What separates the words of a search, for the file names it ranks.
+  static final RegExp _nonWord = RegExp(r'[^a-z0-9]+');
+
   /// Absolute path of the project.
   final String root;
 
@@ -103,7 +106,8 @@ class ProjectFileStore {
   /// [AppMetric.aiSearchLineChars].
   ///
   /// The hand-written Dart code comes first, then the other files of the
-  /// source folders, then the rest: searching fMoney for "language", the
+  /// source folders, then the rest, each led by the files whose name holds
+  /// every word of [text]: searching fMoney for "language", the
   /// Xcode projects, a minified script, the generated localizations and
   /// the coverage report filled the 50 lines before its language menu,
   /// and gemma4, never shown the menu, changed nothing.
@@ -122,17 +126,35 @@ class ProjectFileStore {
     if (lines.length < limit) {
       lines.addAll(unseen(await searcher.search(root, text)));
     }
+    // A file named after what is searched comes first in its rank:
+    // "dart analyze" filled the 50 lines before dart_analyzer.dart's
+    final words = [
+      for (final word in text.toLowerCase().split(_nonWord))
+        if (word.isNotEmpty) word,
+    ];
+    bool isNamed(String path) {
+      final name = p.basenameWithoutExtension(path).toLowerCase();
+      return words.isNotEmpty && words.every(name.contains);
+    }
+
     final ranks = <String, int>{
       for (final path in {for (final hit in lines) hit.location.path})
         path: (await _rankOf(path)).index,
     };
-    int rank(SearchResult hit) => ranks[hit.location.path]!;
+    final named = {for (final path in ranks.keys) path: isNamed(path)};
+    int compare(SearchResult a, SearchResult b) {
+      final byRank = ranks[a.location.path]! - ranks[b.location.path]!;
+      if (byRank != 0) return byRank;
+      final aNamed = named[a.location.path]!;
+      return aNamed == named[b.location.path]! ? 0 : (aNamed ? -1 : 1);
+    }
+
     // A stable sort, so each file's lines stay in order
     final ranked = lines.indexed.toList()
-      ..sort(
-        (a, b) =>
-            rank(a.$2) != rank(b.$2) ? rank(a.$2) - rank(b.$2) : a.$1 - b.$1,
-      );
+      ..sort((a, b) {
+        final order = compare(a.$2, b.$2);
+        return order != 0 ? order : a.$1 - b.$1;
+      });
     return [
       for (final (_, hit) in ranked.take(limit))
         '${p.relative(hit.location.path, from: root)}:${hit.location.line}: '

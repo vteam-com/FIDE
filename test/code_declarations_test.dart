@@ -45,6 +45,32 @@ void main() {
     ]);
   });
 
+  test('each declaration starts where the resolved analysis finds it', () {
+    final content = [
+      '/// A box.', // 1
+      'class Box {', // 2
+      '  final int width, height;', // 3
+      '}', // 4
+      'enum Size { small }', // 5
+    ].join('\n');
+
+    expect(
+      {
+        for (final found in CodeDeclarations.of(content))
+          found.qualifiedName: '${found.start}',
+      },
+      {
+        // Its doc comment included, as the analyzer's node starts there
+        'Box': '1:1',
+        // Each field of a list at its own name
+        'Box.width': '3:13',
+        'Box.height': '3:20',
+        'Size': '5:1',
+        'Size.small': '5:13',
+      },
+    );
+  });
+
   test('a member is named by its own name or after its type', () {
     final method = CodeDeclarations.of('class Box { void open() {} }')
         .singleWhere((found) => found.kind == CodeDeclarationKind.method);

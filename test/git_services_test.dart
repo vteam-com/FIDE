@@ -198,6 +198,28 @@ void main() {
     expect(diff, isNot(contains('other.txt')));
   });
 
+  test('changes under a path tell its commits, files and diff', () async {
+    File(nestedFile).writeAsStringSync('edited\n');
+    File(path.join(repo.path, 'lib', 'new.dart')).writeAsStringSync('new\n');
+    File(path.join(repo.path, 'other.txt')).writeAsStringSync('elsewhere\n');
+
+    final changes = await diffs.changesUnder(repo.path, 'lib', commits: 5);
+
+    expect(changes, startsWith('Last commits:\n'));
+    expect(changes, contains(' init'));
+    expect(changes, contains(' M lib/main.dart'));
+    expect(changes, contains('?? lib/new.dart'));
+    expect(changes, contains('-committed\n+edited'));
+    expect(changes, isNot(contains('other.txt')));
+  });
+
+  test('changes under a clean path say nothing changed', () async {
+    final changes = await diffs.changesUnder(repo.path, '.', commits: 5);
+
+    expect(changes, contains('Nothing changed since the last commit.'));
+    expect(changes, isNot(contains('Diff')));
+  });
+
   test('staged diff shows a moved file as renamed', () async {
     _git(repo.path, ['mv', 'lib/main.dart', 'lib/app.dart']);
 

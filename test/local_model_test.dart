@@ -9,6 +9,14 @@ void main() {
     expect(LocalModel.tagFrom('ollama run hf.co/a/b:q4'), 'hf.co/a/b:q4');
   });
 
+  test('picks Qwen3 Coder by default where it runs well, else MiMo', () {
+    expect(LocalModel.forMemory(48), LocalModel.qwenCoder);
+    expect(LocalModel.forMemory(32), LocalModel.qwenCoder);
+    expect(LocalModel.forMemory(24), LocalModel.defaultModel);
+    expect(LocalModel.forMemory(16), LocalModel.defaultModel);
+    expect(LocalModel.forMemory(null), LocalModel.defaultModel);
+  });
+
   test('reads no model name from anything else', () {
     expect(LocalModel.tagFrom(''), isNull);
     expect(LocalModel.tagFrom('two words'), isNull);

@@ -70,4 +70,21 @@ void main() {
       expect(PromptIntent.refersToOpenFile(prompt), isFalse, reason: prompt);
     }
   });
+
+  test('a question names the topics its tools read', () {
+    expect(PromptIntent.asksAboutUses('Which methods call Cart.add?'), isTrue);
+    expect(PromptIntent.asksAboutUses('Where is ProductTile used?'), isTrue);
+    expect(PromptIntent.asksAboutProblems('Why does this fail?'), isTrue);
+    expect(PromptIntent.asksAboutProblems('any lint in cart.dart'), isTrue);
+    expect(PromptIntent.asksAboutChanges('What did I change today?'), isTrue);
+    expect(PromptIntent.asksAboutChanges('show the last commits'), isTrue);
+
+    const plain = 'Which class runs dart analyze on a project?';
+    expect(PromptIntent.asksAboutUses(plain), isFalse);
+    expect(PromptIntent.asksAboutProblems(plain), isFalse);
+    expect(PromptIntent.asksAboutChanges(plain), isFalse);
+    expect(PromptIntent.asksAboutTests(plain), isFalse);
+    expect(PromptIntent.asksAboutTests('Make the cart tests pass'), isTrue);
+    expect(PromptIntent.asksAboutTests('Fix the errors of a test run'), isTrue);
+  });
 }

@@ -100,6 +100,10 @@ void main() {
         ollamaModelCatalogProvider.overrideWithValue(ai),
         ollamaClientProvider.overrideWithValue(client),
         ollamaInstallerProvider.overrideWithValue(installer),
+        // A 16 GB computer, defaulting to the lightest model
+        systemMemoryGbProvider.overrideWithValue(
+          AppMetric.aiSmallModelMinMemoryGb,
+        ),
       ],
     );
   });
@@ -151,9 +155,23 @@ void main() {
     expect(await container.read(ollamaStatusProvider.notifier).fix(), isNull);
   });
 
+  test('a computer with room for Qwen3 Coder starts on it', () {
+    final app = ProviderContainer(
+      overrides: [systemMemoryGbProvider.overrideWithValue(48)],
+    );
+    addTearDown(app.dispose);
+
+    expect(app.read(localModelProvider), LocalModel.qwenCoder.tag);
+  });
+
   test('the client prefers the model picked', () async {
     final app = ProviderContainer(
-      overrides: [ollamaInstallerProvider.overrideWithValue(installer)],
+      overrides: [
+        ollamaInstallerProvider.overrideWithValue(installer),
+        systemMemoryGbProvider.overrideWithValue(
+          AppMetric.aiSmallModelMinMemoryGb,
+        ),
+      ],
     );
     addTearDown(app.dispose);
     final models = app.read(ollamaModelCatalogProvider);

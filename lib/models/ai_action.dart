@@ -9,7 +9,7 @@ enum AiAction {
   /// Free-form prompt: a request to change the code edits the files, any
   /// other prompt is answered, the selected file as context.
   ask(
-    'Ask AI',
+    AppStrings.askAi,
     'Ask me anything about your code…',
     editsFiles: true,
     editsOnlyWhenAsked: true,

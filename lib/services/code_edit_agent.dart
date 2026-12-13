@@ -25,6 +25,7 @@ import 'package:fide/models/tool_call.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/declaration_finder.dart';
+import 'package:fide/services/declaration_uses.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:logging/logging.dart';
@@ -127,7 +128,7 @@ class CodeEditAgent {
         stoppedMessage:
             'Stopped after ${AppMetric.aiMaxAnswerRounds} steps without an '
             'answer; ask a narrower question.',
-        skills: skills.of(edits: false),
+        skills: skills.of(edits: false, request: question),
         maxRounds: AppMetric.aiMaxAnswerRounds,
         maxTokens: AppMetric.aiAnswerMaxTokens,
         // A local model can keep reading, or read one file again and
@@ -172,7 +173,7 @@ class CodeEditAgent {
       for (final fix in QuickFix.values)
         if (fix.isNamedIn(request)) fix,
     ];
-    final offered = skills.of(edits: true, fixes: fixes);
+    final offered = skills.of(edits: true, fixes: fixes, request: request);
     bool offers(String name) => offered.any((skill) => skill.name == name);
     return AgentTask(
       system:
@@ -403,6 +404,7 @@ class CodeEditAgent {
     final subject =
         arguments['path'] ??
         arguments['text'] ??
+        arguments['name'] ??
         arguments['changes'] ??
         arguments['command'];
     final to = arguments['new_path'];

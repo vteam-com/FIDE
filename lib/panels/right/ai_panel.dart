@@ -5,6 +5,7 @@ import 'package:fide/models/ollama_step.dart';
 import 'package:fide/panels/right/ai_panel.ai_tools_view.dart';
 import 'package:fide/panels/right/ai_panel.ai_transcript_entry.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
+import 'package:fide/providers/ai_prompt_quote.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/widget_services/local_model_menu.dart';
 import 'package:fide/widget_services/ollama_setup_action.dart';
@@ -61,6 +62,26 @@ class _AIPanelState extends ConsumerState<AIPanel> {
 
     // Back to the latest message of a chat kept while the panel was hidden
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToEnd());
+    // The editor's Ask AI quotes the code, whether the panel showed or not
+    ref.listenManual(aiPromptQuoteProvider, (_, quote) {
+      if (quote == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _takeQuote());
+    }, fireImmediately: true);
+  }
+
+  /// Puts the quote the editor's Ask AI left at the end of the prompt and
+  /// focuses it, for the user to ask about the code quoted.
+  void _takeQuote() {
+    if (!mounted) return;
+    final quote = ref.read(aiPromptQuoteProvider.notifier).take();
+    if (quote == null) return;
+    final typed = _promptController.text.trimRight();
+    final text = '${typed.isEmpty ? '' : '$typed '}$quote ';
+    _promptController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _promptFocus.requestFocus();
   }
 
   @override

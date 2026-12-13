@@ -8,10 +8,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// shown once it has text: every line in the order it came, opening on
 /// the errors of a failed run; the last failed build's errors
 /// ([lastBuildErrorsProvider]) offer Fix with AI, which has the AI panel's
-/// Fix Build edit the project until it builds.
+/// Fix Build edit the project until it builds; other errors, a failed
+/// test's or an exception the running app threw, offer Fix Errors, which
+/// sends them to the AI panel to fix their cause.
 class CommandOutput extends ConsumerWidget {
-  /// Creates the view of log [logKey].
-  const CommandOutput({super.key, required this.logKey});
+  /// Creates the view of log [logKey], whose errors come from
+  /// [errorSource].
+  const CommandOutput({
+    super.key,
+    required this.logKey,
+    required this.errorSource,
+  });
+
+  /// What the log's errors come from, for the AI: running the app, a test
+  /// run.
+  final String errorSource;
 
   /// Key of the log shown.
   final String logKey;
@@ -19,13 +30,14 @@ class CommandOutput extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Only this log's text: other logs and status changes don't rebuild it
-    final (:text, :errorLines, :errors, :failed) = ref.watch(
+    final (:text, :errorLines, :errors, :errorEntries, :failed) = ref.watch(
       commandRunnerProvider.select((runs) {
         final log = runs.logOf(logKey);
         return (
           text: log.text,
           errorLines: log.errorLines,
           errors: log.errors,
+          errorEntries: log.errorEntries,
           failed: log.failed,
         );
       }),
@@ -48,6 +60,11 @@ class CommandOutput extends ConsumerWidget {
       onFixBuild: isLastBuildFailure
           ? () => ref.read(aiRequestsProvider).fixBuild()
           : null,
+      onFixErrors: errorEntries.isEmpty
+          ? null
+          : () => ref
+                .read(aiRequestsProvider)
+                .fixErrors(errorEntries, errorSource),
     );
   }
 }

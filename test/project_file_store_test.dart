@@ -88,6 +88,21 @@ void main() {
     expect(await store.search('language', limit: 1), hasLength(1));
   });
 
+  test('a search leads with the files named after it', () async {
+    for (final name in ['a_strings', 'b_metrics', 'c_tools']) {
+      await store.write('lib/$name.dart', '// runs dart analyze\n' * 3);
+    }
+    await store.write(
+      'lib/services/dart_analyzer.dart',
+      '/// Runs `dart analyze` on a project.',
+    );
+
+    final found = await store.search('dart analyze', limit: 3);
+
+    expect(found, hasLength(3));
+    expect(found.first, startsWith(p.join('lib', 'services', 'dart_analyzer')));
+  });
+
   test('lists a folder holding no source folder alone', () async {
     await store.write('macos/a.swift', '');
     await store.write('macos/b.swift', '');

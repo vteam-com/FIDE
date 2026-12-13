@@ -40,7 +40,8 @@ enum LocalModel {
   /// may start with: `ollama pull` or `ollama run`.
   static final RegExp _command = RegExp(r'^ollama\s+(pull|run)\s+');
 
-  /// The model FIDE answers with until another is picked: the lightest.
+  /// The lightest model, which every computer FIDE recommends a model
+  /// for runs: the default when the memory is unknown or small.
   static const LocalModel defaultModel = mimo;
 
   /// The Ollama tag the model is downloaded and requested by.
@@ -52,6 +53,14 @@ enum LocalModel {
   /// Memory of the smallest computer the model runs well on, in GB, as
   /// it takes most of it with FIDE's context window.
   final int minMemoryGb;
+
+  /// The model FIDE answers with until another is picked, on a computer
+  /// of [memoryGb]: Qwen3 Coder, the most reliable at edits, where it runs
+  /// well, else the [defaultModel], as when the memory is unknown.
+  static LocalModel forMemory(int? memoryGb) =>
+      memoryGb != null && memoryGb >= qwenCoder.minMemoryGb
+      ? qwenCoder
+      : defaultModel;
 
   /// The offered model downloaded as [tag], or null for any other model.
   static LocalModel? ofTag(String tag) =>

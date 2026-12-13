@@ -2,17 +2,22 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
+import 'package:fide/models/code_declaration.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/providers/active_editor.dart';
+import 'package:fide/providers/ai_prompt_quote.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/project_editor.dart';
+import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/file_type_utils.dart';
+import 'package:fide/services/prompt_quotes.dart';
 import 'package:fide/widget_services/coverage_actions.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/rename_prompt.dart';
@@ -20,11 +25,13 @@ import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 /// What the light bulb at the editor's caret offers for the name there:
 /// go to its declaration, rename it across the project, search the
 /// project for it, accept its unknown word, and on a line no test runs,
-/// close its coverage gap as the Coverage view does; [menuItems]
+/// close its coverage gap as the Coverage view does, and ask the AI about
+/// the code selected or the declaration the caret is in; [menuItems]
 /// adds where to reveal the file.
 enum CaretAction {
   /// Shows where the project declares the name, as ⌘-click does.
@@ -44,7 +51,11 @@ enum CaretAction {
   /// lines no test runs, as the Coverage view does for its kind: Write
   /// Test, Ignore in Coverage, Write Widget Tests or Remove Dead Code,
   /// labeled so ([CoverageGapKind.actionLabel]).
-  closeCoverageGap(AppStrings.writeTest, AppIcon.ai);
+  closeCoverageGap(AppStrings.writeTest, AppIcon.ai),
+
+  /// Quotes the code selected, else the declaration the caret is in, in
+  /// the AI panel's prompt, for the user to ask about it or to change it.
+  askAi(AppStrings.askAi, AppIcon.ai);
 
   const CaretAction(this.label, this.icon);
 
@@ -58,15 +69,19 @@ enum CaretAction {
   /// name of a Dart file, in an open project; the search to any text;
   /// Accept Word to a name holding a word the Spelling check flags there.
   bool appliesTo(EditorCaret caret, WidgetRef ref) =>
+      // Cheap, as the light bulb asks on each caret move: the quote, which
+      // may parse the file, is made once pressed
+      this == askAi && _relativePath(ref, caret) != null ||
       caret.name.isNotEmpty &&
-      switch (this) {
-        searchInFiles => true,
-        acceptWord => _unknownWord(ref, caret) != null,
-        closeCoverageGap => _gapAt(ref, caret) != null,
-        goToDefinition || rename =>
-          FileTypeUtils.isDartFile(caret.filePath) &&
-              ref.read(referenceFinderProvider) != null,
-      };
+          switch (this) {
+            askAi => false,
+            searchInFiles => true,
+            acceptWord => _unknownWord(ref, caret) != null,
+            closeCoverageGap => _gapAt(ref, caret) != null,
+            goToDefinition || rename =>
+              FileTypeUtils.isDartFile(caret.filePath) &&
+                  ref.read(referenceFinderProvider) != null,
+          };
 
   /// The light bulb's menu for [caret]: the actions applying to its name,
   /// then the file's reveals (in the system's file manager, FIDE's
@@ -122,7 +137,63 @@ enum CaretAction {
         searchInFiles => _search(ref, caret),
         acceptWord => _accept(context, ref, caret),
         closeCoverageGap => _coverage(context, ref, caret),
+        askAi => _askAi(ref, caret),
       };
+
+  /// The quote of the code [askAi] asks about at [caret]
+  /// ([PromptQuotes.of]): the lines selected, else the declaration of a
+  /// Dart file holding the caret's line, the innermost, else that line;
+  /// null for a file outside the open project.
+  static String? _quoteOf(WidgetRef ref, EditorCaret caret) {
+    final path = caret.filePath;
+    final relative = _relativePath(ref, caret);
+    if (relative == null) return null;
+    if (caret.selectsLines) {
+      return PromptQuotes.of(relative, caret.firstLine, caret.lastLine);
+    }
+    final document = ref.read(activeDocumentProvider);
+    final holder =
+        document == null ||
+            document.filePath != path ||
+            !FileTypeUtils.isDartFile(path)
+        ? null
+        : CodeDeclarations.of(document.content)
+              .where(
+                (declaration) =>
+                    declaration.line <= caret.line &&
+                    caret.line <= declaration.endLine,
+              )
+              .fold<CodeDeclaration?>(
+                null,
+                (innermost, declaration) =>
+                    innermost == null ||
+                        declaration.lineCount < innermost.lineCount
+                    ? declaration
+                    : innermost,
+              );
+    return PromptQuotes.of(
+      relative,
+      holder?.line ?? caret.line,
+      holder?.endLine ?? caret.line,
+    );
+  }
+
+  /// The path of [caret]'s file relative to the open project; null for a
+  /// file outside it.
+  static String? _relativePath(WidgetRef ref, EditorCaret caret) {
+    final projectPath = ref.read(currentProjectPathProvider);
+    final path = caret.filePath;
+    if (projectPath == null || !p.isWithin(projectPath, path)) return null;
+    return p.relative(path, from: projectPath);
+  }
+
+  /// Shows the AI panel, its prompt quoting the code at [caret].
+  static Future<void> _askAi(WidgetRef ref, EditorCaret caret) async {
+    final quote = _quoteOf(ref, caret);
+    if (quote == null) return;
+    ref.read(aiPromptQuoteProvider.notifier).quote(quote);
+    showRightPanelTab(ref.read, RightPanelTab.ai);
+  }
 
   /// The kind of the coverage gap [closeCoverageGap] closes at [caret],
   /// naming it; null for the other actions.

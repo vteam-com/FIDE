@@ -5,6 +5,8 @@ import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/source_location.dart';
+import 'package:fide/providers/ai_prompt_quote.dart';
+import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/widget_services/caret_action.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
@@ -119,5 +121,78 @@ void main() {
     for (final kind in CoverageGapKind.values) {
       expect(labels, isNot(contains(kind.actionLabel)));
     }
+  });
+
+  /// The quote Ask AI puts in the AI panel's prompt for [caret], in the
+  /// project at [root].
+  Future<String?> quoteOf(WidgetTester tester, EditorCaret caret) async {
+    final container = ProviderContainer(
+      overrides: [currentProjectPathProvider.overrideWith((_) => root)],
+    );
+    addTearDown(container.dispose);
+    late WidgetRef widgetRef;
+    late BuildContext buildContext;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) {
+              widgetRef = ref;
+              buildContext = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    expect(CaretAction.askAi.appliesTo(caret, widgetRef), isTrue);
+    await CaretAction.askAi.run(buildContext, widgetRef, caret);
+    return container.read(aiPromptQuoteProvider);
+  }
+
+  testWidgets('Ask AI quotes the lines selected', (tester) async {
+    final caret = EditorCaret.at(
+      filePath: cart,
+      line: 3,
+      lineText: lineText,
+      lineOffset: 0,
+      caretColumn: 1,
+      selectionStart: 0,
+      selected: '',
+      firstLine: 3,
+      lastLine: 7,
+    );
+
+    expect(await quoteOf(tester, caret), 'lib/cart.dart:3-7');
+  });
+
+  testWidgets('Ask AI quotes the caret line of a file not open', (
+    tester,
+  ) async {
+    expect(await quoteOf(tester, caretOn(gapLine)), 'lib/cart.dart:$gapLine');
+  });
+
+  testWidgets('Ask AI is not offered outside the open project', (tester) async {
+    final container = ProviderContainer(
+      overrides: [currentProjectPathProvider.overrideWith((_) => '/other')],
+    );
+    addTearDown(container.dispose);
+    late bool applies;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) {
+              applies = CaretAction.askAi.appliesTo(caretOn(gapLine), ref);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(applies, isFalse);
   });
 }

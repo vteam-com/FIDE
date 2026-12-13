@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/output_entries.dart';
+import 'package:fide/models/output_severity.dart';
 
 part 'output_log.output_log_change.dart';
 
@@ -40,6 +42,13 @@ class OutputLog {
   /// Build.
   late final String errors = _join(isError: true);
 
+  /// The entries kept that [OutputEntries] reads as errors, each with the
+  /// lines continuing it (a failed test's stack trace, a framed exception
+  /// report), each line followed by a newline: what the console's Errors
+  /// filter shows, for the AI. Flutter prints a failed test and an
+  /// exception caught while the app runs on stdout, which [errors] misses.
+  late final String errorEntries = _buildErrorEntries();
+
   /// The output lines kept, each followed by a newline.
   late final String output = _join(isError: false);
 
@@ -70,6 +79,25 @@ class OutputLog {
       dropped: base.dropped + overflow,
       failed: base.failed || change._fails,
     );
+  }
+
+  /// Builds [errorEntries] from the lines.
+  String _buildErrorEntries() {
+    final texts = [for (final line in _lines) line.text];
+    final entries = OutputEntries.of(
+      texts,
+      errorLines: {
+        for (final (index, line) in _lines.indexed)
+          if (line.isError) index,
+      },
+    );
+    final buffer = StringBuffer();
+    for (final (:start, :end) in entries.rangesOf(OutputSeverity.error)) {
+      for (final text in texts.sublist(start, end)) {
+        buffer.writeln(text);
+      }
+    }
+    return buffer.toString();
   }
 
   /// Builds [text] from the lines.
