@@ -1,7 +1,9 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/source/line_info.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/ignore_comment.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/parsed_source_file.dart';
@@ -27,6 +29,10 @@ class SpellingIgnores {
 
   /// The comment Ignore in Code writes.
   static const String comment = '// ignore: $ignoreName';
+
+  /// What starts a script's first line naming its interpreter, which must
+  /// stay first.
+  static const String _shebang = '#!';
 
   /// The 1-based lines of [content], the Dart file at [path], the check
   /// skips; null when it skips the whole file.
@@ -78,6 +84,52 @@ class SpellingIgnores {
       TextEdit.applyAll(content, [
         for (final line in lines) ?ignoring(path, content, line),
       ]);
+
+  /// [content], the Dart file at [path], skipped whole by the comment
+  /// atop it (after a `#!` line), the comments skipping a line or a
+  /// string in it dropped as moot, their other codes kept; as it is when
+  /// the check skips it whole already.
+  static String ignoringFile(String path, String content) {
+    final file = ParsedSourceFile(path, content, ignoreName: ignoreName);
+    if (file.isIgnored) return content;
+    final head = content.startsWith(_shebang)
+        ? TextOffsets.lineEndAfter(content, 0)
+        : 0;
+    return TextEdit.applyAll(content, [
+      TextEdit.insert(head, '$comment\n'),
+      for (final token in _comments(file.unit)) ?_dropped(content, token),
+    ]);
+  }
+
+  /// The edit taking the check's code out of [comment], a comment of
+  /// [content]: the line going when it was the comment alone, the comment
+  /// with the space before it when it ended a line, its other codes kept;
+  /// null when it doesn't name the check.
+  static TextEdit? _dropped(String content, Token comment) {
+    final lexeme = comment.lexeme;
+    final codes = IgnoreComment.parse(lexeme)?.codes ?? const [];
+    if (!codes.contains(ignoreName)) return null;
+    final kept = IgnoreComment.keeping(lexeme, (code) => code != ignoreName);
+    if (kept.isNotEmpty) return TextEdit(comment.offset, lexeme.length, kept);
+    final lineStart = TextOffsets.lineStartOf(content, comment.offset);
+    final before = content.substring(lineStart, comment.offset).trimRight();
+    return before.isEmpty
+        ? TextEdit.remove(
+            lineStart,
+            TextOffsets.lineEndAfter(content, comment.end),
+          )
+        : TextEdit.remove(lineStart + before.length, comment.end);
+  }
+
+  /// Every comment of [unit], in order.
+  static Iterable<Token> _comments(CompilationUnit unit) sync* {
+    for (Token? token = unit.beginToken; token != null; token = token.next) {
+      for (Token? c = token.precedingComments; c != null; c = c.next) {
+        yield c;
+      }
+      if (token.isEof) return;
+    }
+  }
 
   /// Whether the check skips 1-based [line] of [file], whose [lines]
   /// they are: it ends with the comment, or the line before is the

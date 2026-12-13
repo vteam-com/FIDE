@@ -73,9 +73,7 @@ class _StringsPanelState extends ConsumerState<StringsPanel> {
               isRinged: true,
               builder: (report) => report == null
                   ? const SizedBox.shrink()
-                  : PanelScrollView(
-                      children: [SpellingCard(report, isExpanded: true)],
-                    ),
+                  : PanelScrollView(children: [SpellingCard(report)]),
             ),
           },
         ),

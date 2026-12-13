@@ -34,9 +34,7 @@ void main() {
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(body: SpellingCard(report, isExpanded: true)),
-        ),
+        child: MaterialApp(home: Scaffold(body: SpellingCard(report))),
       ),
     );
     await tester.pumpAndSettle();
@@ -136,7 +134,6 @@ void main() {
                   ),
                 ],
               ),
-              isExpanded: true,
             ),
           ),
         ),
@@ -181,5 +178,20 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(AppStrings.tests), findsNothing);
+  });
+
+  testWidgets('each box offers Accept All and Ignore of its words', (
+    tester,
+  ) async {
+    await pump(tester);
+    for (final label in [AppStrings.acceptAll, AppStrings.ignore]) {
+      expect(
+        find.descendant(
+          of: find.widgetWithText(SectionPanel, AppStrings.app),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 }

@@ -11,6 +11,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/planned_edits.dart';
 import 'package:fide/providers/spelling_providers.dart';
 import 'package:fide/services/cspell_words.dart';
+import 'package:fide/services/spelling_ignores.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widget_services/planned_edit_task.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -27,22 +28,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// The project's [spelling] in the Strings tab's Spelling view: its
-/// score, of the app's words alone, what users read, the count of unknown
-/// words and the files they are in, a sort and a filter applied as it is
-/// typed, Accept All and Open Word List, then the unknown words in an App
-/// box and a Tests box (the words only the tests write), each word with
-/// Fix Word, Accept Word to list it as right in the project's cSpell word
-/// list ([CspellWords], shared with VS Code), Ignore in Code to leave its
-/// places alone with an `// ignore: fcheck_spelling` comment, as dummy
-/// data in a test is, and a tap listing its places, each a click away,
-/// with Ignore in Code for that place alone.
+/// The project's [spelling], alone in the Strings tab's Spelling view,
+/// so without box nor title, which its sub tab already says: its score,
+/// of the app's words alone, what users read, the count of unknown words
+/// and the files they are in, a sort and a filter applied as it is typed
+/// and Open Word List, then the unknown words in an App box and a Tests
+/// box (the words only the tests write), each with Accept All and Ignore
+/// of its words shown, each word with Fix Word, Accept Word to list it as right
+/// in the project's cSpell word list ([CspellWords], shared with VS
+/// Code), Ignore in Code to leave its places alone with an
+/// `// ignore: fcheck_spelling` comment, as dummy data in a test is, and
+/// a tap listing its places, each a click away, with Ignore in Code for
+/// that place alone.
 class SpellingCard extends ConsumerStatefulWidget {
   /// Creates the card showing [spelling].
-  const SpellingCard(this.spelling, {super.key, this.isExpanded = false});
-
-  /// Whether the card starts open, as it does alone in its view.
-  final bool isExpanded;
+  const SpellingCard(this.spelling, {super.key});
 
   /// The score and the words shown.
   final SpellingReport spelling;
@@ -145,26 +145,68 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   /// Writes the comment making the check skip each of [places] of
   /// [word] in its Dart file, their unsaved edits saved first, then checks
   /// the spelling again.
-  Future<void> _ignore(
-    String word,
-    List<SpellingFinding> places,
-  ) => PlannedEditTask.run(
+  Future<void> _ignore(String word, List<SpellingFinding> places) =>
+      _ignoreWith(
+        '"$word"',
+        () => ref.read(spellingIgnorerProvider).plan([
+          for (final place in places) place.location,
+        ]),
+      );
+
+  /// Writes the files [plan] plans, ignoring [what] (a word, or how many),
+  /// their unsaved edits saved first, after the user answers [question]
+  /// when given, then checks the spelling again.
+  Future<void> _ignoreWith(
+    String what,
+    Future<Map<String, String>> Function() plan, {
+    String? question,
+  }) => PlannedEditTask.run(
     context,
     ref,
     title: AppStrings.ignoreInCode,
-    step: 'Ignoring "$word"…',
     refreshed: spellingProvider,
-    run: (task) => ref
-        .read(plannedEditsProvider)
-        .apply(
-          task: task,
-          () => ref.read(spellingIgnorerProvider).plan([
-            for (final place in places) place.location,
-          ]),
-          done: (written) =>
-              'Ignored "$word" in ${written.length.count(AppStrings.fileNoun)}',
-        ),
+    run: (task) async {
+      if (question != null &&
+          !await task.confirm(question, confirmLabel: AppStrings.ignore)) {
+        return null;
+      }
+      if (task.isCancelled) return null;
+      task.report('Ignoring $what…');
+      return ref
+          .read(plannedEditsProvider)
+          .apply(
+            task: task,
+            plan,
+            done: (written) =>
+                'Ignored $what in ${written.length.count(AppStrings.fileNoun)}',
+          );
+    },
   );
+
+  /// Makes the check skip whole each Dart file holding the words
+  /// [entries] lists, the words a box shows: the comment atop it, those
+  /// skipping one of its lines dropped, after the user confirms in the
+  /// task's dialog.
+  Future<void> _ignoreAll(
+    List<MapEntry<String, List<SpellingFinding>>> entries,
+  ) {
+    final places = [
+      for (final entry in entries)
+        for (final place in entry.value)
+          if (_isIgnorable(place)) place.location,
+    ];
+    final files = {for (final place in places) place.path}.length;
+    final words = entries.length.count(AppStrings.wordNoun);
+    return _ignoreWith(
+      words,
+      () => ref.read(spellingIgnorerProvider).planFiles(places),
+      question:
+          'Writes `${SpellingIgnores.comment}` atop the '
+          '${files.count('Dart ${AppStrings.fileNoun}')} holding the $words '
+          'shown, so the check skips their every word, and removes the '
+          'comments there skipping a single line.',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -181,36 +223,27 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           path: p.join(spelling.rootPath, CspellWords.newConfigName),
           line: null,
         );
-    return SectionPanel(
-      title: 'Spelling',
-      isExpanded: widget.isExpanded,
-      icon: Icons.spellcheck,
-      count: spelling.misspelled.length,
-      rightWidget: _actions(places, wordList),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.tiny,
-        children: [
-          Text(_summary(wordList.path), style: AppTextStyle.secondary(context)),
-          FilterField(controller: _filter, hintText: 'Filter words…'),
-          ..._grouped(places),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.medium,
+      children: [
+        _actions(wordList),
+        Text(_summary(wordList.path), style: AppTextStyle.secondary(context)),
+        FilterField(controller: _filter, hintText: 'Filter words…'),
+        ..._grouped(places),
+      ],
     );
   }
 
-  /// The score, the sort, Accept All of the words [places] lists, and
-  /// Open Word List, at [wordList] once it exists.
-  Widget _actions(
-    List<MapEntry<String, List<SpellingFinding>>> places,
-    ({String path, int? line}) wordList,
-  ) {
+  /// The score, the sort and Open Word List, at [wordList] once it
+  /// exists.
+  Widget _actions(({String path, int? line}) wordList) {
     final spelling = widget.spelling;
     return Row(
-      mainAxisSize: MainAxisSize.min,
       spacing: AppSpacing.tiny,
       children: [
         BadgeStatus.score(spelling.score),
+        const Spacer(),
         ChoiceButtons<SpellingSort>(
           values: SpellingSort.values,
           selected: _sort,
@@ -222,14 +255,6 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           label: (sort) =>
               sort == SpellingSort.mostUsed ? 'Most Used' : 'A to Z',
           onSelected: (sort) => setState(() => _sort = sort),
-        ),
-        CompactTextButton(
-          icon: AppIcon.accept,
-          label: AppStrings.acceptAll,
-          tooltip: 'Lists the words shown as right',
-          onPressed: places.isEmpty
-              ? null
-              : () => _acceptAll([for (final entry in places) entry.key]),
         ),
         OpenInFideButton(
           path: wordList.line == null ? null : wordList.path,
@@ -291,7 +316,8 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
 
   /// The boxes of the words [places] lists: the app's, written where
   /// users read them, then those only the tests hold, each with its count,
-  /// listing its words, and shown while it lists some.
+  /// Accept All and Ignore of its words shown, listing its words, and shown while
+  /// it lists some.
   List<Widget> _grouped(List<MapEntry<String, List<SpellingFinding>>> places) {
     final inApp = widget.spelling.appMisspelled.toSet();
     final groups = [
@@ -317,6 +343,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
             title: title,
             count: entries.length,
             isExpanded: true,
+            rightWidget: _groupActions(entries),
             builder: (_) => SectionList([
               for (final MapEntry(key: word, value: found) in entries)
                 _branchOf(word, found),
@@ -324,6 +351,31 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           ),
     ];
   }
+
+  /// Accept All and Ignore of the words [entries] lists, those a box
+  /// shows; Ignore only while one of them is in a Dart file.
+  Widget _groupActions(List<MapEntry<String, List<SpellingFinding>>> entries) =>
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.tiny,
+        children: [
+          CompactTextButton(
+            icon: AppIcon.accept,
+            label: AppStrings.acceptAll,
+            tooltip: 'Lists the words shown here as right',
+            onPressed: () =>
+                _acceptAll([for (final entry in entries) entry.key]),
+          ),
+          CompactTextButton(
+            icon: AppIcon.ignore,
+            label: AppStrings.ignore,
+            tooltip: 'Skips whole the Dart files holding the words shown here',
+            onPressed: entries.any((entry) => entry.value.any(_isIgnorable))
+                ? () => _ignoreAll(entries)
+                : null,
+          ),
+        ],
+      );
 
   /// [word] and how often it is written, toggling the rows of its
   /// [places], with Fix Word, Accept Word and Ignore in Code, which each

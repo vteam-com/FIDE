@@ -232,6 +232,10 @@ class AppStrings {
   /// cSpell word list.
   static const String acceptAll = 'Accept All';
 
+  /// The action writing Ignore in Code at every place of the unknown words
+  /// shown.
+  static const String ignore = 'Ignore';
+
   /// The action listing an unknown word as right in the project's cSpell
   /// word list.
   static const String acceptWord = 'Accept Word';

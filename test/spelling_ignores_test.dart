@@ -88,6 +88,58 @@ void main() {
     );
   });
 
+  group('ignoring a whole file', () {
+    test('writes the comment atop it, so the check skips it', () {
+      const code = "void f() {\n  print('kjbqzwx');\n}\n";
+      final ignored = SpellingIgnores.ignoringFile(path, code);
+      expect(ignored, '$comment\n$code');
+      expect(SpellingIgnores.skippedLines(path, ignored), isNull);
+      // Once is enough
+      expect(SpellingIgnores.ignoringFile(path, ignored), ignored);
+    });
+
+    test('drops the comments skipping a line, alone or ending one', () {
+      const code =
+          'void f() {\n'
+          '  $comment\n'
+          "  print('kjbqzwx');\n"
+          "  print('uopaqzx'); $comment\n"
+          '}\n';
+      expect(
+        SpellingIgnores.ignoringFile(path, code),
+        '$comment\n'
+        'void f() {\n'
+        "  print('kjbqzwx');\n"
+        "  print('uopaqzx');\n"
+        '}\n',
+      );
+    });
+
+    test('keeps the other codes a comment names, and strings as written', () {
+      const code =
+          'void f() {\n'
+          '  print(1); // ignore: fcheck_spelling, fcheck_magic_numbers\n'
+          "  print('$comment');\n"
+          '}\n';
+      expect(
+        SpellingIgnores.ignoringFile(path, code),
+        '$comment\n'
+        'void f() {\n'
+        '  print(1); // ignore: fcheck_magic_numbers\n'
+        "  print('$comment');\n"
+        '}\n',
+      );
+    });
+
+    test('keeps a script\'s interpreter line first', () {
+      const code = '#!/usr/bin/env dart\nvoid main() {}\n';
+      expect(
+        SpellingIgnores.ignoringFile(path, code),
+        '#!/usr/bin/env dart\n$comment\nvoid main() {}\n',
+      );
+    });
+  });
+
   group('in a project', () {
     late Directory project;
 
