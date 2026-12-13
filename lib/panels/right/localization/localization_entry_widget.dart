@@ -4,7 +4,6 @@ import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/badge_status.dart';
-import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/locale_badge.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -73,7 +72,10 @@ class LocalizationEntryWidget extends StatelessWidget {
                 template,
                 template,
                 templateValue == null
-                    ? const EmptyLabel('Not in the template file')
+                    ? Text(
+                        'Not in the template file',
+                        style: AppTextStyle.secondary(context),
+                      )
                     : _valueBox(templateValue, AppTextStyle.code),
               ),
               for (final locale in others)
@@ -142,7 +144,7 @@ class LocalizationEntryWidget extends StatelessWidget {
     if (value != null) return _valueBox(value, AppTextStyle.code);
     // Missing: fCheck still analyzing, nothing to judge yet
     if (untranslated == null) {
-      return const EmptyLabel('Not in this locale\'s file');
+      return Text('Not in this locale\'s file', style: secondary);
     }
     // Missing as intended: the app shows the template's text
     final description = comparison.description;

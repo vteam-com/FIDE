@@ -2,6 +2,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/section_header.dart';
 import 'package:fide/widgets/split_pane_scope.dart';
+import 'package:fide/widgets/surface_nesting.dart';
 import 'package:fide/widgets/surface_padding.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -120,15 +121,18 @@ class _SectionPanelState extends State<SectionPanel> {
 
     // One outlined box per section: the filled header band and the content
     // share a rounded outline, so the content reads as the header's own and
-    // nested sections show their depth by sitting inside their parent's box
+    // nested sections show their depth by sitting inside their parent's
+    // box, inset tighter there, as the parent's inset parts them already
+    final inset = SurfaceNesting.isNested(context)
+        ? AppPadding.nestedBox
+        : AppPadding.panelSections;
     return OutlinedSurface(
       padding: SurfacePadding.none,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
-          if (body != null)
-            Padding(padding: AppPadding.panelSections, child: body),
+          if (body != null) Padding(padding: inset, child: body),
         ],
       ),
     );

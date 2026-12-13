@@ -38,7 +38,7 @@ class WidgetPreviewSection extends ConsumerWidget {
           configurePreviewViewport(
             ref,
             context,
-            constraints.maxWidth + AppPadding.panelContent.horizontal,
+            constraints.maxWidth + AppPadding.panelSections.horizontal,
             AppZoom.actualSize,
           );
           return Column(

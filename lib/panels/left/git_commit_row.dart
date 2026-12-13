@@ -126,8 +126,8 @@ class CommitRow extends ConsumerWidget {
       gitCommitFilesProvider((root: projectPath, hash: commit.hash)),
     );
     return switch (files) {
-      AsyncData(:final value) when value.isEmpty => const TreeIndent(
-        child: EmptyLabel('No files changed'),
+      AsyncData(:final value) when value.isEmpty => const EmptyLabel(
+        'No files changed',
       ),
       AsyncData(:final value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,

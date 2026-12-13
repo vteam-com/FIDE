@@ -17,7 +17,6 @@ import 'package:fide/widget_services/center_page_header.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/app_icon_image.dart';
 import 'package:fide/widgets/clickable.dart';
-import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -151,7 +150,7 @@ class AppIconsPanel extends ConsumerWidget {
     spacing: AppSpacing.tiny,
     children: [
       if (master == null)
-        const EmptyLabel('No image yet: choose one')
+        Text('No image yet: choose one', style: AppTextStyle.secondary(context))
       else
         PathText(master.path, rootPath: projectPath, selectable: true),
       if (master != null && master.isReadable)

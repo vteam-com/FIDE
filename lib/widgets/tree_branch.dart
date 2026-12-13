@@ -91,13 +91,7 @@ class TreeBranch extends StatelessWidget {
           TreeDepth(
             depth: depth + 1,
             child: isEmpty
-                // The empty label lines up with the name, past the chevron
-                ? Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: TreeDepth.indentOf(depth) + AppSize.control,
-                    ),
-                    child: const EmptyLabel('empty folder'),
-                  )
+                ? const EmptyLabel('empty folder')
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: children,

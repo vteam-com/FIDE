@@ -1,7 +1,10 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/surface_nesting.dart';
 import 'package:flutter/widgets.dart';
 
-/// The only insets an `OutlinedSurface` puts around its content.
+/// The only insets an `OutlinedSurface` puts around its content: [insets]
+/// for a box in a panel, [AppPadding.nestedBox] for one inside another
+/// box ([insetsAt]).
 enum SurfacePadding {
   /// Cards, notes and summaries.
   normal(AppPadding.pageContent),
@@ -15,6 +18,13 @@ enum SurfacePadding {
 
   const SurfacePadding(this.insets);
 
-  /// The insets.
+  /// The insets of a box in a panel.
   final EdgeInsets insets;
+
+  /// The insets of a box at [context]: [insets], tightened to
+  /// [AppPadding.nestedBox] inside another box; none stays none.
+  EdgeInsets insetsAt(BuildContext context) =>
+      this != none && SurfaceNesting.isNested(context)
+      ? AppPadding.nestedBox
+      : insets;
 }

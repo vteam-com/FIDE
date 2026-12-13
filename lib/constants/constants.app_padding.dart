@@ -47,6 +47,12 @@ class AppPadding {
     vertical: AppSpacing.sectionGap,
   );
 
+  /// Inset of a box's content when the box sits inside another box, such
+  /// as a section in a card: tighter than [panelSections] and
+  /// [panelContent], as the outer box's inset already parts it from the
+  /// panel, so nested boxes show more of their content.
+  static const EdgeInsets nestedBox = EdgeInsets.all(AppSpacing.medium);
+
   /// Inset of a chip's or a segment's label, such as `ChoiceButtons`'.
   static const EdgeInsets chipLabel = EdgeInsets.symmetric(
     horizontal: AppSpacing.medium,

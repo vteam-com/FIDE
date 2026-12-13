@@ -1,9 +1,12 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/surface_nesting.dart';
 import 'package:fide/widgets/surface_padding.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A rounded box on the surface color with a thin outline, grouping related
 /// controls, a notice or a value inside a panel: the one box of the app.
+/// A box inside another pads its content tighter
+/// ([SurfacePadding.insetsAt]), so nested boxes show more of it.
 class OutlinedSurface extends StatelessWidget {
   /// Creates the box around [child], inset by [padding].
   const OutlinedSurface({
@@ -30,7 +33,7 @@ class OutlinedSurface extends StatelessWidget {
     // Clipped, so content that fills the box keeps its rounded corners
     return Container(
       clipBehavior: Clip.antiAlias,
-      padding: padding.insets,
+      padding: padding.insetsAt(context),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: AppRadius.box,
@@ -41,7 +44,7 @@ class OutlinedSurface extends StatelessWidget {
               : AppBorderWidth.medium,
         ),
       ),
-      child: child,
+      child: SurfaceNesting(child: child),
     );
   }
 }
