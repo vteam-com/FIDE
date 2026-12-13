@@ -62,6 +62,12 @@ class AppDuration {
   /// save and the tree update it causes read it once.
   static const Duration saveBurstPause = Duration(milliseconds: 500);
 
+  /// How long a task's outcome waits for the project's quality to be
+  /// analyzed again after the task's saves, before it takes the score as
+  /// it is: a few times [saveBurstPause], after which the analyses have
+  /// started if they run at all.
+  static const Duration qualityRecheckWait = Duration(seconds: 2);
+
   /// Longest new output waits before it is shown, a command's lines or
   /// the words of an AI reply, so a burst updates the view a few times,
   /// not once per line or word.

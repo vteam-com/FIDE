@@ -5,6 +5,7 @@ import 'package:fide/services/blocking_task.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,12 +14,14 @@ void main() {
       'dialog, in place of its progress, until Close', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (built) {
-            context = built;
-            return const Scaffold(body: Text('The app'));
-          },
+      ProviderScope(
+        child: MaterialApp(
+          home: Builder(
+            builder: (built) {
+              context = built;
+              return const Scaffold(body: Text('The app'));
+            },
+          ),
         ),
       ),
     );
@@ -63,12 +66,14 @@ void main() {
       'Cancel asking it to stop, until it ends', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (built) {
-            context = built;
-            return const Scaffold(body: Text('The app'));
-          },
+      ProviderScope(
+        child: MaterialApp(
+          home: Builder(
+            builder: (built) {
+              context = built;
+              return const Scaffold(body: Text('The app'));
+            },
+          ),
         ),
       ),
     );
@@ -113,12 +118,14 @@ void main() {
       'explanation, then shows the steps in the same dialog', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (built) {
-            context = built;
-            return const Scaffold(body: Text('The app'));
-          },
+      ProviderScope(
+        child: MaterialApp(
+          home: Builder(
+            builder: (built) {
+              context = built;
+              return const Scaffold(body: Text('The app'));
+            },
+          ),
         ),
       ),
     );
@@ -166,12 +173,14 @@ void main() {
   ) async {
     late BuildContext context;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (built) {
-            context = built;
-            return const SizedBox();
-          },
+      ProviderScope(
+        child: MaterialApp(
+          home: Builder(
+            builder: (built) {
+              context = built;
+              return const SizedBox();
+            },
+          ),
         ),
       ),
     );

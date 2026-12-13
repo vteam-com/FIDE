@@ -78,6 +78,14 @@ class AppStrings {
   /// The `Quality` text.
   static const String quality = 'Quality';
 
+  /// What leads from a value before a change to the value after it, such
+  /// as the quality score after a fix: `82% → 87%`.
+  static const String becomes = '→';
+
+  /// A value not known yet, such as the quality score while it is
+  /// analyzed again.
+  static const String pendingValue = '…';
+
   /// The `Spelling` text.
   static const String spelling = 'Spelling';
 

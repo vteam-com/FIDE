@@ -3,7 +3,9 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/dialogs/string_review_dialog.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/quality_baseline.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
@@ -11,9 +13,11 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
 import 'package:fide/providers/ai_request.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/quality_baseline_reader.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
+import 'package:fide/widgets/task_outcome_view.dart';
 import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
@@ -62,7 +66,11 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   bool _running = false;
 
   /// How the fix ended, once it did.
-  (String, StatusTone)? _outcome;
+  ActionOutcome? _outcome;
+
+  /// The quality before the fix ran, which its outcome compares the score
+  /// after it with.
+  QualityBaseline? _baseline;
 
   @override
   void dispose() {
@@ -103,9 +111,11 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   /// The fix's progress while it runs, then how it ended.
   Widget _status(BlockingTask task) {
     final outcome = _outcome;
-    if (outcome == null) return BlockingTaskProgress(task);
-    final (message, tone) = outcome;
-    return StatusIndicator.tone(tone, label: message);
+    final baseline = _baseline;
+    if (outcome == null || baseline == null) {
+      return BlockingTaskProgress(task);
+    }
+    return TaskOutcomeView(outcome, baseline: baseline);
   }
 
   /// The findings, ticked off by [task] once a fix runs.
@@ -237,19 +247,21 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     setState(() {
       _task = task;
       _running = true;
+      _baseline = readQualityBaseline(ref.read);
     });
     await ref
         .read(quickFixControllerProvider)
         .apply(
           fix,
           confirm: (_, _) async => true,
-          notify: (message, tone) => _outcome = (message, tone),
+          notify: (message, tone) =>
+              _outcome = ActionOutcome.toned(message, tone),
           block: (_, run) => run(task),
         );
     if (!mounted) return;
     setState(() {
       _running = false;
-      _outcome ??= ('${fix.label}: nothing to do', StatusTone.info);
+      _outcome ??= ActionOutcome.info('${fix.label}: nothing to do');
     });
   }
 

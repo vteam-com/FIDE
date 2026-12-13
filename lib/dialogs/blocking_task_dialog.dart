@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
+import 'package:fide/models/quality_baseline.dart';
+import 'package:fide/providers/quality_baseline_reader.dart';
 import 'package:fide/services/blocking_task.dart';
+import 'package:fide/widgets/task_outcome_view.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
 import 'package:fide/widgets/dialog_question.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/secondary_button.dart';
-import 'package:fide/widgets/status_indicator.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The dialog blocking the app, over a scrim, while a task changes the
@@ -19,14 +22,21 @@ import 'package:material_ui/material_ui.dart';
 /// the issue details opening it, so a fix reads as one dialog going from
 /// the problem to the plan to the steps. Nothing dismisses it but the task
 /// ending, or, for a task run by [runToOutcome], Close under the outcome
-/// it shows in place of its progress.
+/// it shows in place of its progress, with what the task did for the
+/// quality score ([TaskOutcomeView]).
 class BlockingTaskDialog extends StatefulWidget {
-  /// Creates the dialog of [task], titled [title].
+  /// Creates the dialog of [task], titled [title], the quality before the
+  /// task being [baseline].
   const BlockingTaskDialog({
     super.key,
     required this.title,
     required this.task,
+    required this.baseline,
   });
+
+  /// The quality before the task, which its outcome compares the score
+  /// after it with.
+  final QualityBaseline baseline;
 
   /// The step shown once Cancel was pressed, until the task stops.
   static const String cancellingStep = 'Cancelling after this step…';
@@ -51,11 +61,16 @@ class BlockingTaskDialog extends StatefulWidget {
   }) async {
     final task = BlockingTask(step);
     if (!context.mounted) return run(task);
+    // Read before the task writes a file
+    final baseline = readQualityBaseline(
+      ProviderScope.containerOf(context, listen: false).read,
+    );
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => BlockingTaskDialog(title: title, task: task),
+      builder: (_) =>
+          BlockingTaskDialog(title: title, task: task, baseline: baseline),
     );
     unawaited(navigator.push(route));
     try {
@@ -117,7 +132,7 @@ class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
       return AppDialog(
         title: Text(widget.title),
         scrollable: false,
-        content: StatusIndicator.tone(outcome.tone, label: outcome.message),
+        content: TaskOutcomeView(outcome, baseline: widget.baseline),
         actions: [
           PrimaryButton(label: AppStrings.close, onPressed: task.close),
         ],

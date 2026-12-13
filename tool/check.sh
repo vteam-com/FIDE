@@ -29,7 +29,7 @@ flutter analyze lib test --no-pub | sed 's/^/    /'
 
 echo --- Test
 echo "    Running tests..."
-test_output="$(flutter test --reporter=compact --no-pub 2>&1)" || {
+test_output="$(flutter test --reporter=failures-only --no-pub 2>&1)" || {
 	echo "$test_output"
 	exit "$CHECK_FAILURE_EXIT_CODE"
 }
