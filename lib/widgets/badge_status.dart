@@ -93,16 +93,10 @@ class BadgeStatus extends StatelessWidget {
   BadgeStatus.deletion({Key? key, required int count})
     : this.tone(StatusTone.error, key: key, text: '-$count');
 
-  /// Creates a `score%` badge: error below
-  /// [AppMetric.criticalScoreThreshold], warning below
-  /// [AppMetric.warningScoreThreshold], success otherwise.
+  /// Creates a `score%` badge in the tone of [StatusTone.ofScore].
   BadgeStatus.score(int score, {Key? key, bool large = false})
     : this.tone(
-        score < AppMetric.criticalScoreThreshold
-            ? StatusTone.error
-            : score < AppMetric.warningScoreThreshold
-            ? StatusTone.warning
-            : StatusTone.success,
+        StatusTone.ofScore(score),
         key: key,
         text: '$score%',
         large: large,

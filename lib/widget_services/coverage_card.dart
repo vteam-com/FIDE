@@ -13,10 +13,7 @@ import 'package:material_ui/material_ui.dart';
 /// comments.
 class CoverageCard extends StatelessWidget {
   /// Creates the card showing [coverage].
-  const CoverageCard(this.coverage, {super.key, this.action});
-
-  /// Button at the end of the card; none when null.
-  final Widget? action;
+  const CoverageCard(this.coverage, {super.key});
 
   /// The coverage shown.
   final CoverageReport coverage;
@@ -50,7 +47,6 @@ class CoverageCard extends StatelessWidget {
         ] else
           'Run All Tests in the Test panel to measure it',
       ],
-      action: action,
     );
   }
 }

@@ -171,7 +171,7 @@ class AccessibilityPanel extends ConsumerWidget {
       icon: scheme.isDark
           ? Icons.dark_mode_outlined
           : Icons.light_mode_outlined,
-      title: themeLabel(scheme),
+      title: _themeLabel(scheme),
       description: given.isEmpty
           ? scheme.origin
           : '${scheme.origin}; the code sets ${given.length.count('role')}.',
@@ -211,7 +211,7 @@ class AccessibilityPanel extends ConsumerWidget {
               case final shown)
             ColorSample(
               shown.argb,
-              tooltip: '${themeLabel(theme)}: ${shown.hex}',
+              tooltip: '${_themeLabel(theme)}: ${shown.hex}',
             ),
       ],
     );
@@ -226,6 +226,6 @@ class AccessibilityPanel extends ConsumerWidget {
   }
 
   /// The name of [scheme]'s theme, such as `Light theme`.
-  static String themeLabel(ColorSchemeSummary scheme) =>
+  static String _themeLabel(ColorSchemeSummary scheme) =>
       scheme.isDark ? 'Dark theme' : 'Light theme';
 }

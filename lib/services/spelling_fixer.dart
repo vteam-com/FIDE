@@ -1,3 +1,5 @@
+import 'package:analyzer/source/line_info.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/services/external_names.dart';
 import 'package:fide/services/file_content_reader.dart';
@@ -12,7 +14,9 @@ import 'package:fide/services/spelling_checker.dart';
 /// in `avaiable` and `isAvaiable`, and not inside a longer word, as
 /// `avaiables`. A name the project calls into without declaring it, in
 /// the SDK or another package, is left as it is, so the code still calls
-/// it.
+/// it, and so is a place the check skips (`// ignore: fcheck_spelling`),
+/// such as a dummy key a test holds, and every key or certificate in PEM
+/// armor.
 class SpellingFixer {
   /// Creates the fixer reading the files with [reader] and the project's
   /// package name with [config].
@@ -43,20 +47,26 @@ class SpellingFixer {
       ownPackage: await config.packageName(projectPath),
     );
     for (final MapEntry(key: path, value: text) in contents.entries) {
-      final updated = _replace(text, word, replacement, external);
+      final skipped = SpellingAnalyzer.skippedLines(path, text);
+      if (skipped == null) continue;
+      final updated = _replace(text, word, replacement, external, skipped);
       if (updated != text) changed[path] = updated;
     }
     return changed;
   }
 
   /// [text] with each match of [word] replaced by [replacement], but in
-  /// the names of [external].
+  /// the names of [external], on the 1-based lines of [skipped] and in
+  /// the keys and certificates in PEM armor.
   static String _replace(
     String text,
     String word,
     String replacement,
     Set<String> external,
+    Set<int> skipped,
   ) {
+    final lineInfo = LineInfo.fromContent(text);
+    final pems = SpellingChecker.pemBlocksIn(text).toList();
     final kept = [
       for (final name in SpellingChecker.namePattern.allMatches(text))
         if (external.contains(name[0])) name,
@@ -64,6 +74,12 @@ class SpellingFixer {
     final matches = RegExp(RegExp.escape(word), caseSensitive: false)
         .allMatches(text)
         .where((match) => _isWhole(text, match.start, match.end))
+        .where((match) => !skipped.contains(lineInfo.lineAt(match.start)))
+        .where(
+          (match) => !pems.any(
+            (pem) => match.start >= pem.start && match.end <= pem.end,
+          ),
+        )
         .where(
           (match) => !kept.any(
             (name) => match.start >= name.start && match.end <= name.end,

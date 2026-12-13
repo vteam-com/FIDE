@@ -43,6 +43,10 @@ class AppIcon {
   /// mark.
   static const IconData accept = Icons.check;
 
+  /// Leaving code out of a check, written in the code: Ignore in Code,
+  /// Ignore in Coverage.
+  static const IconData ignore = Icons.visibility_off_outlined;
+
   /// Searching the text of the project's files, the Search tab and
   /// Search in Files: lines under a magnifier, apart from [find].
   static const IconData searchInFiles = Icons.manage_search;

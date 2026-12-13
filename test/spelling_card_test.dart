@@ -4,6 +4,7 @@ import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/spelling_card.dart';
+import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ void main() {
     rootPath: root,
     wordsChecked: 10,
     distinctWords: 5,
+    appDistinctWords: 5,
     findings: [
       SpellingFinding(
         location: SourceLocation('$root/lib/a.dart', 3),
@@ -91,5 +93,93 @@ void main() {
     await mouse.moveTo(Offset.zero);
     await tester.pump();
     expect(fillOf(tester, 'landsacpe'), Colors.transparent);
+  });
+
+  testWidgets('a word and each of its places offer Ignore in Code', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(
+      find.byTooltip(AppStrings.ignoreInCode).hitTestable(),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('landsacpe'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byTooltip(AppStrings.ignoreInCode).hitTestable(),
+      findsNWidgets(3),
+    );
+  });
+
+  testWidgets('words only the tests hold are listed apart from the app\'s', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: SpellingCard(
+              SpellingReport(
+                rootPath: root,
+                wordsChecked: 10,
+                distinctWords: 5,
+                appDistinctWords: 4,
+                findings: [
+                  SpellingFinding(
+                    location: SourceLocation('$root/lib/a.dart', 3),
+                    word: 'landsacpe',
+                  ),
+                  SpellingFinding(
+                    location: SourceLocation('$root/test/a_test.dart', 2),
+                    word: 'extrato',
+                  ),
+                ],
+              ),
+              isExpanded: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final app = tester.getTopLeft(find.text(AppStrings.app)).dy;
+    final tests = tester.getTopLeft(find.text(AppStrings.tests)).dy;
+    expect(
+      tester.getTopLeft(find.text('landsacpe')).dy,
+      inExclusiveRange(app, tests),
+    );
+    expect(tester.getTopLeft(find.text('extrato')).dy, greaterThan(tests));
+  });
+
+  testWidgets('the filter shows the words matching it as it is typed', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('landsacpe'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'orlando');
+    await tester.pumpAndSettle();
+    expect(find.text('landsacpe'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'lands');
+    await tester.pumpAndSettle();
+    expect(find.text('landsacpe'), findsOneWidget);
+  });
+
+  testWidgets('the app\'s words are in their own box, the Tests box shown '
+      'only while the tests alone hold some', (tester) async {
+    await pump(tester);
+    expect(
+      find.ancestor(
+        of: find.text('landsacpe'),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SectionPanel && widget.title == AppStrings.app,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(AppStrings.tests), findsNothing);
   });
 }

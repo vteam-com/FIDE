@@ -13,6 +13,10 @@ class AppMetric {
   /// and on the welcome screen.
   static const int mruFolderLimit = 20;
 
+  /// Most files a project's Recent Files list keeps, in the Info tab
+  /// while nothing is selected.
+  static const int recentFilesLimit = 8;
+
   /// Highest count a `CountBadge` shows in full; past it, it reads
   /// `99+`, so a large count can't spread over the next tab.
   static const int badgeMaxCount = 99;

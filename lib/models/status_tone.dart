@@ -46,6 +46,17 @@ enum StatusTone {
   /// Whether a message of this tone offers to copy its text.
   final bool messageCopyable;
 
+  /// The tone of a [score] out of [AppMetric.maxScore]: error below
+  /// [AppMetric.criticalScoreThreshold], warning below
+  /// [AppMetric.warningScoreThreshold], success otherwise, as every score
+  /// badge and gauge reads it.
+  static StatusTone ofScore(int score) =>
+      score < AppMetric.criticalScoreThreshold
+      ? error
+      : score < AppMetric.warningScoreThreshold
+      ? warning
+      : success;
+
   /// Whether a status of this tone asks the user to act: a warning or an
   /// error, not information.
   bool get needsAttention => this == warning || this == error;

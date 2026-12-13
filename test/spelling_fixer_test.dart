@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fide/services/spelling_fixer.dart';
+import 'package:fide/services/spelling_ignores.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -67,5 +68,39 @@ void main() {
     ).plan(project.path, 'zzzz', 'x');
 
     expect(changed, isEmpty);
+  });
+
+  test('a place the check skips keeps its spelling', () async {
+    File(p.join(project.path, 'lib', 'a.dart')).writeAsStringSync(
+      'bool avaiable = true;\n'
+      "${SpellingIgnores.comment}\n"
+      "const key = '''\n"
+      'avaiable\n'
+      "''';\n",
+    );
+
+    final changed = await const SpellingFixer(
+      reader: diskReader,
+      config: diskConfig,
+    ).plan(project.path, 'avaiable', 'available');
+
+    expect(changed.values.single, startsWith('bool available = true;\n'));
+    expect(changed.values.single, contains('\navaiable\n'));
+  });
+
+  test('a key in PEM armor keeps its text', () async {
+    File(p.join(project.path, 'lib', 'a.dart')).writeAsStringSync(
+      'bool avaiable = true;\n'
+      "const key = '-----BEGIN PUBLIC KEY-----\\navaiable\\n"
+      "-----END PUBLIC KEY-----';\n",
+    );
+
+    final changed = await const SpellingFixer(
+      reader: diskReader,
+      config: diskConfig,
+    ).plan(project.path, 'avaiable', 'available');
+
+    expect(changed.values.single, startsWith('bool available = true;\n'));
+    expect(changed.values.single, contains('\\navaiable\\n'));
   });
 }

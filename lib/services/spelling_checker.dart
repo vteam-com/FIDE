@@ -207,11 +207,39 @@ class SpellingChecker {
   };
 
   /// Splits a name into its words: runs of capitals, a capital and the
-  /// lowercase letters after it, and lowercase runs.
-  static final RegExp _word = RegExp(r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+');
+  /// lowercase letters after it, and lowercase runs, of any alphabet's
+  /// letters, so `Português` reads as one word, not `portugu`.
+  static final RegExp _word = RegExp(
+    r'\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+',
+    unicode: true,
+  );
 
-  /// A name: letters, digits and underscores, starting with a letter.
-  static final RegExp namePattern = RegExp(r'[A-Za-z][A-Za-z0-9_]*');
+  /// A name: letters of any alphabet, digits and underscores, starting
+  /// with a letter.
+  static final RegExp namePattern = RegExp(
+    r'\p{L}[\p{L}\p{N}_]*',
+    unicode: true,
+  );
+
+  /// A key or certificate in PEM armor, from its `-----BEGIN …-----` line
+  /// to the next `-----END …-----`, whose base64 reads as no words.
+  static final RegExp _pemBlock = RegExp(
+    r'-----BEGIN [A-Z0-9 ]+-----[\s\S]*?-----END [A-Z0-9 ]+-----',
+  );
+
+  /// The keys and certificates [text] holds in PEM armor, as ranges of
+  /// offsets, which the check and Fix Word leave alone.
+  static Iterable<Match> pemBlocksIn(String text) => _pemBlock.allMatches(text);
+
+  /// [text] with its keys and certificates in PEM armor blanked, their
+  /// line breaks kept, so the lines after them keep their numbers.
+  static String _withoutPemBlocks(String text) => text.replaceAllMapped(
+    _pemBlock,
+    (block) => block[0]!.replaceAll(RegExp(r'[^\n]'), ' '),
+  );
+
+  /// A letter outside English's alphabet, such as `ê` or `ç`.
+  static final RegExp _notEnglishLetter = RegExp(r'[^A-Za-z]');
 
   /// What no word is read from: a string's escape (`\n`, `\t`, `\x41`,
   /// `\u{1F600}`), whose letters would join the word after it, as `nblur`
@@ -235,9 +263,12 @@ class SpellingChecker {
 
   /// The unknown words of [text], the file at [path]: each word of each
   /// name at least [AppMetric.spellingMinWordChars] long that no known
-  /// word matches, escapes and numbers left out, with its line and the closest known word; the names in
-  /// [external], which the project calls into but can't rename, are not
-  /// checked.
+  /// word matches, escapes and numbers left out, with its line and the
+  /// closest known word; the names in [external], which the project calls
+  /// into but can't rename, the 1-based lines of [skipped], and the words
+  /// written with a letter outside English's alphabet (`Português`,
+  /// `Français`), another language's, are not checked, nor the keys and
+  /// certificates in PEM armor (`-----BEGIN PRIVATE KEY-----`).
   ///
   /// Returns the findings, how many words were checked and the distinct
   /// ones among them.
@@ -245,12 +276,14 @@ class SpellingChecker {
     String path,
     String text, {
     Set<String> external = const {},
+    Set<int> skipped = const {},
   }) {
     final findings = <SpellingFinding>[];
     final words = <String>{};
     var checked = 0;
-    final lines = text.split('\n');
+    final lines = _withoutPemBlocks(text).split('\n');
     for (var index = 0; index < lines.length; index++) {
+      if (skipped.contains(index + 1)) continue;
       final line = lines[index].replaceAll(_notText, ' ');
       for (final name in namePattern.allMatches(line)) {
         if (external.contains(name[0])) continue;
@@ -258,6 +291,9 @@ class SpellingChecker {
           final written = word.group(0)!;
           final lower = written.toLowerCase();
           if (lower.length < AppMetric.spellingMinWordChars) continue;
+          // Another language's word, as `Português`: the known words are
+          // English
+          if (_notEnglishLetter.hasMatch(written)) continue;
           checked++;
           words.add(lower);
           if (known.contains(lower) ||

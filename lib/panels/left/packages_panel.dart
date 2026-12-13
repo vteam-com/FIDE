@@ -114,7 +114,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             failedAction: 'check the packages',
             builder: (report) => PanelScrollView(
               children: [
-                const PackagesCard(isDescription: true),
+                const PackagesCard(),
                 if (report != null) _packages(report),
               ],
             ),

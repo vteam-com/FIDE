@@ -81,6 +81,10 @@ class ParsedSourceFile {
         : node.offset,
   );
 
+  /// Whether 1-based [line] ends with a comment skipping the analyzer, or
+  /// is that comment alone.
+  bool hasIgnoreOn(int line) => _skips(_lines[line - 1]);
+
   /// Whether [line] has a comment skipping the analyzer.
   bool _skips(String line) {
     final names = _lineIgnore.firstMatch(line)?.group(1)?.split(',');

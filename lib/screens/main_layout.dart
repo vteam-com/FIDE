@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/side_panel_widths.dart';
 import 'package:fide/panels/center/center_panel.dart';
 import 'package:fide/panels/left/left_panel.dart';
 import 'package:fide/panels/right/right_panel.dart';
+import 'package:fide/providers/recent_files_notifier.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/settable.dart';
@@ -221,6 +224,9 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
   Future<void> _handleFileSelection(FileSystemItem file) async {
     if (!mounted) return;
     await ref.read(lastOpenedFileProvider.notifier).save(file.path);
+    if (!mounted) return;
+    // Listed while nothing is selected; the file opens without waiting
+    unawaited(ref.read(recentFilesProvider.notifier).visit(file.path));
     if (!mounted) return;
     await ref.read(openDocumentsProvider.notifier).open(file.path);
     if (!mounted) return;

@@ -78,4 +78,38 @@ void main() {
 
     expect(result.findings, isEmpty);
   });
+
+  test('reads accented words whole, leaving another language\'s alone', () {
+    final result = SpellingChecker({'language'}).check(
+      'app_en.arb',
+      '"languagePortuguese": "Português", "Français", "Período", '
+          '"descrição"',
+    );
+
+    expect(result.findings.map((finding) => finding.word), ['portuguese']);
+  });
+
+  test('leaves keys and certificates in PEM armor alone, the lines after '
+      'them keeping their numbers', () {
+    final result = SpellingChecker({'begin', 'end', 'private', 'key'}).check(
+      'a_test.dart',
+      "const key = '''\n"
+          '-----BEGIN PRIVATE KEY-----\n'
+          'MIIBIjANBgkqhkiGkjbqzw0BAQEF\n'
+          'uopaqzxHtfMQHUu+LnPYH/ON\n'
+          '-----END PRIVATE KEY-----\n'
+          "''';\n"
+          "const inline = '-----BEGIN PUBLIC KEY-----\\nMIIBkjbqzw\\n"
+          "-----END PUBLIC KEY-----';\n"
+          '// landsacpe\n',
+    );
+
+    expect(result.findings.map((finding) => finding.word), [
+      'const',
+      'const',
+      'inline',
+      'landsacpe',
+    ]);
+    expect(result.findings.last.location.line, 8);
+  });
 }

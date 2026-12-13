@@ -9,6 +9,10 @@ class AppStrings {
   /// everywhere.
   static const String factSeparator = ' · ';
 
+  /// The `Ignore in Code` text: writing the comment that leaves a place
+  /// out of a check.
+  static const String ignoreInCode = 'Ignore in Code';
+
   /// The `Ignore in Coverage` text.
   static const String ignoreInCoverage = 'Ignore in Coverage';
 
@@ -23,6 +27,59 @@ class AppStrings {
 
   /// The `ARB files are valid JSON` text.
   static const String arbValid = 'ARB files are valid JSON';
+
+  /// The `All checks pass` text: the overview's verdict on a project
+  /// whose quality needs nothing.
+  static const String allChecksPass = 'All checks pass';
+
+  /// The `All good` text: the overview's measures needing nothing.
+  static const String allGood = 'All good';
+
+  /// The `At a glance` text: the overview's plain facts about the code.
+  static const String atAGlance = 'At a glance';
+
+  /// The `Needs attention` text: the overview's verdict on a project
+  /// whose quality asks the user to act.
+  static const String needsAttention = 'Needs attention';
+
+  /// The `Nothing worth a look` text.
+  static const String nothingWorthALook = 'Nothing worth a look';
+
+  /// The `Worth a look` text: the overview's issues and measures asking
+  /// the user to act.
+  static const String worthALook = 'Worth a look';
+
+  /// The `Recent Files` text: the files the open project showed last,
+  /// listed in the Info tab while nothing is selected.
+  static const String recentFiles = 'Recent Files';
+
+  /// The `Reopen All` text.
+  static const String reopenAll = 'Reopen All';
+
+  /// The `App` text: what the app holds, apart from its tests, such as
+  /// the words users read.
+  static const String app = 'App';
+
+  /// The `Tests` text.
+  static const String tests = 'Tests';
+
+  /// The `Accessibility` text.
+  static const String accessibility = 'Accessibility';
+
+  /// The `Code coverage` text.
+  static const String codeCoverage = 'Code coverage';
+
+  /// The `Packages` text.
+  static const String packages = 'Packages';
+
+  /// The `Platforms` text.
+  static const String platforms = 'Platforms';
+
+  /// The `Quality` text.
+  static const String quality = 'Quality';
+
+  /// The `Spelling` text.
+  static const String spelling = 'Spelling';
 
   /// The `Architecture` text.
   static const String architecture = 'Architecture';

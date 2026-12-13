@@ -23,6 +23,17 @@ void openItem(ProviderRead read, FileSystemItem item) {
   read(selectedFileProvider.notifier).set(item);
 }
 
+/// Opens every file of [filePaths], listed the most recent first, each in
+/// its tab, then shows the first, as Reopen All does.
+Future<void> reopenFiles(ProviderRead read, List<String> filePaths) async {
+  final documents = read(openDocumentsProvider.notifier);
+  // The oldest first, so the tabs read in the order the files showed
+  for (final path in filePaths.skip(1).toList().reversed) {
+    await documents.open(path);
+  }
+  if (filePaths.firstOrNull case final first?) openFile(read, first);
+}
+
 /// Opens [filePath] in the editor and moves the caret to 1-based [line]
 /// and [column].
 Future<void> openFileAtLine(

@@ -10,8 +10,8 @@ import 'package:fide/widgets/status_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The open project's packages in brief, on the overview and atop the
-/// Packages tab alike: how many it declares and, checked on pub.dev as the
+/// The open project's packages in brief, atop the Packages tab, which it
+/// describes without box, title or headline: how many it declares and, checked on pub.dev as the
 /// project opens, how many to review (in the error tone when one is
 /// discontinued, retracted or under a security advisory), how many are
 /// weak (stale or short of pub points), the Dart and Flutter SDKs
@@ -19,16 +19,8 @@ import 'package:material_ui/material_ui.dart';
 /// many newer versions may not be mutually compatible yet, which is no
 /// alarm, and how many are dead, nothing of the project using them.
 class PackagesCard extends ConsumerWidget {
-  /// Creates the card, ending with [action]; the Packages tab's
-  /// description, without box, title or headline, when [isDescription].
-  const PackagesCard({super.key, this.action, this.isDescription = false});
-
-  /// Whether the card describes the Packages tab it heads.
-  final bool isDescription;
-
-  /// Button at the end of the card, such as the overview's Review opening
-  /// the Packages tab; none when null.
-  final Widget? action;
+  /// Creates the Packages tab's description.
+  const PackagesCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,8 +82,7 @@ class PackagesCard extends ConsumerWidget {
           '${incompatible.count('newer version')} '
               '${AppStrings.mayNotBeMutuallyCompatible}',
       ],
-      action: action,
-      isDescription: isDescription,
+      isDescription: true,
     );
   }
 

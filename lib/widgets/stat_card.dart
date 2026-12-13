@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 /// A measure of the project, laid out by a `CardGrid` or stacked in a side
 /// panel: the same collapsible [SectionPanel] box as every section,
 /// headed by [icon] and [title], showing one headline [value] over
-/// [rows], then [details] and [action]; expanded at first. Atop the
-/// panel it measures, under a tab saying the same as its title, it is
-/// that panel's description instead: its [rows], [details] and [action]
-/// alone, without box, title or headline.
+/// [rows], then [details]; expanded at first. Atop the panel it
+/// measures, under a tab saying the same as its title, it is that
+/// panel's description instead: its [rows] and [details] alone, without
+/// box, title or headline.
 class StatCard extends StatelessWidget {
   /// Creates the card.
   const StatCard({
@@ -18,13 +18,8 @@ class StatCard extends StatelessWidget {
     required this.value,
     this.rows = const [],
     this.details = const [],
-    this.action,
     this.isDescription = false,
   });
-
-  /// Button at the end of the card, such as one opening a review; none
-  /// when null.
-  final Widget? action;
 
   /// Smaller lines explaining [value].
   final List<String> details;
@@ -48,7 +43,6 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final action = this.action;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.medium,
@@ -57,8 +51,6 @@ class StatCard extends StatelessWidget {
         ...rows,
         for (final detail in details)
           Text(detail, style: AppTextStyle.secondary(context)),
-        if (action != null)
-          Align(alignment: Alignment.centerRight, child: action),
       ],
     );
     if (isDescription) return content;

@@ -5,9 +5,9 @@ import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/stat_card.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The open project's [quality], the same card on every surface showing
-/// it, the project overview and the Info tab: its score over the issues
-/// behind it, or what a clean score means.
+/// The open project's [quality] in the Test tab's Quality view: its score
+/// over the issues behind it, each the same `IssueRow` as in the
+/// overview's Worth a look, or what a clean score means.
 class ProjectQualityCard extends StatelessWidget {
   /// Creates the card showing [quality].
   const ProjectQualityCard(this.quality, {super.key});

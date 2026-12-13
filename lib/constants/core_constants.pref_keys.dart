@@ -41,6 +41,10 @@ class PrefKeys {
   /// Prefix for a project's cached Info panel metrics; the project path follows.
   static const String projectMetricsPrefix = 'project_metrics_';
 
+  /// Prefix for the files a project showed last in the editor, the most
+  /// recent first; the project path follows.
+  static const String recentFilesPrefix = 'recent_files_';
+
   /// Target platform last chosen in the Execute panel.
   static const String selectedPlatform = 'selected_platform';
 

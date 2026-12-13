@@ -18,7 +18,7 @@ enum CoverageGapKind {
   entryPoint(
     'Entry points',
     AppStrings.ignoreInCoverage,
-    Icons.visibility_off_outlined,
+    AppIcon.ignore,
     removesLines: true,
   ),
 

@@ -1,5 +1,6 @@
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/panels/right/file_info_section.dart';
+import 'package:fide/panels/right/recent_files_view.dart';
 import 'package:fide/panels/right/symbol_info_section.dart';
 import 'package:fide/panels/right/widget_preview_section.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -14,8 +15,9 @@ import 'package:material_ui/material_ui.dart';
 /// The Info tab, augmenting what is selected in the center panel: the selected file's path, actions
 /// and, for an image, its details; the declaration under the editor's
 /// cursor, with its callers and what it calls; the live preview of the
-/// widget class it is in, when there is one. The project's quality is
-/// verified in the Test tab's Quality view.
+/// widget class it is in, when there is one; with nothing selected, the
+/// files the project showed last ([RecentFilesView]). The project's
+/// quality is verified in the Test tab's Quality view.
 class InfoPanel extends ConsumerWidget {
   /// Creates the panel.
   const InfoPanel({super.key});
@@ -27,8 +29,10 @@ class InfoPanel extends ConsumerWidget {
       ref,
       hasProject: currentProjectPath != null,
     );
-    if (currentProjectPath == null && selection.isEmpty) {
-      return const NoProjectPlaceholder();
+    if (selection.isEmpty) {
+      return currentProjectPath == null
+          ? const NoProjectPlaceholder()
+          : const RecentFilesView();
     }
     return PanelScrollView(children: selection);
   }

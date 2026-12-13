@@ -137,9 +137,33 @@ void main() {
       rootPath: '/p',
       wordsChecked: 0,
       distinctWords: 0,
+      appDistinctWords: 0,
       findings: [],
     );
 
     expect(report.score, AppMetric.maxScore);
+  });
+
+  test("the score counts the app's words alone, the tests' apart", () {
+    write('lib/a.dart', '// the adaptive landscape\n');
+    write('test/a_test.dart', '// the landsacpe test\n');
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    expect(report.misspelled, ['landsacpe']);
+    expect(report.appMisspelled, isEmpty);
+    expect(report.testMisspelled, ['landsacpe']);
+    expect(report.score, AppMetric.maxScore);
+  });
+
+  test('a word written in the app and the tests is the app\'s', () {
+    write('lib/a.dart', '// the landsacpe\n');
+    write('test/a_test.dart', '// the landsacpe test\n');
+
+    final report = const SpellingAnalyzer().analyze(project.path);
+
+    expect(report.appMisspelled, ['landsacpe']);
+    expect(report.testMisspelled, isEmpty);
+    expect(report.score, lessThan(AppMetric.maxScore));
   });
 }

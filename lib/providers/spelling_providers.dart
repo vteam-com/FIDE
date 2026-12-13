@@ -2,6 +2,7 @@ import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/cspell_words.dart';
 import 'package:fide/services/spelling_fixer.dart';
+import 'package:fide/services/spelling_ignorer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The project's cSpell word list Accept Word adds to: its [path],
@@ -20,6 +21,12 @@ final spellingFixerProvider = Provider<SpellingFixer>(
     reader: ref.read(fileContentReaderProvider),
     config: ref.read(projectConfigReaderProvider),
   ),
+);
+
+/// Provides the [SpellingIgnorer] behind Ignore in Code, reading the
+/// files as the editor does.
+final spellingIgnorerProvider = Provider<SpellingIgnorer>(
+  (ref) => SpellingIgnorer(reader: ref.read(fileContentReaderProvider)),
 );
 
 /// The word list of the project at the path given, read again with each

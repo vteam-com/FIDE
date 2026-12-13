@@ -7,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The project's quality, in the Test tab's Quality view, the one place
-/// verifying it: the [ProjectQualityCard], the same as the overview's,
-/// then what `dart analyze` printed, links opening each place it names,
+/// verifying it: the [ProjectQualityCard], its issues the same rows as
+/// the overview's, then what `dart analyze` printed, links opening each place it names,
 /// until cleared. A loading message alone while fCheck first analyzes
 /// it, as the Test tab's ring shows that work.
 class QualityView extends ConsumerWidget {

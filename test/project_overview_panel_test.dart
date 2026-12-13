@@ -2,21 +2,25 @@ import 'dart:io';
 
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/project_overview.dart';
-import 'package:fide/models/strings_view.dart';
+import 'package:fide/models/project_quality.dart';
+import 'package:fide/models/test_view.dart';
 import 'package:fide/panels/center/project_overview_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
-import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/settable.dart';
-import 'package:fide/providers/strings_view_notifier.dart';
+import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/widget_services/overview_measure_row.dart';
 import 'package:fide/widgets/inline_spinner.dart';
-import 'package:fide/widgets/review_button.dart';
+import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/score_ring.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +50,9 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         projectOverviewProvider.overrideWith((_) async => overview),
+        projectQualityProvider.overrideWithValue(
+          const ProjectQuality(score: AppMetric.maxScore, issues: []),
+        ),
         colorContrastProvider.overrideWith((_) async => null),
         appIconReviewProvider.overrideWith((_) async => null),
       ],
@@ -66,33 +73,34 @@ void main() {
     project.deleteSync(recursive: true);
   });
 
-  testWidgets('tells CocoaPods in the platforms card, with an Apple app', (
-    tester,
-  ) async {
+  testWidgets('heads the overview with the quality score and its verdict, '
+      'the code\'s facts at a glance', (tester) async {
+    await _pump(tester, platforms: {FlutterPlatform.android});
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ScoreRing), findsOneWidget);
+    expect(find.text(AppStrings.allChecksPass), findsOneWidget);
+    expect(find.text(AppStrings.atAGlance), findsOneWidget);
+    expect(find.textContaining('Dart file'), findsOneWidget);
+  });
+
+  testWidgets('lists an Apple app off CocoaPods as all good', (tester) async {
     await _pump(
       tester,
       platforms: {FlutterPlatform.android, FlutterPlatform.ios},
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('Swift packages'), findsNothing);
-    final card = find.ancestor(
-      of: find.text('Supported platforms'),
+    final allGood = find.ancestor(
+      of: find.text(AppStrings.allGood),
       matching: find.byType(SectionPanel),
     );
     expect(
-      find.descendant(of: card, matching: find.text('No CocoaPods')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: card,
-        matching: find.text('Every plugin uses Swift Package Manager'),
-      ),
+      find.descendant(of: allGood, matching: find.text('Platforms · 2 of 6')),
       findsOneWidget,
     );
   });
 
-  testWidgets('tells which Apple apps still have a Podfile', (tester) async {
+  testWidgets('lists what is left of CocoaPods as worth a look, with its '
+      'fix', (tester) async {
     await _pump(
       tester,
       platforms: {FlutterPlatform.ios, FlutterPlatform.macos},
@@ -102,39 +110,59 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('CocoaPods can go'), findsOneWidget);
-    expect(find.text('Podfile in iOS'), findsOneWidget);
+    final worthALook = find.ancestor(
+      of: find.text(AppStrings.worthALook),
+      matching: find.byType(SectionPanel),
+    );
+    expect(
+      find.descendant(
+        of: worthALook,
+        matching: find.text('CocoaPods still set up for iOS'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Platforms'), findsNothing);
   });
 
-  testWidgets('every summing card reviews its view or tab, Localization '
-      'opening the Strings tab on its Localization view', (tester) async {
+  testWidgets('a measure\'s Review opens its view or tab', (tester) async {
     await _pump(tester, platforms: {FlutterPlatform.android});
     expect(tester.takeException(), isNull);
-    expect(find.text('Explore'), findsNothing);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ProjectOverviewPanel)),
     );
-    Finder reviewOf(String title) => find.descendant(
+    Finder reviewOf(String label) => find.descendant(
       of: find.ancestor(
-        of: find.text(title),
-        matching: find.byType(SectionPanel),
+        of: find.textContaining(label),
+        matching: find.byType(OverviewMeasureRow),
       ),
-      matching: find.byType(ReviewButton),
+      matching: find.byTooltip(AppStrings.review),
     );
-
-    await tester.ensureVisible(reviewOf(AppStrings.localization));
-    await tester.tap(reviewOf(AppStrings.localization));
-    await tester.pumpAndSettle();
-    expect(container.read(activeRightPanelTabProvider), RightPanelTab.strings);
-    expect(container.read(stringsViewProvider), StringsView.localization);
 
     await tester.ensureVisible(reviewOf(AppStrings.architecture));
     await tester.tap(reviewOf(AppStrings.architecture));
     await tester.pumpAndSettle();
     expect(container.read(centerViewProvider), CenterView.architecture);
+
+    await tester.ensureVisible(reviewOf(AppStrings.quality));
+    await tester.tap(reviewOf(AppStrings.quality));
+    await tester.pumpAndSettle();
+    expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.test);
+    expect(container.read(testViewProvider), TestView.quality);
+
+    await tester.ensureVisible(reviewOf(AppStrings.platforms));
+    await tester.tap(reviewOf(AppStrings.platforms));
+    await tester.pumpAndSettle();
+    expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
+  });
+
+  testWidgets('copies the facts at a glance', (tester) async {
+    await _pump(tester, platforms: {FlutterPlatform.android});
+    expect(tester.takeException(), isNull);
     expect(
-      tester.widget<ReviewButton>(reviewOf(AppStrings.architecture)).icon,
-      CenterView.architecture.icon,
+      find.byWidgetPredicate(
+        (widget) => widget is CopyButton && widget.text.contains('Dart file'),
+      ),
+      findsWidgets,
     );
   });
 
@@ -145,7 +173,6 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.textContaining('CocoaPods'), findsNothing);
-    expect(find.textContaining('Swift Package Manager'), findsNothing);
   });
 
   testWidgets('shows a project loading centered, as the side panels do', (
