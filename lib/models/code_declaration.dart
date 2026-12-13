@@ -30,6 +30,9 @@ class CodeDeclaration {
   /// The type holding it, a member; null at the top level.
   final String? container;
 
+  /// How many lines it spans, from [line] to [endLine].
+  int get lineCount => endLine - line + 1;
+
   /// Its name, after its type's when a member, as `Foo.bar`.
   String get qualifiedName => switch (container) {
     final type? when kind != CodeDeclarationKind.constructor => '$type.$name',

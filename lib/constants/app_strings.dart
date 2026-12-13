@@ -752,6 +752,10 @@ class AppStrings {
   static const String findDeclarationTool =
       'Tells where the project\'s Dart code declares a name: each file and lines of its declaration, what it is and its first line. Use it to find where a class, function or member is defined; search finds every file using it instead.';
 
+  /// The `Reads every declaration of the project's Dart code: …` text.
+  static const String projectDeclarationsTool =
+      'Reads every declaration of the project\'s Dart code at once: how many of a kind there are, then those with the longest names and those with the most lines, each with its file and line. Use it for any question about the code as a whole, such as the longest function name, the biggest class or how many widgets there are, instead of reading files one by one.';
+
   /// The `Lists the declarations of a Dart file: …` text.
   static const String outlineFileTool =
       'Lists the declarations of a Dart file: its classes, functions and their members, each with the lines it spans. Call it before reading a long file, then read only the part you need with read_file and start_line.';

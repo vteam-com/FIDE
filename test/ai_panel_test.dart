@@ -45,6 +45,10 @@ final String _mimo = LocalModel.defaultModel.tag;
 /// Tag of a model downloaded that FIDE doesn't recommend.
 const String _llama = 'llama3:8b';
 
+/// The Tools view's line naming read_file, which other tools' descriptions
+/// mention too.
+final RegExp _readFileTool = RegExp(r'read_file$');
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -89,7 +93,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.build_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('read_file'), findsOneWidget);
+    expect(find.textContaining(_readFileTool), findsOneWidget);
     expect(find.textContaining('rename_file'), findsOneWidget);
     expect(find.textContaining('run_quick_fix'), findsOneWidget);
     expect(
@@ -106,12 +110,12 @@ void main() {
     await tester.enterText(find.byType(TextField), '/');
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('read_file'), findsOneWidget);
+    expect(find.textContaining(_readFileTool), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('read_file'), findsOneWidget);
+    expect(find.textContaining(_readFileTool), findsOneWidget);
     expect(model.prompts, isEmpty);
     expect(model.chats, isEmpty);
   });

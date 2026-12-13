@@ -134,6 +134,18 @@ void main() {
     ]);
   });
 
+  test('lists the hand-written Dart files under a folder', () async {
+    await store.write('lib/src/a.dart', '');
+    await store.write('lib/a.g.dart', '');
+    await store.write('lib/notes.md', '');
+
+    expect(await store.dartFilesUnder('lib'), [
+      p.join('lib', 'main.dart'),
+      p.join('lib', 'src', 'a.dart'),
+    ]);
+    expect(store.dartFilesUnder('..'), throwsFormatException);
+  });
+
   test('refuses paths outside the project', () {
     expect(() => store.resolve('../escape.dart'), throwsFormatException);
     expect(store.read('../escape.dart'), throwsFormatException);

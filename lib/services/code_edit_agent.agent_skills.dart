@@ -88,6 +88,26 @@ class AgentSkills {
       run: (args) => _tools.outlineFile(_argument(args, DataKeys.path)),
     ),
     AiSkill(
+      name: 'project_declarations',
+      icon: '📊',
+      description: AppStrings.projectDeclarationsTool,
+      parameters: {
+        'kind':
+            'function (methods, getters and setters too), class, method, '
+            'field, variable, enum, mixin, extension, type (every type) or '
+            'any',
+      },
+      optionalParameters: {
+        'folder': 'Project folder to read, such as test; lib by default',
+        'name_contains': 'Only names holding this text, whatever its case',
+      },
+      run: (args) => _tools.projectDeclarations(
+        _argument(args, 'kind'),
+        folder: '${args['folder'] ?? ProjectPaths.libFolder}',
+        nameHolds: args['name_contains']?.toString(),
+      ),
+    ),
+    AiSkill(
       name: 'package_usage',
       icon: '📦',
       description: AppStrings.packageUsageTool,

@@ -179,6 +179,10 @@ const Map<String, List<(String, String)>> _breakage = {
   ],
 };
 
+/// The longest function name of the app, which the longestName task
+/// asks for: HomeScreen's `createState`.
+const String _longestFunction = 'createState';
+
 /// ProductTile's file, which the renameFile task misspells.
 const String _tilePath = 'lib/widgets/product_tile.dart';
 
@@ -225,6 +229,16 @@ final List<_Task> _tasks = [
         outcome.reply.toLowerCase().contains(_emptyText.toLowerCase())
         ? null
         : 'missed "$_emptyText": ${outcome.reply}',
+  ),
+  (
+    name: 'longestName',
+    project: null,
+    run: (agent, _) =>
+        agent.answer('what is the longest function name in this app', const []),
+    // createState, 11 characters, ahead of _addSample's 10
+    check: (outcome) => outcome.reply.contains(_longestFunction)
+        ? null
+        : 'missed $_longestFunction: ${outcome.reply}',
   ),
   (
     name: 'largeQuestion',

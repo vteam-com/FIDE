@@ -7,11 +7,8 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/project_command_service.dart';
 import 'package:fide/services/project_file_store.dart';
-import 'package:fide/services/project_file_walker.dart';
-import 'package:fide/services/project_search_service.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,9 +29,7 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
     checker: ref.watch(buildCheckerProvider),
     quickFixes: ref.watch(quickFixRunnerProvider),
     commands: ref.watch(projectCommandServiceProvider),
-    reader: ref.watch(fileContentReaderProvider),
-    searcher: ref.watch(projectSearchServiceProvider),
-    walker: ref.watch(projectFileWalkerProvider),
+    files: (root) => ref.read(projectFileStoreProvider(root)),
     documents: ref.watch(openDocumentsProvider.notifier),
     rename: (from, to) async => (await renameInProject(
       ref.read,
@@ -54,9 +49,8 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
 /// model asks, files rename as the project tree does, and their work is
 /// checked for compile errors.
 class CodeEditAgentFactory {
-  /// Creates a factory of agents asking [_model], reading files with
-  /// [_reader], searching them with [_searcher], listing them with
-  /// [_walker], reloading the ones they write in [_documents], renaming
+  /// Creates a factory of agents asking [_model], reading, searching and
+  /// listing a project's files through [_files], reloading the ones they write in [_documents], renaming
   /// files with [_rename], running [_quickFixes] and the commands they ask
   /// for with [_commands], and checking their work with [_checker], a
   /// build being for the [_platform] selected, its errors reported to
@@ -66,9 +60,7 @@ class CodeEditAgentFactory {
     required this._checker,
     required this._quickFixes,
     required this._commands,
-    required this._reader,
-    required this._searcher,
-    required this._walker,
+    required this._files,
     required this._documents,
     required this._rename,
     required this._platform,
@@ -83,11 +75,8 @@ class CodeEditAgentFactory {
 
   final ProjectCommandService _commands;
 
-  final FileContentReader _reader;
-
-  final ProjectSearchService _searcher;
-
-  final ProjectFileWalker _walker;
+  /// The files of the project at a root an agent reads and writes.
+  final ProjectFileStore Function(String projectPath) _files;
 
   final OpenDocumentsNotifier _documents;
 
@@ -140,14 +129,6 @@ class CodeEditAgentFactory {
       hooks,
     ).catalog;
   }
-
-  /// The files of the project at [projectPath] an agent reads and writes.
-  ProjectFileStore _files(String projectPath) => ProjectFileStore(
-    projectPath,
-    reader: _reader,
-    searcher: _searcher,
-    walker: _walker,
-  );
 
   /// The hooks of an agent editing the project at [projectPath], stopped
   /// by [cancel]; see [create].

@@ -196,6 +196,7 @@ class _AIPanelState extends ConsumerState<AIPanel> {
     if (draft.isNotEmpty) {
       return AiTranscriptEntry(
         message: ChatMessage(content: draft, isUser: false),
+        linksCode: false,
       );
     }
     return SelectionContainer.disabled(

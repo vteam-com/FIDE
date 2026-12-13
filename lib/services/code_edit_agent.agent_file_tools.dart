@@ -111,25 +111,26 @@ class AgentFileTools {
   Future<String> findDeclaration(String written) async {
     final name = written.trim();
     final found = <String>[];
-    for (final path in await files.dartFilesNaming(name.split('.').first)) {
-      final content = await files.read(path);
-      final lines = const LineSplitter().convert(content);
-      for (final declaration in CodeDeclarations.of(content)) {
-        if (!declaration.isNamed(name)) continue;
-        found.add(
-          '$path:${declaration.line}-${declaration.endLine}: '
-          '${declaration.kind.label} ${declaration.qualifiedName}: '
-          '${lines[declaration.line - 1].trim().truncated(AppMetric.aiSearchLineChars)}',
-        );
-        _addSearchTerms(path);
-      }
+    for (final SourceDeclaration(:path, :declaration)
+        in (await DeclarationFinder(files).find(name))
+            .take(AppMetric.aiSearchMaxResults)) {
+      final lines = await _linesOf(path) ?? const <String>[];
+      final first = declaration.line <= lines.length
+          ? lines[declaration.line - 1].trim()
+          : '';
+      found.add(
+        '$path:${declaration.line}-${declaration.endLine}: '
+        '${declaration.kind.label} ${declaration.qualifiedName}: '
+        '${first.truncated(AppMetric.aiSearchLineChars)}',
+      );
+      _addSearchTerms(path);
     }
     if (found.isEmpty) {
       return 'No declaration of $name in the project\'s Dart code: it may '
           'come from a package or the SDK, or be spelled otherwise.';
     }
     _addSearchTerms(name);
-    return found.take(AppMetric.aiSearchMaxResults).join('\n');
+    return found.join('\n');
   }
 
   /// The declarations of the Dart file at [path], each on a line as
@@ -162,6 +163,91 @@ class AgentFileTools {
             '${declaration.kind.label} ${declaration.name}',
     ].join('\n').truncated(AppMetric.aiReadFileChars);
   }
+
+  /// The declarations of the hand-written Dart code under [folder] whose
+  /// kind [CodeDeclarationKind.matches] [kind] and whose name holds
+  /// [nameHolds], whatever its case, when given: how many by kind, then
+  /// the [AppMetric.aiDeclarationsListed] with the longest names and those
+  /// with the most lines, each with where it is. Asked for the longest
+  /// function name, gemma4 listed the files, then said it could not tell
+  /// from their names: no tool could read every declaration.
+  ///
+  /// Throws a [FormatException] for a kind nothing matches.
+  Future<String> projectDeclarations(
+    String kind, {
+    String folder = ProjectPaths.libFolder,
+    String? nameHolds,
+  }) async {
+    if (!CodeDeclarationKind.values.any((known) => known.matches(kind))) {
+      throw FormatException(
+        'Unknown kind "$kind": use ${CodeDeclarationKind.any}, '
+        '${{for (final known in CodeDeclarationKind.values) ?known.group, for (final known in CodeDeclarationKind.values) known.label}.join(', ')}.',
+      );
+    }
+    final paths = await files.dartFilesUnder(folder);
+    final contents = {for (final path in paths) path: await files.read(path)};
+    final filter = nameHolds?.trim().toLowerCase();
+    final found = await _declarationsIn(contents, kind, filter);
+    if (found.isEmpty) {
+      return 'No declaration of kind "$kind"'
+          '${filter == null ? '' : ' holding "$filter"'} under $folder, '
+          'in ${paths.length.count(AppStrings.fileNoun)}.';
+    }
+    _addSearchTerms(folder);
+    List<SourceDeclaration> top(int Function(SourceDeclaration) measure) {
+      final ranked = [...found]
+        ..sort((a, b) => measure(b).compareTo(measure(a)));
+      final listed = ranked.take(AppMetric.aiDeclarationsListed).toList();
+      for (final entry in listed) {
+        _addSearchTerms(entry.declaration.name);
+        _addSearchTerms(entry.path);
+      }
+      return listed;
+    }
+
+    final byKind = <CodeDeclarationKind, int>{};
+    for (final entry in found) {
+      byKind.update(
+        entry.declaration.kind,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    return [
+      '${found.length.count(AppStrings.declarationNoun)} of kind "$kind" '
+          'under $folder, in ${paths.length.count(AppStrings.fileNoun)}: '
+          '${[for (final MapEntry(key: kind, value: count) in byKind.entries) kind.counted(count)].join(', ')}.',
+      'Longest names:',
+      for (final entry in top((entry) => entry.declaration.name.length))
+        '- ${entry.declaration.qualifiedName} (${entry.declaration.kind.label}, '
+            '${entry.declaration.name.length} characters): '
+            '${entry.path}:${entry.declaration.line}',
+      'Most lines:',
+      for (final entry in top((entry) => entry.declaration.lineCount))
+        '- ${entry.declaration.qualifiedName} (${entry.declaration.kind.label}, '
+            '${entry.declaration.lineCount.count(AppStrings.lineNoun)}): '
+            '${entry.path}:${entry.declaration.line}-${entry.declaration.endLine}',
+    ].join('\n').truncated(AppMetric.aiReadFileChars);
+  }
+
+  /// The declarations of [contents], Dart code by path, whose kind
+  /// matches [kind] and whose lowercase name holds [filter] when given,
+  /// parsed on a background isolate; static, so the isolate is sent
+  /// nothing of the agent, whose hooks can't cross isolates.
+  static Future<List<SourceDeclaration>> _declarationsIn(
+    Map<String, String> contents,
+    String kind,
+    String? filter,
+  ) => Isolate.run(
+    () => [
+      for (final MapEntry(key: path, value: content) in contents.entries)
+        for (final declaration in CodeDeclarations.of(content))
+          if (declaration.kind.matches(kind) &&
+              (filter == null ||
+                  declaration.name.toLowerCase().contains(filter)))
+            SourceDeclaration(path, declaration),
+    ],
+  );
 
   /// How much the project uses [package], a name as pubspec.yaml lists
   /// it (a version after it dropped) or a `package:` URI of its: the files importing it, each name

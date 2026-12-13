@@ -8,6 +8,7 @@ import 'package:fide/services/file_mover.dart';
 import 'package:fide/services/file_system_watcher.dart';
 import 'package:fide/services/font_file_loader.dart';
 import 'package:fide/services/project_categorizer.dart';
+import 'package:fide/services/project_file_store.dart';
 import 'package:fide/services/project_search_service.dart';
 import 'package:fide/services/project_service.dart';
 import 'package:fide/services/project_tree_reader.dart';
@@ -74,3 +75,14 @@ final fileSystemWatcherProvider = Provider<FileSystemWatcher>((ref) {
   ref.onDispose(watcher.dispose);
   return watcher;
 });
+
+/// Provides the [ProjectFileStore] of the project at a root, which the AI
+/// agent and the links of its replies read the project through.
+final projectFileStoreProvider = Provider.family<ProjectFileStore, String>(
+  (ref, root) => ProjectFileStore(
+    root,
+    reader: ref.watch(fileContentReaderProvider),
+    searcher: ref.watch(projectSearchServiceProvider),
+    walker: ref.watch(projectFileWalkerProvider),
+  ),
+);

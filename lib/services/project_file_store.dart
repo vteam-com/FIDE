@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/project_search_hits.dart';
@@ -157,6 +158,19 @@ class ProjectFileStore {
     ]..sort();
   }
 
+  /// The hand-written Dart files under [folder] (relative to [root]),
+  /// relative to [root] and sorted, skipping those [ProjectFiles] ignores.
+  ///
+  /// Throws a [FormatException] when [folder] is outside the project.
+  Future<List<String>> dartFilesUnder(String folder) async => [
+    await for (final file in walker.walk(
+      resolve(folder),
+      extension: FileExtension.dart,
+    ))
+      if (await ParsedSourceFile.readsAsHandWrittenDart(file.path))
+        p.relative(file.path, from: root),
+  ]..sort();
+
   /// Where the file at [path] comes in [search]'s lines.
   Future<_SearchRank> _rankOf(String path) async {
     if (await ParsedSourceFile.readsAsHandWrittenDart(path)) {
@@ -176,6 +190,13 @@ class ProjectFileStore {
       throw FormatException('$path is outside the project');
     }
     return resolved;
+  }
+
+  /// Whether [path], relative to [root], is a file of the project; false
+  /// for a path outside it.
+  Future<bool> exists(String path) async {
+    final resolved = p.normalize(p.join(root, path));
+    return p.isWithin(root, resolved) && await File(resolved).exists();
   }
 
   /// Writes [content] to the file at [path], creating its folders.

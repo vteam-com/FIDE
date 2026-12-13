@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/chat_message.dart';
@@ -54,6 +55,12 @@ class _MemoryFileStore extends ProjectFileStore {
   Future<List<String>> dartFilesNaming(String name) async => [
     for (final MapEntry(key: path, value: content) in files.entries)
       if (path.endsWith('.dart') && content.contains(name)) path,
+  ]..sort();
+
+  @override
+  Future<List<String>> dartFilesUnder(String folder) async => [
+    for (final path in files.keys)
+      if (path.endsWith('.dart') && p.isWithin(folder, path)) path,
   ]..sort();
 
   @override
@@ -361,6 +368,56 @@ void main() {
     expect(tools.outlineFile('pubspec.yaml'), throwsFormatException);
   });
 
+  test('ranks the declarations of a kind across the project', () async {
+    store.files
+      ..['lib/cart.dart'] = [
+        'class Cart {',
+        '  void add() {}',
+        '  int get totalWithShipping => 0;',
+        '}',
+      ].join('\n')
+      ..['lib/main.dart'] = ['void main() {', '  print(1);', '}'].join('\n')
+      ..['test/cart_test.dart'] = 'void testEverythingAtOnce() {}';
+    // A hook holding what can't cross isolates, as the app's do, so the
+    // parsing isolate must be sent nothing of the agent
+    final port = ReceivePort();
+    addTearDown(port.close);
+    final tools = CodeEditAgent(
+      FakeChatModel(),
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: (_) {},
+        onFileWritten: (_) async {},
+        checkBuild: () async => '${port.hashCode}',
+      ),
+    ).tools;
+
+    final functions = await tools.projectDeclarations('function');
+    expect(
+      functions,
+      startsWith(
+        '3 declarations of kind "function" under lib, in 2 files: '
+        '1 method, 1 getter, 1 function.\n'
+        'Longest names:\n'
+        '- Cart.totalWithShipping (getter, 17 characters): lib/cart.dart:3\n',
+      ),
+    );
+    expect(
+      functions,
+      contains('Most lines:\n- main (function, 3 lines): lib/main.dart:1-3'),
+    );
+    expect(functions, isNot(contains('testEverythingAtOnce')));
+    expect(
+      await tools.projectDeclarations('function', folder: 'test'),
+      contains('testEverythingAtOnce'),
+    );
+    expect(
+      await tools.projectDeclarations('any', nameHolds: 'CART'),
+      startsWith('1 declaration of kind "any" under lib, in 2 files: 1 class.'),
+    );
+    expect(tools.projectDeclarations('widgets'), throwsFormatException);
+  });
+
   test('tool results name the call they answer', () async {
     final model = FakeChatModel(
       chatReplies: [
@@ -443,6 +500,7 @@ void main() {
         'search',
         'read_file',
         'outline_file',
+        'project_declarations',
         'package_usage',
       ]);
       expect(model.chats.single.first['content'], contains('never change'));

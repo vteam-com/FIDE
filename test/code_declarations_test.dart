@@ -53,4 +53,18 @@ void main() {
     expect(method.isNamed('Box.open'), isTrue);
     expect(method.isNamed('Box'), isFalse);
   });
+
+  test('a kind is asked for by its label, its group or any', () {
+    expect(CodeDeclarationKind.method.matches('function'), isTrue);
+    expect(CodeDeclarationKind.method.matches('Method'), isTrue);
+    expect(CodeDeclarationKind.mixin.matches('type'), isTrue);
+    expect(CodeDeclarationKind.constructor.matches('any'), isTrue);
+    expect(CodeDeclarationKind.field.matches('function'), isFalse);
+  });
+
+  test('declarations of a kind are counted in its plural', () {
+    expect(CodeDeclarationKind.type.counted(3), '3 classes');
+    expect(CodeDeclarationKind.method.counted(1), '1 method');
+    expect(CodeDeclarationKind.enumValue.counted(2), '2 enum values');
+  });
 }

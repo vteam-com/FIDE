@@ -80,6 +80,10 @@ class AppMetric {
   /// hundreds of times.
   static const int aiPackageUsagePlaces = 3;
 
+  /// Most declarations the agent's `project_declarations` lists in each
+  /// of its rankings, the others counted.
+  static const int aiDeclarationsListed = 10;
+
   /// Most characters of a line the agent's `search` shows: a minified
   /// script's line runs to hundreds of thousands.
   static const int aiSearchLineChars = 200;

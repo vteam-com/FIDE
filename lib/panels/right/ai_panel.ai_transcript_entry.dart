@@ -1,7 +1,7 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/relative_time.dart';
-import 'package:fide/widgets/markdown_text.dart';
+import 'package:fide/panels/right/ai_reply_text.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/surface_padding.dart';
@@ -13,8 +13,17 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Hovering shows when it was added and a button copying its text.
 class AiTranscriptEntry extends StatefulWidget {
-  /// Creates the entry showing [message].
-  const AiTranscriptEntry({super.key, required this.message});
+  /// Creates the entry showing [message], the code spans of a reply
+  /// linked to their places when [linksCode].
+  const AiTranscriptEntry({
+    super.key,
+    required this.message,
+    this.linksCode = true,
+  });
+
+  /// Whether a reply's code spans link to the places they name; false for
+  /// a reply streaming in.
+  final bool linksCode;
 
   /// The message shown.
   final ChatMessage message;
@@ -73,7 +82,7 @@ class _AiTranscriptEntryState extends State<AiTranscriptEntry> {
     }
     return _buildMarked(
       colorScheme.primary,
-      MarkdownText(data: message.content, color: colorScheme.onSurface),
+      AiReplyText(reply: message.content, linksCode: widget.linksCode),
     );
   }
 

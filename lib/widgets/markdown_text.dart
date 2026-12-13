@@ -76,6 +76,7 @@ class MarkdownText extends StatelessWidget {
         h5: headingStyle,
         h6: headingStyle,
         strong: AppTextStyle.strong,
+        a: AppTextStyle.link(context),
         code: codeStyle,
         codeblockPadding: const EdgeInsets.all(AppSpacing.medium),
         codeblockDecoration: BoxDecoration(

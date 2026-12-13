@@ -117,6 +117,10 @@ class DataKeys {
   /// The `file` scheme of a URI.
   static const String fileScheme = 'file';
 
+  /// The scheme of the links an AI reply's code references open, as
+  /// `fide-code:2`, the third place the reply names.
+  static const String codeLinkScheme = 'fide-code';
+
   /// The folder of `lib` a package inlined into the project goes in, one
   /// folder per package: `lib/third_party/dotted_border`.
   static const String thirdPartyFolder = 'third_party';
