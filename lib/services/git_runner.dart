@@ -83,6 +83,21 @@ class GitRunner {
     environment: environment,
   );
 
+  /// Paths, relative to [directory], of the files under it that a clone
+  /// of its repository carries, or would once they are committed: the
+  /// tracked ones and the untracked ones `.gitignore` doesn't leave out;
+  /// null when [directory] is in no repository or git can't run.
+  Future<Set<String>?> carriedFiles(String directory) async {
+    final output = await outputOf(directory, [
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '-z',
+    ]);
+    return output == null ? null : records(output);
+  }
+
   /// Whether `git` with [args] in [directory] runs and exits 0.
   Future<bool> succeeds(String directory, List<String> args) =>
       _process.succeeds(DataKeys.git, args, workingDirectory: directory);

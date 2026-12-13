@@ -1,11 +1,15 @@
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/health_check.dart';
+import 'package:fide/models/large_file.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/sdk_floor.dart';
 import 'package:fide/models/source_location.dart';
+import 'package:path/path.dart' as p;
 
 /// Project health checks: the lock file, the SDK constraints against what
 /// the locked packages need, and large files. A failed check
@@ -15,8 +19,9 @@ class HealthIndicators {
   /// Whether `pubspec.lock` exists.
   final bool hasPubspecLock;
 
-  /// Project-relative paths of files over the large-file threshold.
-  final List<String> largeFiles;
+  /// The files a clone carries over the large-file threshold, the
+  /// largest first.
+  final List<LargeFile> largeFiles;
 
   /// The SDKs the app's packages need more of than its pubspec.yaml
   /// allows.
@@ -58,7 +63,17 @@ class HealthIndicators {
       HealthCheck.largeFiles.issue(
         largeFiles.length,
         rootPath,
-        files: largeFiles,
+        findings: [
+          if (rootPath != null)
+            for (final file in largeFiles)
+              QualityFinding(
+                location: SourceLocation(p.join(rootPath, file.path), 1),
+                text: [
+                  file.path,
+                  file.bytes.readableSize,
+                ].join(AppStrings.factSeparator),
+              ),
+        ],
       ),
   ];
 }

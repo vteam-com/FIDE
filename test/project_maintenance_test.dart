@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/project_metrics.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/project_analyzer.dart';
@@ -105,7 +106,10 @@ void main() {
     });
 
     test('HealthChecker reports a missing pubspec.lock', () async {
-      final health = await const HealthChecker(diskWalker).check(project.path);
+      final health = await const HealthChecker(
+        diskWalker,
+        GitRunner(ProcessRunner()),
+      ).check(project.path);
 
       expect(health.hasPubspecLock, false);
       expect(health.largeFiles, isEmpty);

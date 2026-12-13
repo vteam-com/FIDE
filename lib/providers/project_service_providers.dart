@@ -66,6 +66,7 @@ final packageUsageAnalyzerProvider = Provider<PackageUsageAnalyzer>(
 final healthCheckerProvider = Provider<HealthChecker>(
   (ref) => HealthChecker(
     ref.watch(projectFileWalkerProvider),
+    ref.watch(gitRunnerProvider),
     config: ref.watch(projectConfigReaderProvider),
   ),
 );

@@ -3,9 +3,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
-import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:path/path.dart' as p;
 
 /// One project health check, with how serious a failure is and the best
 /// practice that fixes it; a failure is listed among the project's quality
@@ -53,13 +51,10 @@ enum HealthCheck {
   };
 
   /// The issue of the check failing [count] times, with how to fix it
-  /// and, when [rootPath] (the project folder) is known, where each of
-  /// the project-relative [files] it found is, then [findings]; offering
-  /// [quickFixes], and the AI only without one.
+  /// and [findings]; offering [quickFixes], and the AI only without one.
   QualityIssue issue(
     int count,
     String? rootPath, {
-    List<String> files = const [],
     List<QualityFinding> findings = const [],
     List<QuickFix> quickFixes = const [],
   }) => QualityIssue(
@@ -69,14 +64,6 @@ enum HealthCheck {
     rootPath: rootPath,
     quickFixes: quickFixes,
     aiVerb: quickFixes.isEmpty ? AppStrings.fix : null,
-    findings: [
-      if (rootPath != null)
-        for (final file in files)
-          QualityFinding(
-            location: SourceLocation(p.join(rootPath, file), 1),
-            text: p.basename(file),
-          ),
-      ...findings,
-    ],
+    findings: findings,
   );
 }

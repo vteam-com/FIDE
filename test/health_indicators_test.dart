@@ -2,8 +2,13 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/health_check.dart';
 import 'package:fide/models/health_indicators.dart';
+import 'package:fide/models/large_file.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// A size over the large-file threshold: 20 MB.
+const int _largeBytes =
+    2 * AppMetric.largeFileThresholdMb * AppMetric.bytesPerMegabyte;
 
 void main() {
   group('HealthIndicators.issues', () {
@@ -17,7 +22,7 @@ void main() {
       final health = HealthIndicators(
         largeFiles: [
           for (var i = 0; i <= AppMetric.maxAllowedLargeFiles; i++)
-            'assets/big$i.bin',
+            LargeFile('assets/big$i.bin', _largeBytes),
         ],
       );
       final issues = health.issues('/demo');
@@ -32,7 +37,8 @@ void main() {
       expect(large.tone, StatusTone.info);
       expect(large.rootPath, '/demo');
       expect(large.findings.first.location.path, '/demo/assets/big0.bin');
-      expect(large.findings.first.text, 'big0.bin');
+      // The path tells files of one name apart, the size how large
+      expect(large.findings.first.text, 'assets/big0.bin · 20.0 MB');
       expect(large.guidance, contains('Git LFS'));
       // Without a project folder the files can't be located
       expect(health.issues(null).last.findings, isEmpty);
@@ -41,7 +47,7 @@ void main() {
     test('a few large files are no issue', () {
       const health = HealthIndicators(
         hasPubspecLock: true,
-        largeFiles: ['big'],
+        largeFiles: [LargeFile('big', _largeBytes)],
       );
 
       expect(health.issues('/demo'), isEmpty);
