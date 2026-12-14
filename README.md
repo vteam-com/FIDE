@@ -1,4 +1,4 @@
-# FIDE - Flutter Integrated Developer Environment
+# FIDE - [F]lutter [I]ntegrated [D]eveloper [E]nvironment
 
 <img src="assets/app.svg" alt="FIDE Logo" width="128" align="left" hspace="24" vspace="8" />
 

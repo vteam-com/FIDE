@@ -16,8 +16,9 @@ class NameLocator {
   /// just past a name counts; null when neither is a resolved name.
   ///
   /// A constructor call's class name refers to the constructor called,
-  /// and a `this.` or `super.` parameter to the field or parameter it
-  /// fills.
+  /// a `this.` or `super.` parameter to the field or parameter it fills,
+  /// and the name a declaration declares (a class's, a variable's, a
+  /// method's) to what it declares.
   static Element? elementAt(CompilationUnit unit, int offset) =>
       _elementOf(_innermostAt(unit, offset), offset) ??
       _elementOf(_innermostAt(unit, offset - 1), offset - 1);
@@ -55,9 +56,22 @@ class NameLocator {
             superConstructorParameter,
           _ => null,
         },
-      _ => null,
+      _ => _declaredAt(node, offset),
     };
     return element?.baseElement;
+  }
+
+  /// What the declaration holding [node] declares when its own name spans
+  /// the character at [offset], a token of the declaration rather than a
+  /// name node; null otherwise.
+  static Element? _declaredAt(AstNode node, int offset) {
+    final fragment = node.thisOrAncestorOfType<Declaration>()?.declaredFragment;
+    final start = fragment?.nameOffset;
+    final name = fragment?.name;
+    if (fragment == null || start == null || name == null) return null;
+    return start <= offset && offset < start + name.length
+        ? fragment.element
+        : null;
   }
 
   /// What [name] refers to when an assignment, `++` or `--` writes it,

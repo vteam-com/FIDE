@@ -601,6 +601,47 @@ final total = Gallery.empty().count();
     expect(files[home], contains('Gallery.empty().size();'));
   });
 
+  test('renames from the caret on the name a declaration declares', () async {
+    const stringsText = '''
+class Strings {
+  static String cicrleOf5th = 'Circle';
+  void show() {}
+}
+''';
+    final strings = write('lib/strings.dart', stringsText);
+    final home = write('lib/home.dart', '''
+import 'strings.dart';
+
+final title = Strings.cicrleOf5th;
+''');
+    final fieldStart = stringsText.indexOf('cicrleOf5th');
+
+    // At the name's start, and just past it, as a selection of it leaves
+    for (final offset in [fieldStart, fieldStart + 'cicrleOf5th'.length]) {
+      final files = await finder.renameAtCaret(
+        filePath: strings,
+        offset: offset,
+        newName: 'circleOf5th',
+      );
+      expect(files[strings], contains('static String circleOf5th ='));
+      expect(files[home], contains('Strings.circleOf5th;'));
+    }
+
+    final classFiles = await finder.renameAtCaret(
+      filePath: strings,
+      offset: stringsText.indexOf('Strings'),
+      newName: 'Labels',
+    );
+    expect(classFiles[home], contains('Labels.cicrleOf5th;'));
+
+    final methodFiles = await finder.renameAtCaret(
+      filePath: strings,
+      offset: stringsText.indexOf('show'),
+      newName: 'display',
+    );
+    expect(methodFiles[strings], contains('void display() {}'));
+  });
+
   test('refuses a rename at the caret on no name', () {
     const text = 'final a = 1;\n';
     final path = write('lib/a.dart', text);
