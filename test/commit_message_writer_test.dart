@@ -79,4 +79,17 @@ void main() {
       expect(CommitMessageWriter.promptFor('diff'), contains(area));
     });
   });
+
+  test('a change mostly adding tests asks for what they test and the '
+      'coverage they add, only then', () {
+    const tests =
+        'diff --git a/test/a_test.dart b/test/a_test.dart\n'
+        '@@ -1,1 +1,2 @@\n'
+        ' void main() {\n'
+        "+  test('adds', () {});\n";
+    const asked = 'The change mostly adds tests';
+
+    expect(CommitMessageWriter.promptFor(tests), contains(asked));
+    expect(CommitMessageWriter.promptFor('diff'), isNot(contains(asked)));
+  });
 }

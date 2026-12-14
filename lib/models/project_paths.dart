@@ -1,4 +1,5 @@
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/models/generated_files.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:path/path.dart' as p;
 
@@ -57,7 +58,8 @@ class ProjectPaths {
   String get buildDir => p.join(root, buildFolder);
 
   /// Line coverage report written by `flutter test --coverage`.
-  String get coverageLcov => p.join(root, 'coverage', 'lcov.info');
+  String get coverageLcov =>
+      p.join(root, GeneratedFiles.coverageFolder, 'lcov.info');
 
   /// Throws when [executable], the running app's, was built into
   /// [buildDir]: cleaning would delete the running app's own assets.

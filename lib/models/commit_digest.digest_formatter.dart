@@ -25,12 +25,22 @@ class _DigestFormatter {
   /// renamed, the code moved and the tests removed takes at most.
   static const double _minorShare = 0.05;
 
+  /// Share of [CommitDigest.maxChars] the names of the files a tool
+  /// writes take at most.
+  static const double _toolWrittenShare = 0.05;
+
   /// Fewest characters of a file's diff the changes section shows.
   static const int _minFileShare = 600;
 
   /// The starts of the lines the changes section leaves out: comments
   /// and directives.
   static const List<String> _notCode = ['//', 'import ', 'export ', 'part '];
+
+  /// What parts a line of `git diff --stat`: the path, then the count.
+  static const String _statSeparator = '|';
+
+  /// The summary ending `git diff --stat`: ` 4 files changed, …`.
+  static final RegExp _statSummary = RegExp(r'^\s*\d+ files? changed');
 
   /// The bar graph ending a line of `git diff --stat`, the count kept in
   /// group 1.
@@ -45,32 +55,11 @@ class _DigestFormatter {
   /// The extensions of documentation files.
   static const Set<String> _docExtensions = {'.md', '.markdown'};
 
-  /// The folders holding tests.
-  static const List<String> _testFolders = ['test/', 'integration_test/'];
-
   /// What starts a private name.
   static const String _private = DartDeclarationLine.privatePrefix;
 
   /// Where a declaration in no type is.
   static const String _topLevel = 'the top level';
-
-  /// A test or group: `test(`, `testWidgets(`, `group(`; what follows
-  /// the parenthesis in group 1.
-  static final RegExp _testCall = RegExp(
-    r'\b(?:test|testWidgets|group)\(\s*(.*)$',
-  );
-
-  /// A string literal, single or double quoted, its text in the group
-  /// [_literalText].
-  static final RegExp _stringLiteral = RegExp(
-    r"""^\s*(?<quote>['"])(?<text>(?:(?!\k<quote>)[^\\]|\\.)*)\k<quote>""",
-  );
-
-  /// The group of [_stringLiteral] holding the literal's text.
-  static const String _literalText = 'text';
-
-  /// A Dart escape in a test name: `\$`, `\'`.
-  static final RegExp _escape = RegExp(r'\\(.)');
 
   /// The end of a sentence.
   static final RegExp _sentenceEnd = RegExp(r'\.(?:\s|$)');
@@ -80,8 +69,8 @@ class _DigestFormatter {
 
   final CommitDigest _digest;
 
-  /// The diff's files.
-  List<FileDiff> get _files => _digest._diff.files;
+  /// The diff's files written by hand.
+  List<FileDiff> get _files => _digest._handWritten;
 
   /// The most the model reads.
   int get _maxChars => _digest.maxChars;
@@ -89,11 +78,8 @@ class _DigestFormatter {
   /// The digest the model reads.
   String get text {
     final sections = [
-      _section(
-        'Files changed',
-        _digest._diff.stat.replaceAllMapped(_statBars, (m) => m.group(1)!),
-        _statShare,
-      ),
+      _mostlyTests(),
+      _section('Files changed', _stat(), _statShare),
       _section('Documentation added', _docs(), _docsShare),
       _section(
         'Declarations added, with the first sentence of their documentation',
@@ -109,6 +95,11 @@ class _DigestFormatter {
       _section('Moved without change', _moved(), _minorShare),
       _section('Tests added', _tests(added: true), _testsShare),
       _section('Tests removed', _tests(added: false), _minorShare),
+      _section(
+        'Written by tools, not by hand',
+        _toolWritten(),
+        _toolWrittenShare,
+      ),
     ].where((section) => section.isNotEmpty).toList();
     final used = sections.fold(0, (sum, section) => sum + section.length);
     final changes = _changes(_maxChars - used);
@@ -118,10 +109,47 @@ class _DigestFormatter {
     ].join('\n\n').truncated(_maxChars);
   }
 
+  /// The lead saying the change mostly adds tests, naming their files
+  /// and the lines of code they now run, when it does
+  /// ([CommitDigest.mostlyAddsTests]); empty otherwise.
+  String _mostlyTests() {
+    if (!_digest.mostlyAddsTests) return '';
+    final gained = _digest.linesRunGained;
+    final tests = [
+      for (final file in _files)
+        if (_TestChanges.isTest(file) && file.added.isNotEmpty) file.path,
+    ];
+    return 'Main change: tests added to ${tests.join(', ')}'
+        '${gained > 0 ? ', raising code coverage by $gained lines' : ''}.';
+  }
+
+  /// `git diff --stat` without its bar graph, the files a tool writes
+  /// nor its summary, which counts their lines.
+  String _stat() {
+    final toolWritten = [for (final file in _digest._toolWritten) file.path];
+    return [
+      for (final line in _digest._diff.stat.split('\n'))
+        if (!toolWritten.contains(line.split(_statSeparator).first.trim()) &&
+            !_statSummary.hasMatch(line))
+          line.replaceAllMapped(_statBars, (m) => m.group(1)!),
+    ].join('\n');
+  }
+
+  /// The files a tool writes, one a line, a coverage report saying how
+  /// many more lines the tests run, or fewer.
+  String _toolWritten() {
+    final gained = _digest.linesRunGained;
+    return [
+      for (final file in _digest._toolWritten)
+        '- ${file.path}'
+            '${_TestChanges.isCoverageReport(file) && gained != 0 ? ': ${gained.abs()} ${gained > 0 ? 'more' : 'fewer'} lines run by tests' : ''}',
+    ].join('\n');
+  }
+
   /// The source files, not documentation nor tests, most changed first.
   List<FileDiff> get _sources => [
     for (final file in _files)
-      if (!_isDoc(file) && !_isTest(file)) file,
+      if (!_isDoc(file) && !_TestChanges.isTest(file)) file,
   ]..sort((a, b) => b.added.length.compareTo(a.added.length));
 
   /// The code lines the source files change, most changed file first,
@@ -243,41 +271,22 @@ class _DigestFormatter {
       : '$title:\n$body'.truncated((_maxChars * share).floor());
 
   /// The names of the tests and groups the test files add, or remove when
-  /// not [added], but those moved and those both added and removed, as
-  /// a test whose first line changed.
+  /// not [added], under their file, but those moved and those both added
+  /// and removed, as a test whose first line changed.
   String _tests({required bool added}) {
-    final other = _testNames(added: !added).toSet();
+    final testFiles = _files.where(_TestChanges.isTest);
+    final other = {
+      for (final file in testFiles) ..._TestChanges.names(file, added: !added),
+    };
     return [
-      for (final name in _testNames(added: added))
-        if (!other.contains(name)) '- $name',
+      for (final file in testFiles)
+        if ([
+              for (final name in _TestChanges.names(file, added: added))
+                if (!other.contains(name)) '- $name',
+            ]
+            case final names when names.isNotEmpty)
+          '${file.path}\n${names.join('\n')}',
     ].join('\n');
-  }
-
-  /// The names of the tests and groups the test files add, or remove when
-  /// not [added], but those moved.
-  List<String> _testNames({required bool added}) {
-    final names = <String>[];
-    for (final file in _files.where(_isTest)) {
-      final lines = [
-        for (final line in file.lines)
-          if ((added ? line.isAdded : line.isRemoved) && !line.isTold)
-            line.text,
-      ];
-      for (var i = 0; i < lines.length; i++) {
-        final call = _testCall.firstMatch(lines[i]);
-        if (call == null) continue;
-        var (name, continues) = _leadingStrings(call.group(1)!);
-        while (continues && i + 1 < lines.length) {
-          final (more, goesOn) = _leadingStrings(lines[i + 1]);
-          if (more.isEmpty) break;
-          name += more;
-          continues = goesOn;
-          i++;
-        }
-        if (name.isNotEmpty) names.add(name);
-      }
-    }
-    return names;
   }
 
   /// The public declarations on [file]'s lines added, or removed when not
@@ -328,27 +337,4 @@ class _DigestFormatter {
   /// Whether [file] is documentation.
   static bool _isDoc(FileDiff file) =>
       _docExtensions.any(file.path.toLowerCase().endsWith);
-
-  /// Whether [file] is a test.
-  static bool _isTest(FileDiff file) => _testFolders.any(file.path.startsWith);
-
-  /// The text of the string literals [code] starts with, joined, and
-  /// whether they end the line, so the text may go on on the next one.
-  static (String, bool) _leadingStrings(String code) {
-    final text = StringBuffer();
-    var rest = code;
-    for (
-      var literal = _stringLiteral.firstMatch(rest);
-      literal != null;
-      literal = _stringLiteral.firstMatch(rest)
-    ) {
-      text.write(
-        literal
-            .namedGroup(_literalText)!
-            .replaceAllMapped(_escape, (m) => m.group(1)!),
-      );
-      rest = rest.substring(literal.end);
-    }
-    return (text.toString(), rest.trim().isEmpty);
-  }
 }

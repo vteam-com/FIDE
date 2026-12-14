@@ -84,11 +84,13 @@ void main() {
     );
   });
 
-  test('names the tests added, a name written on two lines joined', () {
+  test('names the tests added under their file, a name written on two '
+      'lines joined', () {
     expect(
       digest(),
       contains(
         'Tests added:\n'
+        'test/file_mover_test.dart\n'
         '- a package import of the moved file points at its new place\n'
         '- Move moves the file\n',
       ),
@@ -205,7 +207,10 @@ diff --git a/test/a_test.dart b/test/a_test.dart
     test('names the tests removed', () {
       expect(
         digest,
-        contains('Tests removed:\n- the state starts with no corners'),
+        contains(
+          'Tests removed:\ntest/a_test.dart\n'
+          '- the state starts with no corners',
+        ),
       );
     });
 
@@ -287,5 +292,97 @@ diff --git a/test/a_test.dart b/test/a_test.dart
       '- lib/s.dart, within the file: 4 lines, formatBytes from _SState to '
       'the top level',
     );
+  });
+
+  group('a change mostly adding tests, with a coverage report', () {
+    /// Tests added, a dependency raised and the coverage report
+    /// `flutter test --coverage` wrote again.
+    const changes = '''
+ coverage/lcov.info              | 6 +++---
+ pubspec.yaml                    | 2 +-
+ test/widgets/cashflow_test.dart | 8 ++++++++
+ 3 files changed, 11 insertions(+), 3 deletions(-)
+diff --git a/coverage/lcov.info b/coverage/lcov.info
+--- a/coverage/lcov.info
++++ b/coverage/lcov.info
+@@ -1,3 +1,3 @@
+-DA:12,0
+-DA:13,0
+-LH:4
++DA:12,3
++DA:13,3
++LH:6
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -10,1 +10,1 @@
+-  file_picker: ^10.0.0
++  file_picker: ^10.1.0
+diff --git a/test/widgets/cashflow_test.dart b/test/widgets/cashflow_test.dart
+--- a/test/widgets/cashflow_test.dart
++++ b/test/widgets/cashflow_test.dart
+@@ -1,1 +1,11 @@
+ void main() {
++  group('Cash flow', () {
++    testWidgets('shows the balance of the month', (tester) async {
++      await tester.pumpWidget(const Cashflow());
++      expect(find.text('Balance'), findsOneWidget);
++    });
++    testWidgets('shows no chart without transactions', (tester) async {
++      await tester.pumpWidget(const Cashflow());
++      expect(find.byType(Chart), findsNothing);
++    });
++  });
+ }
+''';
+
+    final digest = CommitDigest(changes, maxChars: 4000).text;
+
+    test('says first that it mostly adds tests, naming their file and '
+        'the lines of code they now run', () {
+      expect(
+        digest,
+        startsWith(
+          'Main change: tests added to test/widgets/cashflow_test.dart, '
+          'raising code coverage by 2 lines.',
+        ),
+      );
+    });
+
+    test('names each test after its group, the group not alone', () {
+      expect(
+        digest,
+        contains(
+          'Tests added:\n'
+          'test/widgets/cashflow_test.dart\n'
+          '- Cash flow shows the balance of the month\n'
+          '- Cash flow shows no chart without transactions\n',
+        ),
+      );
+    });
+
+    test('only names the coverage report, last, never showing it', () {
+      expect(
+        digest,
+        contains(
+          'Written by tools, not by hand:\n'
+          '- coverage/lcov.info: 2 more lines run by tests',
+        ),
+      );
+      expect(digest, isNot(contains('coverage/lcov.info              |')));
+      expect(digest, isNot(contains('3 files changed')));
+      expect(digest, isNot(contains('DA:')));
+    });
+
+    test('shows the dependency raised', () {
+      expect(digest, contains('+  file_picker: ^10.1.0'));
+    });
+  });
+
+  test('a change adding code with its tests is not mostly tests', () {
+    final digest = CommitDigest(_changes, maxChars: 4000);
+
+    expect(digest.mostlyAddsTests, isFalse);
+    expect(digest.text, isNot(contains('Main change')));
   });
 }

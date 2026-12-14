@@ -206,15 +206,10 @@ const Widget c = Text('c', maxLines: 1, overflow: TextOverflow.ellipsis);
       unorderedEquals(['color ?? primary', 'readable(color)']),
     );
 
-    final shared = found.of(RepeatedSettingsFindingKind.sameEverywhere);
-    expect(
-      shared.map((finding) => finding.title),
-      unorderedEquals(['Badge · tone', 'Text · maxLines', 'Text · overflow']),
-    );
-    expect(
-      shared.firstWhere((finding) => finding.widget == 'Badge').suggestion,
-      'Make it the default of `tone` in Badge',
-    );
+    // The widgets here are the project's own, Text included: one passed
+    // the same value everywhere is a dead parameter, the Dead parameters
+    // issue's to tell
+    expect(found.of(RepeatedSettingsFindingKind.sameEverywhere), isEmpty);
 
     final number = found.of(RepeatedSettingsFindingKind.literal).single;
     expect(number.title, 'Number 32');

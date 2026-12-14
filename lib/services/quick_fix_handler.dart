@@ -25,8 +25,10 @@ import 'package:fide/services/color_contrast_analyzer.dart';
 import 'package:fide/services/color_contrast_fixer.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
+import 'package:fide/services/dead_parameter_analyzer.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/pubspec_sorter.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_fixer.dart';
 import 'package:path/path.dart' as p;
 
@@ -39,6 +41,7 @@ part 'quick_fix_handler.raise_sdk_constraint_handler.dart';
 part 'quick_fix_handler.remove_dead_packages_handler.dart';
 part 'quick_fix_handler.remove_cocoa_pods_handler.dart';
 part 'quick_fix_handler.remove_dead_code_handler.dart';
+part 'quick_fix_handler.remove_dead_parameters_handler.dart';
 part 'quick_fix_handler.remove_unused_keys_handler.dart';
 part 'quick_fix_handler.sort_dependencies_handler.dart';
 part 'quick_fix_handler.sort_members_handler.dart';

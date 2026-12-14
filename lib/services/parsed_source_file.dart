@@ -4,6 +4,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/generated_files.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
@@ -26,15 +27,6 @@ class ParsedSourceFile {
       _lines = content.split('\n') {
     isIgnored = _startsIgnored(_lines);
   }
-
-  /// File name endings of generated code, which no one fixes by hand.
-  static const List<String> generatedSuffixes = [
-    '.g.dart',
-    '.freezed.dart',
-    '.gr.dart',
-    '.mocks.dart',
-    '.pb.dart',
-  ];
 
   /// What the comments a generated file starts with say, in any case:
   /// `// GENERATED FILE. DO NOT EDIT.`, build_runner's `// GENERATED CODE -
@@ -129,8 +121,8 @@ class ParsedSourceFile {
   /// says is generated.
   static bool _hasHandWrittenName(String path) =>
       fileExtensionOf(path) == FileExtension.dart &&
-      !generatedSuffixes.any(path.endsWith) &&
-      !isGeneratedLocalizations(path);
+      !GeneratedFiles.dartSuffixes.any(path.endsWith) &&
+      !GeneratedFiles.isLocalizations(path);
 
   /// The hand-written Dart files of the [folders] of the project at
   /// [projectPath], normalized and in order: generated code and the
@@ -143,12 +135,6 @@ class ParsedSourceFile {
       ))
         if (isHandWrittenDart(path)) path,
   ]..sort();
-
-  /// Whether the file at [path] is localizations `flutter gen-l10n`
-  /// generated, which say nothing of it in their comments.
-  static bool isGeneratedLocalizations(String path) =>
-      p.basename(path).startsWith('app_localizations') ||
-      p.split(path).contains('generated');
 
   /// Whether the comments [lines] start with say the file is generated
   /// and not to be edited.

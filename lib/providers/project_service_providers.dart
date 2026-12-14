@@ -9,6 +9,7 @@ import 'package:fide/providers/platform_service_providers.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:fide/services/color_contrast_analyzer.dart';
 import 'package:fide/services/dead_package_analyzer.dart';
+import 'package:fide/services/dead_parameter_analyzer.dart';
 import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/package_health_service.dart';
@@ -52,6 +53,12 @@ final spellingAnalyzerProvider = Provider<SpellingAnalyzer>(
 /// FIDE's own check, a testing ground before fCheck may take it.
 final deadPackageAnalyzerProvider = Provider<DeadPackageAnalyzer>(
   (_) => const DeadPackageAnalyzer(),
+);
+
+/// Provides the [DeadParameterAnalyzer] behind the Dead parameters issue:
+/// override in tests to fake the analysis.
+final deadParameterAnalyzerProvider = Provider<DeadParameterAnalyzer>(
+  (_) => const DeadParameterAnalyzer(),
 );
 
 /// Provides the [PackageUsageAnalyzer] telling how much of a package the

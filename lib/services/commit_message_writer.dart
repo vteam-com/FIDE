@@ -30,10 +30,7 @@ class CommitMessageWriter {
   /// most of [examples] do, or there are none; code decides, as the model
   /// told to start so does whatever the examples show.
   static String promptFor(String changes, {List<String> examples = const []}) {
-    final digest = CommitDigest(
-      changes,
-      maxChars: AppMetric.aiCommitDiffChars,
-    ).text;
+    final digest = CommitDigest(changes, maxChars: AppMetric.aiCommitDiffChars);
     final style = <String>[];
     var styleChars = 0;
     for (final example in examples) {
@@ -52,13 +49,18 @@ class CommitMessageWriter {
         'Start with a verb in the imperative, as the recent messages do, and '
             '$_effect',
       'Avoid vague verbs such as Implement, Update, Improve or Refactor.',
+      // Told by the digest alone, qwen3-coder named the minor changes
+      // instead of the tests' effect
+      if (digest.mostlyAddsTests)
+        'The change mostly adds tests: say what they test and, when it '
+            'rises, that code coverage rises; leave out minor changes.',
       if (style.isNotEmpty) ...[
         "Write it in the style of this project's recent commit messages:",
         ...style,
       ],
       'Reply with the message only: no quotes, no prefix, no explanation.',
       '',
-      digest,
+      digest.text,
     ].join('\n');
   }
 

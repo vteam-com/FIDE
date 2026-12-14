@@ -6,6 +6,8 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/color_contrast_issues.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/dead_package_issues.dart';
+import 'package:fide/models/dead_parameter_issues.dart';
+import 'package:fide/models/dead_parameter_report.dart';
 import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
@@ -116,6 +118,18 @@ final colorContrastProvider = isolatedAnalysisProvider(
   (analyzer, projectPath) => analyzer.analyze(projectPath),
 );
 
+/// The parameters of the current project's code every call gives the
+/// same value, or null without a project; resolved again once saves pause,
+/// one run at a time, off the UI thread.
+final deadParametersProvider = projectAnalysisProvider<DeadParameterReport>((
+  ref,
+  projectPath,
+) {
+  final analyzer = ref.watch(deadParameterAnalyzerProvider);
+  return () async =>
+      analyzer.analyze(projectPath, await requireDartSdkPath(ref));
+});
+
 /// The spelling of the current project's Dart code, or null without a
 /// project: its words no known word matches, run again once saves pause,
 /// one run at a time, off the UI thread.
@@ -159,6 +173,7 @@ final projectQualityProvider = Provider<ProjectQuality?>((ref) {
         ?colors.value?.issue(projectPath),
       if (!risks.hasError) ...?risks.value?.issues(projectPath),
       ?ref.watch(deadPackagesProvider).value?.issue(projectPath),
+      ?ref.watch(deadParametersProvider).value?.issue(projectPath),
       ...?ref.watch(healthIndicatorsProvider).value?.issues(projectPath),
     ],
   );
@@ -173,13 +188,14 @@ QualityIssue _didNotRun(String title, Object error) => QualityIssue(
 
 /// The analyses the open project's quality is made of: fCheck's overview,
 /// `dart analyze`, the color contrast analyzer, the packages at risk, the
-/// dead packages and the health checks.
+/// dead packages, the dead parameters and the health checks.
 final List<FutureProvider<Object?>> _qualitySources = [
   projectOverviewProvider,
   dartAnalysisProvider,
   colorContrastProvider,
   packageRisksProvider,
   deadPackagesProvider,
+  deadParametersProvider,
   healthIndicatorsProvider,
 ];
 

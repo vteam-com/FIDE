@@ -12,6 +12,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.makeConstants: Icons.data_object,
     QuickFix.removeUnusedKeys: AppIcon.delete,
     QuickFix.removeDeadCode: AppIcon.delete,
+    QuickFix.removeDeadParameters: AppIcon.delete,
     QuickFix.sortMembers: Icons.sort,
     QuickFix.sortDependencies: Icons.sort_by_alpha,
     QuickFix.specifyTypes: Icons.type_specimen_outlined,

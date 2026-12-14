@@ -19,6 +19,9 @@ class AppStrings {
   /// The `Remove Dead Code` text.
   static const String removeDeadCode = 'Remove Dead Code';
 
+  /// The `Remove Dead Parameters` text.
+  static const String removeDeadParameters = 'Remove Dead Parameters';
+
   /// The `Write Test` text.
   static const String writeTest = 'Write Test';
 
@@ -376,6 +379,10 @@ class AppStrings {
 
   /// The `Removed` text.
   static const String removed = 'Removed';
+
+  /// The `removes the parameters every call gives the same value, …` text.
+  static const String removeDeadParametersPurpose =
+      'removes the parameters every call gives the same value, writing that value where the function reads it, and the arguments the calls pass them';
 
   /// The `deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods and local variables nothing uses, with the imports only they used` text.
   static const String removeDeadCodePurpose =
@@ -819,6 +826,9 @@ class AppStrings {
 
   // Nouns counted with `LocaleNumber.count`, which adds the plural `s`.
 
+  /// The `call` noun, as counted: `1 call`.
+  static const String callNoun = 'call';
+
   /// The `class` noun, as counted: `1 class`.
   static const String classNoun = 'class';
 
@@ -845,6 +855,9 @@ class AppStrings {
 
   /// The `finding` noun, as counted: `1 finding`.
   static const String findingNoun = 'finding';
+
+  /// The `function` noun, as counted: `1 function`.
+  static const String functionNoun = 'function';
 
   /// The `folder` noun, as counted: `1 folder`.
   static const String folderNoun = 'folder';
@@ -878,6 +891,9 @@ class AppStrings {
 
   /// The `package` noun, as counted: `1 package`.
   static const String packageNoun = 'package';
+
+  /// The `parameter` noun, as counted: `1 parameter`.
+  static const String parameterNoun = 'parameter';
 
   /// The `place` noun, as counted: `1 place`.
   static const String placeNoun = 'place';

@@ -67,6 +67,14 @@ enum QuickFix {
     domain: fcheck.AnalyzerDomain.deadCode,
   ),
 
+  /// Remove the parameters every call gives the same value, writing that
+  /// value where their function reads it, and the arguments passing them.
+  removeDeadParameters(
+    AppStrings.removeDeadParameters,
+    AppStrings.removeDeadParametersPurpose,
+    topics: {'dead parameter', 'unused parameter', 'unused argument'},
+  ),
+
   /// Sort the members of widget and `State` classes, and imports, in the
   /// order fCheck checks, with fCheck's own sorter.
   sortMembers(

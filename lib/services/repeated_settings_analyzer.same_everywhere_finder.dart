@@ -2,7 +2,9 @@ part of 'repeated_settings_analyzer.dart';
 
 /// Finds the [RepeatedSettingsFindingKind.sameEverywhere] findings:
 /// settings every use of a widget gives the same value, each with where
-/// that value can be its default.
+/// that value can be its default. A setting of the project's own widget
+/// no helper builds is the Dead parameters issue's to tell, as every call
+/// passing one value makes its parameter dead.
 class _SameEverywhereFinder {
   const _SameEverywhereFinder._();
 
@@ -21,6 +23,8 @@ class _SameEverywhereFinder {
       final first = uses.first;
       for (final MapEntry(key: setting, :value) in first.settings.entries) {
         if (uses.any((call) => call.settings[setting] != value)) continue;
+        final helper = _helperOf(first, setting, calls);
+        if (first.isProjectWidget && helper == null) continue;
         yield RepeatedSettingsFinding(
           kind: RepeatedSettingsFindingKind.sameEverywhere,
           widget: first.widget,
@@ -30,11 +34,8 @@ class _SameEverywhereFinder {
               for (final call in uses) call.location,
             ]),
           ],
-          suggestion: _defaultOf(first, setting, calls),
-          fixes: [
-            if (_helperOf(first, setting, calls) case final helper?)
-              ?_CloneFinder.helperFix(uses, helper),
-          ],
+          suggestion: _defaultOf(first, helper),
+          fixes: [if (helper != null) ?_CloneFinder.helperFix(uses, helper)],
         );
       }
     }
@@ -55,20 +56,11 @@ class _SameEverywhereFinder {
       )
       .firstOrNull;
 
-  /// Where [use]'s widget can take [setting]'s value as a default: the
-  /// helper of [calls] building it so, the project widget itself, the app
-  /// theme for a widget with one, else a shared widget.
-  static String _defaultOf(
-    _WidgetCall use,
-    String setting,
-    List<_WidgetCall> calls,
-  ) {
-    if (_helperOf(use, setting, calls) case final helper?) {
-      return _CloneFinder.useHelper(helper);
-    }
-    if (use.isProjectWidget) {
-      return 'Make it the default of `$setting` in ${use.widget}';
-    }
+  /// Where [use]'s widget can take the setting's value as a default:
+  /// [helper], building it so, the app theme for a widget with one, else
+  /// a shared widget.
+  static String _defaultOf(_WidgetCall use, _WidgetCall? helper) {
+    if (helper != null) return _CloneFinder.useHelper(helper);
     return RepeatedSettingsAnalyzer.themedWidgets.contains(use.element.name)
         ? 'Set it once in the app theme'
         : 'Extract a shared widget setting it, as ${use.widget} has no theme';

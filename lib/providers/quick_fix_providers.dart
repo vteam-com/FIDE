@@ -136,6 +136,12 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       // Read when it runs: the finder is the open project's
       () => ref.read(deadCodeRemoverProvider),
     ),
+    QuickFix.removeDeadParameters: RemoveDeadParametersHandler(
+      ref.read(deadParameterAnalyzerProvider),
+      () => requireDartSdkPath(ref),
+      // Read when it runs: the writer is the open project's
+      () => ref.read(sourceWriterProvider),
+    ),
     QuickFix.sortMembers: SortMembersHandler(ref.read(codeReviewProvider)),
     QuickFix.sortDependencies: SortDependenciesHandler(
       ref.read(pubspecSorterProvider),

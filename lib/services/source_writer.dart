@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/compile_checker.dart';
 import 'package:fide/services/dart_fixer.dart';
@@ -39,6 +41,32 @@ class SourceWriter {
     final formatted = await _formatter.formatAllOrKeep(contents);
     if (formatted.isNotEmpty) await _finder.checkCompiles(formatted, action);
     return formatted;
+  }
+
+  /// Makes [fix]'s edits in the project at [projectPath], once the files
+  /// compile no worse (see [checked], naming the change [action]), and
+  /// writes them (see [write]); returns the absolute paths of the files
+  /// changed. Throws, writing none, when a file changed since the review
+  /// or would compile worse.
+  Future<List<String>> writeFix(
+    String projectPath,
+    SourceFix fix,
+    String action,
+  ) async {
+    final paths = ProjectPaths(projectPath);
+    final contents = {
+      for (final path in fix.paths)
+        path: await const FileContentReader().readToEdit(
+          paths.absoluteOf(path),
+        ),
+    };
+    final edited = fix.applyTo(contents).contents;
+    final formatted = await checked({
+      for (final MapEntry(key: path, value: content) in edited.entries)
+        paths.absoluteOf(path): content,
+    }, action);
+    await write(formatted);
+    return formatted.keys.toList();
   }
 
   /// Writes [contents], by absolute path, as [checked] returned them,
