@@ -5,6 +5,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/active_terminal.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/terminal_providers.dart';
+import 'package:fide/services/reflow_safe_terminal.dart';
 import 'package:fide/services/terminal_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,7 +39,9 @@ class _TerminalPanelState extends ConsumerState<TerminalPanel> {
 
   late final StreamSubscription<String> _output;
 
-  final Terminal terminal = Terminal(maxLines: AppMetric.terminalMaxLines);
+  final Terminal terminal = ReflowSafeTerminal(
+    maxLines: AppMetric.terminalMaxLines,
+  );
 
   String? _currentProjectPath;
 
