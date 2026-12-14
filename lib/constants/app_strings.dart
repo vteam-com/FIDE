@@ -22,6 +22,22 @@ class AppStrings {
   /// The `Remove Dead Parameters` text.
   static const String removeDeadParameters = 'Remove Dead Parameters';
 
+  /// The `Remove Parameter` text: removing one dead parameter.
+  static const String removeParameter = 'Remove Parameter';
+
+  /// What a fix that failed failed to do: `Failed to apply the fix: …`.
+  static const String applyTheFix = 'apply the fix';
+
+  /// The step a finding's own fix is at while it writes.
+  static const String applyingTheFix = 'Applying the fix…';
+
+  /// The `How to Fix` text: an issue's best practice, findings and fixes.
+  static const String howToFix = 'How to Fix';
+
+  /// The Info tab's section listing the quality issues found on the
+  /// editor caret's line.
+  static const String onThisLine = 'On This Line';
+
   /// The `Write Test` text.
   static const String writeTest = 'Write Test';
 

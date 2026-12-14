@@ -47,6 +47,28 @@ void main() {
     );
   });
 
+  test('keeps only its findings on a line, and none elsewhere', () {
+    const other = QualityFinding(
+      location: SourceLocation('/project/lib/models/concert.dart', 50),
+      text: '"Encore"',
+    );
+    const issue = QualityIssue(
+      label: 'Hardcoded strings',
+      quickFixes: [QuickFix.makeConstants],
+      findings: [finding, other],
+      rootPath: '/project',
+    );
+    const path = '/project/lib/models/concert.dart';
+
+    final onLine = QualityIssue.allAt([issue], path, 48);
+
+    expect(onLine.single.findings, [finding]);
+    expect(onLine.single.label, issue.label);
+    expect(onLine.single.quickFixes, issue.quickFixes);
+    expect(QualityIssue.allAt([issue], path, 49), isEmpty);
+    expect(QualityIssue.allAt([issue], '/project/lib/a.dart', 48), isEmpty);
+  });
+
   test('names its AI action and request with its verb', () {
     const issue = QualityIssue(
       label: 'Hardcoded strings',

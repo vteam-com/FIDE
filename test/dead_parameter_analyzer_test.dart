@@ -198,6 +198,42 @@ void main() {
     expect(uses, contains('width(10)'));
   });
 
+  test('each parameter is removed alone, its siblings kept', () async {
+    write('lib/format.dart', _format);
+    write('lib/uses.dart', _uses);
+
+    final report = await analyze();
+    final by = report.parameters.singleWhere(
+      (dead) => dead.function == 'join()' && dead.name == 'by',
+    );
+    final fix = by.fix!;
+    expect(fix.label, 'Remove Parameter');
+    expect(fix.done, 'Removed by from join()');
+    expect(
+      report
+          .issue(project)!
+          .findings
+          .singleWhere((finding) => finding.text.startsWith('join() · by'))
+          .fix,
+      same(fix),
+    );
+    final applied = fix.applyTo({
+      for (final path in fix.paths)
+        path: File(p.join(project, path)).readAsStringSync(),
+    });
+    applied.contents.forEach(write);
+
+    expect(await _problemsIn(project, sdkPath), isEmpty);
+    final format = File(p.join(project, 'lib/format.dart')).readAsStringSync();
+    expect(
+      format,
+      contains('String join(List<String> parts, {bool trim = false}) {'),
+    );
+    expect(format, contains('return items.join(separator);'));
+    final uses = File(p.join(project, 'lib/uses.dart')).readAsStringSync();
+    expect(uses, contains("join(['a'])"));
+  });
+
   test('a package\'s public API is never judged', () async {
     write('pubspec.yaml', 'name: demo\n');
     write('lib/demo.dart', "export 'src/shown.dart';\n");
@@ -216,7 +252,9 @@ int b() => hidden(1);
   });
 
   test('one pass fixes the functions whose changes meet no other\'s', () {
-    DeadParameter parameter(String key) => DeadParameter(
+    SourceFix fix(int offset) =>
+        SourceFix('', [SourceEdit('lib/a.dart', offset, 'abc', '')]);
+    DeadParameter parameter(String key, int offset) => DeadParameter(
       name: 'p',
       function: '$key()',
       location: const SourceLocation('lib/a.dart', 1),
@@ -224,11 +262,10 @@ int b() => hidden(1);
       value: 'null',
       callCount: 1,
       functionKey: key,
+      fix: fix(offset),
     );
-    SourceFix fix(int offset) =>
-        SourceFix('', [SourceEdit('lib/a.dart', offset, 'abc', '')]);
     final report = DeadParameterReport(
-      parameters: [parameter('a'), parameter('b'), parameter('c')],
+      parameters: [parameter('a', 0), parameter('b', 2), parameter('c', 10)],
       fixes: {'a': fix(0), 'b': fix(2), 'c': fix(10)},
     );
 

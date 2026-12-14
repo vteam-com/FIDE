@@ -1,4 +1,5 @@
 import 'package:fide/models/dead_parameter_kind.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/source_location.dart';
 
 /// A parameter of the project's own code whose function every call gives
@@ -7,7 +8,8 @@ import 'package:fide/models/source_location.dart';
 /// function reads it.
 class DeadParameter {
   /// Creates the dead parameter [name] of [function], declared at
-  /// [location], given [value] by each of its [callCount] calls.
+  /// [location], given [value] by each of its [callCount] calls, removed
+  /// alone by [fix], or kept for the reason [noFix] says.
   const DeadParameter({
     required this.name,
     required this.function,
@@ -16,6 +18,7 @@ class DeadParameter {
     required this.value,
     required this.callCount,
     required this.functionKey,
+    this.fix,
     this.noFix,
   });
 
@@ -25,6 +28,10 @@ class DeadParameter {
   /// The function declaring it, as code calls it: `Badge()`,
   /// `Badge.small()`, `GitDiffStats.parseNumstat()`.
   final String function;
+
+  /// The fix removing it alone, the function's other dead parameters
+  /// kept; null when code can't, as [noFix] says.
+  final SourceFix? fix;
 
   /// What tells the function's declaration apart from the others in the
   /// report, so its parameters share one fix.

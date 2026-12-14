@@ -56,6 +56,16 @@ class QualityIssue {
   static String deductionLabel(String title, num deduction, String found) =>
       '$title: -${deduction.localized}% ($found)';
 
+  /// The issues of [issues] found on 1-based [line] of the file at [path],
+  /// absolute, each holding only its findings there, in their order.
+  static List<QualityIssue> allAt(
+    Iterable<QualityIssue>? issues,
+    String path,
+    int line,
+  ) => [
+    for (final issue in issues ?? const <QualityIssue>[]) ?issue.at(path, line),
+  ];
+
   /// Score points [count] findings cost at [points] each, at most [max].
   static int deductionOf(int count, {required int points, required int max}) =>
       (count * points).clamp(0, max);
@@ -100,6 +110,29 @@ class QualityIssue {
         ...findingLines,
       ].join('\n'),
   ].join('\n\n');
+
+  /// The issue with only its findings on 1-based [line] of the file at
+  /// [path], absolute; null when it has none there.
+  QualityIssue? at(String path, int line) {
+    final onLine = [
+      for (final finding in findings)
+        if (finding.location.line == line &&
+            p.equals(finding.location.path, path))
+          finding,
+    ];
+    return onLine.isEmpty
+        ? null
+        : QualityIssue(
+            label: label,
+            title: title,
+            tone: tone,
+            guidance: guidance,
+            findings: onLine,
+            rootPath: rootPath,
+            quickFixes: quickFixes,
+            aiVerb: aiVerb,
+          );
+  }
 
   /// The label of the action sending [fixRequest], such as
   /// `Localize with AI`.

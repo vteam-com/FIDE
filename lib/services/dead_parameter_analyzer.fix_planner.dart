@@ -77,12 +77,17 @@ class _FixPlanner {
     }
     if (dead.isEmpty) return null;
     final function = _functionName(callable.element);
-    SourceFix? fix;
-    String? noFix;
-    try {
-      fix = _fix(callable, declaration, list, dead, function);
-    } on _NoFix catch (refusal) {
-      noFix = refusal.reason;
+    final functionKey = '${_relative(_file.path)}:${declaration.offset}';
+    final alone = <_Dead, SourceFix>{};
+    final noFix = <_Dead, String>{};
+    for (final parameter in dead) {
+      try {
+        alone[parameter] = _fix(callable, declaration, list, [
+          parameter,
+        ], function);
+      } on _NoFix catch (refusal) {
+        noFix[parameter] = refusal.reason;
+      }
     }
     return (
       parameters: [
@@ -94,12 +99,30 @@ class _FixPlanner {
             kind: parameter.candidate.kind,
             value: _shown(parameter),
             callCount: callable.sites.length,
-            functionKey: '${_relative(_file.path)}:${declaration.offset}',
-            noFix: noFix,
+            functionKey: functionKey,
+            fix: alone[parameter],
+            noFix: noFix[parameter],
           ),
       ],
-      fix: fix,
+      fix: _together(callable, declaration, list, alone, function),
     );
+  }
+
+  /// The fix removing at once every parameter of [alone], each removable
+  /// by itself; null when they can't be removed together.
+  SourceFix? _together(
+    _Callable callable,
+    AstNode declaration,
+    FormalParameterList list,
+    Map<_Dead, SourceFix> alone,
+    String function,
+  ) {
+    if (alone.length <= 1) return alone.values.firstOrNull;
+    try {
+      return _fix(callable, declaration, list, alone.keys.toList(), function);
+    } on _NoFix {
+      return null;
+    }
   }
 
   /// The fix removing [dead], parameters of [callable] declared by
@@ -133,7 +156,11 @@ class _FixPlanner {
     final placed = _importsInLibrary(edits);
     _layers.check(_libraryPath, _libraryContent(), placed);
     final names = dead.map((parameter) => parameter.candidate.name).join(', ');
-    return SourceFix('Remove $names from $function', placed);
+    return SourceFix(
+      AppStrings.removeParameter,
+      placed,
+      done: 'Removed $names from $function',
+    );
   }
 
   /// [edits] with the imports they need added to the library the file is

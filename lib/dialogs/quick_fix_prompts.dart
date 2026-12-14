@@ -1,6 +1,8 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
+import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
@@ -93,4 +95,29 @@ void applyQuickFix(
         notify: reporter.notify,
         block: reporter.block,
       );
+}
+
+/// Makes [finding]'s own fix in the open project, wherever a button
+/// offers it outside its issue's dialog (the Info tab, the caret's light
+/// bulb): the app blocked by a [BlockingTaskDialog] over [context], asking
+/// to confirm it first, then showing its outcome; nothing for a finding
+/// code can't fix alone.
+Future<void> applyFindingFix(
+  BuildContext context,
+  WidgetRef ref,
+  QualityFinding finding,
+) async {
+  final fix = finding.fix;
+  if (fix == null) return;
+  await BlockingTaskDialog.runToOutcome(
+    context,
+    title: fix.label,
+    step: AppStrings.applyingTheFix,
+    run: (task) async {
+      if (!await task.confirm(finding.text, confirmLabel: fix.label)) {
+        return null;
+      }
+      return ref.read(quickFixControllerProvider).fixFinding(fix);
+    },
+  );
 }

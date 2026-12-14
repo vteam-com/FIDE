@@ -1,9 +1,14 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/editor_caret.dart';
 import 'package:fide/models/file_coverage.dart';
+import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quality_issue.quality_finding.dart';
+import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/ai_prompt_quote.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -121,6 +126,54 @@ void main() {
     for (final kind in CoverageGapKind.values) {
       expect(labels, isNot(contains(kind.actionLabel)));
     }
+  });
+
+  testWidgets('on a line with an issue leads with its fixes', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        qualityIssuesProvider.overrideWithValue([
+          const QualityIssue(
+            label: 'Dead parameters',
+            aiVerb: null,
+            quickFixes: [QuickFix.removeDeadParameters],
+            findings: [
+              QualityFinding(
+                location: SourceLocation(cart, gapLine),
+                text: 'total() · count · never passed',
+                fix: SourceFix(AppStrings.removeParameter, []),
+              ),
+              QualityFinding(
+                location: SourceLocation(cart, coveredLine),
+                text: 'total() · other · never passed',
+              ),
+            ],
+          ),
+        ]),
+      ],
+    );
+    addTearDown(container.dispose);
+    late List<PopupMenuEntry<VoidCallback>> items;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) {
+              items = CaretAction.menuItems(context, ref, caretOn(gapLine));
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+
+    final labels = [
+      for (final item in items.whereType<IconMenuItem<VoidCallback>>())
+        (item.child! as IconMenuRow).label,
+    ];
+    // The finding's own fix, not the whole issue's quick fix
+    expect(labels.take(2), [AppStrings.removeParameter, AppStrings.howToFix]);
+    expect(labels, isNot(contains(AppStrings.removeDeadParameters)));
   });
 
   /// The quote Ask AI puts in the AI panel's prompt for [caret], in the

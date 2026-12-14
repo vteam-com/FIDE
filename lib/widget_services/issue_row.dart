@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/dialogs/issue_details_dialog.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -19,7 +20,9 @@ class IssueRow extends StatelessWidget {
   final QualityIssue issue;
   @override
   Widget build(BuildContext context) {
-    final showDetails = issue.hasDetails ? () => _showDetails(context) : null;
+    final onDetails = issue.hasDetails
+        ? () => showDetails(context, issue)
+        : null;
     final colorScheme = Theme.of(context).colorScheme;
     return TreeRow(
       icon: Icon(
@@ -30,13 +33,13 @@ class IssueRow extends StatelessWidget {
       nameStyle: issue.tone.toned(context, AppTextStyle.body),
       // The whole label, should the row be too narrow for it
       note: issue.label,
-      onTap: showDetails,
+      onTap: onDetails,
       actions: [
-        if (showDetails != null)
+        if (onDetails != null)
           CompactIconButton(
             icon: AppIcon.lightBulb,
-            tooltip: 'How to Fix',
-            onPressed: showDetails,
+            tooltip: AppStrings.howToFix,
+            onPressed: onDetails,
           ),
       ],
     );
@@ -47,14 +50,15 @@ class IssueRow extends StatelessWidget {
     for (final issue in issues) IssueRow(issue),
   ];
 
-  /// The issue's label in its tone's color.
-  Widget _label(BuildContext context) =>
-      Text(issue.label, style: issue.tone.toned(context));
-
-  /// The best practice fixing [issue], its findings and its fixes, which
-  /// run in the same dialog.
-  Future<void> _showDetails(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (_) => IssueDetailsDialog(issue: issue, title: _label(context)),
-  );
+  /// Shows the best practice fixing [issue], its findings and its fixes,
+  /// which run in the same dialog, titled by its label in its tone's
+  /// color: its How to Fix, wherever offered.
+  static Future<void> showDetails(BuildContext context, QualityIssue issue) =>
+      showDialog<void>(
+        context: context,
+        builder: (_) => IssueDetailsDialog(
+          issue: issue,
+          title: Text(issue.label, style: issue.tone.toned(context)),
+        ),
+      );
 }

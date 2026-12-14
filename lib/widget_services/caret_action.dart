@@ -3,6 +3,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/editor_caret.dart';
+import 'package:fide/models/quality_issue.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/ai_prompt_quote.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
@@ -19,6 +20,8 @@ import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/prompt_quotes.dart';
 import 'package:fide/widget_services/coverage_actions.dart';
 import 'package:fide/widget_services/file_action.dart';
+import 'package:fide/widget_services/issue_fixes.dart';
+import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widget_services/rename_prompt.dart';
 import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
@@ -31,7 +34,8 @@ import 'package:path/path.dart' as p;
 /// project for it, accept its unknown word, and on a line no test runs,
 /// close its coverage gap as the Coverage view does, and ask the AI about
 /// the code selected or the declaration the caret is in; [menuItems]
-/// adds where to reveal the file.
+/// leads with the fixes of the quality issues found on the caret's line
+/// and adds where to reveal the file.
 enum CaretAction {
   /// Shows where the project declares the name, as ⌘-click does.
   goToDefinition(AppStrings.goToDefinition, Icons.arrow_outward),
@@ -84,9 +88,20 @@ enum CaretAction {
     };
   }
 
-  /// The light bulb's menu for [caret]: the actions applying to its name,
-  /// then the file's reveals (in the system's file manager, FIDE's
-  /// Explorer, Organized and Analyzer tabs), each entry running its action.
+  /// The quality issues found on [caret]'s line, each holding only its
+  /// findings there, which tone the light bulb and lead its menu.
+  static List<QualityIssue> issuesAt(WidgetRef ref, EditorCaret caret) =>
+      QualityIssue.allAt(
+        ref.read(qualityIssuesProvider),
+        caret.filePath,
+        caret.line,
+      );
+
+  /// The light bulb's menu for [caret]: the fixes of the issues on its
+  /// line ([IssueFix.of]), each issue's How to Fix, then the actions
+  /// applying to its name, then the file's reveals (in the system's file
+  /// manager, FIDE's Explorer, Organized and Analyzer tabs), each entry
+  /// running its action.
   static List<PopupMenuEntry<VoidCallback>> menuItems(
     BuildContext context,
     WidgetRef ref,
@@ -113,7 +128,22 @@ enum CaretAction {
       for (final action in values)
         if (action.appliesTo(caret, ref)) action,
     ];
+    final issues = issuesAt(ref, caret);
     return [
+      for (final issue in issues) ...[
+        for (final fix in IssueFix.of(issue))
+          IconMenuItem(
+            value: () => fix.run(context, ref),
+            icon: fix.icon,
+            label: fix.label,
+          ),
+        IconMenuItem(
+          value: () => IssueRow.showDetails(context, issue),
+          icon: AppIcon.lightBulb,
+          label: AppStrings.howToFix,
+        ),
+      ],
+      if (issues.isNotEmpty && actions.isNotEmpty) const PopupMenuDivider(),
       for (final action in actions)
         IconMenuItem(
           value: () => action.run(context, ref, caret),

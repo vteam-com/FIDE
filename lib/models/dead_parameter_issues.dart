@@ -41,7 +41,7 @@ extension DeadParameterIssues on DeadParameterReport {
           tone: StatusTone.warning,
           guidance: _guidance,
           rootPath: rootPath,
-          quickFixes: [if (removable.isNotEmpty) QuickFix.removeDeadParameters],
+          quickFixes: [if (fixes.isNotEmpty) QuickFix.removeDeadParameters],
           // Removing a parameter is code's job
           aiVerb: null,
           findings: [
@@ -49,6 +49,7 @@ extension DeadParameterIssues on DeadParameterReport {
               QualityFinding(
                 location: parameter.location,
                 text: _describe(parameter),
+                fix: parameter.fix,
               ),
           ],
         );

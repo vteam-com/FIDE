@@ -21,6 +21,7 @@ import 'package:fide/widgets/task_outcome_view.dart';
 import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/markdown_text.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -35,9 +36,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// A [QualityIssue]'s details, one dialog from the problem to its fix:
 /// the best practice and the findings with the issue's quick fixes and AI
-/// action; a quick fix pressed there runs in the dialog itself, blocking
-/// the app as [BlockingTaskDialog] does, each finding ticked off as its
-/// file is fixed, then the outcome in place of the progress, with Close.
+/// action, and each finding's own fix, when code can fix it alone; a fix
+/// pressed there runs in the dialog itself, blocking the app as
+/// [BlockingTaskDialog] does, each finding ticked off as its file is
+/// fixed, then the outcome in place of the progress, with Close.
 class IssueDetailsDialog extends ConsumerStatefulWidget {
   /// Creates the details of [issue], titled [title].
   const IssueDetailsDialog({
@@ -69,6 +71,10 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   /// The quality before the fix ran, which its outcome compares the score
   /// after it with.
   QualityBaseline? _baseline;
+
+  /// The finding whose own fix runs or ran, the only one listed then;
+  /// null for a fix of the whole issue.
+  QualityFinding? _fixing;
 
   @override
   void dispose() {
@@ -116,9 +122,11 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     return TaskOutcomeView(outcome, baseline: baseline);
   }
 
-  /// The findings, ticked off by [task] once a fix runs.
+  /// The findings, ticked off by [task] once a fix runs; the one its own
+  /// fix runs on alone.
   List<Widget> _findings(BlockingTask? task) {
-    final findings = widget.issue.findings;
+    final fixing = _fixing;
+    final findings = fixing == null ? widget.issue.findings : [fixing];
     if (task == null) {
       return [
         SectionTitle(AppStrings.findings, count: findings.length),
@@ -156,8 +164,10 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   }
 
   /// One finding, marked by [task] as fixed, left or being fixed once a
-  /// fix runs; opens its file at its line when tapped, but while it runs.
+  /// fix runs, else offering its own fix; opens its file at its line when
+  /// tapped, but while it runs.
   Widget _findingRow(QualityFinding finding, BlockingTask? task) {
+    final fix = finding.fix;
     final issue = widget.issue;
     final state = task?.finished.value[finding.location.path];
     final icon = switch (state) {
@@ -175,6 +185,13 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
       path: finding.location.path,
       line: finding.location.line,
       rootPath: issue.rootPath,
+      actions: [
+        if (fix != null && task == null)
+          FixAction(
+            fix.label,
+            () => _fixFinding(finding),
+          ).compactButton(isRunning: false),
+      ],
       onTap: _running
           ? null
           : () {
@@ -196,7 +213,10 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
       return [
         SecondaryButton(
           label: AppStrings.cancel,
-          onPressed: task.isCancelled ? null : () => _cancel(task),
+          // A finding's own fix writes its files at once
+          onPressed: task.isCancelled || _fixing != null
+              ? null
+              : () => _cancel(task),
         ),
       ];
     }
@@ -267,6 +287,28 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     setState(() {
       _running = false;
       _outcome ??= ActionOutcome.info('${fix.label}: nothing to do');
+    });
+  }
+
+  /// Runs [finding]'s own fix in the dialog, pressing it having confirmed
+  /// it, listing that finding alone.
+  Future<void> _fixFinding(QualityFinding finding) async {
+    final fix = finding.fix!;
+    final path = finding.location.path;
+    final task = BlockingTask(AppStrings.applyingTheFix, confirmed: true)
+      ..startFile(path);
+    setState(() {
+      _task = task;
+      _running = true;
+      _fixing = finding;
+      _baseline = readQualityBaseline(ref.read);
+    });
+    final outcome = await ref.read(quickFixControllerProvider).fixFinding(fix);
+    task.finishFiles([path], succeeded: outcome?.tone == StatusTone.success);
+    if (!mounted) return;
+    setState(() {
+      _running = false;
+      _outcome = outcome ?? ActionOutcome.info('${fix.label}: nothing to do');
     });
   }
 

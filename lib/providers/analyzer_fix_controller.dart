@@ -82,7 +82,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     ImportGraph layers = const ImportGraph({}),
     String? packageName,
     BlockingTask? task,
-  }) => _run(key ?? fix, 'apply the fix', () async {
+  }) => _run(key ?? fix, AppStrings.applyTheFix, () async {
     var count = 0;
     await _applyEdits(() async {
       for (final path in fix.created.keys) {

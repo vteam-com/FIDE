@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/arb_translation.dart';
 import 'package:fide/models/quick_fix.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
 import 'package:fide/providers/ai_request.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -14,6 +17,7 @@ import 'package:fide/services/arb_translator.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/quick_fix_runner.dart';
+import 'package:fide/services/source_writer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Tells the user [message], in [tone]'s meaning, such as a fix's outcome;
@@ -41,6 +45,7 @@ final quickFixControllerProvider = Provider<QuickFixController>(
     requests: ref.watch(aiRequestsProvider),
     documents: ref.watch(openDocumentsProvider.notifier),
     translator: ref.read(arbTranslatorProvider),
+    writer: () => ref.read(sourceWriterProvider),
   ),
 );
 
@@ -52,8 +57,9 @@ class QuickFixController {
   /// Creates the controller running fixes with [_runner] on the project
   /// [_projectPath] gives, showing those asking the model in [_chat] and
   /// sending the strings no fix can rewrite through [_requests] and
-  /// translating one key with [_translator]; the files a fix writes are
-  /// reloaded in [_documents], which re-analyzes the project.
+  /// translating one key with [_translator], writing a finding's own fix
+  /// with the writer [_writer] gives; the files a fix writes are reloaded
+  /// in [_documents], which re-analyzes the project.
   QuickFixController({
     required this._projectPath,
     required this._runner,
@@ -61,6 +67,7 @@ class QuickFixController {
     required this._requests,
     required this._documents,
     required this._translator,
+    required this._writer,
   });
 
   /// Label of the action reviewing hardcoded strings.
@@ -81,6 +88,8 @@ class QuickFixController {
 
   final ArbTranslator _translator;
 
+  final SourceWriter? Function() _writer;
+
   /// Applies [fix] to the open project once the user confirms it through
   /// [confirm], telling [notify] the outcome; a fix asking the model runs
   /// as a task in the AI panel, with its progress, any other with the app
@@ -92,6 +101,21 @@ class QuickFixController {
     required QuickFixNotice notify,
     QuickFixBlocker? block,
   }) => _run(fix, confirm: confirm, notify: notify, block: block);
+
+  /// Makes [fix], one finding's own fix, in the open project: formatted,
+  /// checked to compile, written, the files written reloaded, which
+  /// re-analyzes the project; the outcome says what it did, or why it
+  /// changed nothing. Null without a project.
+  Future<ActionOutcome?> fixFinding(SourceFix fix) async {
+    final projectPath = _projectPath();
+    final writer = _writer();
+    if (projectPath == null || writer == null) return null;
+    return ActionGuard.run(AppStrings.applyTheFix, () async {
+      final written = await writer.writeFix(projectPath, fix, fix.label);
+      await _documents.reloadWritten(written);
+      return ActionOutcome.success(fix.done ?? fix.label);
+    });
+  }
 
   /// Has [choose] show the open project's hardcoded strings grouped by
   /// role and applies the fix the user picks, or has the AI rewrite the

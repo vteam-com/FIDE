@@ -3,8 +3,9 @@ import 'package:fide/models/dead_parameter.dart';
 import 'package:fide/models/source_fix.dart';
 
 /// What the dead parameter analyzer finds in a project: the parameters
-/// every call gives the same value, and the fix removing those of each
-/// function code can remove.
+/// every call gives the same value, each with the fix removing it alone,
+/// and the fix removing at once those of each function code can remove
+/// together.
 class DeadParameterReport {
   /// Creates the report of [parameters], fixed by [fixes], each the fix of
   /// one function by its [DeadParameter.functionKey].
@@ -16,8 +17,10 @@ class DeadParameterReport {
   /// No dead parameter, or a project the analyzer can't judge.
   static const DeadParameterReport none = DeadParameterReport();
 
-  /// The fix of each function with removable dead parameters, by
-  /// [DeadParameter.functionKey]; its edits' paths are project-relative.
+  /// The fix of each function removing at once all its [removable] dead
+  /// parameters, by [DeadParameter.functionKey]; its edits' paths are
+  /// project-relative. A function whose removable parameters can't be
+  /// removed together has none: each is still removed alone.
   final Map<String, SourceFix> fixes;
 
   /// The dead parameters, by file and line.
@@ -25,7 +28,7 @@ class DeadParameterReport {
 
   /// The parameters code can remove.
   Iterable<DeadParameter> get removable =>
-      parameters.where((parameter) => parameter.noFix == null);
+      parameters.where((parameter) => parameter.fix != null);
 
   /// The fixes of as many functions as one pass can make, none editing
   /// what another edits, as two functions' edits can meet: a call of one

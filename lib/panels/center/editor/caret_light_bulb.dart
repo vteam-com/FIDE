@@ -1,11 +1,15 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/editor_caret.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/editor/code_forge_renderer.dart';
 import 'package:fide/panels/center/editor/editor_metrics.dart';
+import 'package:fide/providers/project_overview_providers.dart';
+import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/caret_action.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
+import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +17,9 @@ import 'package:material_ui/material_ui.dart';
 /// A light bulb before the code of the editor [child]'s caret line, in
 /// the strip between the gutter and the code ([EditorMetrics]),
 /// where the eyes already are, opening the menu of what to do with the
-/// name at the [caret] and its file ([CaretAction.menuItems]).
+/// name at the [caret] and its file ([CaretAction.menuItems]). It takes
+/// the tone of the most serious quality issue found on the caret's line,
+/// orange for a warning, whose fixes then lead its menu.
 ///
 /// It follows the caret through [CodeForgeRenderer.caretOf], and hides
 /// while the code scrolls, until the caret moves again.
@@ -90,6 +96,8 @@ class _CaretLightBulbState extends ConsumerState<CaretLightBulb> {
   Widget build(BuildContext context) {
     final caret = widget.caret.value;
     final top = _caretTop?.value;
+    // Rebuilt as the issues change, the bulb toning with them
+    ref.watch(qualityIssuesProvider);
     final isShown =
         caret != null &&
         top != null &&
@@ -111,13 +119,31 @@ class _CaretLightBulbState extends ConsumerState<CaretLightBulb> {
                 key: _bulbKey,
                 icon: AppIcon.lightBulb,
                 tooltip: AppStrings.showActions,
-                color: Theme.of(context).colorScheme.primary,
+                color: _colorAt(caret),
                 onPressed: _showMenu,
               ),
             ),
         ],
       ),
     );
+  }
+
+  /// The bulb's color on [caret]: the readable color of the most serious
+  /// tone among the issues on its line, a warning's or an error's, else
+  /// the primary color.
+  Color _colorAt(EditorCaret caret) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final tones = {
+      for (final issue in CaretAction.issuesAt(ref, caret)) issue.tone,
+    };
+    final tone = tones.contains(StatusTone.error)
+        ? StatusTone.error
+        : tones.contains(StatusTone.warning)
+        ? StatusTone.warning
+        : null;
+    return tone == null
+        ? colorScheme.primary
+        : AppTheme.readable(tone.color, colorScheme);
   }
 
   /// Shows the bulb again where the caret now is.
