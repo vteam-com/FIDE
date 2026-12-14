@@ -2,6 +2,27 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.8.4 - 2026-12-14
+
+- Language server: edits made while CodeForge 12.3.2 opens a file reach the server once open (DartLanguageServer.resyncOnceOpen); its test gets a timeout above its 60 s wait
+- Rename and Go to Definition work on a declaration's own name; the terminal no longer crashes resizing once its scrollback filled up (ReflowSafeTerminal works around xterm 4.0.0's reflow)
+- Rename and Go to Definition work with the caret on a declaration's own name (NameLocator reads the name a declaration declares)
+- Fix one finding at a time (QualityFinding.fix; Remove Parameter per dead parameter); Info tab lists the caret line's issues with their fixes; the light bulb takes the line's issue tone and leads its menu with their fixes
+- Dead parameters: parameters every call gives one value found on resolved code (test seams kept, public API and hidden calls skipped), Remove Dead Parameters inlines and folds the value and drops the arguments, Layers-checked; Repeated Widget Settings leaves project widgets to it; issue dialogs offer Copy List (QualityIssue.shareText) to share findings and fixes
+- 1) AI - Better Generated Commit Comment
+- Empty labels centered in their container; a box inside another insets tighter (AppPadding.nestedBox via SurfaceNesting) so nested boxes show more content
+- Fix outcomes tell what the task did for the quality score; large files count only those a clone carries, each shown with its path and size; Git Discard stays the undo; check.sh reports failures only
+- Fix outcomes tell what the task did for the quality score (Quality 82% → 87%), once its saves are analyzed again; Git Discard stays the undo; check.sh reports failures only
+- SOLID review: services return data and AgentReports words it for the model; one AgentSkills table offers each topic tool; AgentInsights with project-relative paths; PersistedNotifier.initialValue; OutputFix; CodeDeclarations.innermostAt
+- AI: find_references, diagnostics, git_changes and run_tests tools offered by topic; Ask AI quotes the code at the caret; Fix Errors on test and app errors; default model by memory; search leads with files named after it
+- AI: project_declarations ranks every declaration, answering questions about the code as a whole; code spans in replies open the file or declaration they name
+- AI: outline_file lists a Dart file's declarations with their lines; find_declaration, for edits only, tells where a name is declared
+- Diff view: Discard Change on each change, undoable in the editor; undo history kept by the session and cleared when another file loads
+- Improve UX of Spell checker
+- update package  file_picker: 13.6.2
+- Overview: verdict, Worth a look, All good and At a glance instead of the card grid; Info: Recent Files; Spelling: Ignore in Code, accented words read whole, other languages' words and PEM keys left unchecked, score of the app's words, App and Tests boxes, filter applied as typed
+- update packages
+
 ## 1.8.3 - 2026-12-12
 
 - Inline: copy the libraries of parts and the barrels between copied files, rewrite part of to the library's path, judge Layers on lib only, head split files with the license notice, keep a done inline from failing on a split, remove emptied folders on rollback; Explorer: drop target fills only for a drop; package_usage tool reads package: URIs; move and inline text in AppStrings
