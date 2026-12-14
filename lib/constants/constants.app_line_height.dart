@@ -7,5 +7,8 @@ class AppLineHeight {
   /// The code editor's lines, CodeForge's own spacing.
   static const double code = 1.2;
 
+  /// A tag's text: its glyphs alone, so its border hugs them.
+  static const double tight = 1;
+
   const AppLineHeight._();
 }

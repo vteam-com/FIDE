@@ -118,12 +118,10 @@ class FileOutline extends ConsumerWidget {
           ContainerCounter(
             count: foldedWidgets,
             tooltip: foldedWidgets == 1
-                ? 'Builds 1 widget; click to show it'
-                : 'Builds $foldedWidgets widgets; click to show its widget '
-                      'tree',
-            onTap: goToNode,
+                ? 'Builds 1 widget'
+                : 'Builds $foldedWidgets widgets',
           ),
-        ?_buildConsumerCount(ref, outline, node),
+        ?_buildConsumerCount(outline, node),
       ],
       actions: [
         if (outline.isCounted(node) && !outline.isEditing)
@@ -135,26 +133,22 @@ class FileOutline extends ConsumerWidget {
     );
   }
 
-  /// [node]'s consumer count, clickable to list them in the Info tab;
-  /// null while they are found or renamed, the outline's bar telling, or
+  /// [node]'s consumer count, which its menu's Show Consumers lists in
+  /// the Info tab; null while they are found or renamed, the outline's bar telling, or
   /// when [node] isn't the counted entry.
-  Widget? _buildConsumerCount(
-    WidgetRef ref,
-    OutlineState outline,
-    OutlineNode node,
-  ) {
+  Widget? _buildConsumerCount(OutlineState outline, OutlineNode node) {
     final consumers = outline.consumersOf(node);
     if (consumers == null || outline.isRenaming) return null;
     return ContainerCounter(
       count: consumers.length,
       tooltip: consumers.length == 1
-          ? '1 consumer; click to list it in Info'
-          : '${consumers.length} consumers; click to list them in Info',
-      onTap: () => showRightPanelTab(ref.read, RightPanelTab.info),
+          ? '1 consumer'
+          : '${consumers.length} consumers',
     );
   }
 
-  /// [node]'s actions: Rename; the Info tab lists its callers.
+  /// [node]'s actions: Rename, and Show Consumers, listing its callers in
+  /// the Info tab.
   void _showNodeMenu(
     BuildContext context,
     WidgetRef ref,
@@ -166,6 +160,11 @@ class FileOutline extends ConsumerWidget {
         value: () => _rename(context, ref, node),
         icon: RenamePrompt.icon,
         label: AppStrings.renameMenu,
+      ),
+      IconMenuItem(
+        value: () => showRightPanelTab(ref.read, RightPanelTab.info),
+        icon: RightPanelTab.info.icon,
+        label: 'Show Consumers',
       ),
     ]);
   }

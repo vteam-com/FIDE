@@ -7,7 +7,9 @@ class AppPadding {
     vertical: AppSpacing.micro,
   );
 
-  /// Inset of a badge's text from its fill.
+  /// Inset of a tag's text from its border, its text in a tight line
+  /// height, so the gap reads even all around and a descender (`g` in
+  /// `Breaking`) stays inside.
   static const EdgeInsets badge = EdgeInsets.symmetric(
     horizontal: AppSpacing.tiny,
     vertical: AppSpacing.micro,

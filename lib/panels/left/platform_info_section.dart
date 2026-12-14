@@ -10,6 +10,7 @@ import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_actions.dart';
 import 'package:fide/widgets/app_icon_image.dart';
+import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/detail_section.dart';
@@ -112,8 +113,8 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
     );
   }
 
-  /// How many problems the platform's app icons have, opening the App
-  /// Icons view to fix them; nothing when they have none.
+  /// How many problems the platform's app icons have, then Review App
+  /// Icons, opening the view fixing them; nothing when they have none.
   Widget _buildIconIssues() {
     final count =
         ref
@@ -122,14 +123,23 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
             ?.issueCountOf(widget.selectedPlatform.name) ??
         0;
     if (count == 0) return const SizedBox();
-    return ContainerCounter.warning(
-      icon: CenterView.appIcons.icon,
-      count: count,
-      tooltip:
-          '${count.count('app icon problem')} on '
-          '${widget.selectedPlatform.displayName}.'
-          '\nClick to review and fix them.',
-      onTap: () => showCenterView(ref.read, CenterView.appIcons),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.tiny,
+      children: [
+        ContainerCounter.warning(
+          icon: CenterView.appIcons.icon,
+          count: count,
+          tooltip:
+              '${count.count('app icon problem')} on '
+              '${widget.selectedPlatform.displayName}',
+        ),
+        CompactIconButton(
+          icon: CenterView.appIcons.icon,
+          tooltip: 'Review App Icons',
+          onPressed: () => showCenterView(ref.read, CenterView.appIcons),
+        ),
+      ],
     );
   }
 

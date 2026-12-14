@@ -8,8 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// flagging pending items, hidden while [count] is zero; and, while [dot],
 /// a green dot on its bottom end corner, flagging work done and ready to
 /// go, such as commits to push. The counter is the pending
-/// [ContainerCounter], as a sub tab's count; the dot takes the success
-/// color, as a glyph on the surface.
+/// [ContainerCounter], as a sub tab's count; the dot takes the success color, as a glyph on the surface.
 class CountBadge extends StatelessWidget {
   /// Creates a badge showing [count] and, when [dot], the dot over
   /// [child].
@@ -23,9 +22,10 @@ class CountBadge extends StatelessWidget {
   /// The dot's diameter.
   static const double _dotSize = AppSpacing.medium;
 
-  /// Share of the badge's height lifted above [child]'s top edge, so its
-  /// middle sits on that edge.
-  static const double _liftShare = -0.5;
+  /// Share of the badge's height lifted above [child]'s top edge: a
+  /// quarter, so it stands out from the glyph yet clears the top of the
+  /// strip holding it.
+  static const double _liftShare = -0.25;
 
   /// The badge's own width, the shift that moves it from inside [child]'s
   /// end edge to just past it.

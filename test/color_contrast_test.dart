@@ -57,6 +57,20 @@ void main() {
       }
     });
 
+    test('Git status tags read on every $brightness surface', () {
+      for (final status in GitFileStatus.values) {
+        if (status.symbol.isEmpty) continue;
+        for (final MapEntry(key: name, value: surface) in surfaces.entries) {
+          expectContrast(
+            AppTheme.readable(status.color(colorScheme), colorScheme),
+            surface,
+            AppTheme.minTextContrast,
+            'git ${status.name} tag on $name',
+          );
+        }
+      }
+    });
+
     test('text reads on every $brightness badge, message and button fill', () {
       final fills = {
         for (final tone in StatusTone.values) tone.name: tone.color,

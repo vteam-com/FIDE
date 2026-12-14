@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/truncated_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,7 @@ class PageHeader extends StatelessWidget {
   /// Buttons at the end of the row, usually `CompactIconButton`s.
   final List<Widget> actions;
 
-  /// A chip right of [title], such as a version; none when null.
+  /// A tag right of [title], such as a version; none when null.
   final String? badge;
 
   /// Shown left of [title], scaled to the header's logo size; FIDE's own
@@ -99,7 +100,8 @@ class PageHeader extends StatelessWidget {
                     : AppTextStyle.captionStrong,
               ),
             ),
-            if (badge != null) BadgeStatus.info(text: badge, large: isHero),
+            if (badge != null)
+              BadgeStatus.tone(StatusTone.neutral, text: badge, large: isHero),
           ],
         ),
         if (subTitle != null)

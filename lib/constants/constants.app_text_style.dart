@@ -26,6 +26,25 @@ class AppTextStyle {
   /// buttons inside rows.
   static const TextStyle caption = TextStyle(fontSize: AppFontSize.caption);
 
+  /// A tag's text (`BadgeStatus`): [caption] in [AppLineHeight.tight],
+  /// so the tag's border hugs it, its leading shared evenly above and
+  /// below, so digits and capitals, which have no descender, sit in the
+  /// middle rather than high.
+  static const TextStyle tag = TextStyle(
+    fontSize: AppFontSize.caption,
+    height: AppLineHeight.tight,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// A large tag's text, a card's headline value or a page's version:
+  /// [title] in [AppLineHeight.tight], centered as [tag].
+  static const TextStyle tagLarge = TextStyle(
+    fontSize: AppFontSize.title,
+    fontWeight: _strong,
+    height: AppLineHeight.tight,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
   /// [caption] with digits all one width, for a time that ticks, so the
   /// text beside it doesn't move each second.
   static const TextStyle captionFigures = TextStyle(

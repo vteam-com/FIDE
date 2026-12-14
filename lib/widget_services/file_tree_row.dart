@@ -20,6 +20,7 @@ class FileTreeRow extends ConsumerWidget {
     this.onTap,
     this.onContextMenu,
     this.trailing,
+    this.actions = const [],
   });
 
   /// The file shown.
@@ -40,6 +41,9 @@ class FileTreeRow extends ConsumerWidget {
 
   /// Extra indicator shown after the name, before the Git badge.
   final Widget? trailing;
+
+  /// Buttons at the row's end, inside its hover fill.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,6 +70,7 @@ class FileTreeRow extends ConsumerWidget {
           onTap: onTap,
           onContextMenu: onContextMenu,
           trailing: trailing,
+          actions: actions,
         ),
         isExpanded: isSelected,
         children: [FileOutline(path: fileItem.path)],

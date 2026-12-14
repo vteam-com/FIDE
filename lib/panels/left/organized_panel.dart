@@ -7,6 +7,7 @@ import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
+import 'package:fide/models/quick_fix.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
@@ -17,6 +18,7 @@ import 'package:fide/providers/project_categories_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/file_tree_row.dart';
 import 'package:fide/widgets/asset_kind_icon.dart';
+import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/folder_node.dart';
 import 'package:fide/widgets/loading_indicator.dart';
@@ -264,8 +266,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
               ContainerCounter.warning(
                 icon: CenterView.appIcons.icon,
                 count: issueCount,
-                tooltip:
-                    '${issueCount.count('app icon problem')}; click to fix',
+                tooltip: issueCount.count('app icon problem'),
               ),
           ],
         );
@@ -337,10 +338,16 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
                 count: classCount,
                 tooltip:
                     'Defines ${classCount.count('public ${AppStrings.classNoun}', plural: 'public ${AppStrings.classesNoun}')}; expected one per '
-                    'file, a widget\'s State private beside it.\n'
-                    'Click to split them.',
-                onTap: () => _splitClasses(node, classCount),
+                    'file, a widget\'s State private beside it',
               ),
+        actions: [
+          if (classCount != null)
+            CompactIconButton(
+              icon: AppIcon.fix,
+              tooltip: QuickFix.splitClasses.label,
+              onPressed: () => _splitClasses(node, classCount),
+            ),
+        ],
       );
     }
   }

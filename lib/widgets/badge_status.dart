@@ -4,13 +4,15 @@ import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A small tinted label marking a status, a count or a short code.
+/// A small tag marking a status, a count or a short code: information,
+/// never a control, so it never takes a click.
 ///
-/// Every badge of the app looks the same: a solid fill in [color] with
-/// text that reads on it, white or, on light fills, black; only [large]
-/// badges, used as the headline value of a stat card, are bigger.
+/// Every tag of the app looks the same: outlined, never filled, its
+/// border and text in [color] made readable on the surface, as a fill is
+/// what a button has; only [large] tags, the headline value of a stat
+/// card or a page's version, are bigger.
 class BadgeStatus extends StatelessWidget {
-  /// Creates a badge showing [text] in [color].
+  /// Creates a tag showing [text] in [color].
   const BadgeStatus({
     super.key,
     required this.text,
@@ -71,20 +73,6 @@ class BadgeStatus extends StatelessWidget {
          large: large,
        );
 
-  /// Creates an info badge.
-  BadgeStatus.info({
-    Key? key,
-    required String text,
-    bool showIcon = false,
-    bool large = false,
-  }) : this.tone(
-         StatusTone.info,
-         key: key,
-         text: text,
-         showIcon: showIcon,
-         large: large,
-       );
-
   /// Creates a `+count` badge for lines added in a Git diff.
   BadgeStatus.addition({Key? key, required int count})
     : this.tone(StatusTone.success, key: key, text: '+$count');
@@ -105,7 +93,7 @@ class BadgeStatus extends StatelessWidget {
   /// The icon's size relative to the text's, so it sits within its line.
   static const double _iconScale = 0.9;
 
-  /// The fill and outline color.
+  /// The tag's color, made readable on the surface: its outline and text.
   final Color color;
 
   /// Glyph before [text]; none when null.
@@ -120,11 +108,14 @@ class BadgeStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontSize = large ? AppFontSize.title : AppFontSize.caption;
-    final textColor = AppTheme.onFill(color);
+    final textColor = AppTheme.readable(color, Theme.of(context).colorScheme);
     final icon = this.icon;
     return Container(
       padding: AppPadding.badge,
-      decoration: BoxDecoration(color: color, borderRadius: AppRadius.mark),
+      decoration: BoxDecoration(
+        border: Border.all(color: textColor),
+        borderRadius: AppRadius.tag,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.micro,
@@ -134,7 +125,7 @@ class BadgeStatus extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: (large ? AppTextStyle.title : AppTextStyle.caption).copyWith(
+            style: (large ? AppTextStyle.tagLarge : AppTextStyle.tag).copyWith(
               color: textColor,
             ),
           ),

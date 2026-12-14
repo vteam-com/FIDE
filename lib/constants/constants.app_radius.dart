@@ -1,8 +1,13 @@
 part of 'constants.dart';
 
-/// The three corner radii of the app.
+/// The four corner radii of the app.
 class AppRadius {
-  /// Small marks: badges, inline code, color swatches.
+  /// Tags: statuses, scores, counts, locales, versions (`BadgeStatus`),
+  /// sharper than any control, as they are never clicked.
+  static const double tiny = 2;
+
+  /// Small marks: inline code, color swatches, a gauge's bar, a
+  /// splitter's handle.
   static const double small = 4;
 
   /// Every box and control: cards, sections, buttons, fields, menus,
@@ -16,8 +21,11 @@ class AppRadius {
   /// shape for `OutlinedSurface`, fields, menus, buttons and fills.
   static const BorderRadius box = BorderRadius.all(Radius.circular(medium));
 
-  /// The corners of a small mark, [small] all around: badges, inline
-  /// code and color swatches.
+  /// The corners of a tag, [tiny] all around (`BadgeStatus`).
+  static const BorderRadius tag = BorderRadius.all(Radius.circular(tiny));
+
+  /// The corners of a small mark, [small] all around: inline code, color
+  /// swatches, a gauge's bar, a splitter's handle.
   static const BorderRadius mark = BorderRadius.all(Radius.circular(small));
 
   /// The corner of an island, [large]: of a workspace panel, of a
