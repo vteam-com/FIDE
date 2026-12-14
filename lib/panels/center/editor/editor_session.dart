@@ -424,8 +424,12 @@ class EditorSession extends ChangeNotifier {
     // A placeholder is never shown: the server goes on with what is on disk
     if (!_isUnreadable && server.analyzes(_filePath)) {
       // CodeForge stops showing the file shown before itself; the text
-      // just loaded goes to the server with the file
-      code.openFile = _filePath;
+      // just loaded goes to the server with the file, edits made while it
+      // opens it following once open
+      if (shown != _filePath) {
+        code.openFile = _filePath;
+        unawaited(server.resyncOnceOpen(code));
+      }
     } else if (shown != null) {
       code.openFile = null;
       server.close(shown);

@@ -18,6 +18,9 @@ import 'notifier_container.dart';
 /// Longest the real server may take to analyze the small test project.
 const Duration _analysisTimeout = Duration(seconds: 60);
 
+/// Longest the test may run: the analysis wait, then the completion request.
+const Duration _testTimeout = Duration(minutes: 2);
+
 /// How often [_until] checks its condition.
 const Duration _pollInterval = Duration(milliseconds: 50);
 
@@ -106,5 +109,5 @@ void main() {
       'int use() => '.length,
     );
     expect(completions.map((c) => c.label), contains('typedOnly'));
-  });
+  }, timeout: const Timeout(_testTimeout));
 }

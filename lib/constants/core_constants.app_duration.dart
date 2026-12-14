@@ -86,5 +86,14 @@ class AppDuration {
   /// again.
   static const Duration languageServerMinUptime = Duration(minutes: 1);
 
+  /// How long CodeForge takes to open a file in the Dart language server:
+  /// it waits 300 ms after showing it the file, dropping the edits made
+  /// meanwhile, plus a margin.
+  static const Duration languageServerOpen = Duration(milliseconds: 400);
+
+  /// Pause in edits after which CodeForge has sent the language server the
+  /// edits it queued: its 200 ms debounce, plus a margin.
+  static const Duration languageServerSyncPause = Duration(milliseconds: 300);
+
   const AppDuration._();
 }

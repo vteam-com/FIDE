@@ -107,6 +107,35 @@ class DartLanguageServer {
   /// Whether the server analyzes [filePath]: a Dart file of the project.
   bool analyzes(String filePath) => diagnostics.analyzes(filePath);
 
+  /// Shows the server again, whole, the file [code] just opened, once open,
+  /// if edited meanwhile: CodeForge drops the edits made while it opens a
+  /// file ([AppDuration.languageServerOpen]), so the server would go on
+  /// with the text loaded, then apply later edits to it. Sent once edits
+  /// pause ([AppDuration.languageServerSyncPause]), so no edit CodeForge
+  /// queued before reaches the server after the whole text, applied twice.
+  /// Nothing is sent once [code] shows another file or the file is closed.
+  Future<void> resyncOnceOpen(CodeForgeController code) async {
+    final filePath = code.openedFile;
+    if (filePath == null) return;
+    final openedVersion = code.contentVersion;
+    await Future<void>.delayed(AppDuration.languageServerOpen);
+    var version = code.contentVersion;
+    while (true) {
+      await Future<void>.delayed(AppDuration.languageServerSyncPause);
+      if (_isDisposed || code.openedFile != filePath) return;
+      if (code.contentVersion == version) break;
+      version = code.contentVersion;
+    }
+    if (version == openedVersion) return;
+    try {
+      await _config.updateDocument(filePath, code.text);
+    } on Exception catch (error) {
+      _logger.fine(
+        "Couldn't show $filePath again to the language server: $error",
+      );
+    }
+  }
+
   /// Stops showing [filePath] to the server, which then analyzes the file
   /// as saved instead of as the editor last showed it.
   void close(String filePath) {
