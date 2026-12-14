@@ -1,0 +1,72 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/dialogs/issue_details_dialog.dart';
+import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quality_issue.quality_finding.dart';
+import 'package:fide/models/source_location.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  const issue = QualityIssue(
+    label: 'Magic numbers',
+    guidance: 'Name each number.',
+    findings: [
+      QualityFinding(
+        location: SourceLocation('/project/lib/a.dart', 3),
+        text: '42',
+      ),
+    ],
+    rootPath: '/project',
+  );
+
+  Future<void> show(WidgetTester tester, QualityIssue shown) =>
+      tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: IssueDetailsDialog(issue: shown, title: Text(shown.label)),
+            ),
+          ),
+        ),
+      );
+
+  testWidgets('Copy List copies the issue as text to share', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await show(tester, issue);
+
+    await tester.tap(find.text(AppStrings.copyList));
+    await tester.pump();
+
+    expect(copied, issue.shareText);
+    expect(copied, contains('- lib/a.dart:3: 42'));
+  });
+
+  testWidgets('an issue without findings has nothing to copy', (tester) async {
+    await show(
+      tester,
+      const QualityIssue(
+        label: 'Missing pubspec.lock',
+        guidance: 'Run pub get.',
+      ),
+    );
+
+    expect(find.text(AppStrings.copyList), findsNothing);
+  });
+}

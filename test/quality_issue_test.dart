@@ -1,5 +1,6 @@
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
+import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,6 +24,26 @@ void main() {
     expect(
       request,
       contains('- lib/models/concert.dart:48: "Unknown Performer"'),
+    );
+  });
+
+  test('shares its label, best practice, fixes and every finding', () {
+    const issue = QualityIssue(
+      label: 'Dead parameters: 1 parameter every call gives the same value',
+      guidance: 'Remove it.',
+      findings: [finding],
+      quickFixes: [QuickFix.removeDeadParameters],
+      rootPath: '/project',
+    );
+
+    expect(
+      issue.shareText,
+      'Dead parameters: 1 parameter every call gives the same value\n\n'
+      'Best practice:\nRemove it.\n\n'
+      'Fixes FIDE offers:\n'
+      '- Remove Dead Parameters: ${QuickFix.removeDeadParameters.purpose}\n\n'
+      'Findings (1):\n'
+      '- lib/models/concert.dart:48: "Unknown Performer"',
     );
   });
 

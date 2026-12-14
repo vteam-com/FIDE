@@ -71,14 +71,35 @@ class QualityIssue {
     if (guidance case final guidance?) {
       request.writeln('Follow this best practice:\n$guidance');
     }
-    request.writeln();
-    for (final finding in findings) {
-      request.writeln(
-        '- ${shownPath(finding)}:${finding.location.line}: ${finding.text}',
-      );
-    }
+    request
+      ..writeln()
+      ..writeAll(findingLines, '\n');
     return request.toString().truncated(AppMetric.aiReviewContextChars);
   }
+
+  /// Each finding on a line, `- lib/a.dart:12: what was found`.
+  Iterable<String> get findingLines => [
+    for (final finding in findings)
+      '- ${shownPath(finding)}:${finding.location.line}: ${finding.text}',
+  ];
+
+  /// The issue as text to share with another developer or an AI agent:
+  /// its label, best practice and the fixes FIDE offers, then every
+  /// finding at its place.
+  String get shareText => [
+    label,
+    if (guidance case final guidance?) '${AppStrings.bestPractice}:\n$guidance',
+    if (quickFixes.isNotEmpty)
+      [
+        '${AppStrings.fixesFideOffers}:',
+        for (final fix in quickFixes) '- ${fix.label}: ${fix.purpose}',
+      ].join('\n'),
+    if (findings.isNotEmpty)
+      [
+        '${AppStrings.findings} (${findings.length.localized}):',
+        ...findingLines,
+      ].join('\n'),
+  ].join('\n\n');
 
   /// The label of the action sending [fixRequest], such as
   /// `Localize with AI`.

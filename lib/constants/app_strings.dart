@@ -539,6 +539,18 @@ class AppStrings {
   /// The `Copy` text: the tooltip of the button opening a file's copies.
   static const String copy = 'Copy';
 
+  /// The `Copy List` text: a button copying a dialog's findings.
+  static const String copyList = 'Copy List';
+
+  /// The `Best practice` heading of a quality issue.
+  static const String bestPractice = 'Best practice';
+
+  /// The `Findings` heading of a quality issue.
+  static const String findings = 'Findings';
+
+  /// The `Fixes FIDE offers` heading of a quality issue's shared text.
+  static const String fixesFideOffers = 'Fixes FIDE offers';
+
   /// Copying a file's absolute path.
   static const String copyFullPath = 'Copy Full Path';
 

@@ -23,6 +23,7 @@ import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/markdown_text.dart';
+import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/secondary_button.dart';
@@ -56,9 +57,6 @@ class IssueDetailsDialog extends ConsumerStatefulWidget {
 }
 
 class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
-  /// The heading of the issue's findings.
-  static const String _findingsTitle = 'Findings';
-
   /// The fix running or run in the dialog; null before one is pressed.
   BlockingTask? _task;
 
@@ -94,7 +92,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
             if (task != null)
               _status(task)
             else if (guidance != null) ...[
-              const SectionTitle('Best practice'),
+              const SectionTitle(AppStrings.bestPractice),
               MarkdownText(
                 data: guidance,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -123,7 +121,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     final findings = widget.issue.findings;
     if (task == null) {
       return [
-        SectionTitle(_findingsTitle, count: findings.length),
+        SectionTitle(AppStrings.findings, count: findings.length),
         Text(
           'Tap a finding to open it in the editor.',
           style: AppTextStyle.secondary(context),
@@ -142,7 +140,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.large,
             children: [
-              SectionTitle(_findingsTitle, count: findings.length),
+              SectionTitle(AppStrings.findings, count: findings.length),
               Text(
                 '${fixed.localized} of ${findings.length.localized} fixed',
                 style: AppTextStyle.secondary(context),
@@ -190,8 +188,9 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     );
   }
 
-  /// Cancel while a fix runs, Close once it ended, else Close, the quick
-  /// fixes and the AI action.
+  /// Cancel while a fix runs, Close once it ended, else Close, Copy List
+  /// (the issue as text to share with a developer or an AI agent), the
+  /// quick fixes and the AI action.
   List<Widget> _actions(BlockingTask? task) {
     if (task != null && _running) {
       return [
@@ -211,6 +210,12 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     final quickFixes = issue.quickFixes;
     return [
       close,
+      if (issue.findings.isNotEmpty)
+        SecondaryButton(
+          icon: AppIcon.copy,
+          label: AppStrings.copyList,
+          onPressed: () => MessageBox.copyToClipboard(context, issue.shareText),
+        ),
       // The string fixes are picked per string, grouped by role
       if (StringFix.anyIn(quickFixes))
         PrimaryButton(
