@@ -2,7 +2,7 @@ import 'package:fide/models/ollama_step.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/tool_status_row.dart';
@@ -20,7 +20,7 @@ class OllamaSetupAction extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final step = ref.watch(ollamaStatusProvider).value;
-    if (step == null) return const LoadingIndicator();
+    if (step == null) return const LoadingPlaceholder();
     final actionLabel = step.actionLabel;
     final isFixing = ref.watch(ollamaSetupRunningProvider);
     return ToolStatusRow(

@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// The space of content that is still loading: a [BusyBar] across its top
 /// with an optional [message] centered under it.
-class LoadingIndicator extends StatelessWidget {
+class LoadingPlaceholder extends StatelessWidget {
   /// Creates the placeholder of loading content.
-  const LoadingIndicator({super.key, this.message});
+  const LoadingPlaceholder({super.key, this.message});
 
   /// What is loading; just the bar when null.
   final String? message;

@@ -11,7 +11,7 @@ import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/diff_sides_box.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/previous_next_buttons.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -131,7 +131,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
         ),
       ],
       child: lines == null
-          ? const LoadingIndicator()
+          ? const LoadingPlaceholder()
           : BusyBar.over(
               busy: _computing,
               child: LayoutBuilder(

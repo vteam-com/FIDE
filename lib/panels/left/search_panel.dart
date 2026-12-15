@@ -17,7 +17,7 @@ import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/foldername_widget.dart' show FolderNameWidget;
 import 'package:fide/widgets/header_bar.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/search_replace_field.dart';
 import 'package:fide/widgets/search_toggle_icons.dart';
@@ -150,7 +150,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
         Expanded(
           child: switch (search.tree) {
             final tree? => _buildResults(tree, search.unlistedCount),
-            null when search.isSearching => const LoadingIndicator(),
+            null when search.isSearching => const LoadingPlaceholder(),
             null => _buildEmpty(search),
           },
         ),

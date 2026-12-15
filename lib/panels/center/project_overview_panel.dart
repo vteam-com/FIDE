@@ -9,7 +9,7 @@ import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widget_services/overview_measure_row.dart';
 import 'package:fide/widget_services/project_header.dart';
 import 'package:fide/widget_services/project_verdict_card.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
@@ -55,7 +55,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
 
   /// The project's header over a busy bar, while its first analysis runs.
   Widget _analyzing(WidgetRef ref) {
-    return PageScrollView(children: [_header(ref), const LoadingIndicator()]);
+    return PageScrollView(children: [_header(ref), const LoadingPlaceholder()]);
   }
 
   /// The project's identity, with a close button over open files.
@@ -77,7 +77,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
       children: [
         _header(ref),
         if (verdict == null)
-          const LoadingIndicator()
+          const LoadingPlaceholder()
         else ...[
           ProjectVerdictCard(verdict),
           if (verdict.toLookCount > 0)

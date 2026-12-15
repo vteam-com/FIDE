@@ -10,7 +10,7 @@ import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/file_facts_label.dart';
 import 'package:fide/widgets/image_backdrop_box.dart';
 import 'package:fide/widgets/image_backdrop_icon.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/viewer_toolbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,7 +126,7 @@ class _EditorScreenFontViewState extends ConsumerState<EditorScreenFontView> {
                 );
               }
               final family = snapshot.data;
-              if (family == null) return const LoadingIndicator();
+              if (family == null) return const LoadingPlaceholder();
               return _buildSamples(family);
             },
           ),

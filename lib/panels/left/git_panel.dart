@@ -15,7 +15,7 @@ import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/split_pane.dart';
@@ -117,7 +117,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     return ref
         .watch(gitRepoControllerProvider(widget.projectPath))
         .when(
-          loading: () => const LoadingIndicator(),
+          loading: () => const LoadingPlaceholder(),
           error: (error, _) =>
               EmptyState.error(message: GitMessages.describeLoadError(error)),
           data: _buildRepo,

@@ -8,7 +8,7 @@ import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
 import 'package:fide/widget_services/package_usage_section.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/markdown_text.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -88,8 +88,9 @@ class PackageChangelogView extends ConsumerWidget {
                 .when(
                   data: (changelog) =>
                       _changes(context, changelog, current, target),
-                  loading: () =>
-                      const LoadingIndicator(message: 'Reading the changelog…'),
+                  loading: () => const LoadingPlaceholder(
+                    message: 'Reading the changelog…',
+                  ),
                   error: (error, _) => StatusIndicator.tone(
                     StatusTone.error,
                     label: ReadableError.failed('read the changelog', error),

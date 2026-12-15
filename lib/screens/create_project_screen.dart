@@ -6,7 +6,7 @@ import 'package:fide/screens/create_project_step1.dart';
 import 'package:fide/screens/create_project_step2.dart';
 import 'package:fide/screens/create_project_step3.dart';
 import 'package:fide/widgets/centered_scroll_view.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/page_header.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -59,7 +59,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     final draft = ref.watch(createProjectDraftProvider);
     if (draft.parentDirectory == null) {
       // The same backdrop as the steps, while the default folder is read
-      return const Scaffold(body: ScreenScaffold(child: LoadingIndicator()));
+      return const Scaffold(body: ScreenScaffold(child: LoadingPlaceholder()));
     }
     final projectPath = draft.projectPath;
     final notifier = ref.read(createProjectDraftProvider.notifier);

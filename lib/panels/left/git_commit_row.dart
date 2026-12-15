@@ -12,7 +12,7 @@ import 'package:fide/providers/git_commit_providers.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
@@ -140,7 +140,7 @@ class CommitRow extends ConsumerWidget {
         ),
       ),
       _ => const TreeIndent(
-        child: LoadingIndicator(message: 'Reading the files changed…'),
+        child: LoadingPlaceholder(message: 'Reading the files changed…'),
       ),
     };
   }

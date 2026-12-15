@@ -8,7 +8,7 @@ import 'package:fide/panels/center/editor/editor_screen_unsupported_file_view.da
 import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widgets/empty_state.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,7 +55,7 @@ class EditorFileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filePath = session.filePath;
-    if (isLoading) return const LoadingIndicator();
+    if (isLoading) return const LoadingPlaceholder();
     if (filePath.isEmpty) {
       return const EmptyState(message: AppStrings.noFileSelected);
     }

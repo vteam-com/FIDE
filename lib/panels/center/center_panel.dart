@@ -12,7 +12,7 @@ import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/panel_island.dart';
 import 'package:fide/widget_services/project_scoped.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/resizable_splitter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,7 +76,7 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
   /// server makes a new editor.
   Widget _editorOf(String filePath) =>
       switch (ref.watch(dartLanguageServerProvider)) {
-        AsyncValue(isLoading: true) => const LoadingIndicator(),
+        AsyncValue(isLoading: true) => const LoadingPlaceholder(),
         AsyncValue(:final value) => EditorScreen(
           key: ValueKey(value),
           filePath: filePath,

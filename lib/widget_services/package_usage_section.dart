@@ -8,7 +8,7 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/widget_services/file_location_row.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,7 +45,7 @@ class _PackageUsageSectionState extends ConsumerState<PackageUsageSection> {
               ? const SizedBox.shrink()
               : _usage(usage, projectPath),
           loading: () =>
-              const LoadingIndicator(message: AppStrings.readingPackageUsage),
+              const LoadingPlaceholder(message: AppStrings.readingPackageUsage),
           error: (error, _) => StatusIndicator.tone(
             StatusTone.error,
             label: ReadableError.failed('read where it is used', error),

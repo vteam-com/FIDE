@@ -4,7 +4,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/image_diff.dart';
 import 'package:fide/widgets/empty_state.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,7 +59,7 @@ class _EditorScreenImageDiffViewState
             message: ReadableError.failed('get the diff', snapshot.error!),
           );
         }
-        if (versions == null) return const LoadingIndicator();
+        if (versions == null) return const LoadingPlaceholder();
         return ImageDiff(
           path: widget.filePath,
           oldBytes: versions.oldBytes,

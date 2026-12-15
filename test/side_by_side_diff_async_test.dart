@@ -1,7 +1,7 @@
 import 'package:fide/models/diff_row.dart';
 import 'package:fide/models/diff_type.dart';
 import 'package:fide/services/line_diff.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,18 +71,18 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(LoadingPlaceholder), findsOneWidget);
     expect(find.text('line 0'), findsNothing);
 
     for (var i = 0; i < _maxWaits; i++) {
       await tester.runAsync(() => Future<void>.delayed(_waitStep));
       await tester.pump();
-      if (find.byType(LoadingIndicator).evaluate().isEmpty) break;
+      if (find.byType(LoadingPlaceholder).evaluate().isEmpty) break;
     }
 
     await tester.pump();
 
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(LoadingPlaceholder), findsNothing);
     expect(find.text('added'), findsOneWidget);
     expect(find.text('line 0'), findsNothing);
     expect(find.text('1 of 1'), findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(LoadingPlaceholder), findsNothing);
     expect(find.text('a'), findsOneWidget);
     expect(find.text('b'), findsOneWidget);
   });

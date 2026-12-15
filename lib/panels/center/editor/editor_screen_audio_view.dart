@@ -16,7 +16,7 @@ import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/file_facts_label.dart';
 import 'package:fide/widgets/header_bar.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:fide/widgets/viewer_toolbar.dart';
@@ -109,7 +109,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
         );
       }
       final audio = _controller.audio;
-      if (audio == null) return const LoadingIndicator();
+      if (audio == null) return const LoadingPlaceholder();
       return Column(
         children: [
           _buildToolbar(audio),

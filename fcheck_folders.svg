@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="14511.0" height="37208.0" viewBox="0 0 14511.0 37208.0" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+<svg width="14514.0" height="37208.0" viewBox="0 0 14514.0 37208.0" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
 <defs>
   <filter id="whiteShadow" x="-20%" y="-20%" width="140%" height="140%">
     <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
@@ -1608,7 +1608,7 @@
 <rect x="302.0" y="8442.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/no_project_placeholder.dart</title></rect>
 <rect x="302.0" y="8474.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/file_icon_utils.dart</title></rect>
 <rect x="302.0" y="8506.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/project_analysis_view.dart</title></rect>
-<rect x="302.0" y="8538.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/loading_indicator.dart</title></rect>
+<rect x="302.0" y="8538.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/loading_placeholder.dart</title></rect>
 <rect x="302.0" y="8570.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/empty_state.dart</title></rect>
 <rect x="302.0" y="8602.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/panel_tabs.dart</title></rect>
 <rect x="302.0" y="8634.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widgets/panel_surface.dart</title></rect>
@@ -1735,9 +1735,9 @@
 <rect x="302.0" y="5062.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/packages_card.dart</title></rect>
 <rect x="302.0" y="5094.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/run_actions.dart</title></rect>
 <rect x="302.0" y="5126.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/debug_breakpoint_list.dart</title></rect>
-<rect x="302.0" y="5158.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/side_panel_tabs.dart</title></rect>
-<rect x="302.0" y="5190.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/ollama_setup_action.dart</title></rect>
-<rect x="302.0" y="5222.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/debug_toolbar.dart</title></rect>
+<rect x="302.0" y="5158.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/debug_toolbar.dart</title></rect>
+<rect x="302.0" y="5190.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/side_panel_tabs.dart</title></rect>
+<rect x="302.0" y="5222.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/ollama_setup_action.dart</title></rect>
 <rect x="302.0" y="5254.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/project_verdict_card.dart</title></rect>
 <rect x="302.0" y="5286.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/quality_score_button.dart</title></rect>
 <rect x="302.0" y="5318.0" width="582.0" height="28.0" rx="5.0" ry="5.0" class="fileNode"><title>File: widget_services/issue_fixes.dart</title></rect>
@@ -2343,7 +2343,7 @@
 </g>
 <g>
   <path d="M 880.0 8558.0 H 896.0 Q 902.0 8558.0 902.0 8564.0 V 8573.0 Q 902.0 8579.0 896.0 8579.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/loading_indicator.dart ▶ widgets/empty_state.dart</title>
+  <title>widgets/loading_placeholder.dart ▶ widgets/empty_state.dart</title>
 </g>
 <g>
   <path d="M 880.0 8334.0 H 896.0 Q 902.0 8334.0 902.0 8340.0 V 8349.0 Q 902.0 8355.0 896.0 8355.0 H 876.0" class="edgeVertical"/>
@@ -2367,7 +2367,7 @@
 </g>
 <g>
   <path d="M 880.0 8526.0 H 896.0 Q 902.0 8526.0 902.0 8532.0 V 8541.0 Q 902.0 8547.0 896.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/project_analysis_view.dart ▶ widgets/loading_indicator.dart</title>
+  <title>widgets/project_analysis_view.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 9262.0 H 896.0 Q 902.0 9262.0 902.0 9268.0 V 9277.0 Q 902.0 9283.0 896.0 9283.0 H 876.0" class="edgeVertical"/>
@@ -3098,16 +3098,16 @@
   <title>services/widget_test_generator.dart ▶ services/preview_sampler.dart</title>
 </g>
 <g>
+  <path d="M 880.0 4858.0 H 908.0 Q 914.0 4858.0 914.0 4864.0 V 5225.0 Q 914.0 5231.0 908.0 5231.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/local_model_menu.dart ▶ widget_services/ollama_setup_action.dart</title>
+</g>
+<g>
   <path d="M 880.0 7054.0 H 908.0 Q 914.0 7054.0 914.0 7060.0 V 7421.0 Q 914.0 7427.0 908.0 7427.0 H 876.0" class="edgeVertical"/>
   <title>widgets/loading_actions_log.dart ▶ widgets/status_indicator.dart</title>
 </g>
 <g>
   <path d="M 880.0 14024.0 H 908.0 Q 914.0 14024.0 914.0 14030.0 V 14359.0 Q 914.0 14365.0 908.0 14365.0 H 876.0" class="edgeVertical"/>
   <title>providers/command_runner.dart ▶ providers/task_durations_notifier.dart</title>
-</g>
-<g>
-  <path d="M 880.0 4858.0 H 908.0 Q 914.0 4858.0 914.0 4864.0 V 5193.0 Q 914.0 5199.0 908.0 5199.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/local_model_menu.dart ▶ widget_services/ollama_setup_action.dart</title>
 </g>
 <g>
   <path d="M 832.0 2604.0 H 908.0 Q 914.0 2604.0 914.0 2610.0 V 2901.0 Q 914.0 2907.0 908.0 2907.0 H 828.0" class="edgeVertical"/>
@@ -3318,10 +3318,6 @@
   <title>widget_services/center_page_header.dart ▶ widget_services/analysis_refresh_button.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4634.0 H 914.0 Q 920.0 4634.0 920.0 4640.0 V 5225.0 Q 920.0 5231.0 914.0 5231.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/app_title_bar.dart ▶ widget_services/debug_toolbar.dart</title>
-</g>
-<g>
   <path d="M 880.0 12232.0 H 914.0 Q 920.0 12232.0 920.0 12238.0 V 12791.0 Q 920.0 12797.0 914.0 12797.0 H 876.0" class="edgeVertical"/>
   <title>providers/coverage_fix_runner.dart ▶ providers/planned_edits.dart</title>
 </g>
@@ -3332,6 +3328,10 @@
 <g>
   <path d="M 880.0 16668.0 H 914.0 Q 920.0 16668.0 920.0 16674.0 V 17195.0 Q 920.0 17201.0 914.0 17201.0 H 876.0" class="edgeVertical"/>
   <title>services/coverage_analyzer.dart ▶ services/coverage_analyzer.gap_finder.dart</title>
+</g>
+<g>
+  <path d="M 880.0 4634.0 H 914.0 Q 920.0 4634.0 920.0 4640.0 V 5161.0 Q 920.0 5167.0 914.0 5167.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/app_title_bar.dart ▶ widget_services/debug_toolbar.dart</title>
 </g>
 <g>
   <path d="M 880.0 19068.0 H 914.0 Q 920.0 19068.0 920.0 19074.0 V 19467.0 Q 920.0 19473.0 914.0 19473.0 H 876.0" class="edgeVertical"/>
@@ -4363,7 +4363,7 @@
 </g>
 <g>
   <path d="M 880.0 8558.0 H 959.0 Q 965.0 8558.0 965.0 8564.0 V 10333.0 Q 965.0 10339.0 959.0 10339.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/loading_indicator.dart ▶ widgets/busy_bar.dart</title>
+  <title>widgets/loading_placeholder.dart ▶ widgets/busy_bar.dart</title>
 </g>
 <g>
   <path d="M 880.0 15240.0 H 959.0 Q 965.0 15240.0 965.0 15246.0 V 16875.0 Q 965.0 16881.0 959.0 16881.0 H 876.0" class="edgeVertical"/>
@@ -4427,7 +4427,7 @@
 </g>
 <g>
   <path d="M 880.0 6958.0 H 962.0 Q 968.0 6958.0 968.0 6964.0 V 8541.0 Q 968.0 8547.0 962.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/side_by_side_diff.dart ▶ widgets/loading_indicator.dart</title>
+  <title>widgets/side_by_side_diff.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 27382.0 H 962.0 Q 968.0 27382.0 968.0 27388.0 V 28901.0 Q 968.0 28907.0 962.0 28907.0 H 876.0" class="edgeVertical"/>
@@ -5138,7 +5138,7 @@
   <title>services/class_splitter.dart ▶ services/class_splitter.method_finder.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5210.0 H 1013.0 Q 1019.0 5210.0 1019.0 5216.0 V 7197.0 Q 1019.0 7203.0 1013.0 7203.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5242.0 H 1013.0 Q 1019.0 5242.0 1019.0 5248.0 V 7197.0 Q 1019.0 7203.0 1013.0 7203.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/ollama_setup_action.dart ▶ widgets/tool_status_row.dart</title>
 </g>
 <g>
@@ -5686,8 +5686,8 @@
   <title>models/overview_measure_kind.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1790.0 H 1064.0 Q 1070.0 1790.0 1070.0 1796.0 V 5161.0 Q 1070.0 5167.0 1064.0 5167.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/left_panel.dart ▶ widget_services/side_panel_tabs.dart</title>
+  <path d="M 856.0 2078.0 H 1064.0 Q 1070.0 2078.0 1070.0 2084.0 V 5449.0 Q 1070.0 5455.0 1064.0 5455.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/test_panel.dart ▶ widget_services/command_output.dart</title>
 </g>
 <g>
   <path d="M 880.0 26870.0 H 1064.0 Q 1070.0 26870.0 1070.0 26876.0 V 29637.0 Q 1070.0 29643.0 1064.0 29643.0 H 876.0" class="edgeVertical"/>
@@ -5722,8 +5722,8 @@
   <title>services/file_type_utils.dart ▶ services/file_type_utils.file_view_kind.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2078.0 H 1067.0 Q 1073.0 2078.0 1073.0 2084.0 V 5449.0 Q 1073.0 5455.0 1067.0 5455.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/test_panel.dart ▶ widget_services/command_output.dart</title>
+  <path d="M 856.0 1790.0 H 1067.0 Q 1073.0 1790.0 1073.0 1796.0 V 5193.0 Q 1073.0 5199.0 1067.0 5199.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/left_panel.dart ▶ widget_services/side_panel_tabs.dart</title>
 </g>
 <g>
   <path d="M 880.0 26806.0 H 1067.0 Q 1073.0 26806.0 1073.0 26812.0 V 29605.0 Q 1073.0 29611.0 1067.0 29611.0 H 876.0" class="edgeVertical"/>
@@ -6014,20 +6014,20 @@
   <title>providers/app_view_notifier.dart ▶ providers/service_providers.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2206.0 H 1097.0 Q 1103.0 2206.0 1103.0 2212.0 V 5801.0 Q 1103.0 5807.0 1097.0 5807.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/git_commit_box.dart ▶ widget_services/project_git_actions.dart</title>
+  <path d="M 832.0 762.0 H 1097.0 Q 1103.0 762.0 1103.0 768.0 V 5193.0 Q 1103.0 5199.0 1097.0 5199.0 H 876.0" class="edgeVertical"/>
+  <title>panels/right/right_panel.dart ▶ widget_services/side_panel_tabs.dart</title>
 </g>
 <g>
   <path d="M 880.0 27286.0 H 1097.0 Q 1103.0 27286.0 1103.0 27292.0 V 30309.0 Q 1103.0 30315.0 1097.0 30315.0 H 876.0" class="edgeVertical"/>
   <title>models/project_overview.dart ▶ models/untranslated_locales.dart</title>
 </g>
 <g>
-  <path d="M 880.0 8654.0 H 1097.0 Q 1103.0 8654.0 1103.0 8660.0 V 11261.0 Q 1103.0 11267.0 1097.0 11267.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/panel_surface.dart ▶ widgets/panel_surface.render_gap.dart</title>
+  <path d="M 880.0 8078.0 H 1097.0 Q 1103.0 8078.0 1103.0 8084.0 V 10685.0 Q 1103.0 10691.0 1097.0 10691.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/open_on_site_button.dart ▶ widgets/compact_icon_button.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5882.0 H 1097.0 Q 1103.0 5882.0 1103.0 5888.0 V 8477.0 Q 1103.0 8483.0 1097.0 8483.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/movable_tree_row.dart ▶ widgets/file_icon_utils.dart</title>
+  <path d="M 880.0 5210.0 H 1097.0 Q 1103.0 5210.0 1103.0 5216.0 V 7773.0 Q 1103.0 7779.0 1097.0 7779.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/side_panel_tabs.dart ▶ widgets/panel_tab_header.dart</title>
 </g>
 <g>
   <path d="M 880.0 17948.0 H 1097.0 Q 1103.0 17948.0 1103.0 17954.0 V 20139.0 Q 1103.0 20145.0 1097.0 20145.0 H 876.0" class="edgeVertical"/>
@@ -6046,20 +6046,20 @@
   <title>services/class_splitter.dart ▶ services/dart_references.dart</title>
 </g>
 <g>
-  <path d="M 832.0 762.0 H 1100.0 Q 1106.0 762.0 1106.0 768.0 V 5161.0 Q 1106.0 5167.0 1100.0 5167.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/right_panel.dart ▶ widget_services/side_panel_tabs.dart</title>
+  <path d="M 856.0 2206.0 H 1100.0 Q 1106.0 2206.0 1106.0 2212.0 V 5801.0 Q 1106.0 5807.0 1100.0 5807.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/git_commit_box.dart ▶ widget_services/project_git_actions.dart</title>
 </g>
 <g>
   <path d="M 880.0 26934.0 H 1100.0 Q 1106.0 26934.0 1106.0 26940.0 V 29989.0 Q 1106.0 29995.0 1100.0 29995.0 H 876.0" class="edgeVertical"/>
   <title>models/commit_digest.dart ▶ models/dart_declaration_line.dart</title>
 </g>
 <g>
-  <path d="M 880.0 8078.0 H 1100.0 Q 1106.0 8078.0 1106.0 8084.0 V 10685.0 Q 1106.0 10691.0 1100.0 10691.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/open_on_site_button.dart ▶ widgets/compact_icon_button.dart</title>
+  <path d="M 880.0 8654.0 H 1100.0 Q 1106.0 8654.0 1106.0 8660.0 V 11261.0 Q 1106.0 11267.0 1100.0 11267.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/panel_surface.dart ▶ widgets/panel_surface.render_gap.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 1100.0 Q 1106.0 5178.0 1106.0 5184.0 V 7773.0 Q 1106.0 7779.0 1100.0 7779.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/side_panel_tabs.dart ▶ widgets/panel_tab_header.dart</title>
+  <path d="M 880.0 5882.0 H 1100.0 Q 1106.0 5882.0 1106.0 5888.0 V 8477.0 Q 1106.0 8483.0 1100.0 8483.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/movable_tree_row.dart ▶ widgets/file_icon_utils.dart</title>
 </g>
 <g>
   <path d="M 880.0 14728.0 H 1100.0 Q 1106.0 14728.0 1106.0 14734.0 V 17099.0 Q 1106.0 17105.0 1100.0 17105.0 H 876.0" class="edgeVertical"/>
@@ -6078,8 +6078,8 @@
   <title>services/hardcoded_string_finder.dart ▶ models/quality_issues.dart</title>
 </g>
 <g>
-  <path d="M 832.0 858.0 H 1103.0 Q 1109.0 858.0 1109.0 864.0 V 5193.0 Q 1109.0 5199.0 1103.0 5199.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/ai_panel.dart ▶ widget_services/ollama_setup_action.dart</title>
+  <path d="M 832.0 986.0 H 1103.0 Q 1109.0 986.0 1109.0 992.0 V 5321.0 Q 1109.0 5327.0 1103.0 5327.0 H 876.0" class="edgeVertical"/>
+  <title>panels/right/line_issues_section.dart ▶ widget_services/issue_fixes.dart</title>
 </g>
 <g>
   <path d="M 880.0 26966.0 H 1103.0 Q 1109.0 26966.0 1109.0 26972.0 V 30021.0 Q 1109.0 30027.0 1103.0 30027.0 H 876.0" class="edgeVertical"/>
@@ -6102,8 +6102,8 @@
   <title>providers/planned_edits.dart ▶ providers/project_editor.dart</title>
 </g>
 <g>
-  <path d="M 832.0 986.0 H 1106.0 Q 1112.0 986.0 1112.0 992.0 V 5321.0 Q 1112.0 5327.0 1106.0 5327.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/line_issues_section.dart ▶ widget_services/issue_fixes.dart</title>
+  <path d="M 832.0 858.0 H 1106.0 Q 1112.0 858.0 1112.0 864.0 V 5225.0 Q 1112.0 5231.0 1106.0 5231.0 H 876.0" class="edgeVertical"/>
+  <title>panels/right/ai_panel.dart ▶ widget_services/ollama_setup_action.dart</title>
 </g>
 <g>
   <path d="M 880.0 28182.0 H 1106.0 Q 1112.0 28182.0 1112.0 28188.0 V 31237.0 Q 1112.0 31243.0 1106.0 31243.0 H 876.0" class="edgeVertical"/>
@@ -6274,7 +6274,7 @@
   <title>providers/repeated_strings_controller.dart ▶ providers/action_guard.dart</title>
 </g>
 <g>
-  <path d="M 880.0 440.0 H 1127.0 Q 1133.0 440.0 1133.0 446.0 V 5193.0 Q 1133.0 5199.0 1127.0 5199.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 440.0 H 1127.0 Q 1133.0 440.0 1133.0 446.0 V 5225.0 Q 1133.0 5231.0 1127.0 5231.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_step1.dart ▶ widget_services/ollama_setup_action.dart</title>
 </g>
 <g>
@@ -6954,16 +6954,12 @@
   <title>providers/quick_fix_controller.dart ▶ providers/action_guard.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1822.0 H 1220.0 Q 1226.0 1822.0 1226.0 1828.0 V 6313.0 Q 1226.0 6319.0 1220.0 6319.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/left_panel_tabs.dart ▶ widget_services/test_runs.dart</title>
-</g>
-<g>
   <path d="M 880.0 27382.0 H 1220.0 Q 1226.0 27382.0 1226.0 27388.0 V 31301.0 Q 1226.0 31307.0 1220.0 31307.0 H 876.0" class="edgeVertical"/>
   <title>models/agent_message.dart ▶ models/model_message.dart</title>
 </g>
 <g>
-  <path d="M 880.0 6990.0 H 1220.0 Q 1226.0 6990.0 1226.0 6996.0 V 10301.0 Q 1226.0 10307.0 1220.0 10307.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/action_list.dart ▶ widgets/bullet_list.dart</title>
+  <path d="M 880.0 5242.0 H 1220.0 Q 1226.0 5242.0 1226.0 5248.0 V 8541.0 Q 1226.0 8547.0 1220.0 8547.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/ollama_setup_action.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 17980.0 H 1220.0 Q 1226.0 17980.0 1226.0 17986.0 V 20651.0 Q 1226.0 20657.0 1220.0 20657.0 H 876.0" class="edgeVertical"/>
@@ -6974,16 +6970,16 @@
   <title>providers/spelling_providers.dart ▶ providers/service_providers.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3046.0 H 1223.0 Q 1229.0 3046.0 1229.0 3052.0 V 7421.0 Q 1229.0 7427.0 1223.0 7427.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/architecture/architecture_node.dart ▶ widgets/status_indicator.dart</title>
+  <path d="M 856.0 1822.0 H 1223.0 Q 1229.0 1822.0 1229.0 1828.0 V 6313.0 Q 1229.0 6319.0 1223.0 6319.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/left_panel_tabs.dart ▶ widget_services/test_runs.dart</title>
 </g>
 <g>
   <path d="M 880.0 27446.0 H 1223.0 Q 1229.0 27446.0 1229.0 27452.0 V 31653.0 Q 1229.0 31659.0 1223.0 31659.0 H 876.0" class="edgeVertical"/>
   <title>models/project_verdict.dart ▶ models/status_tone.dart</title>
 </g>
 <g>
-  <path d="M 880.0 7566.0 H 1223.0 Q 1229.0 7566.0 1229.0 7572.0 V 10877.0 Q 1229.0 10883.0 1223.0 10883.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/score_ring.dart ▶ widgets/status_tone_style.dart</title>
+  <path d="M 880.0 6990.0 H 1223.0 Q 1229.0 6990.0 1229.0 6996.0 V 10301.0 Q 1229.0 10307.0 1223.0 10307.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/action_list.dart ▶ widgets/bullet_list.dart</title>
 </g>
 <g>
   <path d="M 880.0 15336.0 H 1223.0 Q 1229.0 15336.0 1229.0 15342.0 V 18251.0 Q 1229.0 18257.0 1223.0 18257.0 H 876.0" class="edgeVertical"/>
@@ -6998,12 +6994,16 @@
   <title>providers/dart_language_server_provider.dart ▶ providers/project_lifecycle_providers.dart</title>
 </g>
 <g>
+  <path d="M 832.0 3046.0 H 1226.0 Q 1232.0 3046.0 1232.0 3052.0 V 7421.0 Q 1232.0 7427.0 1226.0 7427.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/architecture/architecture_node.dart ▶ widgets/status_indicator.dart</title>
+</g>
+<g>
   <path d="M 880.0 27478.0 H 1226.0 Q 1232.0 27478.0 1232.0 27484.0 V 31749.0 Q 1232.0 31755.0 1226.0 31755.0 H 876.0" class="edgeVertical"/>
   <title>models/app_icon_review.dart ▶ models/app_icon_review.app_icon_master.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4666.0 H 1226.0 Q 1232.0 4666.0 1232.0 4672.0 V 7997.0 Q 1232.0 8003.0 1226.0 8003.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/coverage_view.dart ▶ widgets/tree_branch.dart</title>
+  <path d="M 880.0 7566.0 H 1226.0 Q 1232.0 7566.0 1232.0 7572.0 V 10877.0 Q 1232.0 10883.0 1226.0 10883.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/score_ring.dart ▶ widgets/status_tone_style.dart</title>
 </g>
 <g>
   <path d="M 880.0 17500.0 H 1226.0 Q 1232.0 17500.0 1232.0 17506.0 V 20203.0 Q 1232.0 20209.0 1226.0 20209.0 H 876.0" class="edgeVertical"/>
@@ -7018,8 +7018,8 @@
   <title>models/cocoa_pods_migration.dart ▶ models/flutter_platform.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5210.0 H 1229.0 Q 1235.0 5210.0 1235.0 5216.0 V 8541.0 Q 1235.0 8547.0 1229.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/ollama_setup_action.dart ▶ widgets/loading_indicator.dart</title>
+  <path d="M 880.0 4666.0 H 1229.0 Q 1235.0 4666.0 1235.0 4672.0 V 7997.0 Q 1235.0 8003.0 1229.0 8003.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/coverage_view.dart ▶ widgets/tree_branch.dart</title>
 </g>
 <g>
   <path d="M 880.0 17404.0 H 1229.0 Q 1235.0 17404.0 1235.0 17410.0 V 20139.0 Q 1235.0 20145.0 1229.0 20145.0 H 876.0" class="edgeVertical"/>
@@ -7138,8 +7138,8 @@
   <title>models/app_icon_review.dart ▶ models/app_icon_review.app_icon_slot_info.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4602.0 H 1247.0 Q 1253.0 4602.0 1253.0 4608.0 V 7997.0 Q 1253.0 8003.0 1247.0 8003.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/spelling_card.dart ▶ widgets/tree_branch.dart</title>
+  <path d="M 880.0 5210.0 H 1247.0 Q 1253.0 5210.0 1253.0 5216.0 V 8605.0 Q 1253.0 8611.0 1247.0 8611.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/side_panel_tabs.dart ▶ widgets/panel_tabs.dart</title>
 </g>
 <g>
   <path d="M 880.0 17244.0 H 1247.0 Q 1253.0 17244.0 1253.0 17250.0 V 20043.0 Q 1253.0 20049.0 1247.0 20049.0 H 876.0" class="edgeVertical"/>
@@ -7150,16 +7150,12 @@
   <title>providers/package_inline_controller.dart ▶ providers/package_updates_notifier.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2014.0 H 1250.0 Q 1256.0 2014.0 1256.0 2020.0 V 6755.0 Q 1256.0 6761.0 1250.0 6761.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/shared_panel_utils.dart ▶ dialogs/blocking_task_dialog.dart</title>
-</g>
-<g>
   <path d="M 880.0 27094.0 H 1250.0 Q 1256.0 27094.0 1256.0 27100.0 V 31461.0 Q 1256.0 31467.0 1250.0 31467.0 H 876.0" class="edgeVertical"/>
   <title>models/file_layout_review.dart ▶ models/code_category.dart</title>
 </g>
 <g>
-  <path d="M 880.0 7150.0 H 1250.0 Q 1256.0 7150.0 1256.0 7156.0 V 10557.0 Q 1256.0 10563.0 1250.0 10563.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/filename_widget.dart ▶ widgets/badge_status.dart</title>
+  <path d="M 880.0 4602.0 H 1250.0 Q 1256.0 4602.0 1256.0 4608.0 V 7997.0 Q 1256.0 8003.0 1250.0 8003.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/spelling_card.dart ▶ widgets/tree_branch.dart</title>
 </g>
 <g>
   <path d="M 880.0 15240.0 H 1250.0 Q 1256.0 15240.0 1256.0 15246.0 V 18411.0 Q 1256.0 18417.0 1250.0 18417.0 H 876.0" class="edgeVertical"/>
@@ -7174,16 +7170,16 @@
   <title>providers/project_search_controller.dart ▶ providers/project_editor.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2950.0 H 1253.0 Q 1259.0 2950.0 1259.0 2956.0 V 7421.0 Q 1259.0 7427.0 1253.0 7427.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/architecture/architecture_details.dart ▶ widgets/status_indicator.dart</title>
+  <path d="M 856.0 2014.0 H 1253.0 Q 1259.0 2014.0 1259.0 2020.0 V 6755.0 Q 1259.0 6761.0 1253.0 6761.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/shared_panel_utils.dart ▶ dialogs/blocking_task_dialog.dart</title>
 </g>
 <g>
   <path d="M 880.0 26742.0 H 1253.0 Q 1259.0 26742.0 1259.0 26748.0 V 31109.0 Q 1259.0 31115.0 1253.0 31115.0 H 876.0" class="edgeVertical"/>
   <title>models/health_indicators.dart ▶ models/byte_size.dart</title>
 </g>
 <g>
-  <path d="M 880.0 7470.0 H 1253.0 Q 1259.0 7470.0 1259.0 7476.0 V 10877.0 Q 1259.0 10883.0 1253.0 10883.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/git_file_status_style.dart ▶ widgets/status_tone_style.dart</title>
+  <path d="M 880.0 7150.0 H 1253.0 Q 1259.0 7150.0 1259.0 7156.0 V 10557.0 Q 1259.0 10563.0 1253.0 10563.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/filename_widget.dart ▶ widgets/badge_status.dart</title>
 </g>
 <g>
   <path d="M 880.0 17916.0 H 1253.0 Q 1259.0 17916.0 1259.0 17922.0 V 20747.0 Q 1259.0 20753.0 1253.0 20753.0 H 876.0" class="edgeVertical"/>
@@ -7194,12 +7190,16 @@
   <title>providers/coverage_fix_runner.dart ▶ providers/quick_fix_providers.dart</title>
 </g>
 <g>
+  <path d="M 832.0 2950.0 H 1256.0 Q 1262.0 2950.0 1262.0 2956.0 V 7421.0 Q 1262.0 7427.0 1256.0 7427.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/architecture/architecture_details.dart ▶ widgets/status_indicator.dart</title>
+</g>
+<g>
   <path d="M 880.0 27190.0 H 1256.0 Q 1262.0 27190.0 1262.0 27196.0 V 31653.0 Q 1262.0 31659.0 1256.0 31659.0 H 876.0" class="edgeVertical"/>
   <title>models/health_check.dart ▶ models/status_tone.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5370.0 H 1256.0 Q 1262.0 5370.0 1262.0 5376.0 V 8797.0 Q 1262.0 8803.0 1256.0 8803.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/coverage_card.dart ▶ widgets/stat_card.dart</title>
+  <path d="M 880.0 7470.0 H 1256.0 Q 1262.0 7470.0 1262.0 7476.0 V 10877.0 Q 1262.0 10883.0 1256.0 10883.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/git_file_status_style.dart ▶ widgets/status_tone_style.dart</title>
 </g>
 <g>
   <path d="M 880.0 16636.0 H 1256.0 Q 1262.0 16636.0 1262.0 16642.0 V 19499.0 Q 1262.0 19505.0 1256.0 19505.0 H 876.0" class="edgeVertical"/>
@@ -7214,8 +7214,8 @@
   <title>models/dead_package_issues.dart ▶ models/status_tone.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4986.0 H 1259.0 Q 1265.0 4986.0 1265.0 4992.0 V 8413.0 Q 1265.0 8419.0 1259.0 8419.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/file_actions.dart ▶ widgets/compact_text_button.dart</title>
+  <path d="M 880.0 5370.0 H 1259.0 Q 1265.0 5370.0 1265.0 5376.0 V 8797.0 Q 1265.0 8803.0 1259.0 8803.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/coverage_card.dart ▶ widgets/stat_card.dart</title>
 </g>
 <g>
   <path d="M 880.0 16316.0 H 1259.0 Q 1265.0 16316.0 1265.0 16322.0 V 19179.0 Q 1265.0 19185.0 1259.0 19185.0 H 876.0" class="edgeVertical"/>
@@ -7234,8 +7234,8 @@
   <title>models/widget_wrapper.dart ▶ models/widget_wrapper.wrapper_slot.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5402.0 H 1262.0 Q 1268.0 5402.0 1268.0 5408.0 V 8829.0 Q 1268.0 8835.0 1262.0 8835.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/issue_section.dart ▶ widgets/section_panel.dart</title>
+  <path d="M 880.0 4986.0 H 1262.0 Q 1268.0 4986.0 1268.0 4992.0 V 8413.0 Q 1268.0 8419.0 1262.0 8419.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/file_actions.dart ▶ widgets/compact_text_button.dart</title>
 </g>
 <g>
   <path d="M 880.0 16604.0 H 1262.0 Q 1268.0 16604.0 1268.0 16610.0 V 19499.0 Q 1268.0 19505.0 1262.0 19505.0 H 876.0" class="edgeVertical"/>
@@ -7250,8 +7250,8 @@
   <title>models/quality_issues.dart ▶ models/status_tone.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 1265.0 Q 1271.0 5178.0 1271.0 5184.0 V 8605.0 Q 1271.0 8611.0 1265.0 8611.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/side_panel_tabs.dart ▶ widgets/panel_tabs.dart</title>
+  <path d="M 880.0 5402.0 H 1265.0 Q 1271.0 5402.0 1271.0 5408.0 V 8829.0 Q 1271.0 8835.0 1265.0 8835.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/issue_section.dart ▶ widgets/section_panel.dart</title>
 </g>
 <g>
   <path d="M 880.0 15144.0 H 1265.0 Q 1271.0 15144.0 1271.0 15150.0 V 18347.0 Q 1271.0 18353.0 1265.0 18353.0 H 876.0" class="edgeVertical"/>
@@ -7383,7 +7383,7 @@
 </g>
 <g>
   <path d="M 880.0 4922.0 H 1286.0 Q 1292.0 4922.0 1292.0 4928.0 V 8541.0 Q 1292.0 8547.0 1286.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/package_usage_section.dart ▶ widgets/loading_indicator.dart</title>
+  <title>widget_services/package_usage_section.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 16412.0 H 1286.0 Q 1292.0 16412.0 1292.0 16418.0 V 19467.0 Q 1292.0 19473.0 1286.0 19473.0 H 876.0" class="edgeVertical"/>
@@ -7727,7 +7727,7 @@
 </g>
 <g>
   <path d="M 880.0 4762.0 H 1340.0 Q 1346.0 4762.0 1346.0 4768.0 V 8541.0 Q 1346.0 8547.0 1340.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/package_changelog_view.dart ▶ widgets/loading_indicator.dart</title>
+  <title>widget_services/package_changelog_view.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 15144.0 H 1340.0 Q 1346.0 15144.0 1346.0 15150.0 V 18379.0 Q 1346.0 18385.0 1340.0 18385.0 H 876.0" class="edgeVertical"/>
@@ -8619,7 +8619,7 @@
 </g>
 <g>
   <path d="M 832.0 3904.0 H 1493.0 Q 1499.0 3904.0 1499.0 3910.0 V 8541.0 Q 1499.0 8547.0 1493.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/editor/editor_screen_image_diff_view.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/center/editor/editor_screen_image_diff_view.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 14536.0 H 1493.0 Q 1499.0 14536.0 1499.0 14542.0 V 18603.0 Q 1499.0 18609.0 1493.0 18609.0 H 876.0" class="edgeVertical"/>
@@ -9011,7 +9011,7 @@
 </g>
 <g>
   <path d="M 832.0 3456.0 H 1574.0 Q 1580.0 3456.0 1580.0 3462.0 V 8541.0 Q 1580.0 8547.0 1574.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/editor/editor_screen_font_view.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/center/editor/editor_screen_font_view.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 14536.0 H 1574.0 Q 1580.0 14536.0 1580.0 14542.0 V 18955.0 Q 1580.0 18961.0 1574.0 18961.0 H 876.0" class="edgeVertical"/>
@@ -9023,7 +9023,7 @@
 </g>
 <g>
   <path d="M 832.0 3424.0 H 1577.0 Q 1583.0 3424.0 1583.0 3430.0 V 8541.0 Q 1583.0 8547.0 1577.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/editor/editor_screen_audio_view.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/center/editor/editor_screen_audio_view.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 15208.0 H 1577.0 Q 1583.0 15208.0 1583.0 15214.0 V 19659.0 Q 1583.0 19665.0 1577.0 19665.0 H 876.0" class="edgeVertical"/>
@@ -9083,7 +9083,7 @@
 </g>
 <g>
   <path d="M 832.0 3392.0 H 1589.0 Q 1595.0 3392.0 1595.0 3398.0 V 8541.0 Q 1595.0 8547.0 1589.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/editor/editor_file_view.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/center/editor/editor_file_view.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 14536.0 H 1589.0 Q 1595.0 14536.0 1595.0 14542.0 V 19019.0 Q 1595.0 19025.0 1589.0 19025.0 H 876.0" class="edgeVertical"/>
@@ -9162,7 +9162,7 @@
   <title>models/agent_message.dart ▶ models/chat_message.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5210.0 H 1607.0 Q 1613.0 5210.0 1613.0 5216.0 V 10429.0 Q 1613.0 10435.0 1607.0 10435.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5242.0 H 1607.0 Q 1613.0 5242.0 1613.0 5248.0 V 10429.0 Q 1613.0 10435.0 1607.0 10435.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/ollama_setup_action.dart ▶ widgets/message_box.dart</title>
 </g>
 <g>
@@ -9174,8 +9174,8 @@
   <title>models/spelling_report.dart ▶ constants/core_constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5658.0 H 1610.0 Q 1616.0 5658.0 1616.0 5664.0 V 10877.0 Q 1616.0 10883.0 1610.0 10883.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/output_panel.dart ▶ widgets/status_tone_style.dart</title>
+  <path d="M 880.0 5242.0 H 1610.0 Q 1616.0 5242.0 1616.0 5248.0 V 10461.0 Q 1616.0 10467.0 1610.0 10467.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/ollama_setup_action.dart ▶ widgets/primary_button.dart</title>
 </g>
 <g>
   <path d="M 880.0 14536.0 H 1610.0 Q 1616.0 14536.0 1616.0 14542.0 V 19147.0 Q 1616.0 19153.0 1610.0 19153.0 H 876.0" class="edgeVertical"/>
@@ -9186,8 +9186,8 @@
   <title>models/relative_time.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5562.0 H 1613.0 Q 1619.0 5562.0 1619.0 5568.0 V 10813.0 Q 1619.0 10819.0 1613.0 10819.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/file_outline.dart ▶ widgets/icon_menu_item.dart</title>
+  <path d="M 880.0 5658.0 H 1613.0 Q 1619.0 5658.0 1619.0 5664.0 V 10877.0 Q 1619.0 10883.0 1613.0 10883.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/output_panel.dart ▶ widgets/status_tone_style.dart</title>
 </g>
 <g>
   <path d="M 880.0 15144.0 H 1613.0 Q 1619.0 15144.0 1619.0 15150.0 V 19755.0 Q 1619.0 19761.0 1613.0 19761.0 H 876.0" class="edgeVertical"/>
@@ -9198,8 +9198,8 @@
   <title>models/dead_parameter.dart ▶ models/source_location.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5210.0 H 1616.0 Q 1622.0 5210.0 1622.0 5216.0 V 10461.0 Q 1622.0 10467.0 1616.0 10467.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/ollama_setup_action.dart ▶ widgets/primary_button.dart</title>
+  <path d="M 880.0 5562.0 H 1616.0 Q 1622.0 5562.0 1622.0 5568.0 V 10813.0 Q 1622.0 10819.0 1616.0 10819.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/file_outline.dart ▶ widgets/icon_menu_item.dart</title>
 </g>
 <g>
   <path d="M 880.0 16476.0 H 1616.0 Q 1622.0 16476.0 1622.0 16482.0 V 21099.0 Q 1622.0 21105.0 1616.0 21105.0 H 876.0" class="edgeVertical"/>
@@ -9462,8 +9462,8 @@
   <title>services/preview_scopes.dart ▶ models/preview_scan.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5242.0 H 1676.0 Q 1682.0 5242.0 1682.0 5248.0 V 10685.0 Q 1682.0 10691.0 1676.0 10691.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_toolbar.dart ▶ widgets/compact_icon_button.dart</title>
+  <path d="M 880.0 4730.0 H 1676.0 Q 1682.0 4730.0 1682.0 4736.0 V 10173.0 Q 1682.0 10179.0 1676.0 10179.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/image_diff.dart ▶ widgets/pane_divider.dart</title>
 </g>
 <g>
   <path d="M 880.0 13608.0 H 1676.0 Q 1682.0 13608.0 1682.0 13614.0 V 18475.0 Q 1682.0 18481.0 1676.0 18481.0 H 876.0" class="edgeVertical"/>
@@ -9474,8 +9474,8 @@
   <title>models/cocoa_pods_migration.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4730.0 H 1679.0 Q 1685.0 4730.0 1685.0 4736.0 V 10173.0 Q 1685.0 10179.0 1679.0 10179.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/image_diff.dart ▶ widgets/pane_divider.dart</title>
+  <path d="M 880.0 5434.0 H 1679.0 Q 1685.0 5434.0 1685.0 5440.0 V 10877.0 Q 1685.0 10883.0 1679.0 10883.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/loading_actions_progress.dart ▶ widgets/status_tone_style.dart</title>
 </g>
 <g>
   <path d="M 880.0 16636.0 H 1679.0 Q 1685.0 16636.0 1685.0 16642.0 V 21515.0 Q 1685.0 21521.0 1679.0 21521.0 H 876.0" class="edgeVertical"/>
@@ -9486,8 +9486,12 @@
   <title>models/preview_scan.dart ▶ models/unique_name.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5434.0 H 1682.0 Q 1688.0 5434.0 1688.0 5440.0 V 10877.0 Q 1688.0 10883.0 1682.0 10883.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/loading_actions_progress.dart ▶ widgets/status_tone_style.dart</title>
+  <path d="M 880.0 7374.0 H 1682.0 Q 1688.0 7374.0 1688.0 7380.0 V 14903.0 Q 1688.0 14909.0 1682.0 14909.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/quality_change_line.dart ▶ providers/open_documents_notifier.dart</title>
+</g>
+<g>
+  <path d="M 832.0 1620.0 H 1682.0 Q 1688.0 1620.0 1688.0 1626.0 V 7069.0 Q 1688.0 7075.0 1682.0 7075.0 H 876.0" class="edgeVertical"/>
+  <title>panels/right/localization/localization_setup_widget.dart ▶ widgets/action_card.dart</title>
 </g>
 <g>
   <path d="M 880.0 16796.0 H 1682.0 Q 1688.0 16796.0 1688.0 16802.0 V 21675.0 Q 1688.0 21681.0 1682.0 21681.0 H 876.0" class="edgeVertical"/>
@@ -9498,12 +9502,8 @@
   <title>models/debug_command.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 7374.0 H 1685.0 Q 1691.0 7374.0 1691.0 7380.0 V 14903.0 Q 1691.0 14909.0 1685.0 14909.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/quality_change_line.dart ▶ providers/open_documents_notifier.dart</title>
-</g>
-<g>
-  <path d="M 832.0 1620.0 H 1685.0 Q 1691.0 1620.0 1691.0 1626.0 V 7069.0 Q 1691.0 7075.0 1685.0 7075.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/localization/localization_setup_widget.dart ▶ widgets/action_card.dart</title>
+  <path d="M 832.0 2668.0 H 1685.0 Q 1691.0 2668.0 1691.0 2674.0 V 8125.0 Q 1691.0 8131.0 1685.0 8131.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/accessibility_panel.dart ▶ widgets/detail_section.dart</title>
 </g>
 <g>
   <path d="M 880.0 16348.0 H 1685.0 Q 1691.0 16348.0 1691.0 16354.0 V 21227.0 Q 1691.0 21233.0 1685.0 21233.0 H 876.0" class="edgeVertical"/>
@@ -9514,8 +9514,8 @@
   <title>models/editor_search.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2668.0 H 1688.0 Q 1694.0 2668.0 1694.0 2674.0 V 8125.0 Q 1694.0 8131.0 1688.0 8131.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/accessibility_panel.dart ▶ widgets/detail_section.dart</title>
+  <path d="M 880.0 5178.0 H 1688.0 Q 1694.0 5178.0 1694.0 5184.0 V 10685.0 Q 1694.0 10691.0 1688.0 10691.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ widgets/compact_icon_button.dart</title>
 </g>
 <g>
   <path d="M 880.0 16284.0 H 1688.0 Q 1694.0 16284.0 1694.0 16290.0 V 21163.0 Q 1694.0 21169.0 1688.0 21169.0 H 876.0" class="edgeVertical"/>
@@ -9726,8 +9726,8 @@
   <title>models/quality_issues.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5242.0 H 1736.0 Q 1742.0 5242.0 1742.0 5248.0 V 10877.0 Q 1742.0 10883.0 1736.0 10883.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_toolbar.dart ▶ widgets/status_tone_style.dart</title>
+  <path d="M 880.0 5050.0 H 1736.0 Q 1742.0 5050.0 1742.0 5056.0 V 10685.0 Q 1742.0 10691.0 1736.0 10691.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_watch_list.dart ▶ widgets/compact_icon_button.dart</title>
 </g>
 <g>
   <path d="M 880.0 15144.0 H 1736.0 Q 1742.0 15144.0 1742.0 15150.0 V 20267.0 Q 1742.0 20273.0 1736.0 20273.0 H 876.0" class="edgeVertical"/>
@@ -9738,8 +9738,8 @@
   <title>models/repeated_settings_review.dart ▶ models/source_location.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5050.0 H 1739.0 Q 1745.0 5050.0 1745.0 5056.0 V 10685.0 Q 1745.0 10691.0 1739.0 10691.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_watch_list.dart ▶ widgets/compact_icon_button.dart</title>
+  <path d="M 880.0 4602.0 H 1739.0 Q 1745.0 4602.0 1745.0 4608.0 V 10237.0 Q 1745.0 10243.0 1739.0 10243.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/spelling_card.dart ▶ widgets/section_list.dart</title>
 </g>
 <g>
   <path d="M 880.0 17596.0 H 1739.0 Q 1745.0 17596.0 1745.0 17602.0 V 22731.0 Q 1745.0 22737.0 1739.0 22737.0 H 876.0" class="edgeVertical"/>
@@ -9750,8 +9750,12 @@
   <title>models/code_references.dart ▶ constants/data_keys.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4602.0 H 1742.0 Q 1748.0 4602.0 1748.0 4608.0 V 10237.0 Q 1748.0 10243.0 1742.0 10243.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/spelling_card.dart ▶ widgets/section_list.dart</title>
+  <path d="M 880.0 7534.0 H 1742.0 Q 1748.0 7534.0 1748.0 7540.0 V 16081.0 Q 1748.0 16087.0 1742.0 16087.0 H 876.0" class="edgeVertical"/>
+  <title>widgets/score_gauge.dart ▶ theme/app_theme.dart</title>
+</g>
+<g>
+  <path d="M 832.0 1524.0 H 1742.0 Q 1748.0 1524.0 1748.0 1530.0 V 7165.0 Q 1748.0 7171.0 1742.0 7171.0 H 876.0" class="edgeVertical"/>
+  <title>panels/right/localization/localization_panel.dart ▶ widgets/locale_badges.dart</title>
 </g>
 <g>
   <path d="M 880.0 17596.0 H 1742.0 Q 1748.0 17596.0 1748.0 17602.0 V 22763.0 Q 1748.0 22769.0 1742.0 22769.0 H 876.0" class="edgeVertical"/>
@@ -9762,12 +9766,8 @@
   <title>models/color_contrast_issues.dart ▶ constants/core_constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 7534.0 H 1745.0 Q 1751.0 7534.0 1751.0 7540.0 V 16081.0 Q 1751.0 16087.0 1745.0 16087.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/score_gauge.dart ▶ theme/app_theme.dart</title>
-</g>
-<g>
-  <path d="M 832.0 1524.0 H 1745.0 Q 1751.0 1524.0 1751.0 1530.0 V 7165.0 Q 1751.0 7171.0 1745.0 7171.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/localization/localization_panel.dart ▶ widgets/locale_badges.dart</title>
+  <path d="M 832.0 3456.0 H 1745.0 Q 1751.0 3456.0 1751.0 3462.0 V 9149.0 Q 1751.0 9155.0 1745.0 9155.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/editor/editor_screen_font_view.dart ▶ widgets/viewer_toolbar.dart</title>
 </g>
 <g>
   <path d="M 880.0 17596.0 H 1745.0 Q 1751.0 17596.0 1751.0 17602.0 V 22795.0 Q 1751.0 22801.0 1745.0 22801.0 H 876.0" class="edgeVertical"/>
@@ -9782,8 +9782,8 @@
   <title>services/audio_playback.dart ▶ services/generations.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3456.0 H 1748.0 Q 1754.0 3456.0 1754.0 3462.0 V 9149.0 Q 1754.0 9155.0 1748.0 9155.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/editor/editor_screen_font_view.dart ▶ widgets/viewer_toolbar.dart</title>
+  <path d="M 856.0 2142.0 H 1748.0 Q 1754.0 2142.0 1754.0 2148.0 V 7837.0 Q 1754.0 7843.0 1748.0 7843.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/platform_info_section.dart ▶ widgets/platform_icon.dart</title>
 </g>
 <g>
   <path d="M 880.0 12840.0 H 1748.0 Q 1754.0 12840.0 1754.0 12846.0 V 18059.0 Q 1754.0 18065.0 1748.0 18065.0 H 876.0" class="edgeVertical"/>
@@ -9794,8 +9794,8 @@
   <title>models/repeated_settings_review.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2142.0 H 1751.0 Q 1757.0 2142.0 1757.0 2148.0 V 7837.0 Q 1757.0 7843.0 1751.0 7843.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/platform_info_section.dart ▶ widgets/platform_icon.dart</title>
+  <path d="M 880.0 5178.0 H 1751.0 Q 1757.0 5178.0 1757.0 5184.0 V 10877.0 Q 1757.0 10883.0 1751.0 10883.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ widgets/status_tone_style.dart</title>
 </g>
 <g>
   <path d="M 880.0 17596.0 H 1751.0 Q 1757.0 17596.0 1757.0 17602.0 V 22827.0 Q 1757.0 22833.0 1751.0 22833.0 H 876.0" class="edgeVertical"/>
@@ -10015,7 +10015,7 @@
 </g>
 <g>
   <path d="M 832.0 2700.0 H 1805.0 Q 1811.0 2700.0 1811.0 2706.0 V 8541.0 Q 1811.0 8547.0 1805.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/project_overview_panel.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/center/project_overview_panel.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 17564.0 H 1805.0 Q 1811.0 17564.0 1811.0 17570.0 V 23083.0 Q 1811.0 23089.0 1805.0 23089.0 H 876.0" class="edgeVertical"/>
@@ -10131,7 +10131,7 @@
 </g>
 <g>
   <path d="M 832.0 2604.0 H 1832.0 Q 1838.0 2604.0 1838.0 2610.0 V 8541.0 Q 1838.0 8547.0 1832.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/center_panel.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/center/center_panel.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 12104.0 H 1832.0 Q 1838.0 12104.0 1838.0 12110.0 V 17963.0 Q 1838.0 17969.0 1832.0 17969.0 H 876.0" class="edgeVertical"/>
@@ -10695,7 +10695,7 @@
 </g>
 <g>
   <path d="M 856.0 2046.0 H 1994.0 Q 2000.0 2046.0 2000.0 2052.0 V 8541.0 Q 2000.0 8547.0 1994.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/git_commit_row.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/left/git_commit_row.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 16380.0 H 1997.0 Q 2003.0 16380.0 2003.0 16386.0 V 23435.0 Q 2003.0 23441.0 1997.0 23441.0 H 876.0" class="edgeVertical"/>
@@ -10710,16 +10710,16 @@
   <title>services/quick_fix_handler.dart ▶ services/quick_fix_handler.sort_dependencies_handler.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5562.0 H 2000.0 Q 2006.0 5562.0 2006.0 5568.0 V 12087.0 Q 2006.0 12093.0 2000.0 12093.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/file_outline.dart ▶ providers/outline_controller.dart</title>
+  <path d="M 880.0 5210.0 H 2000.0 Q 2006.0 5210.0 2006.0 5216.0 V 11709.0 Q 2006.0 11715.0 2000.0 11715.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/side_panel_tabs.dart ▶ widgets/panel_tab_spec.dart</title>
 </g>
 <g>
   <path d="M 880.0 16380.0 H 2003.0 Q 2009.0 16380.0 2009.0 16386.0 V 23467.0 Q 2009.0 23473.0 2003.0 23473.0 H 876.0" class="edgeVertical"/>
   <title>services/file_layout_analyzer.dart ▶ services/file_layout_analyzer.library.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 2003.0 Q 2009.0 5178.0 2009.0 5184.0 V 11709.0 Q 2009.0 11715.0 2003.0 11715.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/side_panel_tabs.dart ▶ widgets/panel_tab_spec.dart</title>
+  <path d="M 880.0 5562.0 H 2003.0 Q 2009.0 5562.0 2009.0 5568.0 V 12087.0 Q 2009.0 12093.0 2003.0 12093.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/file_outline.dart ▶ providers/outline_controller.dart</title>
 </g>
 <g>
   <path d="M 880.0 17532.0 H 2006.0 Q 2012.0 17532.0 2012.0 17538.0 V 24619.0 Q 2012.0 24625.0 2006.0 24625.0 H 876.0" class="edgeVertical"/>
@@ -10751,7 +10751,7 @@
 </g>
 <g>
   <path d="M 856.0 1982.0 H 2015.0 Q 2021.0 1982.0 2021.0 1988.0 V 8541.0 Q 2021.0 8547.0 2015.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/organized_panel.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/left/organized_panel.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 14024.0 H 2018.0 Q 2024.0 14024.0 2024.0 14030.0 V 21195.0 Q 2024.0 21201.0 2018.0 21201.0 H 876.0" class="edgeVertical"/>
@@ -10775,7 +10775,7 @@
 </g>
 <g>
   <path d="M 856.0 1918.0 H 2024.0 Q 2030.0 1918.0 2030.0 1924.0 V 8541.0 Q 2030.0 8547.0 2024.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/git_panel.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/left/git_panel.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 17532.0 H 2027.0 Q 2033.0 17532.0 2033.0 17538.0 V 24747.0 Q 2033.0 24753.0 2027.0 24753.0 H 876.0" class="edgeVertical"/>
@@ -10807,7 +10807,7 @@
 </g>
 <g>
   <path d="M 856.0 1886.0 H 2036.0 Q 2042.0 1886.0 2042.0 1892.0 V 8541.0 Q 2042.0 8547.0 2036.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/search_panel.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/left/search_panel.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 16540.0 H 2039.0 Q 2045.0 16540.0 2045.0 16546.0 V 23819.0 Q 2045.0 23825.0 2039.0 23825.0 H 876.0" class="edgeVertical"/>
@@ -10826,16 +10826,16 @@
   <title>providers/git_repo_controller.dart ▶ services/chat_model.dart</title>
 </g>
 <g>
-  <path d="M 880.0 504.0 H 2042.0 Q 2048.0 504.0 2048.0 510.0 V 7165.0 Q 2048.0 7171.0 2042.0 7171.0 H 876.0" class="edgeVertical"/>
-  <title>screens/create_project_step2.dart ▶ widgets/locale_badges.dart</title>
+  <path d="M 880.0 5210.0 H 2042.0 Q 2048.0 5210.0 2048.0 5216.0 V 11869.0 Q 2048.0 11875.0 2042.0 11875.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/side_panel_tabs.dart ▶ widgets/svg_icon.dart</title>
 </g>
 <g>
   <path d="M 880.0 16540.0 H 2045.0 Q 2051.0 16540.0 2051.0 16546.0 V 23851.0 Q 2051.0 23857.0 2045.0 23857.0 H 876.0" class="edgeVertical"/>
   <title>services/outline_parser.dart ▶ services/outline_parser.outline_visitor.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5498.0 H 2045.0 Q 2051.0 5498.0 2051.0 5504.0 V 12183.0 Q 2051.0 12189.0 2045.0 12189.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_variable_tree.dart ▶ providers/debugger_notifier.dart</title>
+  <path d="M 880.0 504.0 H 2045.0 Q 2051.0 504.0 2051.0 510.0 V 7165.0 Q 2051.0 7171.0 2045.0 7171.0 H 876.0" class="edgeVertical"/>
+  <title>screens/create_project_step2.dart ▶ widgets/locale_badges.dart</title>
 </g>
 <g>
   <path d="M 880.0 21052.0 H 2048.0 Q 2054.0 21052.0 2054.0 21058.0 V 36959.0 Q 2054.0 36965.0 2048.0 36965.0 H 876.0" class="edgeVertical"/>
@@ -10846,16 +10846,16 @@
   <title>providers/preview_service_providers.dart ▶ services/preview_size_fixer.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2142.0 H 2048.0 Q 2054.0 2142.0 2054.0 2148.0 V 8829.0 Q 2054.0 8835.0 2048.0 8835.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/platform_info_section.dart ▶ widgets/section_panel.dart</title>
+  <path d="M 880.0 5498.0 H 2048.0 Q 2054.0 5498.0 2054.0 5504.0 V 12183.0 Q 2054.0 12189.0 2048.0 12189.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_variable_tree.dart ▶ providers/debugger_notifier.dart</title>
 </g>
 <g>
   <path d="M 880.0 16540.0 H 2051.0 Q 2057.0 16540.0 2057.0 16546.0 V 23883.0 Q 2057.0 23889.0 2051.0 23889.0 H 876.0" class="edgeVertical"/>
   <title>services/outline_parser.dart ▶ services/outline_parser.return_collector.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1886.0 H 2051.0 Q 2057.0 1886.0 2057.0 1892.0 V 8573.0 Q 2057.0 8579.0 2051.0 8579.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/search_panel.dart ▶ widgets/empty_state.dart</title>
+  <path d="M 856.0 2142.0 H 2051.0 Q 2057.0 2142.0 2057.0 2148.0 V 8829.0 Q 2057.0 8835.0 2051.0 8835.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/platform_info_section.dart ▶ widgets/section_panel.dart</title>
 </g>
 <g>
   <path d="M 880.0 21020.0 H 2054.0 Q 2060.0 21020.0 2060.0 21026.0 V 36959.0 Q 2060.0 36965.0 2054.0 36965.0 H 876.0" class="edgeVertical"/>
@@ -10866,8 +10866,8 @@
   <title>providers/preview_service_providers.dart ▶ services/preview_scanner.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 2054.0 Q 2060.0 5178.0 2060.0 5184.0 V 11869.0 Q 2060.0 11875.0 2054.0 11875.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/side_panel_tabs.dart ▶ widgets/svg_icon.dart</title>
+  <path d="M 856.0 1886.0 H 2054.0 Q 2060.0 1886.0 2060.0 1892.0 V 8573.0 Q 2060.0 8579.0 2054.0 8579.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/search_panel.dart ▶ widgets/empty_state.dart</title>
 </g>
 <g>
   <path d="M 880.0 16540.0 H 2057.0 Q 2063.0 16540.0 2063.0 16546.0 V 23915.0 Q 2063.0 23921.0 2057.0 23921.0 H 876.0" class="edgeVertical"/>
@@ -11034,64 +11034,64 @@
   <title>services/reference_finder.dart ▶ services/reference_finder.callee_visitor.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5242.0 H 2111.0 Q 2117.0 5242.0 2117.0 5248.0 V 12183.0 Q 2117.0 12189.0 2111.0 12189.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_toolbar.dart ▶ providers/debugger_notifier.dart</title>
-</g>
-<g>
-  <path d="M 880.0 16252.0 H 2114.0 Q 2120.0 16252.0 2120.0 16258.0 V 24843.0 Q 2120.0 24849.0 2114.0 24849.0 H 876.0" class="edgeVertical"/>
-  <title>services/reference_finder.dart ▶ services/reference_finder.callees_request.dart</title>
-</g>
-<g>
-  <path d="M 880.0 5562.0 H 2114.0 Q 2120.0 5562.0 2120.0 5568.0 V 12503.0 Q 2120.0 12509.0 2114.0 12509.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5562.0 H 2111.0 Q 2117.0 5562.0 2117.0 5568.0 V 12503.0 Q 2117.0 12509.0 2111.0 12509.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/file_outline.dart ▶ providers/editor_navigation.dart</title>
 </g>
 <g>
-  <path d="M 880.0 12168.0 H 2117.0 Q 2123.0 12168.0 2123.0 12174.0 V 20683.0 Q 2123.0 20689.0 2117.0 20689.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 12168.0 H 2114.0 Q 2120.0 12168.0 2120.0 12174.0 V 20683.0 Q 2120.0 20689.0 2114.0 20689.0 H 876.0" class="edgeVertical"/>
   <title>providers/analyzer_fix_controller.dart ▶ services/blocking_task.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2668.0 H 2117.0 Q 2123.0 2668.0 2123.0 2674.0 V 9629.0 Q 2123.0 9635.0 2117.0 9635.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2668.0 H 2114.0 Q 2120.0 2668.0 2120.0 2674.0 V 9629.0 Q 2120.0 9635.0 2114.0 9635.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/accessibility_panel.dart ▶ widgets/card_grid.dart</title>
 </g>
 <g>
-  <path d="M 880.0 12136.0 H 2120.0 Q 2126.0 12136.0 2126.0 12142.0 V 20683.0 Q 2126.0 20689.0 2120.0 20689.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 12136.0 H 2117.0 Q 2123.0 12136.0 2123.0 12142.0 V 20683.0 Q 2123.0 20689.0 2117.0 20689.0 H 876.0" class="edgeVertical"/>
   <title>providers/quick_fix_controller.dart ▶ services/blocking_task.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1854.0 H 2120.0 Q 2126.0 1854.0 2126.0 1860.0 V 8829.0 Q 2126.0 8835.0 2120.0 8835.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1854.0 H 2117.0 Q 2123.0 1854.0 2123.0 1860.0 V 8829.0 Q 2123.0 8835.0 2117.0 8835.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/packages_panel.dart ▶ widgets/section_panel.dart</title>
 </g>
 <g>
-  <path d="M 880.0 12136.0 H 2123.0 Q 2129.0 12136.0 2129.0 12142.0 V 20715.0 Q 2129.0 20721.0 2123.0 20721.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 12136.0 H 2120.0 Q 2126.0 12136.0 2126.0 12142.0 V 20715.0 Q 2126.0 20721.0 2120.0 20721.0 H 876.0" class="edgeVertical"/>
   <title>providers/quick_fix_controller.dart ▶ services/chat_model.dart</title>
 </g>
 <g>
-  <path d="M 880.0 440.0 H 2123.0 Q 2129.0 440.0 2129.0 446.0 V 7421.0 Q 2129.0 7427.0 2123.0 7427.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 440.0 H 2120.0 Q 2126.0 440.0 2126.0 446.0 V 7421.0 Q 2126.0 7427.0 2120.0 7427.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_step1.dart ▶ widgets/status_indicator.dart</title>
+</g>
+<g>
+  <path d="M 880.0 16252.0 H 2123.0 Q 2129.0 16252.0 2129.0 16258.0 V 24843.0 Q 2129.0 24849.0 2123.0 24849.0 H 876.0" class="edgeVertical"/>
+  <title>services/reference_finder.dart ▶ services/reference_finder.callees_request.dart</title>
+</g>
+<g>
+  <path d="M 832.0 2918.0 H 2123.0 Q 2129.0 2918.0 2129.0 2924.0 V 9917.0 Q 2129.0 9923.0 2123.0 9923.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/architecture/architecture_panel.dart ▶ widgets/choice_buttons.dart</title>
 </g>
 <g>
   <path d="M 880.0 16252.0 H 2126.0 Q 2132.0 16252.0 2132.0 16258.0 V 24875.0 Q 2132.0 24881.0 2126.0 24881.0 H 876.0" class="edgeVertical"/>
   <title>services/reference_finder.dart ▶ services/reference_finder.check_compiles_request.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2918.0 H 2126.0 Q 2132.0 2918.0 2132.0 2924.0 V 9917.0 Q 2132.0 9923.0 2126.0 9923.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/architecture/architecture_panel.dart ▶ widgets/choice_buttons.dart</title>
+  <path d="M 832.0 3424.0 H 2126.0 Q 2132.0 3424.0 2132.0 3430.0 V 10429.0 Q 2132.0 10435.0 2126.0 10435.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/editor/editor_screen_audio_view.dart ▶ widgets/message_box.dart</title>
 </g>
 <g>
   <path d="M 880.0 16252.0 H 2129.0 Q 2135.0 16252.0 2135.0 16258.0 V 24907.0 Q 2135.0 24913.0 2129.0 24913.0 H 876.0" class="edgeVertical"/>
   <title>services/reference_finder.dart ▶ services/reference_finder.declaration_request.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3424.0 H 2129.0 Q 2135.0 3424.0 2135.0 3430.0 V 10429.0 Q 2135.0 10435.0 2129.0 10435.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/editor/editor_screen_audio_view.dart ▶ widgets/message_box.dart</title>
+  <path d="M 832.0 3680.0 H 2129.0 Q 2135.0 3680.0 2135.0 3686.0 V 10685.0 Q 2135.0 10691.0 2129.0 10691.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/editor/editor_screen_status_bar.dart ▶ widgets/compact_icon_button.dart</title>
 </g>
 <g>
   <path d="M 880.0 16252.0 H 2132.0 Q 2138.0 16252.0 2138.0 16258.0 V 24939.0 Q 2138.0 24945.0 2132.0 24945.0 H 876.0" class="edgeVertical"/>
   <title>services/reference_finder.dart ▶ services/reference_finder.definition_request.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3680.0 H 2132.0 Q 2138.0 3680.0 2138.0 3686.0 V 10685.0 Q 2138.0 10691.0 2132.0 10691.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/editor/editor_screen_status_bar.dart ▶ widgets/compact_icon_button.dart</title>
+  <path d="M 880.0 5178.0 H 2132.0 Q 2138.0 5178.0 2138.0 5184.0 V 12183.0 Q 2138.0 12189.0 2132.0 12189.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ providers/debugger_notifier.dart</title>
 </g>
 <g>
   <path d="M 880.0 16252.0 H 2135.0 Q 2141.0 16252.0 2141.0 16258.0 V 24971.0 Q 2141.0 24977.0 2135.0 24977.0 H 876.0" class="edgeVertical"/>
@@ -11299,7 +11299,7 @@
 </g>
 <g>
   <path d="M 832.0 1338.0 H 2210.0 Q 2216.0 1338.0 2216.0 1344.0 V 8541.0 Q 2216.0 8547.0 2210.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/image_details_panel.dart ▶ widgets/loading_indicator.dart</title>
+  <title>panels/right/image_details_panel.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 17916.0 H 2213.0 Q 2219.0 17916.0 2219.0 17922.0 V 27301.0 Q 2219.0 27307.0 2213.0 27307.0 H 876.0" class="edgeVertical"/>
@@ -11618,32 +11618,32 @@
   <title>services/dead_parameter_analyzer.dart ▶ models/dead_parameter.dart</title>
 </g>
 <g>
-  <path d="M 832.0 954.0 H 2330.0 Q 2336.0 954.0 2336.0 960.0 V 8381.0 Q 2336.0 8387.0 2330.0 8387.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/file_layout_list.dart ▶ widgets/fix_action.dart</title>
+  <path d="M 880.0 5210.0 H 2330.0 Q 2336.0 5210.0 2336.0 5216.0 V 12631.0 Q 2336.0 12637.0 2330.0 12637.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/side_panel_tabs.dart ▶ providers/panel_actions.dart</title>
 </g>
 <g>
   <path d="M 880.0 19036.0 H 2333.0 Q 2339.0 19036.0 2339.0 19042.0 V 29317.0 Q 2339.0 29323.0 2333.0 29323.0 H 876.0" class="edgeVertical"/>
   <title>services/string_lookup_passer.dart ▶ models/string_rewrite.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1524.0 H 2333.0 Q 2339.0 1524.0 2339.0 1530.0 V 8957.0 Q 2339.0 8963.0 2333.0 8963.0 H 876.0" class="edgeVertical"/>
-  <title>panels/right/localization/localization_panel.dart ▶ widgets/filter_field.dart</title>
+  <path d="M 832.0 954.0 H 2333.0 Q 2339.0 954.0 2339.0 960.0 V 8381.0 Q 2339.0 8387.0 2333.0 8387.0 H 876.0" class="edgeVertical"/>
+  <title>panels/right/file_layout_list.dart ▶ widgets/fix_action.dart</title>
 </g>
 <g>
   <path d="M 880.0 16284.0 H 2336.0 Q 2342.0 16284.0 2342.0 16290.0 V 26571.0 Q 2342.0 26577.0 2336.0 26577.0 H 876.0" class="edgeVertical"/>
   <title>services/view_dialog_analyzer.dart ▶ services/dart_references.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2636.0 H 2336.0 Q 2342.0 2636.0 2342.0 2642.0 V 10077.0 Q 2342.0 10083.0 2336.0 10083.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/app_icons_panel.dart ▶ widgets/app_icon_image.dart</title>
+  <path d="M 832.0 1524.0 H 2336.0 Q 2342.0 1524.0 2342.0 1530.0 V 8957.0 Q 2342.0 8963.0 2336.0 8963.0 H 876.0" class="edgeVertical"/>
+  <title>panels/right/localization/localization_panel.dart ▶ widgets/filter_field.dart</title>
 </g>
 <g>
   <path d="M 880.0 19196.0 H 2339.0 Q 2345.0 19196.0 2345.0 19202.0 V 29509.0 Q 2345.0 29515.0 2339.0 29515.0 H 876.0" class="edgeVertical"/>
   <title>services/l10n_generator.dart ▶ models/l10n_config.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 2339.0 Q 2345.0 5178.0 2345.0 5184.0 V 12631.0 Q 2345.0 12637.0 2339.0 12637.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/side_panel_tabs.dart ▶ providers/panel_actions.dart</title>
+  <path d="M 832.0 2636.0 H 2339.0 Q 2345.0 2636.0 2345.0 2642.0 V 10077.0 Q 2345.0 10083.0 2339.0 10083.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/app_icons_panel.dart ▶ widgets/app_icon_image.dart</title>
 </g>
 <g>
   <path d="M 880.0 17948.0 H 2342.0 Q 2348.0 17948.0 2348.0 17954.0 V 28261.0 Q 2348.0 28267.0 2342.0 28267.0 H 876.0" class="edgeVertical"/>
@@ -12319,7 +12319,7 @@
 </g>
 <g>
   <path d="M 880.0 408.0 H 2591.0 Q 2597.0 408.0 2597.0 414.0 V 8541.0 Q 2597.0 8547.0 2591.0 8547.0 H 876.0" class="edgeVertical"/>
-  <title>screens/create_project_screen.dart ▶ widgets/loading_indicator.dart</title>
+  <title>screens/create_project_screen.dart ▶ widgets/loading_placeholder.dart</title>
 </g>
 <g>
   <path d="M 880.0 18876.0 H 2594.0 Q 2600.0 18876.0 2600.0 18882.0 V 30501.0 Q 2600.0 30507.0 2594.0 30507.0 H 876.0" class="edgeVertical"/>
@@ -12838,32 +12838,32 @@
   <title>services/git_porcelain.dart ▶ models/git_file_status.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5658.0 H 2786.0 Q 2792.0 5658.0 2792.0 5664.0 V 14487.0 Q 2792.0 14493.0 2786.0 14493.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/output_panel.dart ▶ providers/app_providers.dart</title>
+  <path d="M 880.0 5242.0 H 2786.0 Q 2792.0 5242.0 2792.0 5248.0 V 14071.0 Q 2792.0 14077.0 2786.0 14077.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/ollama_setup_action.dart ▶ providers/ollama_status_notifier.dart</title>
 </g>
 <g>
   <path d="M 880.0 19036.0 H 2789.0 Q 2795.0 19036.0 2795.0 19042.0 V 31685.0 Q 2795.0 31691.0 2789.0 31691.0 H 876.0" class="edgeVertical"/>
   <title>services/string_lookup_passer.dart ▶ models/readable_error.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2110.0 H 2789.0 Q 2795.0 2110.0 2795.0 2116.0 V 10941.0 Q 2795.0 10947.0 2789.0 10947.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/execute_panel.dart ▶ widgets/panel_scroll_view.dart</title>
+  <path d="M 880.0 5658.0 H 2789.0 Q 2795.0 5658.0 2795.0 5664.0 V 14487.0 Q 2795.0 14493.0 2789.0 14493.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/output_panel.dart ▶ providers/app_providers.dart</title>
 </g>
 <g>
   <path d="M 880.0 17660.0 H 2792.0 Q 2798.0 17660.0 2798.0 17666.0 V 30341.0 Q 2798.0 30347.0 2792.0 30347.0 H 876.0" class="edgeVertical"/>
   <title>services/arb_translator.dart ▶ models/quick_fix.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5018.0 H 2792.0 Q 2798.0 5018.0 2798.0 5024.0 V 13879.0 Q 2798.0 13885.0 2792.0 13885.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/file_action.dart ▶ providers/right_panel_tab.dart</title>
+  <path d="M 856.0 2110.0 H 2792.0 Q 2798.0 2110.0 2798.0 2116.0 V 10941.0 Q 2798.0 10947.0 2792.0 10947.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/execute_panel.dart ▶ widgets/panel_scroll_view.dart</title>
 </g>
 <g>
   <path d="M 880.0 17820.0 H 2795.0 Q 2801.0 17820.0 2801.0 17826.0 V 30501.0 Q 2801.0 30507.0 2795.0 30507.0 H 876.0" class="edgeVertical"/>
   <title>services/build_artifacts_inspector.dart ▶ models/project_paths.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5210.0 H 2795.0 Q 2801.0 5210.0 2801.0 5216.0 V 14071.0 Q 2801.0 14077.0 2795.0 14077.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/ollama_setup_action.dart ▶ providers/ollama_status_notifier.dart</title>
+  <path d="M 880.0 5018.0 H 2795.0 Q 2801.0 5018.0 2801.0 5024.0 V 13879.0 Q 2801.0 13885.0 2795.0 13885.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/file_action.dart ▶ providers/right_panel_tab.dart</title>
 </g>
 <g>
   <path d="M 880.0 19004.0 H 2798.0 Q 2804.0 19004.0 2804.0 19010.0 V 31685.0 Q 2804.0 31691.0 2798.0 31691.0 H 876.0" class="edgeVertical"/>
@@ -13782,7 +13782,7 @@
   <title>services/view_dialog_analyzer.dart ▶ models/project_paths.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 3140.0 Q 3146.0 5178.0 3146.0 5184.0 V 15383.0 Q 3146.0 15389.0 3140.0 15389.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5210.0 H 3140.0 Q 3146.0 5210.0 3146.0 5216.0 V 15383.0 Q 3146.0 15389.0 3140.0 15389.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/side_panel_tabs.dart ▶ providers/side_panel.dart</title>
 </g>
 <g>
@@ -14018,36 +14018,36 @@
   <title>widget_services/native_menu_builder.dart ▶ providers/active_terminal.dart</title>
 </g>
 <g>
-  <path d="M 880.0 13800.0 H 3230.0 Q 3236.0 13800.0 3236.0 13806.0 V 28549.0 Q 3236.0 28555.0 3230.0 28555.0 H 876.0" class="edgeVertical"/>
-  <title>providers/architecture_edge_style_notifier.dart ▶ models/architecture_layout.dart</title>
-</g>
-<g>
-  <path d="M 832.0 3110.0 H 3230.0 Q 3236.0 3110.0 3236.0 3116.0 V 13783.0 Q 3236.0 13789.0 3230.0 13789.0 H 876.0" class="edgeVertical"/>
-  <title>panels/center/architecture/architecture_edge_style_buttons.dart ▶ providers/architecture_edge_style_notifier.dart</title>
-</g>
-<g>
-  <path d="M 880.0 13032.0 H 3233.0 Q 3239.0 13032.0 3239.0 13038.0 V 27781.0 Q 3239.0 27787.0 3233.0 27787.0 H 876.0" class="edgeVertical"/>
-  <title>providers/code_references_provider.dart ▶ models/code_references.dart</title>
-</g>
-<g>
-  <path d="M 856.0 2078.0 H 3233.0 Q 3239.0 2078.0 3239.0 2084.0 V 12759.0 Q 3239.0 12765.0 3233.0 12765.0 H 876.0" class="edgeVertical"/>
-  <title>panels/left/test_panel.dart ▶ providers/coverage_providers.dart</title>
-</g>
-<g>
-  <path d="M 880.0 16508.0 H 3236.0 Q 3242.0 16508.0 3242.0 16514.0 V 31301.0 Q 3242.0 31307.0 3236.0 31307.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 16508.0 H 3230.0 Q 3236.0 16508.0 3236.0 16514.0 V 31301.0 Q 3236.0 31307.0 3230.0 31307.0 H 876.0" class="edgeVertical"/>
   <title>services/code_edit_agent.dart ▶ models/model_message.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4698.0 H 3236.0 Q 3242.0 4698.0 3242.0 4704.0 V 15383.0 Q 3242.0 15389.0 3236.0 15389.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/native_menu_builder.dart ▶ providers/side_panel.dart</title>
+  <path d="M 880.0 5210.0 H 3230.0 Q 3236.0 5210.0 3236.0 5216.0 V 15863.0 Q 3236.0 15869.0 3230.0 15869.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/side_panel_tabs.dart ▶ providers/panel_tab.dart</title>
+</g>
+<g>
+  <path d="M 880.0 13800.0 H 3233.0 Q 3239.0 13800.0 3239.0 13806.0 V 28549.0 Q 3239.0 28555.0 3233.0 28555.0 H 876.0" class="edgeVertical"/>
+  <title>providers/architecture_edge_style_notifier.dart ▶ models/architecture_layout.dart</title>
+</g>
+<g>
+  <path d="M 832.0 3110.0 H 3233.0 Q 3239.0 3110.0 3239.0 3116.0 V 13783.0 Q 3239.0 13789.0 3233.0 13789.0 H 876.0" class="edgeVertical"/>
+  <title>panels/center/architecture/architecture_edge_style_buttons.dart ▶ providers/architecture_edge_style_notifier.dart</title>
+</g>
+<g>
+  <path d="M 880.0 13032.0 H 3236.0 Q 3242.0 13032.0 3242.0 13038.0 V 27781.0 Q 3242.0 27787.0 3236.0 27787.0 H 876.0" class="edgeVertical"/>
+  <title>providers/code_references_provider.dart ▶ models/code_references.dart</title>
+</g>
+<g>
+  <path d="M 856.0 2078.0 H 3236.0 Q 3242.0 2078.0 3242.0 2084.0 V 12759.0 Q 3242.0 12765.0 3236.0 12765.0 H 876.0" class="edgeVertical"/>
+  <title>panels/left/test_panel.dart ▶ providers/coverage_providers.dart</title>
 </g>
 <g>
   <path d="M 880.0 16700.0 H 3239.0 Q 3245.0 16700.0 3245.0 16706.0 V 31525.0 Q 3245.0 31531.0 3239.0 31531.0 H 876.0" class="edgeVertical"/>
   <title>services/declaration_uses.dart ▶ models/search_result.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 3239.0 Q 3245.0 5178.0 3245.0 5184.0 V 15863.0 Q 3245.0 15869.0 3239.0 15869.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/side_panel_tabs.dart ▶ providers/panel_tab.dart</title>
+  <path d="M 880.0 4698.0 H 3239.0 Q 3245.0 4698.0 3245.0 4704.0 V 15383.0 Q 3245.0 15389.0 3239.0 15389.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/native_menu_builder.dart ▶ providers/side_panel.dart</title>
 </g>
 <g>
   <path d="M 880.0 16540.0 H 3242.0 Q 3248.0 16540.0 3248.0 16546.0 V 31365.0 Q 3248.0 31371.0 3242.0 31371.0 H 876.0" class="edgeVertical"/>
@@ -14086,7 +14086,7 @@
   <title>services/package_inliner.dart ▶ models/action_outcome.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5178.0 H 3254.0 Q 3260.0 5178.0 3260.0 5184.0 V 15959.0 Q 3260.0 15965.0 3254.0 15965.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5210.0 H 3254.0 Q 3260.0 5210.0 3260.0 5216.0 V 15959.0 Q 3260.0 15965.0 3254.0 15965.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/side_panel_tabs.dart ▶ providers/settable.dart</title>
 </g>
 <g>
@@ -16906,24 +16906,24 @@
   <title>providers/create_project_draft_notifier.dart ▶ models/create_project_step.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5242.0 H 4778.0 Q 4784.0 5242.0 4784.0 5248.0 V 27397.0 Q 4784.0 27403.0 4778.0 27403.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_toolbar.dart ▶ models/debug_command.dart</title>
-</g>
-<g>
-  <path d="M 880.0 5274.0 H 4781.0 Q 4787.0 5274.0 4787.0 5280.0 V 27429.0 Q 4787.0 27435.0 4781.0 27435.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5274.0 H 4778.0 Q 4784.0 5274.0 4784.0 5280.0 V 27429.0 Q 4784.0 27435.0 4778.0 27435.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/project_verdict_card.dart ▶ models/project_verdict.dart</title>
 </g>
 <g>
-  <path d="M 880.0 14024.0 H 4784.0 Q 4790.0 14024.0 4790.0 14030.0 V 36191.0 Q 4790.0 36197.0 4784.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 14024.0 H 4781.0 Q 4787.0 14024.0 4787.0 14030.0 V 36191.0 Q 4787.0 36197.0 4781.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>providers/command_runner.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 12328.0 H 4787.0 Q 4793.0 12328.0 4793.0 12334.0 V 34501.0 Q 4793.0 34507.0 4787.0 34507.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 12328.0 H 4784.0 Q 4790.0 12328.0 4790.0 12334.0 V 34501.0 Q 4790.0 34507.0 4784.0 34507.0 H 876.0" class="edgeVertical"/>
   <title>providers/create_project_draft_notifier.dart ▶ models/creation_step.dart</title>
 </g>
 <g>
-  <path d="M 880.0 13096.0 H 4790.0 Q 4796.0 13096.0 4796.0 13102.0 V 35269.0 Q 4796.0 35275.0 4790.0 35275.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 13096.0 H 4787.0 Q 4793.0 13096.0 4793.0 13102.0 V 35269.0 Q 4793.0 35275.0 4787.0 35275.0 H 876.0" class="edgeVertical"/>
   <title>providers/quality_baseline_reader.dart ▶ models/quality_baseline.dart</title>
+</g>
+<g>
+  <path d="M 880.0 5178.0 H 4790.0 Q 4796.0 5178.0 4796.0 5184.0 V 27397.0 Q 4796.0 27403.0 4790.0 27403.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ models/debug_command.dart</title>
 </g>
 <g>
   <path d="M 880.0 13960.0 H 4793.0 Q 4799.0 13960.0 4799.0 13966.0 V 36191.0 Q 4799.0 36197.0 4793.0 36197.0 H 876.0" class="edgeVertical"/>
@@ -17086,20 +17086,20 @@
   <title>providers/left_panel_tab.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5242.0 H 4913.0 Q 4919.0 5242.0 4919.0 5248.0 V 28165.0 Q 4919.0 28171.0 4913.0 28171.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_toolbar.dart ▶ models/hot_reload.dart</title>
-</g>
-<g>
-  <path d="M 880.0 6676.0 H 4916.0 Q 4922.0 6676.0 4922.0 6682.0 V 29605.0 Q 4922.0 29611.0 4916.0 29611.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 6676.0 H 4913.0 Q 4919.0 6676.0 4919.0 6682.0 V 29605.0 Q 4919.0 29611.0 4913.0 29611.0 H 876.0" class="edgeVertical"/>
   <title>dialogs/issue_details_dialog.dart ▶ models/quality_issue.quality_finding.dart</title>
 </g>
 <g>
-  <path d="M 880.0 12296.0 H 4919.0 Q 4925.0 12296.0 4925.0 12302.0 V 35237.0 Q 4925.0 35243.0 4919.0 35243.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 12296.0 H 4916.0 Q 4922.0 12296.0 4922.0 12302.0 V 35237.0 Q 4922.0 35243.0 4916.0 35243.0 H 876.0" class="edgeVertical"/>
   <title>providers/preview_code_actions.dart ▶ models/preview_frame.dart</title>
 </g>
 <g>
-  <path d="M 880.0 14056.0 H 4922.0 Q 4928.0 14056.0 4928.0 14062.0 V 37023.0 Q 4928.0 37029.0 4922.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 14056.0 H 4919.0 Q 4925.0 14056.0 4925.0 14062.0 V 37023.0 Q 4925.0 37029.0 4919.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>providers/project_rename.dart ▶ constants/app_strings.dart</title>
+</g>
+<g>
+  <path d="M 880.0 5178.0 H 4922.0 Q 4928.0 5178.0 4928.0 5184.0 V 28165.0 Q 4928.0 28171.0 4922.0 28171.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ models/hot_reload.dart</title>
 </g>
 <g>
   <path d="M 880.0 4890.0 H 4925.0 Q 4931.0 4890.0 4931.0 4896.0 V 27877.0 Q 4931.0 27883.0 4925.0 27883.0 H 876.0" class="edgeVertical"/>
@@ -17794,24 +17794,24 @@
   <title>widget_services/file_outline.dart ▶ models/status_tone.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1524.0 H 5444.0 Q 5450.0 1524.0 5450.0 1530.0 V 27621.0 Q 5450.0 27627.0 5444.0 27627.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5242.0 H 5444.0 Q 5450.0 5242.0 5450.0 5248.0 V 31333.0 Q 5450.0 31339.0 5444.0 31339.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/ollama_setup_action.dart ▶ models/ollama_step.dart</title>
+</g>
+<g>
+  <path d="M 832.0 1524.0 H 5447.0 Q 5453.0 1524.0 5453.0 1530.0 V 27621.0 Q 5453.0 27627.0 5447.0 27627.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_panel.dart ▶ models/localization_state.dart</title>
 </g>
 <g>
-  <path d="M 832.0 954.0 H 5447.0 Q 5453.0 954.0 5453.0 960.0 V 27077.0 Q 5453.0 27083.0 5447.0 27083.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 954.0 H 5450.0 Q 5456.0 954.0 5456.0 960.0 V 27077.0 Q 5456.0 27083.0 5450.0 27083.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/file_layout_list.dart ▶ models/file_layout_review.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5018.0 H 5450.0 Q 5456.0 5018.0 5456.0 5024.0 V 31141.0 Q 5456.0 31147.0 5450.0 31147.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5018.0 H 5453.0 Q 5459.0 5018.0 5459.0 5024.0 V 31141.0 Q 5459.0 31147.0 5453.0 31147.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/file_action.dart ▶ models/folder_view.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5562.0 H 5453.0 Q 5459.0 5562.0 5459.0 5568.0 V 31685.0 Q 5459.0 31691.0 5453.0 31691.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5562.0 H 5456.0 Q 5462.0 5562.0 5462.0 5568.0 V 31685.0 Q 5462.0 31691.0 5456.0 31691.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/file_outline.dart ▶ models/readable_error.dart</title>
-</g>
-<g>
-  <path d="M 880.0 5210.0 H 5456.0 Q 5462.0 5210.0 5462.0 5216.0 V 31333.0 Q 5462.0 31339.0 5456.0 31339.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/ollama_setup_action.dart ▶ models/ollama_step.dart</title>
 </g>
 <g>
   <path d="M 880.0 10062.0 H 5459.0 Q 5465.0 10062.0 5465.0 10068.0 V 36191.0 Q 5465.0 36197.0 5459.0 36197.0 H 876.0" class="edgeVertical"/>
@@ -17886,12 +17886,12 @@
   <title>panels/left/packages_panel.dart ▶ models/pub_outdated.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5242.0 H 5513.0 Q 5519.0 5242.0 5519.0 5248.0 V 31653.0 Q 5519.0 31659.0 5513.0 31659.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_toolbar.dart ▶ models/status_tone.dart</title>
+  <path d="M 880.0 4858.0 H 5513.0 Q 5519.0 4858.0 5519.0 4864.0 V 31269.0 Q 5519.0 31275.0 5513.0 31275.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/local_model_menu.dart ▶ models/local_model.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4858.0 H 5516.0 Q 5522.0 4858.0 5522.0 4864.0 V 31269.0 Q 5522.0 31275.0 5516.0 31275.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/local_model_menu.dart ▶ models/local_model.dart</title>
+  <path d="M 880.0 5242.0 H 5516.0 Q 5522.0 5242.0 5522.0 5248.0 V 31653.0 Q 5522.0 31659.0 5516.0 31659.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/ollama_setup_action.dart ▶ models/status_tone.dart</title>
 </g>
 <g>
   <path d="M 880.0 9774.0 H 5519.0 Q 5525.0 9774.0 5525.0 9780.0 V 36191.0 Q 5525.0 36197.0 5519.0 36197.0 H 876.0" class="edgeVertical"/>
@@ -17902,20 +17902,20 @@
   <title>widget_services/native_menu_builder.dart ▶ models/folder_view.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5210.0 H 5525.0 Q 5531.0 5210.0 5531.0 5216.0 V 31653.0 Q 5531.0 31659.0 5525.0 31659.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/ollama_setup_action.dart ▶ models/status_tone.dart</title>
+  <path d="M 880.0 5242.0 H 5525.0 Q 5531.0 5242.0 5531.0 5248.0 V 31685.0 Q 5531.0 31691.0 5525.0 31691.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/ollama_setup_action.dart ▶ models/readable_error.dart</title>
 </g>
 <g>
   <path d="M 880.0 7246.0 H 5528.0 Q 5534.0 7246.0 5534.0 7252.0 V 33701.0 Q 5534.0 33707.0 5528.0 33707.0 H 876.0" class="edgeVertical"/>
   <title>widgets/action_time.dart ▶ models/clock_time.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4858.0 H 5531.0 Q 5537.0 4858.0 5537.0 4864.0 V 31333.0 Q 5537.0 31339.0 5531.0 31339.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/local_model_menu.dart ▶ models/ollama_step.dart</title>
+  <path d="M 880.0 5178.0 H 5531.0 Q 5537.0 5178.0 5537.0 5184.0 V 31653.0 Q 5537.0 31659.0 5531.0 31659.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ models/status_tone.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5210.0 H 5534.0 Q 5540.0 5210.0 5540.0 5216.0 V 31685.0 Q 5540.0 31691.0 5534.0 31691.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/ollama_setup_action.dart ▶ models/readable_error.dart</title>
+  <path d="M 880.0 4858.0 H 5534.0 Q 5540.0 4858.0 5540.0 4864.0 V 31333.0 Q 5540.0 31339.0 5534.0 31339.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/local_model_menu.dart ▶ models/ollama_step.dart</title>
 </g>
 <g>
   <path d="M 880.0 5114.0 H 5537.0 Q 5543.0 5114.0 5543.0 5120.0 V 31589.0 Q 5543.0 31595.0 5537.0 31595.0 H 876.0" class="edgeVertical"/>
@@ -18147,7 +18147,7 @@
 </g>
 <g>
   <path d="M 880.0 8558.0 H 5708.0 Q 5714.0 8558.0 5714.0 8564.0 V 36191.0 Q 5714.0 36197.0 5708.0 36197.0 H 876.0" class="edgeVertical"/>
-  <title>widgets/loading_indicator.dart ▶ constants/constants.dart</title>
+  <title>widgets/loading_placeholder.dart ▶ constants/constants.dart</title>
 </g>
 <g>
   <path d="M 832.0 3968.0 H 5711.0 Q 5717.0 3968.0 5717.0 3974.0 V 31653.0 Q 5717.0 31659.0 5711.0 31659.0 H 876.0" class="edgeVertical"/>
@@ -18978,16 +18978,16 @@
   <title>widget_services/center_view_close_button.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5242.0 H 6332.0 Q 6338.0 5242.0 6338.0 5248.0 V 36191.0 Q 6338.0 36197.0 6332.0 36197.0 H 876.0" class="edgeVertical"/>
-  <title>widget_services/debug_toolbar.dart ▶ constants/constants.dart</title>
-</g>
-<g>
-  <path d="M 880.0 4666.0 H 6335.0 Q 6341.0 4666.0 6341.0 4672.0 V 35653.0 Q 6341.0 35659.0 6335.0 35659.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4666.0 H 6332.0 Q 6338.0 4666.0 6338.0 4672.0 V 35653.0 Q 6338.0 35659.0 6332.0 35659.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/coverage_view.dart ▶ models/set_toggle.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5082.0 H 6338.0 Q 6344.0 5082.0 6344.0 5088.0 V 36069.0 Q 6344.0 36075.0 6338.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5082.0 H 6335.0 Q 6341.0 5082.0 6341.0 5088.0 V 36069.0 Q 6341.0 36075.0 6335.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/packages_card.dart ▶ models/locale_number.dart</title>
+</g>
+<g>
+  <path d="M 880.0 5178.0 H 6338.0 Q 6344.0 5178.0 6344.0 5184.0 V 36191.0 Q 6344.0 36197.0 6338.0 36197.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ constants/constants.dart</title>
 </g>
 <g>
   <path d="M 880.0 5146.0 H 6341.0 Q 6347.0 5146.0 6347.0 5152.0 V 36191.0 Q 6347.0 36197.0 6341.0 36197.0 H 876.0" class="edgeVertical"/>
@@ -19142,675 +19142,679 @@
   <title>widget_services/project_verdict_card.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3424.0 H 6455.0 Q 6461.0 3424.0 6461.0 3430.0 V 35333.0 Q 6461.0 35339.0 6455.0 35339.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5178.0 H 6455.0 Q 6461.0 5178.0 6461.0 5184.0 V 37023.0 Q 6461.0 37029.0 6455.0 37029.0 H 876.0" class="edgeVertical"/>
+  <title>widget_services/debug_toolbar.dart ▶ constants/app_strings.dart</title>
+</g>
+<g>
+  <path d="M 832.0 3424.0 H 6458.0 Q 6464.0 3424.0 6464.0 3430.0 V 35333.0 Q 6464.0 35339.0 6458.0 35339.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_audio_view.dart ▶ models/audio_clip.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5082.0 H 6458.0 Q 6464.0 5082.0 6464.0 5088.0 V 37023.0 Q 6464.0 37029.0 6458.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5082.0 H 6461.0 Q 6467.0 5082.0 6467.0 5088.0 V 37023.0 Q 6467.0 37029.0 6461.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/packages_card.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3584.0 H 6461.0 Q 6467.0 3584.0 6467.0 3590.0 V 35557.0 Q 6467.0 35563.0 6461.0 35563.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3584.0 H 6464.0 Q 6470.0 3584.0 6470.0 3590.0 V 35557.0 Q 6470.0 35563.0 6464.0 35563.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_session.dart ▶ models/line_column.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5050.0 H 6464.0 Q 6470.0 5050.0 6470.0 5056.0 V 37023.0 Q 6470.0 37029.0 6464.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5050.0 H 6467.0 Q 6473.0 5050.0 6473.0 5056.0 V 37023.0 Q 6473.0 37029.0 6467.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/debug_watch_list.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 5018.0 H 6467.0 Q 6473.0 5018.0 6473.0 5024.0 V 37023.0 Q 6473.0 37029.0 6467.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 5018.0 H 6470.0 Q 6476.0 5018.0 6476.0 5024.0 V 37023.0 Q 6476.0 37029.0 6470.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/file_action.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 4160.0 H 6470.0 Q 6476.0 4160.0 6476.0 4166.0 V 36191.0 Q 6476.0 36197.0 6470.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 4160.0 H 6473.0 Q 6479.0 4160.0 6479.0 4166.0 V 36191.0 Q 6479.0 36197.0 6473.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_metrics.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4986.0 H 6473.0 Q 6479.0 4986.0 6479.0 4992.0 V 37023.0 Q 6479.0 37029.0 6473.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4986.0 H 6476.0 Q 6482.0 4986.0 6482.0 4992.0 V 37023.0 Q 6482.0 37029.0 6476.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/file_actions.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3488.0 H 6476.0 Q 6482.0 3488.0 6482.0 3494.0 V 35557.0 Q 6482.0 35563.0 6476.0 35563.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3488.0 H 6479.0 Q 6485.0 3488.0 6485.0 3494.0 V 35557.0 Q 6485.0 35563.0 6479.0 35563.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_code_pane.dart ▶ models/line_column.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4922.0 H 6479.0 Q 6485.0 4922.0 6485.0 4928.0 V 37023.0 Q 6485.0 37029.0 6479.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4922.0 H 6482.0 Q 6488.0 4922.0 6488.0 4928.0 V 37023.0 Q 6488.0 37029.0 6482.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/package_usage_section.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4890.0 H 6482.0 Q 6488.0 4890.0 6488.0 4896.0 V 37023.0 Q 6488.0 37029.0 6482.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4890.0 H 6485.0 Q 6491.0 4890.0 6491.0 4896.0 V 37023.0 Q 6491.0 37029.0 6485.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/overview_measure_row.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3680.0 H 6485.0 Q 6491.0 3680.0 6491.0 3686.0 V 35845.0 Q 6491.0 35851.0 6485.0 35851.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3680.0 H 6488.0 Q 6494.0 3680.0 6494.0 3686.0 V 35845.0 Q 6494.0 35851.0 6488.0 35851.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_status_bar.dart ▶ models/shortcut_help_entry.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4858.0 H 6488.0 Q 6494.0 4858.0 6494.0 4864.0 V 37023.0 Q 6494.0 37029.0 6488.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4858.0 H 6491.0 Q 6497.0 4858.0 6497.0 4864.0 V 37023.0 Q 6497.0 37029.0 6491.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/local_model_menu.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 4000.0 H 6491.0 Q 6497.0 4000.0 6497.0 4006.0 V 36191.0 Q 6497.0 36197.0 6491.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 4000.0 H 6494.0 Q 6500.0 4000.0 6500.0 4006.0 V 36191.0 Q 6500.0 36197.0 6494.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_popup_style.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3648.0 H 6494.0 Q 6500.0 3648.0 6500.0 3654.0 V 35845.0 Q 6500.0 35851.0 6494.0 35851.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3648.0 H 6497.0 Q 6503.0 3648.0 6503.0 3654.0 V 35845.0 Q 6503.0 35851.0 6497.0 35851.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_search_bar.dart ▶ models/shortcut_help_entry.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4826.0 H 6497.0 Q 6503.0 4826.0 6503.0 4832.0 V 37023.0 Q 6503.0 37029.0 6497.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4826.0 H 6500.0 Q 6506.0 4826.0 6506.0 4832.0 V 37023.0 Q 6506.0 37029.0 6500.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/debug_view.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3968.0 H 6500.0 Q 6506.0 3968.0 6506.0 3974.0 V 36191.0 Q 6506.0 36197.0 6500.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3968.0 H 6503.0 Q 6509.0 3968.0 6509.0 3974.0 V 36191.0 Q 6509.0 36197.0 6503.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_breakpoints.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4794.0 H 6503.0 Q 6509.0 4794.0 6509.0 4800.0 V 37023.0 Q 6509.0 37029.0 6503.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4794.0 H 6506.0 Q 6512.0 4794.0 6512.0 4800.0 V 37023.0 Q 6512.0 37029.0 6506.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/coverage_actions.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4762.0 H 6506.0 Q 6512.0 4762.0 6512.0 4768.0 V 37023.0 Q 6512.0 37029.0 6506.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4762.0 H 6509.0 Q 6515.0 4762.0 6515.0 4768.0 V 37023.0 Q 6515.0 37029.0 6509.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/package_changelog_view.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3872.0 H 6509.0 Q 6515.0 3872.0 6515.0 3878.0 V 36191.0 Q 6515.0 36197.0 6509.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3872.0 H 6512.0 Q 6518.0 3872.0 6518.0 3878.0 V 36191.0 Q 6518.0 36197.0 6512.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/completion_row.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4698.0 H 6512.0 Q 6518.0 4698.0 6518.0 4704.0 V 37023.0 Q 6518.0 37029.0 6512.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4698.0 H 6515.0 Q 6521.0 4698.0 6521.0 4704.0 V 37023.0 Q 6521.0 37029.0 6515.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/native_menu_builder.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3840.0 H 6515.0 Q 6521.0 3840.0 6521.0 3846.0 V 36191.0 Q 6521.0 36197.0 6515.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3840.0 H 6518.0 Q 6524.0 3840.0 6524.0 3846.0 V 36191.0 Q 6524.0 36197.0 6518.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_unsupported_file_view.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4666.0 H 6518.0 Q 6524.0 4666.0 6524.0 4672.0 V 37023.0 Q 6524.0 37029.0 6518.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4666.0 H 6521.0 Q 6527.0 4666.0 6527.0 4672.0 V 37023.0 Q 6527.0 37029.0 6521.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/coverage_view.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4634.0 H 6521.0 Q 6527.0 4634.0 6527.0 4640.0 V 37023.0 Q 6527.0 37029.0 6521.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4634.0 H 6524.0 Q 6530.0 4634.0 6530.0 4640.0 V 37023.0 Q 6530.0 37029.0 6524.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/app_title_bar.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4602.0 H 6524.0 Q 6530.0 4602.0 6530.0 4608.0 V 37023.0 Q 6530.0 37029.0 6524.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4602.0 H 6527.0 Q 6533.0 4602.0 6533.0 4608.0 V 37023.0 Q 6533.0 37029.0 6527.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/spelling_card.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3744.0 H 6527.0 Q 6533.0 3744.0 6533.0 3750.0 V 36191.0 Q 6533.0 36197.0 6527.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3744.0 H 6530.0 Q 6536.0 3744.0 6536.0 3750.0 V 36191.0 Q 6536.0 36197.0 6530.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_markdown_view.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 4570.0 H 6530.0 Q 6536.0 4570.0 6536.0 4576.0 V 37023.0 Q 6536.0 37029.0 6530.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 4570.0 H 6533.0 Q 6539.0 4570.0 6539.0 4576.0 V 37023.0 Q 6539.0 37029.0 6533.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>widget_services/caret_action.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3488.0 H 6533.0 Q 6539.0 3488.0 6539.0 3494.0 V 35973.0 Q 6539.0 35979.0 6533.0 35979.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3488.0 H 6536.0 Q 6542.0 3488.0 6542.0 3494.0 V 35973.0 Q 6542.0 35979.0 6536.0 35979.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_code_pane.dart ▶ models/file_extension.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3360.0 H 6536.0 Q 6542.0 3360.0 6542.0 3366.0 V 35845.0 Q 6542.0 35851.0 6536.0 35851.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3360.0 H 6539.0 Q 6545.0 3360.0 6545.0 3366.0 V 35845.0 Q 6545.0 35851.0 6539.0 35851.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_header.dart ▶ models/shortcut_help_entry.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3680.0 H 6539.0 Q 6545.0 3680.0 6545.0 3686.0 V 36191.0 Q 6545.0 36197.0 6539.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3680.0 H 6542.0 Q 6548.0 3680.0 6548.0 3686.0 V 36191.0 Q 6548.0 36197.0 6542.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_status_bar.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3648.0 H 6542.0 Q 6548.0 3648.0 6548.0 3654.0 V 36191.0 Q 6548.0 36197.0 6542.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3648.0 H 6545.0 Q 6551.0 3648.0 6551.0 3654.0 V 36191.0 Q 6551.0 36197.0 6545.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_search_bar.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3616.0 H 6545.0 Q 6551.0 3616.0 6551.0 3622.0 V 36191.0 Q 6551.0 36197.0 6545.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3616.0 H 6548.0 Q 6554.0 3616.0 6554.0 3622.0 V 36191.0 Q 6554.0 36197.0 6548.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/caret_light_bulb.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3552.0 H 6548.0 Q 6554.0 3552.0 6554.0 3558.0 V 36191.0 Q 6554.0 36197.0 6548.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3552.0 H 6551.0 Q 6557.0 3552.0 6557.0 3558.0 V 36191.0 Q 6557.0 36197.0 6551.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_code_view.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1338.0 H 6551.0 Q 6557.0 1338.0 6557.0 1344.0 V 33989.0 Q 6557.0 33995.0 6551.0 33995.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1338.0 H 6554.0 Q 6560.0 1338.0 6560.0 1344.0 V 33989.0 Q 6560.0 33995.0 6554.0 33995.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/image_details_panel.dart ▶ models/image_details.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1556.0 H 6554.0 Q 6560.0 1556.0 6560.0 1562.0 V 34245.0 Q 6560.0 34251.0 6554.0 34251.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1556.0 H 6557.0 Q 6563.0 1556.0 6563.0 1562.0 V 34245.0 Q 6563.0 34251.0 6557.0 34251.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/repeated_strings_section.dart ▶ models/repeated_string.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3456.0 H 6557.0 Q 6563.0 3456.0 6563.0 3462.0 V 36191.0 Q 6563.0 36197.0 6557.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3456.0 H 6560.0 Q 6566.0 3456.0 6566.0 3462.0 V 36191.0 Q 6566.0 36197.0 6560.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_font_view.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3424.0 H 6560.0 Q 6566.0 3424.0 6566.0 3430.0 V 36191.0 Q 6566.0 36197.0 6560.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3424.0 H 6563.0 Q 6569.0 3424.0 6569.0 3430.0 V 36191.0 Q 6569.0 36197.0 6563.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_audio_view.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1402.0 H 6563.0 Q 6569.0 1402.0 6569.0 1408.0 V 34181.0 Q 6569.0 34187.0 6563.0 34187.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1402.0 H 6566.0 Q 6572.0 1402.0 6572.0 1408.0 V 34181.0 Q 6572.0 34187.0 6566.0 34187.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_card.dart ▶ models/preview_pointer_phase.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2668.0 H 6566.0 Q 6572.0 2668.0 6572.0 2674.0 V 35461.0 Q 6572.0 35467.0 6566.0 35467.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2668.0 H 6569.0 Q 6575.0 2668.0 6575.0 2674.0 V 35461.0 Q 6575.0 35467.0 6569.0 35467.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/accessibility_panel.dart ▶ models/wcag_color.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3360.0 H 6569.0 Q 6575.0 3360.0 6575.0 3366.0 V 36191.0 Q 6575.0 36197.0 6569.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3360.0 H 6572.0 Q 6578.0 3360.0 6578.0 3366.0 V 36191.0 Q 6578.0 36197.0 6572.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_header.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2046.0 H 6572.0 Q 6578.0 2046.0 6578.0 2052.0 V 35045.0 Q 6578.0 35051.0 6572.0 35051.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2046.0 H 6575.0 Q 6581.0 2046.0 6581.0 2052.0 V 35045.0 Q 6581.0 35051.0 6575.0 35051.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_commit_row.dart ▶ models/git_commit.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3078.0 H 6575.0 Q 6581.0 3078.0 6581.0 3084.0 V 36191.0 Q 6581.0 36197.0 6575.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3078.0 H 6578.0 Q 6584.0 3078.0 6584.0 3084.0 V 36191.0 Q 6584.0 36197.0 6578.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_edge_painter.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3046.0 H 6578.0 Q 6584.0 3046.0 6584.0 3052.0 V 36191.0 Q 6584.0 36197.0 6578.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3046.0 H 6581.0 Q 6587.0 3046.0 6587.0 3052.0 V 36191.0 Q 6587.0 36197.0 6581.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_node.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2918.0 H 6581.0 Q 6587.0 2918.0 6587.0 2924.0 V 36069.0 Q 6587.0 36075.0 6581.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2918.0 H 6584.0 Q 6590.0 2918.0 6590.0 2924.0 V 36069.0 Q 6590.0 36075.0 6584.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3014.0 H 6584.0 Q 6590.0 3014.0 6590.0 3020.0 V 36191.0 Q 6590.0 36197.0 6584.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3014.0 H 6587.0 Q 6593.0 3014.0 6593.0 3020.0 V 36191.0 Q 6593.0 36197.0 6587.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_canvas.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2982.0 H 6587.0 Q 6593.0 2982.0 6593.0 2988.0 V 36191.0 Q 6593.0 36197.0 6587.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2982.0 H 6590.0 Q 6596.0 2982.0 6596.0 2988.0 V 36191.0 Q 6596.0 36197.0 6590.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_viewport.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2950.0 H 6590.0 Q 6596.0 2950.0 6596.0 2956.0 V 36191.0 Q 6596.0 36197.0 6590.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2950.0 H 6593.0 Q 6599.0 2950.0 6599.0 2956.0 V 36191.0 Q 6599.0 36197.0 6593.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_details.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3776.0 H 6593.0 Q 6599.0 3776.0 6599.0 3782.0 V 37023.0 Q 6599.0 37029.0 6593.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3776.0 H 6596.0 Q 6602.0 3776.0 6602.0 3782.0 V 37023.0 Q 6602.0 37029.0 6596.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_diagnostics.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2918.0 H 6596.0 Q 6602.0 2918.0 6602.0 2924.0 V 36191.0 Q 6602.0 36197.0 6596.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2918.0 H 6599.0 Q 6605.0 2918.0 6605.0 2924.0 V 36191.0 Q 6605.0 36197.0 6599.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2636.0 H 6599.0 Q 6605.0 2636.0 6605.0 2642.0 V 35973.0 Q 6605.0 35979.0 6599.0 35979.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2636.0 H 6602.0 Q 6608.0 2636.0 6608.0 2642.0 V 35973.0 Q 6608.0 35979.0 6602.0 35979.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/app_icons_panel.dart ▶ models/file_extension.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3680.0 H 6602.0 Q 6608.0 3680.0 6608.0 3686.0 V 37023.0 Q 6608.0 37029.0 6602.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3680.0 H 6605.0 Q 6611.0 3680.0 6611.0 3686.0 V 37023.0 Q 6611.0 37029.0 6605.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_status_bar.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3648.0 H 6605.0 Q 6611.0 3648.0 6611.0 3654.0 V 37023.0 Q 6611.0 37029.0 6605.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3648.0 H 6608.0 Q 6614.0 3648.0 6614.0 3654.0 V 37023.0 Q 6614.0 37029.0 6608.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_search_bar.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2796.0 H 6608.0 Q 6614.0 2796.0 6614.0 2802.0 V 36191.0 Q 6614.0 36197.0 6608.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2796.0 H 6611.0 Q 6617.0 2796.0 6617.0 2802.0 V 36191.0 Q 6617.0 36197.0 6611.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/terminal_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2668.0 H 6611.0 Q 6617.0 2668.0 6617.0 2674.0 V 36069.0 Q 6617.0 36075.0 6611.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2668.0 H 6614.0 Q 6620.0 2668.0 6620.0 2674.0 V 36069.0 Q 6620.0 36075.0 6614.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/accessibility_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3616.0 H 6614.0 Q 6620.0 3616.0 6620.0 3622.0 V 37023.0 Q 6620.0 37029.0 6614.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3616.0 H 6617.0 Q 6623.0 3616.0 6623.0 3622.0 V 37023.0 Q 6623.0 37029.0 6617.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/caret_light_bulb.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2636.0 H 6617.0 Q 6623.0 2636.0 6623.0 2642.0 V 36069.0 Q 6623.0 36075.0 6617.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2636.0 H 6620.0 Q 6626.0 2636.0 6626.0 2642.0 V 36069.0 Q 6626.0 36075.0 6620.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/app_icons_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3584.0 H 6620.0 Q 6626.0 3584.0 6626.0 3590.0 V 37023.0 Q 6626.0 37029.0 6620.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3584.0 H 6623.0 Q 6629.0 3584.0 6629.0 3590.0 V 37023.0 Q 6629.0 37029.0 6623.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_session.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2700.0 H 6623.0 Q 6629.0 2700.0 6629.0 2706.0 V 36191.0 Q 6629.0 36197.0 6623.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2700.0 H 6626.0 Q 6632.0 2700.0 6632.0 2706.0 V 36191.0 Q 6632.0 36197.0 6626.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/project_overview_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2270.0 H 6626.0 Q 6632.0 2270.0 6632.0 2276.0 V 35781.0 Q 6632.0 35787.0 6626.0 35787.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2270.0 H 6629.0 Q 6635.0 2270.0 6635.0 2276.0 V 35781.0 Q 6635.0 35787.0 6629.0 35787.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_file_row.dart ▶ models/git_diff_stats.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2668.0 H 6629.0 Q 6635.0 2668.0 6635.0 2674.0 V 36191.0 Q 6635.0 36197.0 6629.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2668.0 H 6632.0 Q 6638.0 2668.0 6638.0 2674.0 V 36191.0 Q 6638.0 36197.0 6632.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/accessibility_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1524.0 H 6632.0 Q 6638.0 1524.0 6638.0 1530.0 V 35077.0 Q 6638.0 35083.0 6632.0 35083.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1524.0 H 6635.0 Q 6641.0 1524.0 6641.0 1530.0 V 35077.0 Q 6641.0 35083.0 6635.0 35083.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_panel.dart ▶ models/localization_status.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2636.0 H 6635.0 Q 6641.0 2636.0 6641.0 2642.0 V 36191.0 Q 6641.0 36197.0 6635.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2636.0 H 6638.0 Q 6644.0 2636.0 6644.0 2642.0 V 36191.0 Q 6644.0 36197.0 6638.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/app_icons_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2604.0 H 6638.0 Q 6644.0 2604.0 6644.0 2610.0 V 36191.0 Q 6644.0 36197.0 6638.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2604.0 H 6641.0 Q 6647.0 2604.0 6647.0 2610.0 V 36191.0 Q 6647.0 36197.0 6641.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/center_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3424.0 H 6641.0 Q 6647.0 3424.0 6647.0 3430.0 V 37023.0 Q 6647.0 37029.0 6641.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3424.0 H 6644.0 Q 6650.0 3424.0 6650.0 3430.0 V 37023.0 Q 6650.0 37029.0 6644.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_audio_view.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3392.0 H 6644.0 Q 6650.0 3392.0 6650.0 3398.0 V 37023.0 Q 6650.0 37029.0 6644.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3392.0 H 6647.0 Q 6653.0 3392.0 6653.0 3398.0 V 37023.0 Q 6653.0 37029.0 6647.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_file_view.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3360.0 H 6647.0 Q 6653.0 3360.0 6653.0 3366.0 V 37023.0 Q 6653.0 37029.0 6647.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3360.0 H 6650.0 Q 6656.0 3360.0 6656.0 3366.0 V 37023.0 Q 6656.0 37029.0 6650.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/editor/editor_screen_header.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1918.0 H 6650.0 Q 6656.0 1918.0 6656.0 1924.0 V 35653.0 Q 6656.0 35659.0 6650.0 35659.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1918.0 H 6653.0 Q 6659.0 1918.0 6659.0 1924.0 V 35653.0 Q 6659.0 35659.0 6653.0 35659.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_panel.dart ▶ models/set_toggle.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1854.0 H 6653.0 Q 6659.0 1854.0 6659.0 1860.0 V 35653.0 Q 6659.0 35659.0 6653.0 35659.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1854.0 H 6656.0 Q 6662.0 1854.0 6662.0 1860.0 V 35653.0 Q 6662.0 35659.0 6656.0 35659.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/packages_panel.dart ▶ models/set_toggle.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2238.0 H 6656.0 Q 6662.0 2238.0 6662.0 2244.0 V 36069.0 Q 6662.0 36075.0 6656.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2238.0 H 6659.0 Q 6665.0 2238.0 6665.0 2244.0 V 36069.0 Q 6665.0 36075.0 6659.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_sync_bar.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1886.0 H 6659.0 Q 6665.0 1886.0 6665.0 1892.0 V 35717.0 Q 6665.0 35723.0 6659.0 35723.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1886.0 H 6662.0 Q 6668.0 1886.0 6668.0 1892.0 V 35717.0 Q 6668.0 35723.0 6662.0 35723.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/search_panel.dart ▶ models/search_options.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1402.0 H 6662.0 Q 6668.0 1402.0 6668.0 1408.0 V 35237.0 Q 6668.0 35243.0 6662.0 35243.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1402.0 H 6665.0 Q 6671.0 1402.0 6671.0 1408.0 V 35237.0 Q 6671.0 35243.0 6665.0 35243.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_card.dart ▶ models/preview_frame.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1918.0 H 6665.0 Q 6671.0 1918.0 6671.0 1924.0 V 35781.0 Q 6671.0 35787.0 6665.0 35787.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1918.0 H 6668.0 Q 6674.0 1918.0 6674.0 1924.0 V 35781.0 Q 6674.0 35787.0 6668.0 35787.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_panel.dart ▶ models/git_diff_stats.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2142.0 H 6668.0 Q 6674.0 2142.0 6674.0 2148.0 V 36069.0 Q 6674.0 36075.0 6668.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2142.0 H 6671.0 Q 6677.0 2142.0 6677.0 2148.0 V 36069.0 Q 6677.0 36075.0 6671.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/platform_info_section.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2238.0 H 6671.0 Q 6677.0 2238.0 6677.0 2244.0 V 36191.0 Q 6677.0 36197.0 6671.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2238.0 H 6674.0 Q 6680.0 2238.0 6680.0 2244.0 V 36191.0 Q 6680.0 36197.0 6674.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_sync_bar.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2206.0 H 6674.0 Q 6680.0 2206.0 6680.0 2212.0 V 36191.0 Q 6680.0 36197.0 6674.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2206.0 H 6677.0 Q 6683.0 2206.0 6683.0 2212.0 V 36191.0 Q 6683.0 36197.0 6677.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_commit_box.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 3014.0 H 6677.0 Q 6683.0 3014.0 6683.0 3020.0 V 37023.0 Q 6683.0 37029.0 6677.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 3014.0 H 6680.0 Q 6686.0 3014.0 6686.0 3020.0 V 37023.0 Q 6686.0 37029.0 6680.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_canvas.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1050.0 H 6680.0 Q 6686.0 1050.0 6686.0 1056.0 V 35077.0 Q 6686.0 35083.0 6680.0 35083.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1050.0 H 6683.0 Q 6689.0 1050.0 6689.0 1056.0 V 35077.0 Q 6689.0 35083.0 6683.0 35083.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/strings_panel.dart ▶ models/localization_status.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2142.0 H 6683.0 Q 6689.0 2142.0 6689.0 2148.0 V 36191.0 Q 6689.0 36197.0 6683.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2142.0 H 6686.0 Q 6692.0 2142.0 6692.0 2148.0 V 36191.0 Q 6692.0 36197.0 6686.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/platform_info_section.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2014.0 H 6686.0 Q 6692.0 2014.0 6692.0 2020.0 V 36069.0 Q 6692.0 36075.0 6686.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2014.0 H 6689.0 Q 6695.0 2014.0 6695.0 2020.0 V 36069.0 Q 6695.0 36075.0 6689.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/shared_panel_utils.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 880.0 408.0 H 6689.0 Q 6695.0 408.0 6695.0 414.0 V 34469.0 Q 6695.0 34475.0 6689.0 34475.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 408.0 H 6692.0 Q 6698.0 408.0 6698.0 414.0 V 34469.0 Q 6698.0 34475.0 6692.0 34475.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_screen.dart ▶ models/create_project_step.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2950.0 H 6692.0 Q 6698.0 2950.0 6698.0 2956.0 V 37023.0 Q 6698.0 37029.0 6692.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2950.0 H 6695.0 Q 6701.0 2950.0 6701.0 2956.0 V 37023.0 Q 6701.0 37029.0 6695.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_details.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1982.0 H 6695.0 Q 6701.0 1982.0 6701.0 1988.0 V 36069.0 Q 6701.0 36075.0 6695.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1982.0 H 6698.0 Q 6704.0 1982.0 6704.0 1988.0 V 36069.0 Q 6704.0 36075.0 6698.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/organized_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1556.0 H 6698.0 Q 6704.0 1556.0 6704.0 1562.0 V 35653.0 Q 6704.0 35659.0 6698.0 35659.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1556.0 H 6701.0 Q 6707.0 1556.0 6707.0 1562.0 V 35653.0 Q 6707.0 35659.0 6701.0 35659.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/repeated_strings_section.dart ▶ models/set_toggle.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2918.0 H 6701.0 Q 6707.0 2918.0 6707.0 2924.0 V 37023.0 Q 6707.0 37029.0 6701.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2918.0 H 6704.0 Q 6710.0 2918.0 6710.0 2924.0 V 37023.0 Q 6710.0 37029.0 6704.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/architecture/architecture_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1338.0 H 6704.0 Q 6710.0 1338.0 6710.0 1344.0 V 35461.0 Q 6710.0 35467.0 6704.0 35467.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1338.0 H 6707.0 Q 6713.0 1338.0 6713.0 1344.0 V 35461.0 Q 6713.0 35467.0 6707.0 35467.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/image_details_panel.dart ▶ models/wcag_color.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2046.0 H 6707.0 Q 6713.0 2046.0 6713.0 2052.0 V 36191.0 Q 6713.0 36197.0 6707.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2046.0 H 6710.0 Q 6716.0 2046.0 6716.0 2052.0 V 36191.0 Q 6716.0 36197.0 6710.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_commit_row.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 826.0 H 6710.0 Q 6716.0 826.0 6716.0 832.0 V 34981.0 Q 6716.0 34987.0 6710.0 34987.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 826.0 H 6713.0 Q 6719.0 826.0 6719.0 832.0 V 34981.0 Q 6719.0 34987.0 6713.0 34987.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_panel.dart ▶ models/file_changed_exception.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2014.0 H 6713.0 Q 6719.0 2014.0 6719.0 2020.0 V 36191.0 Q 6719.0 36197.0 6713.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2014.0 H 6716.0 Q 6722.0 2014.0 6722.0 2020.0 V 36191.0 Q 6722.0 36197.0 6716.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/shared_panel_utils.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1886.0 H 6716.0 Q 6722.0 1886.0 6722.0 1892.0 V 36069.0 Q 6722.0 36075.0 6716.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1886.0 H 6719.0 Q 6725.0 1886.0 6725.0 1892.0 V 36069.0 Q 6725.0 36075.0 6719.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/search_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1982.0 H 6719.0 Q 6725.0 1982.0 6725.0 1988.0 V 36191.0 Q 6725.0 36197.0 6719.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1982.0 H 6722.0 Q 6728.0 1982.0 6728.0 1988.0 V 36191.0 Q 6728.0 36197.0 6722.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/organized_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1402.0 H 6722.0 Q 6728.0 1402.0 6728.0 1408.0 V 35621.0 Q 6728.0 35627.0 6722.0 35627.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1402.0 H 6725.0 Q 6731.0 1402.0 6731.0 1408.0 V 35621.0 Q 6731.0 35627.0 6725.0 35627.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_card.dart ▶ models/preview_item.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1588.0 H 6725.0 Q 6731.0 1588.0 6731.0 1594.0 V 35813.0 Q 6731.0 35819.0 6725.0 35819.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1588.0 H 6728.0 Q 6734.0 1588.0 6734.0 1594.0 V 35813.0 Q 6734.0 35819.0 6728.0 35819.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_entry_widget.dart ▶ models/language_catalog.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1950.0 H 6728.0 Q 6734.0 1950.0 6734.0 1956.0 V 36191.0 Q 6734.0 36197.0 6728.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1950.0 H 6731.0 Q 6737.0 1950.0 6737.0 1956.0 V 36191.0 Q 6737.0 36197.0 6731.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/folder_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2764.0 H 6731.0 Q 6737.0 2764.0 6737.0 2770.0 V 37023.0 Q 6737.0 37029.0 6731.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2764.0 H 6734.0 Q 6740.0 2764.0 6740.0 2770.0 V 37023.0 Q 6740.0 37029.0 6734.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/run_output_view.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1918.0 H 6734.0 Q 6740.0 1918.0 6740.0 1924.0 V 36191.0 Q 6740.0 36197.0 6734.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1918.0 H 6737.0 Q 6743.0 1918.0 6743.0 1924.0 V 36191.0 Q 6743.0 36197.0 6737.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1210.0 H 6737.0 Q 6743.0 1210.0 6743.0 1216.0 V 35493.0 Q 6743.0 35499.0 6737.0 35499.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1210.0 H 6740.0 Q 6746.0 1210.0 6746.0 1216.0 V 35493.0 Q 6746.0 35499.0 6740.0 35499.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/ai_panel.ai_transcript_entry.dart ▶ models/chat_message.dart</title>
 </g>
 <g>
-  <path d="M 832.0 826.0 H 6740.0 Q 6746.0 826.0 6746.0 832.0 V 35109.0 Q 6746.0 35115.0 6740.0 35115.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 826.0 H 6743.0 Q 6749.0 826.0 6749.0 832.0 V 35109.0 Q 6749.0 35115.0 6743.0 35115.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_panel.dart ▶ models/preview_scope.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1524.0 H 6743.0 Q 6749.0 1524.0 6749.0 1530.0 V 35813.0 Q 6749.0 35819.0 6743.0 35819.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1524.0 H 6746.0 Q 6752.0 1524.0 6752.0 1530.0 V 35813.0 Q 6752.0 35819.0 6746.0 35819.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_panel.dart ▶ models/language_catalog.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1886.0 H 6746.0 Q 6752.0 1886.0 6752.0 1892.0 V 36191.0 Q 6752.0 36197.0 6746.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1886.0 H 6749.0 Q 6755.0 1886.0 6755.0 1892.0 V 36191.0 Q 6755.0 36197.0 6749.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/search_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2700.0 H 6749.0 Q 6755.0 2700.0 6755.0 2706.0 V 37023.0 Q 6755.0 37029.0 6749.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2700.0 H 6752.0 Q 6758.0 2700.0 6758.0 2706.0 V 37023.0 Q 6758.0 37029.0 6752.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/project_overview_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1854.0 H 6752.0 Q 6758.0 1854.0 6758.0 1860.0 V 36191.0 Q 6758.0 36197.0 6752.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1854.0 H 6755.0 Q 6761.0 1854.0 6761.0 1860.0 V 36191.0 Q 6761.0 36197.0 6755.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/packages_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2668.0 H 6755.0 Q 6761.0 2668.0 6761.0 2674.0 V 37023.0 Q 6761.0 37029.0 6755.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2668.0 H 6758.0 Q 6764.0 2668.0 6764.0 2674.0 V 37023.0 Q 6764.0 37029.0 6758.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/accessibility_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 2636.0 H 6758.0 Q 6764.0 2636.0 6764.0 2642.0 V 37023.0 Q 6764.0 37029.0 6758.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 2636.0 H 6761.0 Q 6767.0 2636.0 6767.0 2642.0 V 37023.0 Q 6767.0 37029.0 6761.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/center/app_icons_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1082.0 H 6761.0 Q 6767.0 1082.0 6767.0 1088.0 V 35589.0 Q 6767.0 35595.0 6761.0 35595.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1082.0 H 6764.0 Q 6770.0 1082.0 6770.0 1088.0 V 35589.0 Q 6770.0 35595.0 6764.0 35595.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/symbol_info_section.dart ▶ models/outline_kind.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1556.0 H 6764.0 Q 6770.0 1556.0 6770.0 1562.0 V 36069.0 Q 6770.0 36075.0 6764.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1556.0 H 6767.0 Q 6773.0 1556.0 6773.0 1562.0 V 36069.0 Q 6773.0 36075.0 6767.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/repeated_strings_section.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1524.0 H 6767.0 Q 6773.0 1524.0 6773.0 1530.0 V 36069.0 Q 6773.0 36075.0 6767.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1524.0 H 6770.0 Q 6776.0 1524.0 6776.0 1530.0 V 36069.0 Q 6776.0 36075.0 6770.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1620.0 H 6770.0 Q 6776.0 1620.0 6776.0 1626.0 V 36191.0 Q 6776.0 36197.0 6770.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1620.0 H 6773.0 Q 6779.0 1620.0 6779.0 1626.0 V 36191.0 Q 6779.0 36197.0 6773.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_setup_widget.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1588.0 H 6773.0 Q 6779.0 1588.0 6779.0 1594.0 V 36191.0 Q 6779.0 36197.0 6773.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1588.0 H 6776.0 Q 6782.0 1588.0 6782.0 1594.0 V 36191.0 Q 6782.0 36197.0 6776.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_entry_widget.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 858.0 H 6776.0 Q 6782.0 858.0 6782.0 864.0 V 35493.0 Q 6782.0 35499.0 6776.0 35499.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 858.0 H 6779.0 Q 6785.0 858.0 6785.0 864.0 V 35493.0 Q 6785.0 35499.0 6779.0 35499.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/ai_panel.dart ▶ models/chat_message.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1556.0 H 6779.0 Q 6785.0 1556.0 6785.0 1562.0 V 36191.0 Q 6785.0 36197.0 6779.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1556.0 H 6782.0 Q 6788.0 1556.0 6788.0 1562.0 V 36191.0 Q 6788.0 36197.0 6782.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/repeated_strings_section.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1524.0 H 6782.0 Q 6788.0 1524.0 6788.0 1530.0 V 36191.0 Q 6788.0 36197.0 6782.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1524.0 H 6785.0 Q 6791.0 1524.0 6791.0 1530.0 V 36191.0 Q 6791.0 36197.0 6785.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 190.0 H 6785.0 Q 6791.0 190.0 6791.0 196.0 V 34885.0 Q 6791.0 34891.0 6785.0 34891.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 190.0 H 6788.0 Q 6794.0 190.0 6794.0 196.0 V 34885.0 Q 6794.0 34891.0 6788.0 34891.0 H 876.0" class="edgeVertical"/>
   <title>main.dart ▶ models/app_view_state.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1338.0 H 6788.0 Q 6794.0 1338.0 6794.0 1344.0 V 36069.0 Q 6794.0 36075.0 6788.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1338.0 H 6791.0 Q 6797.0 1338.0 6797.0 1344.0 V 36069.0 Q 6797.0 36075.0 6791.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/image_details_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1402.0 H 6791.0 Q 6797.0 1402.0 6797.0 1408.0 V 36191.0 Q 6797.0 36197.0 6791.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1402.0 H 6794.0 Q 6800.0 1402.0 6800.0 1408.0 V 36191.0 Q 6800.0 36197.0 6794.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_card.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 826.0 H 6794.0 Q 6800.0 826.0 6800.0 832.0 V 35621.0 Q 6800.0 35627.0 6794.0 35627.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 826.0 H 6797.0 Q 6803.0 826.0 6803.0 832.0 V 35621.0 Q 6803.0 35627.0 6797.0 35627.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_panel.dart ▶ models/preview_item.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2206.0 H 6797.0 Q 6803.0 2206.0 6803.0 2212.0 V 37023.0 Q 6803.0 37029.0 6797.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2206.0 H 6800.0 Q 6806.0 2206.0 6806.0 2212.0 V 37023.0 Q 6806.0 37029.0 6800.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_commit_box.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1370.0 H 6800.0 Q 6806.0 1370.0 6806.0 1376.0 V 36191.0 Q 6806.0 36197.0 6800.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1370.0 H 6803.0 Q 6809.0 1370.0 6809.0 1376.0 V 36191.0 Q 6809.0 36197.0 6803.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/widget_preview_section.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1338.0 H 6803.0 Q 6809.0 1338.0 6809.0 1344.0 V 36191.0 Q 6809.0 36197.0 6803.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1338.0 H 6806.0 Q 6812.0 1338.0 6812.0 1344.0 V 36191.0 Q 6812.0 36197.0 6806.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/image_details_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2142.0 H 6806.0 Q 6812.0 2142.0 6812.0 2148.0 V 37023.0 Q 6812.0 37029.0 6806.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2142.0 H 6809.0 Q 6815.0 2142.0 6815.0 2148.0 V 37023.0 Q 6815.0 37029.0 6809.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/platform_info_section.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1306.0 H 6809.0 Q 6815.0 1306.0 6815.0 1312.0 V 36191.0 Q 6815.0 36197.0 6809.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1306.0 H 6812.0 Q 6818.0 1306.0 6818.0 1312.0 V 36191.0 Q 6818.0 36197.0 6812.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/file_info_section.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1178.0 H 6812.0 Q 6818.0 1178.0 6818.0 1184.0 V 36069.0 Q 6818.0 36075.0 6812.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1178.0 H 6815.0 Q 6821.0 1178.0 6821.0 1184.0 V 36069.0 Q 6821.0 36075.0 6815.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/analyzer_findings_list.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2078.0 H 6815.0 Q 6821.0 2078.0 6821.0 2084.0 V 37023.0 Q 6821.0 37029.0 6815.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2078.0 H 6818.0 Q 6824.0 2078.0 6824.0 2084.0 V 37023.0 Q 6824.0 37029.0 6818.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/test_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1242.0 H 6818.0 Q 6824.0 1242.0 6824.0 1248.0 V 36191.0 Q 6824.0 36197.0 6818.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1242.0 H 6821.0 Q 6827.0 1242.0 6827.0 1248.0 V 36191.0 Q 6827.0 36197.0 6821.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/ai_panel.ai_tools_view.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1082.0 H 6821.0 Q 6827.0 1082.0 6827.0 1088.0 V 36037.0 Q 6827.0 36043.0 6821.0 36043.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1082.0 H 6824.0 Q 6830.0 1082.0 6830.0 1088.0 V 36037.0 Q 6830.0 36043.0 6824.0 36043.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/symbol_info_section.dart ▶ models/source_location.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2046.0 H 6824.0 Q 6830.0 2046.0 6830.0 2052.0 V 37023.0 Q 6830.0 37029.0 6824.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2046.0 H 6827.0 Q 6833.0 2046.0 6833.0 2052.0 V 37023.0 Q 6833.0 37029.0 6827.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_commit_row.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1210.0 H 6827.0 Q 6833.0 1210.0 6833.0 1216.0 V 36191.0 Q 6833.0 36197.0 6827.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1210.0 H 6830.0 Q 6836.0 1210.0 6836.0 1216.0 V 36191.0 Q 6836.0 36197.0 6830.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/ai_panel.ai_transcript_entry.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 2014.0 H 6830.0 Q 6836.0 2014.0 6836.0 2020.0 V 37023.0 Q 6836.0 37029.0 6830.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 2014.0 H 6833.0 Q 6839.0 2014.0 6839.0 2020.0 V 37023.0 Q 6839.0 37029.0 6833.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/shared_panel_utils.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1178.0 H 6833.0 Q 6839.0 1178.0 6839.0 1184.0 V 36191.0 Q 6839.0 36197.0 6833.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1178.0 H 6836.0 Q 6842.0 1178.0 6842.0 1184.0 V 36191.0 Q 6842.0 36197.0 6836.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/analyzer_findings_list.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1982.0 H 6836.0 Q 6842.0 1982.0 6842.0 1988.0 V 37023.0 Q 6842.0 37029.0 6836.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1982.0 H 6839.0 Q 6845.0 1982.0 6845.0 1988.0 V 37023.0 Q 6845.0 37029.0 6839.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/organized_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1018.0 H 6839.0 Q 6845.0 1018.0 6845.0 1024.0 V 36069.0 Q 6845.0 36075.0 6839.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1018.0 H 6842.0 Q 6848.0 1018.0 6848.0 1024.0 V 36069.0 Q 6848.0 36075.0 6842.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/repeated_settings_list.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1918.0 H 6842.0 Q 6848.0 1918.0 6848.0 1924.0 V 37023.0 Q 6848.0 37029.0 6842.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1918.0 H 6845.0 Q 6851.0 1918.0 6851.0 1924.0 V 37023.0 Q 6851.0 37029.0 6845.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/git_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1082.0 H 6845.0 Q 6851.0 1082.0 6851.0 1088.0 V 36191.0 Q 6851.0 36197.0 6845.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1082.0 H 6848.0 Q 6854.0 1082.0 6854.0 1088.0 V 36191.0 Q 6854.0 36197.0 6848.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/symbol_info_section.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 954.0 H 6848.0 Q 6854.0 954.0 6854.0 960.0 V 36069.0 Q 6854.0 36075.0 6848.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 954.0 H 6851.0 Q 6857.0 954.0 6857.0 960.0 V 36069.0 Q 6857.0 36075.0 6851.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/file_layout_list.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1854.0 H 6851.0 Q 6857.0 1854.0 6857.0 1860.0 V 36991.0 Q 6857.0 36997.0 6851.0 36997.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1854.0 H 6854.0 Q 6860.0 1854.0 6860.0 1860.0 V 36991.0 Q 6860.0 36997.0 6854.0 36997.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/packages_panel.dart ▶ constants/data_keys.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1886.0 H 6854.0 Q 6860.0 1886.0 6860.0 1892.0 V 37023.0 Q 6860.0 37029.0 6854.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1886.0 H 6857.0 Q 6863.0 1886.0 6863.0 1892.0 V 37023.0 Q 6863.0 37029.0 6857.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/search_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 856.0 1854.0 H 6857.0 Q 6863.0 1854.0 6863.0 1860.0 V 37023.0 Q 6863.0 37029.0 6857.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 856.0 1854.0 H 6860.0 Q 6866.0 1854.0 6866.0 1860.0 V 37023.0 Q 6866.0 37029.0 6860.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/left/packages_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1018.0 H 6860.0 Q 6866.0 1018.0 6866.0 1024.0 V 36191.0 Q 6866.0 36197.0 6860.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1018.0 H 6863.0 Q 6869.0 1018.0 6869.0 1024.0 V 36191.0 Q 6869.0 36197.0 6863.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/repeated_settings_list.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 986.0 H 6863.0 Q 6869.0 986.0 6869.0 992.0 V 36191.0 Q 6869.0 36197.0 6863.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 986.0 H 6866.0 Q 6872.0 986.0 6872.0 992.0 V 36191.0 Q 6872.0 36197.0 6866.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/line_issues_section.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 954.0 H 6866.0 Q 6872.0 954.0 6872.0 960.0 V 36191.0 Q 6872.0 36197.0 6866.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 954.0 H 6869.0 Q 6875.0 954.0 6875.0 960.0 V 36191.0 Q 6875.0 36197.0 6869.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/file_layout_list.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 826.0 H 6869.0 Q 6875.0 826.0 6875.0 832.0 V 36069.0 Q 6875.0 36075.0 6869.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 826.0 H 6872.0 Q 6878.0 826.0 6878.0 832.0 V 36069.0 Q 6878.0 36075.0 6872.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_panel.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 880.0 504.0 H 6872.0 Q 6878.0 504.0 6878.0 510.0 V 35813.0 Q 6878.0 35819.0 6872.0 35819.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 504.0 H 6875.0 Q 6881.0 504.0 6881.0 510.0 V 35813.0 Q 6881.0 35819.0 6875.0 35819.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_step2.dart ▶ models/language_catalog.dart</title>
 </g>
 <g>
-  <path d="M 832.0 858.0 H 6875.0 Q 6881.0 858.0 6881.0 864.0 V 36191.0 Q 6881.0 36197.0 6875.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 858.0 H 6878.0 Q 6884.0 858.0 6884.0 864.0 V 36191.0 Q 6884.0 36197.0 6878.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/ai_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 826.0 H 6878.0 Q 6884.0 826.0 6884.0 832.0 V 36191.0 Q 6884.0 36197.0 6878.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 826.0 H 6881.0 Q 6887.0 826.0 6887.0 832.0 V 36191.0 Q 6887.0 36197.0 6881.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_panel.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1620.0 H 6881.0 Q 6887.0 1620.0 6887.0 1626.0 V 37023.0 Q 6887.0 37029.0 6881.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1620.0 H 6884.0 Q 6890.0 1620.0 6890.0 1626.0 V 37023.0 Q 6890.0 37029.0 6884.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_setup_widget.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1556.0 H 6884.0 Q 6890.0 1556.0 6890.0 1562.0 V 37023.0 Q 6890.0 37029.0 6884.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1556.0 H 6887.0 Q 6893.0 1556.0 6893.0 1562.0 V 37023.0 Q 6893.0 37029.0 6887.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/repeated_strings_section.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1524.0 H 6887.0 Q 6893.0 1524.0 6893.0 1530.0 V 37023.0 Q 6893.0 37029.0 6887.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1524.0 H 6890.0 Q 6896.0 1524.0 6896.0 1530.0 V 37023.0 Q 6896.0 37029.0 6890.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/localization/localization_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 344.0 H 6890.0 Q 6896.0 344.0 6896.0 350.0 V 35845.0 Q 6896.0 35851.0 6890.0 35851.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 344.0 H 6893.0 Q 6899.0 344.0 6899.0 350.0 V 35845.0 Q 6899.0 35851.0 6893.0 35851.0 H 876.0" class="edgeVertical"/>
   <title>screens/settings_screen.dart ▶ models/shortcut_help_entry.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1402.0 H 6893.0 Q 6899.0 1402.0 6899.0 1408.0 V 37023.0 Q 6899.0 37029.0 6893.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1402.0 H 6896.0 Q 6902.0 1402.0 6902.0 1408.0 V 37023.0 Q 6902.0 37029.0 6896.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_card.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 536.0 H 6896.0 Q 6902.0 536.0 6902.0 542.0 V 36191.0 Q 6902.0 36197.0 6896.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 536.0 H 6899.0 Q 6905.0 536.0 6905.0 542.0 V 36191.0 Q 6905.0 36197.0 6899.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_step3.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1338.0 H 6899.0 Q 6905.0 1338.0 6905.0 1344.0 V 37023.0 Q 6905.0 37029.0 6899.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1338.0 H 6902.0 Q 6908.0 1338.0 6908.0 1344.0 V 37023.0 Q 6908.0 37029.0 6902.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/image_details_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 504.0 H 6902.0 Q 6908.0 504.0 6908.0 510.0 V 36191.0 Q 6908.0 36197.0 6902.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 504.0 H 6905.0 Q 6911.0 504.0 6911.0 510.0 V 36191.0 Q 6911.0 36197.0 6905.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_step2.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 472.0 H 6905.0 Q 6911.0 472.0 6911.0 478.0 V 36191.0 Q 6911.0 36197.0 6905.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 472.0 H 6908.0 Q 6914.0 472.0 6914.0 478.0 V 36191.0 Q 6914.0 36197.0 6908.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>screens/main_layout.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 440.0 H 6908.0 Q 6914.0 440.0 6914.0 446.0 V 36191.0 Q 6914.0 36197.0 6908.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 440.0 H 6911.0 Q 6917.0 440.0 6917.0 446.0 V 36191.0 Q 6917.0 36197.0 6911.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_step1.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 408.0 H 6911.0 Q 6917.0 408.0 6917.0 414.0 V 36191.0 Q 6917.0 36197.0 6911.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 408.0 H 6914.0 Q 6920.0 408.0 6920.0 414.0 V 36191.0 Q 6920.0 36197.0 6914.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_screen.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 376.0 H 6914.0 Q 6920.0 376.0 6920.0 382.0 V 36191.0 Q 6920.0 36197.0 6914.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 376.0 H 6917.0 Q 6923.0 376.0 6923.0 382.0 V 36191.0 Q 6923.0 36197.0 6917.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>screens/welcome_screen.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1178.0 H 6917.0 Q 6923.0 1178.0 6923.0 1184.0 V 37023.0 Q 6923.0 37029.0 6917.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1178.0 H 6920.0 Q 6926.0 1178.0 6926.0 1184.0 V 37023.0 Q 6926.0 37029.0 6920.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/analyzer_findings_list.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 344.0 H 6920.0 Q 6926.0 344.0 6926.0 350.0 V 36191.0 Q 6926.0 36197.0 6920.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 344.0 H 6923.0 Q 6929.0 344.0 6929.0 350.0 V 36191.0 Q 6929.0 36197.0 6923.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>screens/settings_screen.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1146.0 H 6923.0 Q 6929.0 1146.0 6929.0 1152.0 V 37023.0 Q 6929.0 37029.0 6923.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1146.0 H 6926.0 Q 6932.0 1146.0 6932.0 1152.0 V 37023.0 Q 6932.0 37029.0 6926.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/view_dialog_list.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 190.0 H 6926.0 Q 6932.0 190.0 6932.0 196.0 V 36069.0 Q 6932.0 36075.0 6926.0 36075.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 190.0 H 6929.0 Q 6935.0 190.0 6935.0 196.0 V 36069.0 Q 6935.0 36075.0 6929.0 36075.0 H 876.0" class="edgeVertical"/>
   <title>main.dart ▶ models/locale_number.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1114.0 H 6929.0 Q 6935.0 1114.0 6935.0 1120.0 V 37023.0 Q 6935.0 37029.0 6929.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1114.0 H 6932.0 Q 6938.0 1114.0 6938.0 1120.0 V 37023.0 Q 6938.0 37029.0 6932.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/recent_files_view.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 222.0 H 6932.0 Q 6938.0 222.0 6938.0 228.0 V 36191.0 Q 6938.0 36197.0 6932.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 222.0 H 6935.0 Q 6941.0 222.0 6941.0 228.0 V 36191.0 Q 6941.0 36197.0 6935.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>app_bootstrap.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 880.0 190.0 H 6935.0 Q 6941.0 190.0 6941.0 196.0 V 36191.0 Q 6941.0 36197.0 6935.0 36197.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 190.0 H 6938.0 Q 6944.0 190.0 6944.0 196.0 V 36191.0 Q 6944.0 36197.0 6938.0 36197.0 H 876.0" class="edgeVertical"/>
   <title>main.dart ▶ constants/constants.dart</title>
 </g>
 <g>
-  <path d="M 832.0 1018.0 H 6938.0 Q 6944.0 1018.0 6944.0 1024.0 V 37023.0 Q 6944.0 37029.0 6938.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 1018.0 H 6941.0 Q 6947.0 1018.0 6947.0 1024.0 V 37023.0 Q 6947.0 37029.0 6941.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/repeated_settings_list.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 986.0 H 6941.0 Q 6947.0 986.0 6947.0 992.0 V 37023.0 Q 6947.0 37029.0 6941.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 986.0 H 6944.0 Q 6950.0 986.0 6950.0 992.0 V 37023.0 Q 6950.0 37029.0 6944.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/line_issues_section.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 954.0 H 6944.0 Q 6950.0 954.0 6950.0 960.0 V 37023.0 Q 6950.0 37029.0 6944.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 954.0 H 6947.0 Q 6953.0 954.0 6953.0 960.0 V 37023.0 Q 6953.0 37029.0 6947.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/file_layout_list.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 832.0 826.0 H 6947.0 Q 6953.0 826.0 6953.0 832.0 V 37023.0 Q 6953.0 37029.0 6947.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 832.0 826.0 H 6950.0 Q 6956.0 826.0 6956.0 832.0 V 37023.0 Q 6956.0 37029.0 6950.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>panels/right/preview_panel.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 440.0 H 6950.0 Q 6956.0 440.0 6956.0 446.0 V 37023.0 Q 6956.0 37029.0 6950.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 440.0 H 6953.0 Q 6959.0 440.0 6959.0 446.0 V 37023.0 Q 6959.0 37029.0 6953.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_step1.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 408.0 H 6953.0 Q 6959.0 408.0 6959.0 414.0 V 37023.0 Q 6959.0 37029.0 6953.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 408.0 H 6956.0 Q 6962.0 408.0 6962.0 414.0 V 37023.0 Q 6962.0 37029.0 6956.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>screens/create_project_screen.dart ▶ constants/app_strings.dart</title>
 </g>
 <g>
-  <path d="M 880.0 344.0 H 6956.0 Q 6962.0 344.0 6962.0 350.0 V 37023.0 Q 6962.0 37029.0 6956.0 37029.0 H 876.0" class="edgeVertical"/>
+  <path d="M 880.0 344.0 H 6959.0 Q 6965.0 344.0 6965.0 350.0 V 37023.0 Q 6965.0 37029.0 6959.0 37029.0 H 876.0" class="edgeVertical"/>
   <title>screens/settings_screen.dart ▶ constants/app_strings.dart</title>
 </g>
 <g class="badge outgoingBadge">
@@ -20047,7 +20051,7 @@
 196. widgets/image_canvas.dart
 197. widgets/inline_spinner.dart
 198. widgets/loading_actions_log.dart
-199. widgets/loading_indicator.dart
+199. widgets/loading_placeholder.dart
 200. widgets/locale_badges.dart
 201. widgets/location_row.dart
 202. widgets/markdown_text.dart
@@ -20304,7 +20308,7 @@
 40. services/string_constants_extractor.dart</title></g><text x="585.0" y="37002.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">data_keys.dart</text>
 <g class="badge incomingBadge">
   <path d="M 866.0,37029.0 L 886.0,37020.8 Q 889.0,37020.8 889.0,37023.8 L 889.0,37034.2 Q 889.0,37037.2 886.0,37037.2 Z" fill="#3b82f6"/>
-  <text x="882.24" y="37030.0" text-anchor="middle" fill="white" font-size="6.8" font-weight="bold" textLength="11.96" lengthAdjust="spacingAndGlyphs">173</text><title>1. dialogs/blocking_task_dialog.dart
+  <text x="882.24" y="37030.0" text-anchor="middle" fill="white" font-size="6.8" font-weight="bold" textLength="11.96" lengthAdjust="spacingAndGlyphs">174</text><title>1. dialogs/blocking_task_dialog.dart
 2. dialogs/goto_line_dialog.dart
 3. dialogs/issue_details_dialog.dart
 4. dialogs/quick_fix_prompts.dart
@@ -20443,40 +20447,41 @@
 137. widget_services/coverage_actions.dart
 138. widget_services/coverage_card.dart
 139. widget_services/coverage_view.dart
-140. widget_services/debug_view.dart
-141. widget_services/debug_watch_list.dart
-142. widget_services/file_action.dart
-143. widget_services/file_actions.dart
-144. widget_services/file_outline.dart
-145. widget_services/issue_row.dart
-146. widget_services/local_model_menu.dart
-147. widget_services/native_menu_builder.dart
-148. widget_services/output_panel.dart
-149. widget_services/overview_measure_row.dart
-150. widget_services/package_changelog_view.dart
-151. widget_services/package_usage_section.dart
-152. widget_services/packages_card.dart
-153. widget_services/planned_edit_task.dart
-154. widget_services/project_quality_card.dart
-155. widget_services/project_verdict_card.dart
-156. widget_services/rename_prompt.dart
-157. widget_services/spelling_card.dart
-158. widget_services/test_runs.dart
-159. widgets/action_card.dart
-160. widgets/action_time.dart
-161. widgets/diff_sides_box.dart
-162. widgets/file_facts_label.dart
-163. widgets/message_box.dart
-164. widgets/more_menu_button.dart
-165. widgets/open_in_fide_button.dart
-166. widgets/platform_selector.dart
-167. widgets/quality_change_line.dart
-168. widgets/search_replace_field.dart
-169. widgets/search_toggle_icons.dart
-170. widgets/side_by_side_diff.dart
-171. widgets/tree_row.dart
-172. widgets/zoom_buttons.dart
-173. widgets/zoom_label.dart</title></g><text x="585.0" y="37034.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">app_strings.dart</text>
+140. widget_services/debug_toolbar.dart
+141. widget_services/debug_view.dart
+142. widget_services/debug_watch_list.dart
+143. widget_services/file_action.dart
+144. widget_services/file_actions.dart
+145. widget_services/file_outline.dart
+146. widget_services/issue_row.dart
+147. widget_services/local_model_menu.dart
+148. widget_services/native_menu_builder.dart
+149. widget_services/output_panel.dart
+150. widget_services/overview_measure_row.dart
+151. widget_services/package_changelog_view.dart
+152. widget_services/package_usage_section.dart
+153. widget_services/packages_card.dart
+154. widget_services/planned_edit_task.dart
+155. widget_services/project_quality_card.dart
+156. widget_services/project_verdict_card.dart
+157. widget_services/rename_prompt.dart
+158. widget_services/spelling_card.dart
+159. widget_services/test_runs.dart
+160. widgets/action_card.dart
+161. widgets/action_time.dart
+162. widgets/diff_sides_box.dart
+163. widgets/file_facts_label.dart
+164. widgets/message_box.dart
+165. widgets/more_menu_button.dart
+166. widgets/open_in_fide_button.dart
+167. widgets/platform_selector.dart
+168. widgets/quality_change_line.dart
+169. widgets/search_replace_field.dart
+170. widgets/search_toggle_icons.dart
+171. widgets/side_by_side_diff.dart
+172. widgets/tree_row.dart
+173. widgets/zoom_buttons.dart
+174. widgets/zoom_label.dart</title></g><text x="585.0" y="37034.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">app_strings.dart</text>
 <g class="badge incomingBadge">
   <path d="M 870.0,12093.0 L 882.0,12086.0 Q 885.0,12086.0 885.0,12089.0 L 885.0,12097.0 Q 885.0,12100.0 882.0,12100.0 Z" fill="#3b82f6"/>
   <text x="880.32" y="12094.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">3</text><title>1. panels/right/info_panel.dart
@@ -27922,7 +27927,7 @@
 12. widgets/detail_row.dart
 13. widgets/detail_section.dart
 14. widgets/empty_state.dart
-15. widgets/loading_indicator.dart</title></g><text x="625.0" y="1332.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">image_details_panel.dart</text>
+15. widgets/loading_placeholder.dart</title></g><text x="625.0" y="1332.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">image_details_panel.dart</text>
 <g class="badge incomingBadge">
   <path d="M 822.0,1359.0 L 834.0,1352.0 Q 837.0,1352.0 837.0,1355.0 L 837.0,1363.0 Q 837.0,1366.0 834.0,1366.0 Z" fill="#3b82f6"/>
   <text x="832.32" y="1360.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">1</text><title>1. panels/right/info_panel.dart</title></g><g class="badge outgoingBadge">
@@ -28060,7 +28065,7 @@
 12. providers/ui_state_providers.dart
 13. widget_services/panel_island.dart
 14. widget_services/project_scoped.dart
-15. widgets/loading_indicator.dart
+15. widgets/loading_placeholder.dart
 16. widgets/resizable_splitter.dart</title></g><text x="625.0" y="2598.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">center_panel.dart</text>
 <g class="badge incomingBadge">
   <path d="M 822.0,2625.0 L 834.0,2618.0 Q 837.0,2618.0 837.0,2621.0 L 837.0,2629.0 Q 837.0,2632.0 834.0,2632.0 Z" fill="#3b82f6"/>
@@ -28128,7 +28133,7 @@
 9. widget_services/overview_measure_row.dart
 10. widget_services/project_header.dart
 11. widget_services/project_verdict_card.dart
-12. widgets/loading_indicator.dart
+12. widgets/loading_placeholder.dart
 13. widgets/message_box.dart
 14. widgets/no_project_placeholder.dart
 15. widgets/page_scroll_view.dart
@@ -28350,7 +28355,7 @@
 8. panels/center/editor/editor_session.dart
 9. services/file_type_utils.dart
 10. widgets/empty_state.dart
-11. widgets/loading_indicator.dart
+11. widgets/loading_placeholder.dart
 12. widgets/side_by_side_diff.dart</title></g><text x="625.0" y="3386.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">editor_file_view.dart</text>
 <g class="badge incomingBadge">
   <path d="M 822.0,3413.0 L 834.0,3406.0 Q 837.0,3406.0 837.0,3409.0 L 837.0,3417.0 Q 837.0,3420.0 834.0,3420.0 Z" fill="#3b82f6"/>
@@ -28372,7 +28377,7 @@
 14. widgets/empty_state.dart
 15. widgets/file_facts_label.dart
 16. widgets/header_bar.dart
-17. widgets/loading_indicator.dart
+17. widgets/loading_placeholder.dart
 18. widgets/message_box.dart
 19. widgets/task_button.dart
 20. widgets/viewer_toolbar.dart</title></g><text x="625.0" y="3418.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">editor_screen_audio_view.dart</text>
@@ -28390,7 +28395,7 @@
 8. widgets/file_facts_label.dart
 9. widgets/image_backdrop_box.dart
 10. widgets/image_backdrop_icon.dart
-11. widgets/loading_indicator.dart
+11. widgets/loading_placeholder.dart
 12. widgets/viewer_toolbar.dart</title></g><text x="625.0" y="3450.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">editor_screen_font_view.dart</text>
 <g class="badge incomingBadge">
   <path d="M 822.0,3477.0 L 834.0,3470.0 Q 837.0,3470.0 837.0,3473.0 L 837.0,3481.0 Q 837.0,3484.0 834.0,3484.0 Z" fill="#3b82f6"/>
@@ -28575,7 +28580,7 @@
 2. providers/service_providers.dart
 3. widget_services/image_diff.dart
 4. widgets/empty_state.dart
-5. widgets/loading_indicator.dart</title></g><text x="625.0" y="3898.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">editor_screen_image_diff_view.dart</text>
+5. widgets/loading_placeholder.dart</title></g><text x="625.0" y="3898.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">editor_screen_image_diff_view.dart</text>
 <g class="badge incomingBadge">
   <path d="M 822.0,3925.0 L 834.0,3918.0 Q 837.0,3918.0 837.0,3921.0 L 837.0,3929.0 Q 837.0,3932.0 834.0,3932.0 Z" fill="#3b82f6"/>
   <text x="832.32" y="3926.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">2</text><title>1. panels/center/editor/editor_code_pane.dart
@@ -28736,7 +28741,7 @@
 17. widgets/empty_state.dart
 18. widgets/foldername_widget.dart
 19. widgets/header_bar.dart
-20. widgets/loading_indicator.dart
+20. widgets/loading_placeholder.dart
 21. widgets/refresh_button.dart
 22. widgets/search_replace_field.dart
 23. widgets/search_toggle_icons.dart
@@ -28763,7 +28768,7 @@
 15. widgets/empty_label.dart
 16. widgets/empty_state.dart
 17. widgets/header_bar.dart
-18. widgets/loading_indicator.dart
+18. widgets/loading_placeholder.dart
 19. widgets/message_box.dart
 20. widgets/section_panel.dart
 21. widgets/split_pane.dart
@@ -28819,7 +28824,7 @@
 21. widgets/compact_icon_button.dart
 22. widgets/container_counter.dart
 23. widgets/folder_node.dart
-24. widgets/loading_indicator.dart
+24. widgets/loading_placeholder.dart
 25. widgets/message_box.dart
 26. widgets/panel_scroll_view.dart
 27. widgets/quick_fix_icon.dart
@@ -28876,7 +28881,7 @@
 12. widgets/badge_status.dart
 13. widgets/detail_row.dart
 14. widgets/empty_label.dart
-15. widgets/loading_indicator.dart
+15. widgets/loading_placeholder.dart
 16. widgets/open_on_site_button.dart
 17. widgets/status_indicator.dart
 18. widgets/tree_branch.dart
@@ -29031,7 +29036,7 @@
 11. widgets/compact_icon_button.dart
 12. widgets/compact_toggle_button.dart
 13. widgets/diff_sides_box.dart
-14. widgets/loading_indicator.dart
+14. widgets/loading_placeholder.dart
 15. widgets/pane_divider.dart
 16. widgets/previous_next_buttons.dart
 17. widgets/side_by_side_diff.filler.dart
@@ -29606,7 +29611,7 @@
   <path d="M 886.0,8526.0 L 874.0,8519.0 Q 871.0,8519.0 871.0,8522.0 L 871.0,8530.0 Q 871.0,8533.0 874.0,8533.0 Z" fill="#10b981"/>
   <text x="875.68" y="8527.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">3</text><title>1. models/readable_error.dart
 2. widgets/empty_state.dart
-3. widgets/loading_indicator.dart</title></g><text x="585.0" y="8520.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">project_analysis_view.dart</text>
+3. widgets/loading_placeholder.dart</title></g><text x="585.0" y="8520.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">project_analysis_view.dart</text>
 <g class="badge incomingBadge">
   <path d="M 868.0,8547.0 L 884.0,8539.4 Q 887.0,8539.4 887.0,8542.4 L 887.0,8551.6 Q 887.0,8554.6 884.0,8554.6 Z" fill="#3b82f6"/>
   <text x="881.28" y="8548.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold" textLength="10.120000000000001" lengthAdjust="spacingAndGlyphs">17</text><title>1. panels/center/center_panel.dart
@@ -29629,7 +29634,7 @@
   <path d="M 886.0,8558.0 L 874.0,8551.0 Q 871.0,8551.0 871.0,8554.0 L 871.0,8562.0 Q 871.0,8565.0 874.0,8565.0 Z" fill="#10b981"/>
   <text x="875.68" y="8559.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">3</text><title>1. constants/constants.dart
 2. widgets/busy_bar.dart
-3. widgets/empty_state.dart</title></g><text x="585.0" y="8552.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">loading_indicator.dart</text>
+3. widgets/empty_state.dart</title></g><text x="585.0" y="8552.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">loading_placeholder.dart</text>
 <g class="badge incomingBadge">
   <path d="M 868.0,8579.0 L 884.0,8571.4 Q 887.0,8571.4 887.0,8574.4 L 887.0,8583.6 Q 887.0,8586.6 884.0,8586.6 Z" fill="#3b82f6"/>
   <text x="881.28" y="8580.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold" textLength="10.120000000000001" lengthAdjust="spacingAndGlyphs">21</text><title>1. dialogs/quick_open_dialog.dart
@@ -29650,7 +29655,7 @@
 16. widget_services/image_diff.dart
 17. widget_services/quality_view.dart
 18. widgets/any_image.dart
-19. widgets/loading_indicator.dart
+19. widgets/loading_placeholder.dart
 20. widgets/no_project_placeholder.dart
 21. widgets/project_analysis_view.dart</title></g><g class="badge outgoingBadge">
   <path d="M 886.0,8590.0 L 874.0,8583.0 Q 871.0,8583.0 871.0,8586.0 L 871.0,8594.0 Q 871.0,8597.0 874.0,8597.0 Z" fill="#10b981"/>
@@ -30139,7 +30144,7 @@
   <text x="880.32" y="10340.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">5</text><title>1. widget_services/file_outline.dart
 2. widget_services/loading_actions_progress.dart
 3. widgets/blocking_task_progress.dart
-4. widgets/loading_indicator.dart
+4. widgets/loading_placeholder.dart
 5. widgets/side_by_side_diff.dart</title></g><g class="badge outgoingBadge">
   <path d="M 886.0,10350.0 L 874.0,10343.0 Q 871.0,10343.0 871.0,10346.0 L 871.0,10354.0 Q 871.0,10357.0 874.0,10357.0 Z" fill="#10b981"/>
   <text x="875.68" y="10351.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">1</text><title>1. constants/constants.dart</title></g><text x="585.0" y="10344.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">busy_bar.dart</text>
@@ -30801,7 +30806,7 @@
 8. providers/project_metrics_notifier.dart
 9. widget_services/package_usage_section.dart
 10. widgets/empty_label.dart
-11. widgets/loading_indicator.dart
+11. widgets/loading_placeholder.dart
 12. widgets/markdown_text.dart
 13. widgets/status_indicator.dart
 14. widgets/status_tone_style.dart</title></g><text x="585.0" y="4756.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">package_changelog_view.dart</text>
@@ -30889,7 +30894,7 @@
 8. providers/package_updates_notifier.dart
 9. providers/project_lifecycle_providers.dart
 10. widget_services/file_location_row.dart
-11. widgets/loading_indicator.dart
+11. widgets/loading_placeholder.dart
 12. widgets/status_indicator.dart
 13. widgets/tree_branch.dart</title></g><text x="585.0" y="4916.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">package_usage_section.dart</text>
 <g class="badge incomingBadge">
@@ -31000,42 +31005,43 @@
 8. widgets/status_tone_style.dart</title></g><text x="585.0" y="5140.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">debug_breakpoint_list.dart</text>
 <g class="badge incomingBadge">
   <path d="M 870.0,5167.0 L 882.0,5160.0 Q 885.0,5160.0 885.0,5163.0 L 885.0,5171.0 Q 885.0,5174.0 882.0,5174.0 Z" fill="#3b82f6"/>
-  <text x="880.32" y="5168.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">2</text><title>1. panels/left/left_panel.dart
-2. panels/right/right_panel.dart</title></g><g class="badge outgoingBadge">
+  <text x="880.32" y="5168.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">1</text><title>1. widget_services/app_title_bar.dart</title></g><g class="badge outgoingBadge">
   <path d="M 886.0,5178.0 L 874.0,5171.0 Q 871.0,5171.0 871.0,5174.0 L 871.0,5182.0 Q 871.0,5185.0 874.0,5185.0 Z" fill="#10b981"/>
-  <text x="875.68" y="5179.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">8</text><title>1. providers/panel_actions.dart
+  <text x="875.68" y="5179.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">8</text><title>1. constants/app_strings.dart
+2. constants/constants.dart
+3. models/debug_command.dart
+4. models/hot_reload.dart
+5. models/status_tone.dart
+6. providers/debugger_notifier.dart
+7. widgets/compact_icon_button.dart
+8. widgets/status_tone_style.dart</title></g><text x="585.0" y="5172.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">debug_toolbar.dart</text>
+<g class="badge incomingBadge">
+  <path d="M 870.0,5199.0 L 882.0,5192.0 Q 885.0,5192.0 885.0,5195.0 L 885.0,5203.0 Q 885.0,5206.0 882.0,5206.0 Z" fill="#3b82f6"/>
+  <text x="880.32" y="5200.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">2</text><title>1. panels/left/left_panel.dart
+2. panels/right/right_panel.dart</title></g><g class="badge outgoingBadge">
+  <path d="M 886.0,5210.0 L 874.0,5203.0 Q 871.0,5203.0 871.0,5206.0 L 871.0,5214.0 Q 871.0,5217.0 874.0,5217.0 Z" fill="#10b981"/>
+  <text x="875.68" y="5211.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">8</text><title>1. providers/panel_actions.dart
 2. providers/panel_tab.dart
 3. providers/settable.dart
 4. providers/side_panel.dart
 5. widgets/panel_tab_header.dart
 6. widgets/panel_tab_spec.dart
 7. widgets/panel_tabs.dart
-8. widgets/svg_icon.dart</title></g><text x="585.0" y="5172.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">side_panel_tabs.dart</text>
+8. widgets/svg_icon.dart</title></g><text x="585.0" y="5204.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">side_panel_tabs.dart</text>
 <g class="badge incomingBadge">
-  <path d="M 870.0,5199.0 L 882.0,5192.0 Q 885.0,5192.0 885.0,5195.0 L 885.0,5203.0 Q 885.0,5206.0 882.0,5206.0 Z" fill="#3b82f6"/>
-  <text x="880.32" y="5200.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">3</text><title>1. panels/right/ai_panel.dart
+  <path d="M 870.0,5231.0 L 882.0,5224.0 Q 885.0,5224.0 885.0,5227.0 L 885.0,5235.0 Q 885.0,5238.0 882.0,5238.0 Z" fill="#3b82f6"/>
+  <text x="880.32" y="5232.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">3</text><title>1. panels/right/ai_panel.dart
 2. screens/create_project_step1.dart
 3. widget_services/local_model_menu.dart</title></g><g class="badge outgoingBadge">
-  <path d="M 886.0,5210.0 L 874.0,5203.0 Q 871.0,5203.0 871.0,5206.0 L 871.0,5214.0 Q 871.0,5217.0 874.0,5217.0 Z" fill="#10b981"/>
-  <text x="875.68" y="5211.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">8</text><title>1. models/ollama_step.dart
+  <path d="M 886.0,5242.0 L 874.0,5235.0 Q 871.0,5235.0 871.0,5238.0 L 871.0,5246.0 Q 871.0,5249.0 874.0,5249.0 Z" fill="#10b981"/>
+  <text x="875.68" y="5243.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">8</text><title>1. models/ollama_step.dart
 2. models/readable_error.dart
 3. models/status_tone.dart
 4. providers/ollama_status_notifier.dart
-5. widgets/loading_indicator.dart
+5. widgets/loading_placeholder.dart
 6. widgets/message_box.dart
 7. widgets/primary_button.dart
-8. widgets/tool_status_row.dart</title></g><text x="585.0" y="5204.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">ollama_setup_action.dart</text>
-<g class="badge incomingBadge">
-  <path d="M 870.0,5231.0 L 882.0,5224.0 Q 885.0,5224.0 885.0,5227.0 L 885.0,5235.0 Q 885.0,5238.0 882.0,5238.0 Z" fill="#3b82f6"/>
-  <text x="880.32" y="5232.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">1</text><title>1. widget_services/app_title_bar.dart</title></g><g class="badge outgoingBadge">
-  <path d="M 886.0,5242.0 L 874.0,5235.0 Q 871.0,5235.0 871.0,5238.0 L 871.0,5246.0 Q 871.0,5249.0 874.0,5249.0 Z" fill="#10b981"/>
-  <text x="875.68" y="5243.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">7</text><title>1. constants/constants.dart
-2. models/debug_command.dart
-3. models/hot_reload.dart
-4. models/status_tone.dart
-5. providers/debugger_notifier.dart
-6. widgets/compact_icon_button.dart
-7. widgets/status_tone_style.dart</title></g><text x="585.0" y="5236.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">debug_toolbar.dart</text>
+8. widgets/tool_status_row.dart</title></g><text x="585.0" y="5236.0" text-anchor="middle" dominant-baseline="middle" class="textNormal">ollama_setup_action.dart</text>
 <g class="badge incomingBadge">
   <path d="M 870.0,5263.0 L 882.0,5256.0 Q 885.0,5256.0 885.0,5259.0 L 885.0,5267.0 Q 885.0,5270.0 882.0,5270.0 Z" fill="#3b82f6"/>
   <text x="880.32" y="5264.0" text-anchor="middle" fill="white" font-size="8.0" font-weight="bold">1</text><title>1. panels/center/project_overview_panel.dart</title></g><g class="badge outgoingBadge">
@@ -31668,7 +31674,7 @@
 6. screens/create_project_step2.dart
 7. screens/create_project_step3.dart
 8. widgets/centered_scroll_view.dart
-9. widgets/loading_indicator.dart
+9. widgets/loading_placeholder.dart
 10. widgets/page_header.dart
 11. widgets/path_text.dart
 12. widgets/primary_button.dart

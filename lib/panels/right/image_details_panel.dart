@@ -12,7 +12,7 @@ import 'package:fide/widgets/color_sample.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/detail_section.dart';
 import 'package:fide/widgets/empty_state.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -90,7 +90,7 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
             message: ReadableError.failed('read the image', snapshot.error!),
           );
         }
-        if (details == null) return const LoadingIndicator();
+        if (details == null) return const LoadingPlaceholder();
         // Vector images have no pixels: no color mode, and colors counted
         // by use rather than by area
         final isRaster = details.colorMode != null;

@@ -21,7 +21,7 @@ import 'package:fide/widgets/asset_kind_icon.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/folder_node.dart';
-import 'package:fide/widgets/loading_indicator.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
@@ -147,7 +147,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
         .watch(projectCategoriesProvider(root))
         .value;
     if (categories == null) {
-      return const LoadingIndicator();
+      return const LoadingPlaceholder();
     }
 
     final sections = [
