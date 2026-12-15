@@ -2,6 +2,17 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.8.5 - 2026-12-15
+
+- Fix four bugs from the SOLID review: the Run menu and debug toolbar command the platform shown when used; the Packages badge, card, lists and overview count one PackageLists; leaving an audio file saves its edit; an unknown fCheck analyzer gets no Fix with AI by default
+- Run & Debug by platform: the platform picker heads the tab and everything below it is that platform's (Clean, Build, Run and Debug as labeled task buttons with a one-sentence warning when it can't build, its newest app built with its own path, size and a path menu, Call Stack, Variables, Watch, Breakpoints); each platform runs and debugs its own app under its own action ids and debugger, a pause showing its platform, the title bar, Run menu and editor following the platform shown; Launch/Debug sub tabs, the action rows' hot reload controls, the Build Info box and the app icon removed
+- Run & Debug by platform: the platform picker heads the tab and everything below it is that platform's (Clean, Build, Run and Debug as labeled task buttons with a warning when it can't build, its last build as plain rows with Reveal in Finder, Call Stack, Variables, Watch, Breakpoints); each platform runs and debugs its own app under its own action ids and debugger, a pause showing its platform, the title bar, Run menu and editor following the platform shown; Launch/Debug sub tabs, the action rows' hot reload controls, the Build Info box and the app icon removed
+- Debug toolbar centered between the project and the panel buttons; Play starts debugging when nothing is debugged (Run & Debug's Launch view, Run Debug, output shown), green when ready, orange with the reason in its tooltip (platform missing or unbuildable, last build failed, dart analyze errors); title bar status glyphs readable on the workspace gradient
+- Rename LoadingIndicator to LoadingPlaceholder, as material_ui 1.14.0 exports a LoadingIndicator of its own
+- Left panel follows the work (Explorer · Search · Git · Packages · Test · Run & Debug), Organized becomes an Explorer sub tab, every tab has a shortcut; debugger on the VM service: gutter breakpoints, paused line, Debug view (Call Stack, Variables, Watch, Breakpoints), title bar toolbar at the left above the Debug view and Run menu commands; build and run output moves to the bottom panel beside the terminal
+- DRY: the overview names locales through LanguageCatalog.badgeOf; Split Classes' row button takes its QuickFixIcon glyph; the Run tab's app icon Review is the overview's (reviewOverviewMeasure)
+- Tags are outlined with 2 px corners and even padding (BadgeStatus, AppRadius.tag, AppTextStyle.tag), never filled nor clickable, tab icon counts lowered off the strip's edge; actions hidden in counters become buttons beside them
+
 ## 1.8.4 - 2026-12-14
 
 - Language server: edits made while CodeForge 12.3.2 opens a file reach the server once open (DartLanguageServer.resyncOnceOpen); its test gets a timeout above its 60 s wait
