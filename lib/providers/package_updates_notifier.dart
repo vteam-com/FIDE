@@ -3,8 +3,10 @@ import 'dart:isolate';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/changelog.dart';
+import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/package_usage.dart';
 import 'package:fide/models/packages_health.dart';
@@ -15,6 +17,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/project_analysis_provider.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/project_metrics_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,6 +90,40 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
 final deadPackagesProvider = isolatedAnalysisProvider(
   deadPackageAnalyzerProvider,
   (analyzer, projectPath) => analyzer.analyze(projectPath),
+);
+
+/// The open project's packages sorted into the Packages tab's lists, the
+/// one sorting its badge, card and lists and the overview count; null
+/// until [packageUpdatesProvider]'s check is done. Reads the check and
+/// [deadPackagesProvider] through [watchFollowed], so the tab's badge
+/// never starts them.
+final packageListsProvider = Provider<PackageLists?>((ref) {
+  final report = watchFollowed<AsyncValue<PubOutdated?>, PubOutdated?>(
+    ref,
+    packageUpdatesProvider,
+    (updates) => updates.value,
+    none: null,
+  );
+  if (report == null) return null;
+  final dead =
+      watchFollowed<AsyncValue<DeadPackageReport?>, DeadPackageReport?>(
+        ref,
+        deadPackagesProvider,
+        (analysis) => analysis.value,
+        none: null,
+      );
+  final metrics = ref.watch(projectMetricsProvider);
+  return PackageLists.of(
+    report,
+    isHosted: metrics.isHostedPackage,
+    isDead: (name) => dead?.of(name) != null,
+  );
+});
+
+/// How many packages the Packages tab lists to review, its badge: none
+/// until the check is done.
+final packagesToReviewCountProvider = Provider<int>(
+  (ref) => ref.watch(packageListsProvider)?.toReview.length ?? 0,
 );
 
 /// How much the open project uses the package of a name: the files

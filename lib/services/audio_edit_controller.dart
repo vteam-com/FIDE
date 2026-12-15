@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:fide/constants/constants.dart';
@@ -9,6 +10,10 @@ import 'package:fide/services/audio_file_service.dart';
 import 'package:fide/services/audio_playback.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:logging/logging.dart';
+
+/// Logs the edits that couldn't be written as their sound was left.
+final Logger _logger = Logger('AudioEditController');
 
 /// The audio editor's work on one sound file: loading it, the edit made
 /// to it, making the sound as edited off the UI isolate once per edit,
@@ -94,6 +99,8 @@ class AudioEditController extends ChangeNotifier {
 
   @override
   void dispose() {
+    // Leaving the sound writes its edit, as closing a text file does
+    unawaited(_saveOnLeave());
     _disposed = true;
     _ticker.dispose();
     playhead.dispose();
@@ -106,6 +113,11 @@ class AudioEditController extends ChangeNotifier {
   Future<void> load(String path) async {
     if (path != _path) {
       stop();
+      // Leaving the sound writes its edit, as leaving a text file does
+      unawaited(_saveOnLeave());
+      _edit = AudioEdit.none;
+      _rendered = null;
+      _renderedEdit = null;
       _audio = null;
       _error = null;
       _path = path;
@@ -138,10 +150,42 @@ class AudioEditController extends ChangeNotifier {
     _setBusy(true);
     try {
       await _files.save(await _render(audio.clip), path);
-      if (!_disposed) await load(path);
+      // Reloaded only while shown: another sound may be shown by now
+      if (!_disposed && path == _path) await load(path);
     } finally {
       _setBusy(false);
     }
+  }
+
+  /// Writes the edit made to the sound shown, if any, over its file, as
+  /// the sound is left: nothing reloads it, and a failure is logged, as
+  /// nothing shows the sound any more. Reads the sound and its edit before
+  /// its first wait, so the next sound's load can drop them meanwhile.
+  Future<void> _saveOnLeave() async {
+    final audio = _audio;
+    final path = _path;
+    final edit = _edit;
+    if (audio == null || path == null || _error != null || edit.isNone) {
+      return;
+    }
+    final rendered = _renderedEdit == edit ? _rendered : null;
+    try {
+      final clip = audio.clip;
+      await _files.save(
+        rendered ?? await Isolate.run(() => AudioEffects.apply(clip, edit)),
+        path,
+      );
+    } on ProcessException catch (error) {
+      _notSaved(path, error);
+    } on IOException catch (error) {
+      _notSaved(path, error);
+    }
+  }
+
+  /// Logs that the edit of the sound at [path] wasn't written, for
+  /// [error]: the file stays as it was.
+  static void _notSaved(String path, Exception error) {
+    _logger.warning('Could not save the edit of $path on leaving: $error');
   }
 
   /// Stops the sound playing and its playhead.

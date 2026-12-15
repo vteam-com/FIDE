@@ -20,6 +20,6 @@ final projectVerdictProvider = Provider<ProjectVerdict?>((ref) {
     spelling: ref.watch(spellingProvider).value,
     contrast: ref.watch(colorContrastProvider).value,
     appIcons: ref.watch(appIconReviewProvider).value,
-    packages: ref.watch(packageUpdatesProvider).value,
+    packages: ref.watch(packageListsProvider),
   );
 });

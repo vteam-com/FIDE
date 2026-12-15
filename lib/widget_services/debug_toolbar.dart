@@ -39,7 +39,8 @@ class _DebugControls extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final debugger = shownDebugger(ref.read);
+    // The debugger shown when pressed, never one captured at build
+    DebuggerNotifier debugger() => shownDebugger(ref.read);
     // Continue and Pause share a place: whichever applies
     final shown = DebugCommand.values.where(
       (command) =>
@@ -55,14 +56,14 @@ class _DebugControls extends ConsumerWidget {
             icon: command.icon,
             tooltip: command.tooltip,
             onPressed: command.appliesTo(debug)
-                ? () => debugger.run(command)
+                ? () => debugger().run(command)
                 : null,
           ),
         for (final kind in HotReload.values)
           CompactIconButton(
             icon: kind.icon,
             tooltip: kind.tooltip,
-            onPressed: () => debugger.hotReload(kind),
+            onPressed: () => debugger().hotReload(kind),
           ),
         CompactIconButton(
           icon: AppIcon.stop,
@@ -70,7 +71,7 @@ class _DebugControls extends ConsumerWidget {
           color: StatusTone.error.glyphOnWorkspace(
             Theme.of(context).colorScheme,
           ),
-          onPressed: debugger.stop,
+          onPressed: () => debugger().stop(),
         ),
       ],
     );

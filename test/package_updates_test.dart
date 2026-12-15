@@ -6,6 +6,7 @@ import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dead_package.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/package_declaration.dart';
+import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/package_name_use.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/package_usage.dart';
@@ -253,6 +254,32 @@ void main() {
       expect(report.toReview.map((package) => package.name), ['c', 'a']);
       expect(report.incompatible.map((package) => package.name), ['xml']);
       expect(report.upgradable.map((package) => package.name), ['a']);
+    });
+
+    test('the lists set the dead and unhosted packages apart', () {
+      final report = PubOutdated([
+        _package('1.0.0', '1.1.0', '1.1.0', name: 'a'),
+        _package('1.0.0', '1.0.0', '1.0.0', name: 'b'),
+        _package('1.0.0', '1.0.0', '1.0.0', name: 'c', advisory: true),
+        _package('1.0.0', '1.1.0', '1.1.0', name: 'dead'),
+        _package('1.0.0', '1.1.0', '1.1.0', name: 'local'),
+        _package('7.0.1', '7.0.1', '7.2.0', name: 'xml'),
+      ]);
+
+      final lists = PackageLists.of(
+        report,
+        isHosted: (name) => name != 'local',
+        isDead: (name) => name == 'dead',
+      );
+
+      List<String> names(List<PubOutdatedPackage> packages) => [
+        for (final package in packages) package.name,
+      ];
+      expect(names(lists.dead), ['dead']);
+      expect(names(lists.toReview), ['c', 'a']);
+      expect(names(lists.incompatible), ['xml']);
+      expect(names(lists.upToDate), ['b']);
+      expect(lists.isUrgent, isTrue);
     });
   });
 
@@ -613,6 +640,27 @@ void main() {
 
       await container.read(packageUpdatesProvider.future);
       expect(container.read(badge), 1);
+    });
+
+    test('the Packages tab counts a dead package to review nowhere', () async {
+      final dead = ProviderContainer(
+        overrides: [
+          currentProjectPathProvider.overrideWith((_) => '/demo'),
+          projectMaintenanceServiceProvider.overrideWithValue(maintenance),
+          deadPackagesProvider.overrideWith((ref) async => _dead('http')),
+        ],
+      );
+      addTearDown(dead.dispose);
+      final badge = leftPanelTabs
+          .firstWhere((spec) => spec.tab == LeftPanelTab.packages)
+          .badge!;
+      dead.listen(badge, (_, _) {});
+
+      await dead.read(packageUpdatesProvider.future);
+      await dead.read(deadPackagesProvider.future);
+
+      expect(dead.read(badge), 0);
+      expect(dead.read(packageListsProvider)?.dead.single.name, 'http');
     });
 
     test('removes a dead package, then checks again', () async {

@@ -202,7 +202,6 @@ class NativeMenuBuilder {
     final runner = ref.read(commandRunnerProvider.notifier);
     final canReload = ref.read(commandRunnerProvider).canReload;
     final debug = ref.read(shownDebuggerProvider);
-    final debugger = shownDebugger(ref.read);
     return PlatformMenu(
       label: AppStrings.run,
       menus: [
@@ -222,8 +221,11 @@ class NativeMenuBuilder {
               PlatformMenuItem(
                 label: command.label,
                 shortcut: command.shortcut,
+                // The debugger shown when chosen, as the menus are rebuilt
+                // only when its status changes, not when another platform
+                // in the same status is shown
                 onSelected: command.appliesTo(debug)
-                    ? () => debugger.run(command)
+                    ? () => shownDebugger(ref.read).run(command)
                     : null,
               ),
           ],

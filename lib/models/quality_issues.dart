@@ -154,7 +154,8 @@ extension QualityIssues on fcheck.ProjectMetrics {
   /// hardcoded strings a string fix applies to, whose review hands the AI
   /// only the strings no fix rewrites, nor for translations, which
   /// Translate with AI handles key by key, nor for sorting and splitting
-  /// classes, which Sort Members and Split Classes do.
+  /// classes, which Sort Members and Split Classes do, nor for an analyzer
+  /// FIDE doesn't know, until it is decided whether code can fix it.
   String? _aiVerb(fcheck.AnalyzerDomain? domain, List<QuickFix> quickFixes) =>
       switch (domain) {
         fcheck.AnalyzerDomain.hardcodedStrings =>
@@ -167,7 +168,19 @@ extension QualityIssues on fcheck.ProjectMetrics {
         fcheck.AnalyzerDomain.oneClassPerFile => null,
         // And removing what nothing uses: Remove Dead Code does it
         fcheck.AnalyzerDomain.deadCode => null,
-        _ => AppStrings.fix,
+        // Fix States fixes it, through its own issues
+        fcheck.AnalyzerDomain.widgetState => null,
+        // What only judgment can fix: how to cut, name, document or
+        // restructure the code
+        fcheck.AnalyzerDomain.codeSize ||
+        fcheck.AnalyzerDomain.magicNumbers ||
+        fcheck.AnalyzerDomain.layers ||
+        fcheck.AnalyzerDomain.secrets ||
+        fcheck.AnalyzerDomain.duplicateCode ||
+        fcheck.AnalyzerDomain.documentation => AppStrings.fix,
+        // An analyzer FIDE doesn't know yet: no AI until decided, as code
+        // may fix it; a domain fCheck adds fails to compile here, so it is
+        null => null,
       };
 
   /// The fixes FIDE applies itself to [domain]'s findings: those offered

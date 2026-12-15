@@ -32,12 +32,8 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
   PanelTabSpec(
     LeftPanelTab.packages,
     build: () => ProjectScoped((path) => PackagesPanel(projectPath: path)),
-    // Read through follow: the header never starts the check
-    badge: follow(
-      packageUpdatesProvider,
-      (updates) => updates.value?.toReview.length ?? 0,
-      none: 0,
-    ),
+    // Following the check: the header never starts it
+    badge: packagesToReviewCountProvider,
     busy: packagesBusyProvider,
   ),
   PanelTabSpec(

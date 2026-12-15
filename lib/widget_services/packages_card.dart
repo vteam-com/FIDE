@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -28,9 +29,9 @@ class PackagesCard extends ConsumerWidget {
     final direct = metrics.dependencies.length;
     final dev = metrics.devDependencies.length;
     final updates = ref.watch(packageUpdatesProvider);
-    final review = updates.value?.toReview;
-    final incompatible = updates.value?.incompatible.length ?? 0;
-    final urgent = review?.where((package) => package.needsAttention).length;
+    // Counted as the tab lists them, so the card and the badge agree
+    final lists = ref.watch(packageListsProvider);
+    final incompatible = lists?.incompatible.length ?? 0;
     final health = ref.watch(packageHealthProvider).value;
     final weak = health?.weak.length ?? 0;
     final dead = ref.watch(deadPackagesProvider).value?.packages.length ?? 0;
@@ -39,13 +40,15 @@ class PackagesCard extends ConsumerWidget {
       title: LeftPanelTab.packages.label,
       value: StatCard.text((direct + dev).localized),
       rows: [
-        switch ((review, urgent)) {
-          (final review?, final urgent?) when review.isNotEmpty =>
+        switch (lists) {
+          PackageLists(:final toReview, :final isUrgent)
+              when toReview.isNotEmpty =>
             StatusIndicator.tone(
-              urgent > 0 ? StatusTone.error : StatusTone.warning,
-              label: '${review.length.count(AppStrings.packageNoun)} to review',
+              isUrgent ? StatusTone.error : StatusTone.warning,
+              label:
+                  '${toReview.length.count(AppStrings.packageNoun)} to review',
             ),
-          (_?, _) => StatusIndicator.tone(
+          _? => StatusIndicator.tone(
             StatusTone.success,
             label: 'All up to date',
           ),

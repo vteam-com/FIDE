@@ -4,12 +4,12 @@ import 'package:fide/constants/data_keys.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
+import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_inline_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
@@ -72,6 +72,9 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     ref.watch(packageHealthProvider);
     final checking = ref.watch(packagesBusyProvider);
     final canUpgrade = updates.value?.upgradable.isNotEmpty ?? false;
+    // The dead packages' analysis, created here, as the lists follow it
+    ref.watch(deadPackagesProvider);
+    final lists = ref.watch(packageListsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -112,10 +115,10 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             isRinged: true,
             loadingMessage: 'Checking pub.dev for newer versions…',
             failedAction: 'check the packages',
-            builder: (report) => PanelScrollView(
+            builder: (_) => PanelScrollView(
               children: [
                 const PackagesCard(),
-                if (report != null) _packages(report),
+                if (lists != null) _packages(lists),
               ],
             ),
           ),
@@ -124,29 +127,12 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     );
   }
 
-  /// The packages of [report] to review, then those whose newer version
-  /// may not be compatible with the others yet, then those up to date; the
-  /// packages not on pub.dev, such as the Flutter SDK's, left out.
-  Widget _packages(PubOutdated report) {
-    final metrics = ref.watch(projectMetricsProvider);
-    bool isHosted(PubOutdatedPackage package) =>
-        metrics.isHostedPackage(package.name);
-    final deadReport = ref.watch(deadPackagesProvider).value;
-    bool isDead(PubOutdatedPackage package) =>
-        deadReport?.of(package.name) != null;
-    // Removing a dead package beats reviewing it: listed there alone
-    final dead = report.declared.where(isDead).toList();
-    bool isLive(PubOutdatedPackage package) =>
-        isHosted(package) && !isDead(package);
-    final review = report.toReview.where(isLive).toList();
-    final incompatible = report.incompatible.where(isLive).toList();
-    final listed = {
-      for (final package in [...dead, ...review, ...incompatible]) package.name,
-    };
-    final upToDate = [
-      for (final package in report.declared)
-        if (isHosted(package) && !listed.contains(package.name)) package,
-    ];
+  /// The packages [lists] sorts: the dead ones, those to review, then
+  /// those whose newer version may not be compatible with the others yet,
+  /// then those up to date.
+  Widget _packages(PackageLists lists) {
+    final PackageLists(:dead, toReview: review, :incompatible, :upToDate) =
+        lists;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.large,

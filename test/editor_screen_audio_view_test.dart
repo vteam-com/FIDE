@@ -98,6 +98,37 @@ void main() {
     expect(find.textContaining('0:00.7'), findsWidgets);
   });
 
+  testWidgets('opening another file saves the trim, as text is saved', (
+    tester,
+  ) async {
+    final path = p.join(folder.path, 'jump.wav');
+    final next = p.join(folder.path, 'land.wav');
+    File(path).writeAsBytesSync(WavCodec.encode(tone(seconds: 1)));
+    File(next).writeAsBytesSync(WavCodec.encode(tone(seconds: 1)));
+    await open(tester, path);
+    final waveform = tester.getRect(find.byType(AudioWaveform));
+    await tester.dragFrom(
+      waveform.centerLeft + const Offset(1, 0),
+      Offset(waveform.width / 4, 0),
+    );
+    await tester.pump();
+    expect(pendingSave, isNotNull);
+
+    await open(tester, next);
+    await settle(
+      tester,
+      until: () =>
+          WavCodec.decode(File(path).readAsBytesSync()).duration <
+          const Duration(seconds: 1),
+    );
+
+    final saved = WavCodec.decode(File(path).readAsBytesSync());
+    expect(saved.duration.inMilliseconds, closeTo(750, 10));
+    final untouched = WavCodec.decode(File(next).readAsBytesSync());
+    expect(untouched.duration.inMilliseconds, 1000);
+    expect(pendingSave, isNull);
+  });
+
   testWidgets('speed and pitch change the edit; Discard undoes it', (
     tester,
   ) async {

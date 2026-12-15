@@ -8,10 +8,10 @@ import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/models/overview_measure_kind.dart';
+import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/project_verdict.dart';
-import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -33,7 +33,7 @@ class ProjectVerdictBuilder {
     SpellingReport? spelling,
     ColorContrastReport? contrast,
     AppIconReview? appIcons,
-    PubOutdated? packages,
+    PackageLists? packages,
   }) {
     final code = overview.code;
     return ProjectVerdict(
@@ -206,13 +206,14 @@ class ProjectVerdictBuilder {
   }
 
   /// The packages pub.dev has newer versions of, all good with none to
-  /// review; null while checked or when the check failed. A newer version
-  /// pub can't resolve with the others is no alarm, and the packages at
-  /// risk, weak or dead are quality issues.
-  static OverviewMeasure? _packages(PubOutdated? packages) {
+  /// review, counted as the Packages tab lists them; null while checked or
+  /// when the check failed. A newer version pub can't resolve with the
+  /// others is no alarm, and the packages at risk, weak or dead are
+  /// quality issues.
+  static OverviewMeasure? _packages(PackageLists? packages) {
     if (packages == null) return null;
     final review = packages.toReview;
-    final urgent = review.any((package) => package.needsAttention);
+    final urgent = packages.isUrgent;
     return OverviewMeasure(
       kind: OverviewMeasureKind.packages,
       tone: review.isEmpty
