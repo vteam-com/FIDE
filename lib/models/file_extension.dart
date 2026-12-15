@@ -107,4 +107,16 @@ abstract final class FileExtension {
 
   /// FLAC sound.
   static const String flac = 'flac';
+
+  /// Android package, built by `flutter build apk`.
+  static const String apk = 'apk';
+
+  /// Android App Bundle, built by `flutter build appbundle`.
+  static const String aab = 'aab';
+
+  /// iOS archive, built by `flutter build ipa`.
+  static const String ipa = 'ipa';
+
+  /// Apple app bundle, a folder: an iOS or macOS app built.
+  static const String app = 'app';
 }

@@ -81,14 +81,10 @@ enum FlutterPlatform {
   }
 
   /// Why [host], the desktop platform the IDE runs on (null for an unknown
-  /// OS), can't build this platform.
+  /// OS), can't build this platform, in one sentence.
   String cannotBuildOn(FlutterPlatform? host) {
-    final requiredHost = switch (this) {
-      ios || macos => macos.displayName,
-      _ => displayName,
-    };
     final hostName = host?.displayName ?? 'this operating system';
-    return '$displayName builds require a $requiredHost machine.\n\nYou cannot build $displayName apps from $hostName.';
+    return 'You cannot build $displayName apps from $hostName.';
   }
 
   /// The `flutter build` actions the Execute panel offers for this

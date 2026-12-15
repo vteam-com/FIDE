@@ -138,20 +138,30 @@ void main() {
     expect(find.text('Call Stack'), findsOneWidget);
   });
 
-  testWidgets('a platform built tells its last build and folder, with '
-      'one Reveal button, never an app icon', (tester) async {
+  testWidgets('a platform built tells its app: when, its size and its '
+      'path from the project, whose menu holds the actions of a path', (
+    tester,
+  ) async {
+    const app = 'build/macos/Build/Products/Release/Demo.app';
     await pumpPanel(
       tester,
       artifacts: BuildArtifacts(
-        location: '${project.path}/build/macos',
+        location: '${project.path}/$app',
         size: '2.0 KB',
         lastBuildTime: '2026-12-15 12:51:26',
       ),
     );
 
-    expect(find.text('build/macos'), findsOneWidget);
     expect(find.text('2.0 KB'), findsOneWidget);
+    expect(find.textContaining('Demo.app', findRichText: true), findsWidgets);
+    expect(find.textContaining(AppStrings.revealIn), findsNothing);
+
+    await tester.tap(find.byTooltip(AppStrings.moreActions));
+    await tester.pumpAndSettle();
+
     expect(find.textContaining(AppStrings.revealIn), findsOneWidget);
+    expect(find.text(AppStrings.copyFullPath), findsOneWidget);
+    expect(find.text(AppStrings.copyRelativePath), findsOneWidget);
     expect(find.text(AppStrings.openInFide), findsNothing);
   });
 
@@ -165,6 +175,6 @@ void main() {
     );
 
     expect(find.text('Never'), findsOneWidget);
-    expect(find.textContaining(AppStrings.revealIn), findsNothing);
+    expect(find.byTooltip(AppStrings.moreActions), findsNothing);
   });
 }

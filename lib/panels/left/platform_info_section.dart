@@ -5,16 +5,18 @@ import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
-import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/detail_row.dart';
+import 'package:fide/widgets/icon_menu_item.dart';
+import 'package:fide/widgets/more_menu_button.dart';
+import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 /// The Run & Debug tab's [selectedPlatform], under its picker: its
 /// [actions], then why it can't build when it can't, as a warning, then
-/// its last build: when, its size and its folder, with Reveal in Finder.
+/// its app last built: when, its size, and its path with a path's
+/// actions.
 class PlatformInfoSection extends ConsumerStatefulWidget {
   /// Creates the section for [selectedPlatform] of the project at
   /// [projectPath].
@@ -76,29 +78,53 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
     );
   }
 
-  /// The platform's last build: when, its size and its folder, which
-  /// Reveal in Finder shows, once something is built.
+  /// The platform's app last built: when, its size, then its path from
+  /// the project's folder with the menu of a path's actions, once one is
+  /// built.
   Widget _buildOutput() {
     final location = _artifacts.location;
-    final shell = ref.read(desktopShellProvider);
-    const reveal = FileAction.revealInFileManager;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.tiny,
       children: [
-        DetailRow('Last Build', _artifacts.lastBuildTime),
-        DetailRow(AppStrings.size, _artifacts.size),
-        if (location != null) ...[
-          DetailRow('Location', p.relative(location, from: widget.projectPath)),
-          CompactTextButton(
-            icon: reveal.icon,
-            label: reveal.labelIn(shell),
-            onPressed: () =>
-                reveal.run(context, ref, location, isDirectory: true),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DetailRow('Last Build', _artifacts.lastBuildTime),
+            DetailRow(AppStrings.size, _artifacts.size),
+          ],
+        ),
+        if (location != null)
+          Row(
+            spacing: AppSpacing.tiny,
+            children: [
+              Expanded(
+                child: PathText(
+                  location,
+                  rootPath: widget.projectPath,
+                  selectable: true,
+                  style: AppTextStyle.caption,
+                ),
+              ),
+              MoreMenuButton(
+                onPressed: (position) =>
+                    showActionMenu(context, position, _menuOf(location)),
+              ),
+            ],
           ),
-        ],
       ],
     );
   }
+
+  /// The menu of the app built at [location]: Reveal in Finder, then its
+  /// copies. A built app is neither text to open in FIDE nor shown in its
+  /// trees, and it is revealed in its folder, never opened, as opening a
+  /// macOS app bundle launches the app.
+  List<PopupMenuEntry<VoidCallback>> _menuOf(String location) => [
+    for (final action in FileAction.values)
+      if (action == FileAction.revealInFileManager || action.isCopy)
+        action.menuItem(context, ref, location),
+  ];
 
   /// Why the platform can't build, as a warning: the project lacking its
   /// folder, with how to add it, or the computer unable to build it; null

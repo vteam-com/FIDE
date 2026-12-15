@@ -32,7 +32,7 @@ class DebugReadiness {
       return DebugReadiness._(
         platform,
         canStart: false,
-        problem: cannotBuildReason.split('\n').first,
+        problem: cannotBuildReason,
       );
     }
     return DebugReadiness._(

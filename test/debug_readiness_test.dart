@@ -47,7 +47,7 @@ void main() {
     );
 
     expect(readiness.canStart, isFalse);
-    expect(readiness.problem, 'Linux builds require a Linux machine.');
+    expect(readiness.problem, 'You cannot build Linux apps from macOS.');
     expect(readiness.tooltip, isNot(contains('\n')));
   });
 

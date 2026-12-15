@@ -47,11 +47,15 @@ void main() {
     }
   });
 
-  test('iOS builds need a Mac', () {
-    final reason = FlutterPlatform.ios.cannotBuildOn(FlutterPlatform.linux);
-    expect(reason, contains('macOS'));
-    expect(reason, contains('from Linux'));
-    expect(FlutterPlatform.windows.cannotBuildOn(null), contains('Windows'));
+  test('a platform the computer cannot build tells it in one sentence', () {
+    expect(
+      FlutterPlatform.windows.cannotBuildOn(FlutterPlatform.macos),
+      'You cannot build Windows apps from macOS.',
+    );
+    expect(
+      FlutterPlatform.ios.cannotBuildOn(null),
+      'You cannot build iOS apps from this operating system.',
+    );
   });
 
   test('Android builds an APK or an App Bundle, the others one package', () {
