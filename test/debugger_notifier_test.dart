@@ -6,12 +6,14 @@ import 'package:fide/models/debug_frame.dart';
 import 'package:fide/models/debug_event.dart';
 import 'package:fide/models/breakpoints.dart';
 import 'package:fide/models/debug_state.dart';
-import 'package:fide/models/run_view.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/debugger_notifier.dart';
-import 'package:fide/providers/run_view_notifier.dart';
+import 'package:fide/providers/left_panel_tab.dart';
+import 'package:fide/providers/selected_platform_notifier.dart';
 import 'package:fide/providers/settable.dart';
+import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/providers/watch_expressions_notifier.dart';
 import 'package:fide/services/debug_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,36 +80,54 @@ class _FakeDebugSession implements DebugSession {
 }
 
 void main() {
-  late _FakeDebugSession session;
+  const platform = FlutterPlatform.macos;
+  const other = FlutterPlatform.ios;
+  const uri = 'ws://127.0.0.1:1/ws';
+  const otherUri = 'ws://127.0.0.1:2/ws';
+  late Map<String, _FakeDebugSession> sessions;
   late ProviderContainer container;
-  final target = settableProvider<(String, String)?>((_ /*ref*/) => null);
-  const app = ('debug', 'ws://127.0.0.1:1/ws');
+  final targets = settableProvider<Map<FlutterPlatform, String>>(
+    (_ /*ref*/) => const {},
+  );
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    session = _FakeDebugSession();
+    sessions = {uri: _FakeDebugSession(), otherUri: _FakeDebugSession()};
     container = ProviderContainer(
       overrides: [
-        debugConnectorProvider.overrideWithValue((_) async => session),
-        debugTargetProvider.overrideWith((ref) => ref.watch(target)),
+        debugConnectorProvider.overrideWithValue(
+          (address) async => sessions[address]!,
+        ),
+        debugTargetProvider.overrideWith(
+          (ref, platform) => ref.watch(targets)[platform],
+        ),
       ],
     );
     addTearDown(container.dispose);
-    // Kept alive, as the app's menus keep it
-    container.listen(debuggerProvider, (_, _) {});
+    // Kept alive, as the app's menus keep the one shown
+    container.listen(debuggerProvider(platform), (_, _) {});
   });
 
-  DebugState debug() => container.read(debuggerProvider);
+  _FakeDebugSession session() => sessions[uri]!;
 
-  /// Starts debugging the app, then lets it attach.
-  Future<void> attach() async {
-    container.read(target.notifier).set(app);
+  DebugState debug([FlutterPlatform of = platform]) =>
+      container.read(debuggerProvider(of));
+
+  DebuggerNotifier debugger() =>
+      container.read(debuggerProvider(platform).notifier);
+
+  /// Starts debugging the app on each of [platforms] ([platform] by
+  /// default), then lets them attach.
+  Future<void> attach([
+    Map<FlutterPlatform, String> platforms = const {platform: uri},
+  ]) async {
+    container.read(targets.notifier).set(platforms);
     await pumpEventQueue();
   }
 
-  /// Pauses the app, then lets the debugger read the pause.
-  Future<void> pauseApp() async {
-    session.emit(const DebugEvent.paused('Paused on breakpoint'));
+  /// Pauses the app of [paused], then lets the debugger read the pause.
+  Future<void> pauseApp([_FakeDebugSession? paused]) async {
+    (paused ?? session()).emit(const DebugEvent.paused('Paused on breakpoint'));
     await pumpEventQueue();
   }
 
@@ -119,8 +139,8 @@ void main() {
     await attach();
 
     expect(debug().status, DebugStatus.running);
-    expect(debug().runId, 'debug');
-    expect(session.breakpoints.last.linesOf('/p/lib/a.dart'), {7});
+    expect(debug().runId, platform.debugActionId);
+    expect(session().breakpoints.last.linesOf('/p/lib/a.dart'), {7});
   });
 
   test('gives the app each change of the breakpoints', () async {
@@ -131,11 +151,11 @@ void main() {
         .toggle('/p/lib/a.dart', 9);
     await pumpEventQueue();
 
-    expect(session.breakpoints.last.linesOf('/p/lib/a.dart'), {9});
+    expect(session().breakpoints.last.linesOf('/p/lib/a.dart'), {9});
   });
 
   test('a pause shows the first frame with a file, its variables and '
-      'watch expressions, and opens the Debug view', () async {
+      'watch expressions, and shows the Run & Debug tab', () async {
     await container.read(watchExpressionsProvider.notifier).add('count + 1');
     await attach();
 
@@ -148,15 +168,35 @@ void main() {
     expect(state.shownLocation, const SourceLocation('/p/lib/a.dart', 7));
     expect([for (final v in state.variables) v.value], ['1']);
     expect(state.watches['count + 1']?.value, 'at 1');
-    expect(container.read(runViewProvider), RunView.debug);
+    expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
     expect(container.read(debugPausedCountProvider), 1);
+  });
+
+  test('each platform debugs its own app: a pause shows its platform, '
+      'the others running on', () async {
+    container.listen(debuggerProvider(other), (_, _) {});
+    await attach({platform: uri, other: otherUri});
+
+    await pauseApp(sessions[otherUri]);
+
+    expect(debug(other).status, DebugStatus.paused);
+    expect(debug().status, DebugStatus.running);
+    expect(debug(other).runId, other.debugActionId);
+    expect(container.read(selectedPlatformProvider), other);
+    expect(container.read(shownDebuggerProvider).isPaused, isTrue);
+    expect(container.read(debugPausedCountProvider), 1);
+
+    await pauseApp();
+
+    expect(container.read(debugPausedCountProvider), 2);
+    expect(container.read(selectedPlatformProvider), platform);
   });
 
   test('showing another frame reads its variables', () async {
     await attach();
     await pauseApp();
 
-    await container.read(debuggerProvider.notifier).selectFrame(2);
+    await debugger().selectFrame(2);
 
     expect(debug().selectedFrame, 2);
     expect([for (final v in debug().variables) v.value], ['2']);
@@ -165,25 +205,23 @@ void main() {
   test('opening a variable reads its fields once', () async {
     await attach();
     await pauseApp();
-    final debugger = container.read(debuggerProvider.notifier);
 
-    await debugger.expand('objects/1');
-    await debugger.expand('objects/1');
+    await debugger().expand('objects/1');
+    await debugger().expand('objects/1');
 
-    expect(session.opened, ['objects/1']);
+    expect(session().opened, ['objects/1']);
     expect(debug().children['objects/1']?.single.name, 'count');
   });
 
   test('steps and resumes the paused app, which runs again', () async {
     await attach();
     await pauseApp();
-    final debugger = container.read(debuggerProvider.notifier);
 
-    await debugger.resume(DebugStep.over);
-    session.emit(const DebugEvent.resumed());
+    await debugger().resume(DebugStep.over);
+    session().emit(const DebugEvent.resumed());
     await pumpEventQueue();
 
-    expect(session.steps, [DebugStep.over]);
+    expect(session().steps, [DebugStep.over]);
     expect(debug().status, DebugStatus.running);
     expect(debug().frames, isEmpty);
     expect(container.read(debugPausedCountProvider), 0);
@@ -192,18 +230,19 @@ void main() {
   test('detaches once the app stops', () async {
     await attach();
 
-    container.read(target.notifier).set(null);
-    await pumpEventQueue();
+    await attach(const {});
 
     expect(debug().status, DebugStatus.detached);
-    expect(session.disposed, isTrue);
+    expect(session().disposed, isTrue);
   });
 
-  test('the paused count never creates the debugger', () {
+  test('the paused count never creates a debugger', () {
     final fresh = ProviderContainer();
     addTearDown(fresh.dispose);
 
     expect(fresh.read(debugPausedCountProvider), 0);
-    expect(fresh.read(debuggerProvider.exists), isFalse);
+    for (final platform in FlutterPlatform.values) {
+      expect(fresh.read(debuggerProvider(platform).exists), isFalse);
+    }
   });
 }

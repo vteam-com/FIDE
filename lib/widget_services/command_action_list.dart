@@ -6,6 +6,33 @@ import 'package:fide/widgets/panel_action.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// [actions] with their runs in [commandRunnerProvider], watched through
+/// [ref]: each one's status, stopped by the runner, and its timing,
+/// expected to take what its last successful run took in log [logKey]
+/// ([CommandRunner.timingKey]). Only the statuses and timings are
+/// watched: log lines don't rebuild the widget showing the actions.
+List<PanelAction> withCommandRuns(
+  WidgetRef ref,
+  List<PanelAction> actions,
+  String logKey,
+) {
+  final runs = CommandRuns(
+    statuses: ref.watch(commandRunnerProvider.select((runs) => runs.statuses)),
+    timings: ref.watch(commandRunnerProvider.select((runs) => runs.timings)),
+  );
+  final durations = ref.watch(taskDurationsProvider);
+  final runner = ref.read(commandRunnerProvider.notifier);
+  return [
+    for (final action in actions)
+      action.withProgress(
+        runs.statusOf(action.id),
+        onStop: () => runner.stop(action.id),
+        timing: runs.timings[CommandRunner.timingKey(logKey, action.id)],
+        expected: durations[CommandRunner.timingKey(logKey, action.id)],
+      ),
+  ];
+}
+
 /// [ActionList] for actions run by [commandRunnerProvider]: each shows its
 /// run's status and time, with how long it should take, and stops its
 /// process.
@@ -25,37 +52,6 @@ class CommandActionList extends ConsumerWidget {
   final String logKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Only the statuses: log lines don't rebuild the buttons
-    final runs = CommandRuns(
-      statuses: ref.watch(
-        commandRunnerProvider.select((runs) => runs.statuses),
-      ),
-      timings: ref.watch(commandRunnerProvider.select((runs) => runs.timings)),
-    );
-    final durations = ref.watch(taskDurationsProvider);
-    final runner = ref.read(commandRunnerProvider.notifier);
-    return ActionList(
-      actions: [
-        for (final action in actions) _withRun(action, runs, durations, runner),
-      ],
-    );
-  }
-
-  /// [action] with its run in [runs]: its status, stopped by [runner], and
-  /// its timing, expected to take what [durations] holds for it.
-  PanelAction _withRun(
-    PanelAction action,
-    CommandRuns runs,
-    Map<String, Duration> durations,
-    CommandRunner runner,
-  ) {
-    final key = CommandRunner.timingKey(logKey, action.id);
-    return action.withProgress(
-      runs.statusOf(action.id),
-      onStop: () => runner.stop(action.id),
-      timing: runs.timings[key],
-      expected: durations[key],
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ActionList(actions: withCommandRuns(ref, actions, logKey));
 }

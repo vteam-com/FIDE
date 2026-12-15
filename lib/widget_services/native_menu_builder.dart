@@ -201,8 +201,8 @@ class NativeMenuBuilder {
   PlatformMenu _buildRunMenu() {
     final runner = ref.read(commandRunnerProvider.notifier);
     final canReload = ref.read(commandRunnerProvider).canReload;
-    final debug = ref.read(debuggerProvider);
-    final debugger = ref.read(debuggerProvider.notifier);
+    final debug = ref.read(shownDebuggerProvider);
+    final debugger = shownDebugger(ref.read);
     return PlatformMenu(
       label: AppStrings.run,
       menus: [

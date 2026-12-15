@@ -12,8 +12,9 @@ import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The debugger's commands in the title bar, midway between the project
-/// and the panel buttons, in sight whatever the panels show: while an app
+/// The commands of the debugger of the platform the Run & Debug tab shows
+/// ([shownDebuggerProvider]) in the title bar, midway between the project
+/// and the panel buttons, in sight whatever the panels show: while its app
 /// is debugged, Continue while paused, else Pause, the steps, Hot Reload,
 /// Hot Restart, then Stop; otherwise Play, starting a debug run
 /// ([RunActions.startDebugging]), green when [debugReadinessProvider]
@@ -24,7 +25,7 @@ class DebugToolbar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final debug = ref.watch(debuggerProvider);
+    final debug = ref.watch(shownDebuggerProvider);
     return debug.isAttached ? _DebugControls(debug) : const _PlayButton();
   }
 }
@@ -38,7 +39,7 @@ class _DebugControls extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final debugger = ref.read(debuggerProvider.notifier);
+    final debugger = shownDebugger(ref.read);
     // Continue and Pause share a place: whichever applies
     final shown = DebugCommand.values.where(
       (command) =>
@@ -85,7 +86,9 @@ class _PlayButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final readiness = ref.watch(debugReadinessProvider);
     if (readiness == null) return const SizedBox.shrink();
-    final starting = ref.watch(RunActions.debugRunningProvider);
+    final starting = ref.watch(
+      RunActions.debugRunningProvider(readiness.platform),
+    );
     final tone = readiness.isReady ? StatusTone.success : StatusTone.warning;
     return CompactIconButton(
       key: const Key('keyStartDebugging'),

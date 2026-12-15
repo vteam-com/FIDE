@@ -1,13 +1,10 @@
 import 'package:fide/models/bottom_view.dart';
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/models/hot_reload.dart';
-import 'package:fide/models/run_view.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/debug_readiness_provider.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
-import 'package:fide/providers/run_view_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/widgets/panel_action.dart';
@@ -15,19 +12,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The Run & Debug tab's actions on the open project, one set per
-/// platform: Clean, each build, Run Release and Run Debug, with the help
-/// each shows, their output in the bottom panel, shown as one starts. Their
-/// runs belong to [commandRunnerProvider], so they keep going while the
-/// tab is hidden; as [TestRuns] are the Test tab's.
+/// platform: Clean, each build, Run (in release mode) and Debug, with the
+/// help each shows, their output in the bottom panel, shown as one starts.
+/// Each platform's builds and runs have their own ids
+/// ([FlutterPlatform.actionIdOf]), so several platforms run at once, such
+/// as iOS and macOS debugged side by side; Clean, emptying the project's
+/// build folder, is one for all. Their runs belong to
+/// [commandRunnerProvider], so they keep going while the tab is hidden; as
+/// [TestRuns] are the Test tab's.
 abstract final class RunActions {
   /// Id of the action cleaning the project.
   static const String _cleanId = 'clean';
-
-  /// Id of the action running the app in release mode.
-  static const String _runId = 'run';
-
-  /// Id of the action running the app in debug mode.
-  static const String _debugId = 'debug';
 
   /// Prefix of each platform's log key.
   static const String _logKeyPrefix = 'execute_';
@@ -35,10 +30,11 @@ abstract final class RunActions {
   /// Every action of the tab, for any platform.
   static final Set<String> ids = {
     _cleanId,
-    for (final platform in FlutterPlatform.values)
+    for (final platform in FlutterPlatform.values) ...[
       for (final build in platform.buildActions) build.id,
-    _runId,
-    _debugId,
+      platform.runActionId,
+      platform.debugActionId,
+    ],
   };
 
   /// Whether a Run & Debug tab action is busy, ringing the tab.
@@ -46,32 +42,39 @@ abstract final class RunActions {
     (runs) => runs.isAnyBusy(ids),
   );
 
-  /// Whether the Run Debug action is starting or running an app.
-  static final debugRunningProvider = commandRunnerProvider.select(
-    (runs) => runs.isRunning(_debugId),
+  /// Whether the Debug action of a platform is starting or running its
+  /// app.
+  static final debugRunningProvider = Provider.family<bool, FlutterPlatform>(
+    (ref, platform) => ref.watch(
+      commandRunnerProvider.select(
+        (runs) => runs.isRunning(platform.debugActionId),
+      ),
+    ),
   );
 
-  /// The title bar's Play button: shows the Run & Debug tab on its Launch
-  /// view, then runs Run Debug on its platform, as its button there does,
-  /// when [debugReadinessProvider] says it can start; the view tells why
-  /// it can't otherwise.
+  /// The title bar's Play button: shows the Run & Debug tab, then runs
+  /// Debug on its platform, as its button there does, when
+  /// [debugReadinessProvider] says it can start; the tab tells why it
+  /// can't otherwise.
   static Future<void> startDebugging(WidgetRef ref) async {
-    ref.read(runViewProvider.notifier).select(RunView.launch);
     showLeftPanelTab(ref.read, LeftPanelTab.run);
     final readiness = ref.read(debugReadinessProvider);
     if (readiness == null || !readiness.canStart) return;
-    await _runApp(ref, _debugId, readiness.platform, isDebug: true);
+    await _runApp(ref, readiness.platform, isDebug: true);
   }
 
   /// The service building, running and cleaning the project.
   static FlutterBuildService _buildService(WidgetRef ref) =>
       ref.read(flutterBuildServiceProvider);
 
-  /// The actions offered for [platform], run through [ref].
+  /// The actions offered for [platform], run through [ref]: Clean on any
+  /// platform, as it builds nothing; the others only when [canBuild], the
+  /// project configuring [platform] and the computer building it.
   static List<PanelAction> actionsFor(
     WidgetRef ref,
-    FlutterPlatform platform,
-  ) => [
+    FlutterPlatform platform, {
+    required bool canBuild,
+  }) => [
     PanelAction(
       id: _cleanId,
       icon: Icons.cleaning_services_rounded,
@@ -92,12 +95,14 @@ abstract final class RunActions {
         title: build.title,
         description: build.description,
         details: build.details,
-        onRun: () => _build(ref, build.id, platform, target: build.target),
+        onRun: canBuild
+            ? () => _build(ref, build.id, platform, target: build.target)
+            : null,
       ),
     PanelAction(
-      id: _runId,
+      id: platform.runActionId,
       icon: Icons.rocket_launch_rounded,
-      title: 'Run Release',
+      title: 'Run',
       description: 'Run application in release mode',
       details: [
         'Runs the Flutter application in release mode',
@@ -106,31 +111,20 @@ abstract final class RunActions {
         'Hot reload disabled for performance',
         'Designed for production deployment',
       ],
-      onRun: () => _runApp(ref, _runId, platform, isDebug: false),
+      onRun: canBuild ? () => _runApp(ref, platform, isDebug: false) : null,
     ),
     PanelAction(
-      id: _debugId,
+      id: platform.debugActionId,
       icon: Icons.bug_report_rounded,
-      title: 'Run Debug',
+      title: 'Debug',
       description: 'Run application in debug mode with hot reload',
       details: [
         'Runs the Flutter application in debug mode',
         "Each save hot reloads the running app, keeping its state; a change hot reload can't apply restarts it",
-        'Hot Reload and Hot Restart under Stop, or in the Run menu, apply the saved code at once',
+        'Hot Reload and Hot Restart, in the title bar or the Run menu, apply the saved code at once',
         'Includes debugging tools and assertions',
       ],
-      onRun: () => _runApp(ref, _debugId, platform, isDebug: true),
-      liveControls: [
-        for (final kind in HotReload.values)
-          LiveControl(
-            icon: kind.icon,
-            tooltip: kind.tooltip,
-            status: kind.status,
-            onRun: () => ref
-                .read(commandRunnerProvider.notifier)
-                .reloadApp(_debugId, kind),
-          ),
-      ],
+      onRun: canBuild ? () => _runApp(ref, platform, isDebug: true) : null,
     ),
   ];
 
@@ -179,15 +173,15 @@ abstract final class RunActions {
   static String logKeyOf(FlutterPlatform platform) =>
       '$_logKeyPrefix${platform.name}';
 
-  /// Runs the app on [platform] in debug or release mode as action [id].
+  /// Runs the app on [platform] in debug or release mode, as the
+  /// platform's Debug or Run action.
   static Future<void> _runApp(
     WidgetRef ref,
-    String id,
     FlutterPlatform platform, {
     required bool isDebug,
   }) => _runProjectAction(
     ref,
-    id,
+    isDebug ? platform.debugActionId : platform.runActionId,
     platform,
     startMessages: ['${isDebug ? 'Debugging' : 'Running'} Flutter app…'],
     // Process runs continuously until stopped

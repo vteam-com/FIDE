@@ -131,8 +131,9 @@ class _FIDEState extends ConsumerState<FIDE> {
               ),
               // The menus follow whether the terminal is active, for Clear
               // Terminal, whether an app runs, for Hot Reload, and the
-              // debugger's status, for its commands, which keeps the
-              // debugger ready for the next debug run; the views are built
+              // status of the debugger of the platform shown, for its
+              // commands, which creates that debugger, kept, ready for the
+              // platform's next debug run; the views are built
               // once, as the Consumer's child
               child: Consumer(
                 builder: (context, ref, content) {
@@ -140,7 +141,9 @@ class _FIDEState extends ConsumerState<FIDE> {
                   ref.watch(
                     commandRunnerProvider.select((runs) => runs.canReload),
                   );
-                  ref.watch(debuggerProvider.select((debug) => debug.status));
+                  ref.watch(
+                    shownDebuggerProvider.select((debug) => debug.status),
+                  );
                   final menus = _buildMenus(context);
                   return Column(
                     children: [

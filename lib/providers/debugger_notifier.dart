@@ -5,13 +5,16 @@ import 'package:fide/models/debug_command.dart';
 import 'package:fide/models/debug_event.dart';
 import 'package:fide/models/debug_state.dart';
 import 'package:fide/models/debug_step.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/hot_reload.dart';
-import 'package:fide/models/run_view.dart';
 import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/follow_busy.dart';
-import 'package:fide/providers/run_view_notifier.dart';
+import 'package:fide/providers/left_panel_tab.dart';
+import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/provider_read.dart';
+import 'package:fide/providers/selected_platform_notifier.dart';
 import 'package:fide/providers/watch_expressions_notifier.dart';
 import 'package:fide/services/debug_session.dart';
 import 'package:fide/services/generations.dart';
@@ -28,42 +31,69 @@ final debugConnectorProvider = Provider<DebugConnector>(
   (_ /*ref*/) => VmDebugSession.connect,
 );
 
-/// The debugger; see [DebuggerNotifier].
-final debuggerProvider = NotifierProvider<DebuggerNotifier, DebugState>(
-  DebuggerNotifier.new,
+/// Each platform's debugger, as each platform debugs its own app; see
+/// [DebuggerNotifier]. Kept once created, so a pause outlives the panels
+/// showing it.
+final debuggerProvider =
+    NotifierProvider.family<DebuggerNotifier, DebugState, FlutterPlatform>(
+      DebuggerNotifier.new,
+    );
+
+/// The debugger of the platform the Run & Debug tab shows, the one the
+/// title bar's toolbar, the Run menu and the editor's paused line follow.
+final shownDebuggerProvider = Provider<DebugState>(
+  (ref) => ref.watch(debuggerProvider(ref.watch(selectedPlatformProvider))),
 );
 
-/// Whether the app debugged is paused, read through [follow], never
-/// creating the debugger: 1 when paused, else 0, the Run & Debug tab's
-/// badge, as a pause waits on the user.
-final Provider<int> debugPausedCountProvider = follow(
-  debuggerProvider,
-  (debug) => debug.isPaused ? 1 : 0,
-  none: 0,
+/// The debugger [shownDebuggerProvider] tells of, through [read], to run
+/// its commands.
+DebuggerNotifier shownDebugger(ProviderRead read) =>
+    read(debuggerProvider(read(selectedPlatformProvider)).notifier);
+
+/// Whether each platform's app is paused, read through [follow], never
+/// creating a debugger.
+final List<Provider<int>> _pausedCounts = [
+  for (final platform in FlutterPlatform.values)
+    follow(
+      debuggerProvider(platform),
+      (debug) => debug.isPaused ? 1 : 0,
+      none: 0,
+    ),
+];
+
+/// How many apps debugged are paused, the Run & Debug tab's badge, as a
+/// pause waits on the user; read through [follow], never creating a
+/// debugger.
+final debugPausedCountProvider = Provider<int>(
+  (ref) => _pausedCounts.fold(0, (sum, paused) => sum + ref.watch(paused)),
 );
 
-/// The app debugged: the first app running in debug mode, as the id of
-/// the action running it and its VM service's address; null when none.
-final debugTargetProvider = Provider<(String, String)?>(
-  (ref) => ref.watch(
+/// The VM service address of a platform's app running in debug mode, as
+/// its Debug action reports it; null when none runs.
+final debugTargetProvider = Provider.family<String?, FlutterPlatform>(
+  (ref, platform) => ref.watch(
     commandRunnerProvider.select(
-      (runs) => runs.vmServices.entries
-          .map((entry) => (entry.key, entry.value))
-          .firstOrNull,
+      (runs) => runs.vmServices[platform.debugActionId],
     ),
   ),
 );
 
-/// The debugger of the app the Run & Debug tab runs in debug mode: it
-/// attaches once the app runs, gives it the project's breakpoints as they
-/// change, and when the app pauses reads its stack, the variables and the
-/// watch expressions of the frame shown, revealing that frame's line in
-/// the editor. Kept, so a pause outlives the panels showing it.
+/// The debugger of the app [platform]'s Debug action runs: it attaches
+/// once the app runs, gives it the project's breakpoints as they change,
+/// and when the app pauses reads its stack, the variables and the watch
+/// expressions of the frame shown, then shows its platform in the Run &
+/// Debug tab and reveals that frame's line in the editor.
 ///
 /// A pause or a resume supersedes the reads of the one before, so a slow
 /// read never shows the state of a pause that has ended.
 class DebuggerNotifier extends Notifier<DebugState> {
+  /// Creates the debugger of [platform]'s app.
+  DebuggerNotifier(this.platform);
+
   static final Logger _logger = Logger('DebuggerNotifier');
+
+  /// The platform whose app this debugger debugs.
+  final FlutterPlatform platform;
 
   /// Superseded by each attach and detach.
   final Generations _attaches = Generations();
@@ -77,7 +107,8 @@ class DebuggerNotifier extends Notifier<DebugState> {
 
   @override
   DebugState build() {
-    ref.listen(debugTargetProvider, (_, target) => unawaited(_attach(target)));
+    final target = debugTargetProvider(platform);
+    ref.listen(target, (_, uri) => unawaited(_attach(uri)));
     ref.listen(
       breakpointsProvider,
       (_, breakpoints) => unawaited(_session?.setBreakpoints(breakpoints)),
@@ -85,8 +116,8 @@ class DebuggerNotifier extends Notifier<DebugState> {
     ref.listen(watchExpressionsProvider, (_, _) => unawaited(_showWatches()));
     ref.onDispose(() => unawaited(_close()));
     // An app debugged before the debugger was first read
-    if (ref.read(debugTargetProvider) case final target?) {
-      Future.microtask(() => _attach(target));
+    if (ref.read(target) case final uri?) {
+      Future.microtask(() => _attach(uri));
     }
     return const DebugState();
   }
@@ -146,15 +177,14 @@ class DebuggerNotifier extends Notifier<DebugState> {
     }
   }
 
-  /// Attaches to [target], the action id and VM service of the app to
-  /// debug, after closing the session before; detaches when null.
-  Future<void> _attach((String, String)? target) async {
+  /// Attaches to the VM service at [uri] of the app to debug, after
+  /// closing the session before; detaches when null.
+  Future<void> _attach(String? uri) async {
     final attach = _attaches.start();
     await _close();
     if (!ref.mounted || !_attaches.holds(attach)) return;
     state = const DebugState();
-    if (target == null) return;
-    final (runId, uri) = target;
+    if (uri == null) return;
     final DebugSession session;
     try {
       session = await ref.read(debugConnectorProvider)(uri);
@@ -173,7 +203,10 @@ class DebuggerNotifier extends Notifier<DebugState> {
         if (_session == session) unawaited(_attach(null));
       },
     );
-    state = DebugState(status: DebugStatus.running, runId: runId);
+    state = DebugState(
+      status: DebugStatus.running,
+      runId: platform.debugActionId,
+    );
     await session.setBreakpoints(ref.read(breakpointsProvider));
   }
 
@@ -210,8 +243,10 @@ class DebuggerNotifier extends Notifier<DebugState> {
     final frames = await session.frames();
     if (!_isCurrent(session, pause)) return;
     final withFile = frames.indexWhere((frame) => frame.location != null);
-    // The Run & Debug tab opens on the pause, from whichever tab shows
-    ref.read(runViewProvider.notifier).select(RunView.debug);
+    // The Run & Debug tab shows the pause on its platform, from whichever
+    // tab and platform show
+    showLeftPanelTab(ref.read, LeftPanelTab.run);
+    unawaited(ref.read(selectedPlatformProvider.notifier).select(platform));
     state = DebugState(
       status: DebugStatus.paused,
       runId: state.runId,

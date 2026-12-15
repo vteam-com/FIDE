@@ -1,3 +1,4 @@
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/action_status.dart';
 import 'package:fide/models/command_runs.dart';
 import 'package:fide/panels/left/left_panel_tabs.dart';
@@ -114,12 +115,13 @@ void main() {
     expect(building.isAnyBusy(RunActions.ids), isTrue);
     expect(building.isAnyBusy(TestRuns.ids), isFalse);
 
-    final live = runs({'debug': ActionStatus.live});
+    final debug = FlutterPlatform.ios.debugActionId;
+    final live = runs({debug: ActionStatus.live});
     expect(live.isAnyBusy(RunActions.ids), isFalse);
 
-    final reloading = runs({'debug': ActionStatus.reloading});
+    final reloading = runs({debug: ActionStatus.reloading});
     expect(reloading.isAnyBusy(RunActions.ids), isTrue);
-    expect(reloading.isRunning('debug'), isTrue);
+    expect(reloading.isRunning(debug), isTrue);
     expect(TestRuns.ids.toSet().intersection(RunActions.ids), isEmpty);
   });
 

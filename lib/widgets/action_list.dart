@@ -16,8 +16,8 @@ import 'package:material_ui/material_ui.dart';
 /// Panel actions as one tree row each ([TreeBranch.toggled]): its chevron
 /// and status-aware icon, its title, its time ([ActionTime]) and a round
 /// run (or stop) button, the row filled while it runs; the chevron opens
-/// what the action does, and its live controls show on a line below while
-/// it is live. Every action stays one click away and shows its own status.
+/// what the action does. Every action stays one click away and shows its
+/// own status.
 class ActionList extends StatelessWidget {
   /// Creates the list of [actions].
   const ActionList({super.key, required this.actions});
@@ -59,46 +59,28 @@ class _ActionRowState extends State<_ActionRow> {
   @override
   Widget build(BuildContext context) {
     final action = widget.action;
-    final liveControls = _buildLiveControls();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TreeBranch.toggled(
-          name: action.title,
-          isCode: false,
-          icon: _buildLeading(context),
-          highlighted: action.isRunning,
-          isExpanded: _expanded,
-          onToggle: _toggle,
-          trailing: [
-            ActionTime(
-              status: action.status,
-              timing: action.timing,
-              expected: action.expected,
-            ),
-          ],
-          actions: [_buildRunButton()],
-          children: [
-            TreeIndent(
-              child: Padding(
-                padding: AppPadding.listItem,
-                child: BulletList(action.details),
-              ),
-            ),
-          ],
+    return TreeBranch.toggled(
+      name: action.title,
+      isCode: false,
+      icon: _buildLeading(context),
+      highlighted: action.isRunning,
+      isExpanded: _expanded,
+      onToggle: _toggle,
+      trailing: [
+        ActionTime(
+          status: action.status,
+          timing: action.timing,
+          expected: action.expected,
         ),
-        if (liveControls.isNotEmpty)
-          // A line of their own, under Stop: beside it they leave the
-          // title no room in a panel of the default width
-          Padding(
+      ],
+      actions: [_buildRunButton()],
+      children: [
+        TreeIndent(
+          child: Padding(
             padding: AppPadding.listItem,
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppSpacing.medium,
-              runSpacing: AppSpacing.tiny,
-              children: liveControls,
-            ),
+            child: BulletList(action.details),
           ),
+        ),
       ],
     );
   }
@@ -115,23 +97,6 @@ class _ActionRowState extends State<_ActionRow> {
       color: AppTheme.readable(tone?.color ?? colorScheme.primary, colorScheme),
     );
     return OptionalTooltip(message: action.status.resultLabel, child: icon);
-  }
-
-  /// The buttons of the action's [LiveControl]s while it is live, one task
-  /// at a time: the one whose task runs rings, the others wait disabled.
-  List<Widget> _buildLiveControls() {
-    final action = widget.action;
-    if (!action.status.isLive) return const [];
-    final idle = action.status == ActionStatus.live;
-    return [
-      for (final control in action.liveControls)
-        TaskButton(
-          icon: control.icon,
-          tooltip: control.tooltip,
-          running: action.status == control.status,
-          onRun: idle ? control.onRun : null,
-        ),
-    ];
   }
 
   /// Runs the action, or stops it while it runs.

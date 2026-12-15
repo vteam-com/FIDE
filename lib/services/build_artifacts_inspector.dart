@@ -11,11 +11,14 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/relative_time.dart';
 import 'package:path/path.dart' as p;
 
-/// Reads a project's build output and app icon for the Execute panel and
-/// the project overview.
+/// Reads a project's build output for the Run & Debug tab, and its app
+/// icon for the project overview.
 class BuildArtifactsInspector {
   /// Shown for a size or time that can't be read.
   static const String _unknown = 'Unknown';
+
+  /// Shown for the last build of a platform never built.
+  static const String _never = 'Never';
 
   /// Platforms whose icon best represents the whole app, sharpest first.
   static const List<FlutterPlatform> _projectIconPlatforms = [
@@ -71,33 +74,26 @@ class BuildArtifactsInspector {
     ),
   );
 
-  /// Describes [platform]'s build output and app icon in [projectPath].
+  /// Describes [platform]'s build output in [projectPath].
   Future<BuildArtifacts> inspect(
     String projectPath,
     FlutterPlatform platform,
   ) async {
     final buildDir = Directory(ProjectPaths(projectPath).buildDir);
     final location = await _buildLocation(buildDir, platform.name);
-    final (iconPath, output) = await (
-      appIconPath(projectPath, platform),
-      location == null
-          ? Future.value((size: AppStrings.notBuilt, lastBuildTime: 'Never'))
-          : Isolate.run(() => _measure(buildDir.path, location)),
-    ).wait;
+    if (location == null) {
+      return const BuildArtifacts(
+        size: AppStrings.notBuilt,
+        lastBuildTime: _never,
+      );
+    }
+    final output = await Isolate.run(() => _measure(buildDir.path, location));
     return BuildArtifacts(
-      appIconPath: iconPath,
-      location: location ?? 'No build directory found',
+      location: location,
       size: output.size,
       lastBuildTime: output.lastBuildTime,
     );
   }
-
-  /// The sharpest app icon [platform]'s configuration names in
-  /// [projectPath], or null.
-  Future<String?> appIconPath(
-    String projectPath,
-    FlutterPlatform platform,
-  ) async => iconOf(await _slots(projectPath), projectPath, platform);
 
   /// `build/<platform>`, else a build entry named like the platform, else
   /// `build/` itself; null when nothing has been built.

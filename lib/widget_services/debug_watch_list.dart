@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/debug_variable.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/watch_expressions_notifier.dart';
 import 'package:fide/services/debug_values.dart';
@@ -11,12 +12,15 @@ import 'package:fide/widgets/empty_label.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The watch expressions, each with its value where the app is paused,
-/// opening on its fields as a variable does, with its Remove button;
-/// the field atop adds one.
+/// The watch expressions, kept per project, each with its value where
+/// [platform]'s app is paused, opening on its fields as a variable does,
+/// with its Remove button; the field atop adds one.
 class DebugWatchList extends ConsumerStatefulWidget {
   /// Creates the list.
-  const DebugWatchList({super.key});
+  const DebugWatchList({super.key, required this.platform});
+
+  /// The platform whose app evaluates the expressions.
+  final FlutterPlatform platform;
 
   @override
   ConsumerState<DebugWatchList> createState() => _DebugWatchListState();
@@ -35,7 +39,9 @@ class _DebugWatchListState extends ConsumerState<DebugWatchList> {
   @override
   Widget build(BuildContext context) {
     final expressions = ref.watch(watchExpressionsProvider);
-    final values = ref.watch(debuggerProvider.select((d) => d.watches));
+    final values = ref.watch(
+      debuggerProvider(widget.platform).select((d) => d.watches),
+    );
     final watches = ref.read(watchExpressionsProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,6 +62,7 @@ class _DebugWatchListState extends ConsumerState<DebugWatchList> {
           const EmptyLabel(AppStrings.noWatchExpressions)
         else
           DebugVariableTree(
+            platform: widget.platform,
             variables: [
               for (final expression in expressions)
                 values[expression] ??

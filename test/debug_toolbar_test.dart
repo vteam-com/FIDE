@@ -1,11 +1,9 @@
 import 'package:fide/models/debug_readiness.dart';
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/models/run_view.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/debug_readiness_provider.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
-import 'package:fide/providers/run_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/debug_toolbar.dart';
@@ -50,7 +48,7 @@ Future<ProviderContainer> _pumpToolbar(
     ProviderScope(
       overrides: [
         debugReadinessProvider.overrideWithValue(readiness),
-        debugTargetProvider.overrideWith((_) => null),
+        debugTargetProvider.overrideWith((_, _) => null),
       ],
       child: MaterialApp(
         theme: AppTheme.lightTheme,
@@ -80,9 +78,8 @@ void main() {
   });
 
   testWidgets('Play is orange on a platform the computer cannot build, and '
-      'opens the Launch view without starting a run', (tester) async {
+      'shows the Run & Debug tab without starting a run', (tester) async {
     final container = await _pumpToolbar(tester, _linuxOnMac);
-    container.read(runViewProvider.notifier).select(RunView.debug);
 
     await tester.tap(find.byKey(_play));
     await tester.pump();
@@ -92,7 +89,6 @@ void main() {
       StatusTone.warning.glyphOnWorkspace(AppTheme.lightTheme.colorScheme),
     );
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
-    expect(container.read(runViewProvider), RunView.launch);
     expect(find.byTooltip(_linuxOnMac.tooltip), findsOneWidget);
   });
 }

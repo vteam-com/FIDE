@@ -64,10 +64,22 @@ void main() {
     for (final platform in FlutterPlatform.values) {
       if (platform == FlutterPlatform.android) continue;
       final action = platform.buildActions.single;
-      expect(action.id, 'build');
-      expect(action.title, 'Build ${platform.displayName}');
+      expect(action.id, 'build_${platform.name}');
+      expect(action.title, 'Build');
       expect(action.target, isNull);
     }
+  });
+
+  test('each platform runs and debugs its app under its own ids', () {
+    final ids = [
+      for (final platform in FlutterPlatform.values) ...[
+        platform.runActionId,
+        platform.debugActionId,
+        for (final build in platform.buildActions) build.id,
+      ],
+    ];
+    expect(ids.toSet(), hasLength(ids.length));
+    expect(FlutterPlatform.ios.debugActionId, 'debug_ios');
   });
 
   test('build arguments carry each platform target and its extra flags', () {

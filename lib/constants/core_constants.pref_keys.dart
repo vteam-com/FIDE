@@ -22,9 +22,6 @@ class PrefKeys {
   /// Which view the Test tab shows: `quality`, `tests` or `coverage`.
   static const String testView = 'test_view';
 
-  /// Which view the Run & Debug tab shows: `launch` or `debug`.
-  static const String runView = 'run_view';
-
   /// Which view the bottom panel shows: `terminal` or `output`.
   static const String bottomView = 'bottom_view';
 

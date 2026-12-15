@@ -1,68 +1,33 @@
-import 'package:fide/models/run_view.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/platform_info_section.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/run_view_notifier.dart';
+import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/widget_services/command_action_list.dart';
-import 'package:fide/widget_services/debug_view.dart';
+import 'package:fide/widget_services/command_action_buttons.dart';
+import 'package:fide/widget_services/debug_panes.dart';
 import 'package:fide/widget_services/run_actions.dart';
-import 'package:fide/widgets/outlined_surface.dart';
+import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/platform_selector.dart';
-import 'package:fide/widgets/status_indicator.dart';
-import 'package:fide/widgets/sub_tab_bar.dart';
+import 'package:fide/widgets/split_pane.dart';
+import 'package:fide/widgets/split_panes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The Run & Debug tab, showing one of two views picked from its sub
-/// tabs: Launch, the platform picked, what it needs, then its one-click
-/// build, run and clean actions ([RunActions]), whose output shows in the
-/// bottom panel; or Debug, the app debugged ([DebugView]).
-class ExecutePanel extends ConsumerStatefulWidget {
+/// The Run & Debug tab: the platform picker atop it, as the tab of each
+/// platform, then everything of the platform picked, as each platform
+/// builds, runs and debugs its own app: its Clean, Build, Run and Debug
+/// buttons ([RunActions]), whose output shows in the bottom panel, and
+/// its build ([PlatformInfoSection]), then its debugger's panes
+/// ([DebugPanes]).
+class ExecutePanel extends ConsumerWidget {
   /// Creates the panel.
   const ExecutePanel({super.key, required this.projectPath});
 
-  /// The open project's root.
-  final String projectPath;
+  /// Names the split, so its shares are kept apart.
+  static const String _splitId = 'run';
 
-  @override
-  ConsumerState<ExecutePanel> createState() => _ExecutePanelState();
-}
-
-class _ExecutePanelState extends ConsumerState<ExecutePanel> {
-  @override
-  void initState() {
-    super.initState();
-    ref.read(runViewProvider.notifier).load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final view = ref.watch(runViewProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SubTabBar<RunView>(
-          values: RunView.values,
-          selected: view,
-          onSelected: ref.read(runViewProvider.notifier).select,
-        ),
-        Expanded(
-          child: switch (view) {
-            RunView.launch => _LaunchView(projectPath: widget.projectPath),
-            RunView.debug => const DebugView(),
-          },
-        ),
-      ],
-    );
-  }
-}
-
-/// The Launch view: the platform picked, what it needs, then its actions,
-/// or why it can't build here.
-class _LaunchView extends ConsumerWidget {
-  const _LaunchView({required this.projectPath});
+  /// Names the platform's pane within the split.
+  static const String _platformPaneId = 'platform';
 
   /// The open project's root.
   final String projectPath;
@@ -74,38 +39,51 @@ class _LaunchView extends ConsumerWidget {
         .watch(projectConfigReaderProvider)
         .platforms(projectPath);
     final isSupported = supportedPlatforms.contains(platform);
-    final host = ref.watch(hostPlatformProvider);
-    final canBuild = platform.canBuildOn(host);
-
-    return PanelScrollView(
+    final canBuild = platform.canBuildOn(ref.watch(hostPlatformProvider));
+    final isAttached = ref.watch(
+      debuggerProvider(platform).select((debug) => debug.isAttached),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PlatformSelector(
-          supportedPlatforms: supportedPlatforms,
-          selectedPlatform: platform,
-          onPlatformSelected: ref
-              .read(selectedPlatformProvider.notifier)
-              .select,
-        ),
-        PlatformInfoSection(
-          selectedPlatform: platform,
-          isSupported: isSupported,
-          canBuild: canBuild,
-          projectPath: projectPath,
-        ),
-        if (isSupported && canBuild)
-          CommandActionList(
-            actions: RunActions.actionsFor(ref, platform),
-            logKey: RunActions.logKeyOf(platform),
-          )
-        else
-          OutlinedSurface(
-            child: StatusIndicator.tone(
-              StatusTone.info,
-              label: isSupported
-                  ? platform.cannotBuildOn(host)
-                  : platform.enableInstructions,
-            ),
+        HeaderBar(
+          child: PlatformSelector(
+            supportedPlatforms: supportedPlatforms,
+            selectedPlatform: platform,
+            onPlatformSelected: ref
+                .read(selectedPlatformProvider.notifier)
+                .select,
           ),
+        ),
+        Expanded(
+          child: SplitPanes(
+            id: _splitId,
+            panes: [
+              SplitPane(
+                _platformPaneId,
+                PanelScrollView(
+                  children: [
+                    PlatformInfoSection(
+                      selectedPlatform: platform,
+                      isSupported: isSupported,
+                      canBuild: canBuild,
+                      projectPath: projectPath,
+                      actions: CommandActionButtons(
+                        actions: RunActions.actionsFor(
+                          ref,
+                          platform,
+                          canBuild: isSupported && canBuild,
+                        ),
+                        logKey: RunActions.logKeyOf(platform),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ...DebugPanes.of(platform, isAttached: isAttached),
+            ],
+          ),
+        ),
       ],
     );
   }

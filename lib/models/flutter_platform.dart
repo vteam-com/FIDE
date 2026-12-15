@@ -31,6 +31,26 @@ enum FlutterPlatform {
   /// The `flutter build` target packaging an Android App Bundle.
   static const String appBundleTarget = 'appbundle';
 
+  /// Names the action running the app in release mode, before the
+  /// platform's name in its id.
+  static const String _runAction = 'run';
+
+  /// Names the action running the app in debug mode, before the
+  /// platform's name in its id.
+  static const String _debugAction = 'debug';
+
+  /// The id of this platform's [action], its own, so each platform builds
+  /// and runs its app apart, such as iOS and macOS debugged at once.
+  String actionIdOf(String action) => '${action}_$name';
+
+  /// The id of the action running the app on this platform in debug mode,
+  /// whose VM service its debugger attaches to.
+  String get debugActionId => actionIdOf(_debugAction);
+
+  /// The id of the action running the app on this platform in release
+  /// mode.
+  String get runActionId => actionIdOf(_runAction);
+
   /// Human-readable platform name.
   final String displayName;
 
@@ -107,9 +127,10 @@ enum FlutterPlatform {
     ],
     _ => [
       (
-        id: DataKeys.build,
+        id: actionIdOf(DataKeys.build),
         icon: Icons.build_rounded,
-        title: 'Build $displayName',
+        // The platform's box names the platform
+        title: 'Build',
         description: 'Build application for $displayName platform',
         details: [
           'Builds the Flutter application for the selected platform',

@@ -49,8 +49,10 @@ class DebugReadiness {
   }
 
   const DebugReadiness._(
-    this.platform,
-    {required this.canStart, required this.problem});
+    this.platform, {
+    required this.canStart,
+    required this.problem,
+  });
 
   /// Whether a debug run can start: the project configures [platform] and
   /// the computer builds it.

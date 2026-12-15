@@ -1,5 +1,6 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/debug_variable.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/widgets/tree_branch.dart';
@@ -7,12 +8,21 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The rows of [variables] of the app paused, each `name: value`, one
-/// holding fields, elements or entries opening on them, read from the
-/// debugger as it opens; [actionsOf] gives a top row its buttons.
+/// The rows of [variables] of [platform]'s paused app, each
+/// `name: value`, one holding fields, elements or entries opening on them,
+/// read from its debugger as it opens; [actionsOf] gives a top row its
+/// buttons.
 class DebugVariableTree extends ConsumerStatefulWidget {
   /// Creates the tree of [variables].
-  const DebugVariableTree({super.key, required this.variables, this.actionsOf});
+  const DebugVariableTree({
+    super.key,
+    required this.platform,
+    required this.variables,
+    this.actionsOf,
+  });
+
+  /// The platform whose app is paused.
+  final FlutterPlatform platform;
 
   /// The buttons acting on a top row, such as removing a watch
   /// expression; none when null.
@@ -34,7 +44,9 @@ class _DebugVariableTreeState extends ConsumerState<DebugVariableTree> {
 
   @override
   Widget build(BuildContext context) {
-    final children = ref.watch(debuggerProvider.select((d) => d.children));
+    final children = ref.watch(
+      debuggerProvider(widget.platform).select((d) => d.children),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -85,7 +97,7 @@ class _DebugVariableTreeState extends ConsumerState<DebugVariableTree> {
   void _toggle(String path, String childrenId) {
     setState(() => _open.toggle(path));
     if (_open.contains(path)) {
-      ref.read(debuggerProvider.notifier).expand(childrenId);
+      ref.read(debuggerProvider(widget.platform).notifier).expand(childrenId);
     }
   }
 }

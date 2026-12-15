@@ -143,7 +143,7 @@ class EditorCodePane extends ConsumerWidget {
       breakpointsProvider.select((breakpoints) => breakpoints.linesOf(path)),
     );
     final paused = ref.watch(
-      debuggerProvider.select((debug) => debug.shownLocation),
+      shownDebuggerProvider.select((debug) => debug.shownLocation),
     );
     controllers.breakpoints.showAfterFrame(
       lines,

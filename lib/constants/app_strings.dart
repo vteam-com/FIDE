@@ -648,10 +648,8 @@ class AppStrings {
   /// The left panel's tab launching and debugging the app.
   static const String runAndDebug = 'Run & Debug';
 
-  /// What the Debug view's panes show while no app is debugged.
-  static const String debugNotRunning = 'Run Debug to debug the app';
-
-  /// What the Debug view's panes show while the app debugged runs.
+  /// What the Call Stack and Variables panes show while the app debugged
+  /// runs.
   static const String debugNotPaused = 'Pause the app to see its state';
 
   /// What the Breakpoints pane shows without any.
@@ -693,7 +691,8 @@ class AppStrings {
   /// The Play tooltip's state while the debug run starts.
   static const String debugStarting = 'Starting the app in debug mode…';
 
-  /// The Play tooltip's state when the project lacks [platform]'s folder.
+  /// Why [platform] can't build when the project lacks its folder: in
+  /// the Play tooltip and the Run & Debug tab's warning.
   static String debugPlatformMissing(String platform) =>
       'The project has no $platform folder';
 

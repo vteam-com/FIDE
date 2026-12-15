@@ -84,8 +84,4 @@ class AppIconReview {
   bool get hasIcons =>
       issues.isNotEmpty ||
       platforms.any((platform) => platform.slots.isNotEmpty);
-
-  /// How many problems the platform with id [platformId] has.
-  int issueCountOf(String platformId) =>
-      issues.where((issue) => issue.platformId == platformId).length;
 }

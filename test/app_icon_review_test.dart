@@ -68,8 +68,6 @@ void main() {
       expect(review.brokenPlatforms.map((platform) => platform.id), ['ios']);
       expect(review.brokenPlatformCount, 1);
       expect(review.brokenPlatformLabels, {'iOS'});
-      expect(review.issueCountOf('ios'), 1);
-      expect(review.issueCountOf('windows'), 0);
       expect(review.hasIcons, isTrue);
     });
 
