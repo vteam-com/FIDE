@@ -3,10 +3,11 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/build_artifacts.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/overview_measure_kind.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/center_view.dart';
-import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/overview_navigation.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_actions.dart';
 import 'package:fide/widgets/app_icon_image.dart';
@@ -113,8 +114,9 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
     );
   }
 
-  /// How many problems the platform's app icons have, then Review App
-  /// Icons, opening the view fixing them; nothing when they have none.
+  /// How many problems the platform's app icons have, then the
+  /// overview's Review of them, opening the view fixing them; nothing
+  /// when they have none.
   Widget _buildIconIssues() {
     final count =
         ref
@@ -136,8 +138,9 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
         ),
         CompactIconButton(
           icon: CenterView.appIcons.icon,
-          tooltip: 'Review App Icons',
-          onPressed: () => showCenterView(ref.read, CenterView.appIcons),
+          tooltip: AppStrings.review,
+          onPressed: () =>
+              reviewOverviewMeasure(ref.read, OverviewMeasureKind.appIcons),
         ),
       ],
     );

@@ -4,6 +4,7 @@ import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/models/overview_measure_kind.dart';
@@ -195,7 +196,7 @@ class ProjectVerdictBuilder {
       tone: missing == 0 ? StatusTone.success : StatusTone.warning,
       score: translated,
       facts: [
-        languages.map((language) => language.toUpperCase()).join(' '),
+        languages.map(LanguageCatalog.badgeOf).join(' '),
         if (missing > 0)
           missing.count('missing translation')
         else

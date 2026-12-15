@@ -24,6 +24,7 @@ import 'package:fide/widgets/folder_node.dart';
 import 'package:fide/widgets/loading_indicator.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
+import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_row.dart';
@@ -343,7 +344,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
         actions: [
           if (classCount != null)
             CompactIconButton(
-              icon: AppIcon.fix,
+              icon: QuickFix.splitClasses.icon,
               tooltip: QuickFix.splitClasses.label,
               onPressed: () => _splitClasses(node, classCount),
             ),
