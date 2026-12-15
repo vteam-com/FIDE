@@ -22,6 +22,11 @@ extension StatusToneStyle on StatusTone {
   Color readableIn(ColorScheme colorScheme) =>
       AppTheme.readable(color, colorScheme);
 
+  /// [color] made readable as a glyph drawn straight on the workspace
+  /// gradient, such as the title bar's ([AppTheme.glyphOnWorkspace]).
+  Color glyphOnWorkspace(ColorScheme colorScheme) =>
+      AppTheme.glyphOnWorkspace(color, colorScheme);
+
   /// [style] (an `AppTextStyle`, [AppTextStyle.caption] by default) in
   /// this tone's color, readable on the surface of [context]: a warning
   /// or an error written straight on a panel.

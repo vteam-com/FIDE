@@ -163,15 +163,41 @@ class AppTheme {
   /// but not on dark ones, and some not on white either. Draw status text
   /// and glyphs straight on a surface in this color; badge fills keep the
   /// status color itself.
-  static Color readable(Color color, ColorScheme colorScheme) {
-    // The surface tone closest to text colors, so text reads on all of
-    // them: the darkest in light mode, the lightest in dark mode.
-    final surface = colorScheme.surfaceContainerHighest;
+  static Color readable(Color color, ColorScheme colorScheme) =>
+      // The surface tone closest to text colors, so text reads on all of
+      // them: the darkest in light mode, the lightest in dark mode.
+      _readableOn(color, colorScheme, [
+        colorScheme.surfaceContainerHighest,
+      ], minTextContrast);
+
+  /// [color] made [readable] as a glyph drawn straight on the
+  /// [workspaceColors] gradient, reaching [minGlyphContrast] on both its
+  /// ends: a status glyph in the title bar, such as the debug toolbar's
+  /// Play and Stop, as the gradient's glow can be darker than any surface.
+  static Color glyphOnWorkspace(Color color, ColorScheme colorScheme) =>
+      _readableOn(
+        color,
+        colorScheme,
+        workspaceColors(colorScheme),
+        minGlyphContrast,
+      );
+
+  /// [color] with its lightness moved, away from the surfaces of
+  /// [colorScheme]'s brightness, until it reaches [minimum] on each of
+  /// [backgrounds].
+  static Color _readableOn(
+    Color color,
+    ColorScheme colorScheme,
+    List<Color> backgrounds,
+    double minimum,
+  ) {
     final step = colorScheme.brightness == Brightness.dark
         ? _lightnessStep
         : -_lightnessStep;
     var hsl = HSLColor.fromColor(color);
-    while (contrast(hsl.toColor(), surface) < minTextContrast) {
+    while (backgrounds.any(
+      (background) => contrast(hsl.toColor(), background) < minimum,
+    )) {
       final lightness = (hsl.lightness + step).clamp(0.0, 1.0);
       if (lightness == hsl.lightness) break;
       hsl = hsl.withLightness(lightness);

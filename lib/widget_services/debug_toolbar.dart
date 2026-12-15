@@ -1,18 +1,23 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/debug_command.dart';
+import 'package:fide/models/debug_state.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/providers/debug_readiness_provider.dart';
 import 'package:fide/providers/debugger_notifier.dart';
+import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The debugger's commands in the title bar while an app is debugged, at
-/// its left after the project, above the Run & Debug tab's Debug view, in
-/// sight whatever the panels show: Continue while paused, else Pause,
-/// the steps, Hot Reload, Hot Restart, then Stop; nothing otherwise.
+/// The debugger's commands in the title bar, midway between the project
+/// and the panel buttons, in sight whatever the panels show: while an app
+/// is debugged, Continue while paused, else Pause, the steps, Hot Reload,
+/// Hot Restart, then Stop; otherwise Play, starting a debug run
+/// ([RunActions.startDebugging]), green when [debugReadinessProvider]
+/// knows no problem, orange when it knows one, its tooltip telling which.
 class DebugToolbar extends ConsumerWidget {
   /// Creates the toolbar.
   const DebugToolbar({super.key});
@@ -20,7 +25,19 @@ class DebugToolbar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final debug = ref.watch(debuggerProvider);
-    if (!debug.isAttached) return const SizedBox.shrink();
+    return debug.isAttached ? _DebugControls(debug) : const _PlayButton();
+  }
+}
+
+/// The commands on the app [debug] tells of.
+class _DebugControls extends ConsumerWidget {
+  const _DebugControls(this.debug);
+
+  /// The debugger's state.
+  final DebugState debug;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final debugger = ref.read(debuggerProvider.notifier);
     // Continue and Pause share a place: whichever applies
     final shown = DebugCommand.values.where(
@@ -49,10 +66,33 @@ class DebugToolbar extends ConsumerWidget {
         CompactIconButton(
           icon: AppIcon.stop,
           tooltip: AppStrings.stop,
-          color: StatusTone.error.readableIn(Theme.of(context).colorScheme),
+          color: StatusTone.error.glyphOnWorkspace(
+            Theme.of(context).colorScheme,
+          ),
           onPressed: debugger.stop,
         ),
       ],
+    );
+  }
+}
+
+/// Play, starting a debug run of the open project; disabled while one
+/// starts, as the Run & Debug tab's ring shows it.
+class _PlayButton extends ConsumerWidget {
+  const _PlayButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final readiness = ref.watch(debugReadinessProvider);
+    if (readiness == null) return const SizedBox.shrink();
+    final starting = ref.watch(RunActions.debugRunningProvider);
+    final tone = readiness.isReady ? StatusTone.success : StatusTone.warning;
+    return CompactIconButton(
+      key: const Key('keyStartDebugging'),
+      icon: AppIcon.play,
+      tooltip: starting ? AppStrings.debugStarting : readiness.tooltip,
+      color: tone.glyphOnWorkspace(Theme.of(context).colorScheme),
+      onPressed: starting ? null : () => RunActions.startDebugging(ref),
     );
   }
 }

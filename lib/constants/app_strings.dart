@@ -683,6 +683,31 @@ class AppStrings {
   /// A paused stack's frame where an asynchronous call was awaited.
   static const String debugAsyncGap = '<asynchronous gap>';
 
+  /// The title bar's Play tooltip: what pressing it does on [platform].
+  static String startDebuggingOn(String platform) =>
+      'Start Debugging on $platform';
+
+  /// The Play tooltip's state when no problem is known.
+  static const String debugReady = 'Ready: no known problem';
+
+  /// The Play tooltip's state while the debug run starts.
+  static const String debugStarting = 'Starting the app in debug mode…';
+
+  /// The Play tooltip's state when the project lacks [platform]'s folder.
+  static String debugPlatformMissing(String platform) =>
+      'The project has no $platform folder';
+
+  /// The Play tooltip's state when the last build failed.
+  static const String debugLastBuildFailed = 'The last build failed';
+
+  /// The Play tooltip's state when `dart analyze` found [errors].
+  static String debugAnalyzeErrors(String errors) =>
+      'dart analyze found $errors';
+
+  /// The Play tooltip's advice when the platform picked can't be debugged.
+  static const String debugPickAnotherPlatform =
+      'Pick another platform in Run & Debug';
+
   /// The `Run 'flutter pub get' to resolve the dependencies and write 'pubspec.lock'; commit it so every build uses the same package versions.` text.
   static const String lockFileGuidance =
       'Run `flutter pub get` to resolve the dependencies and write `pubspec.lock`; commit it so every build uses the same package versions.';
@@ -918,6 +943,9 @@ class AppStrings {
 
   /// The `entry point` noun, as counted: `1 entry point`.
   static const String entryPointNoun = 'entry point';
+
+  /// The `error` noun, as counted: `1 error`.
+  static const String errorNoun = 'error';
 
   /// The `file` noun, as counted: `1 file`.
   static const String fileNoun = 'file';

@@ -21,6 +21,7 @@ import 'package:fide/widgets/app_menu_bar.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
+import 'package:fide/widgets/leading_center_row.dart';
 import 'package:fide/widgets/priority_row.dart';
 import 'package:fide/widgets/project_version_label.dart';
 import 'package:fide/widgets/recent_project_label.dart';
@@ -39,8 +40,8 @@ import 'package:window_manager/window_manager.dart';
 /// one project, each recent project listed with its version and last
 /// change ([RecentProjectLabel]), and its
 /// quality score ([QualityScoreButton]) beside it, the app menus where the
-/// platform has no native menu bar, the [DebugToolbar] after them while an
-/// app is debugged, the side panel buttons while a project
+/// platform has no native menu bar, the [DebugToolbar] midway between
+/// them and the side panel buttons, which show while a project
 /// is open, the update button while a newer FIDE is out, the settings button, and the
 /// window buttons on Linux. While the settings screen shows, it holds only
 /// the button closing it.
@@ -93,14 +94,13 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
           Expanded(
             child: settingsVisible
                 ? const SizedBox.shrink()
-                : Row(
+                // The title gives way first as the bar narrows
+                : LeadingCenterRow(
                     spacing: AppSpacing.large,
-                    children: [
-                      // The title gives way first as the bar narrows
-                      Flexible(child: _buildTitleAndMenus(zoom)),
-                      // Above the left panel, where the Debug view shows
-                      if (showsWorkspace) const DebugToolbar(),
-                    ],
+                    leading: _buildTitleAndMenus(zoom),
+                    center: showsWorkspace
+                        ? const DebugToolbar()
+                        : const SizedBox.shrink(),
                   ),
           ),
           if (showsWorkspace) _buildPanelToggleButtons(),

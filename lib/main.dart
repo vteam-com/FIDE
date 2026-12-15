@@ -76,6 +76,8 @@ class _FIDEState extends ConsumerState<FIDE> {
     await ref.read(mruFoldersProvider.notifier).load();
     await ref.read(localModelProvider.notifier).load();
     await ref.read(testViewProvider.notifier).load();
+    // The title bar's Play button debugs on it, whichever tab shows
+    await ref.read(selectedPlatformProvider.notifier).load();
     if (mounted) await ref.read(appViewProvider.notifier).openRecentProject();
   }
 

@@ -10,7 +10,7 @@ enum DebugCommand {
   /// Resumes the paused app until the next breakpoint.
   resume(
     'Continue',
-    Icons.play_arrow_rounded,
+    AppIcon.play,
     AppShortcut.debugResume,
     step: DebugStep.resume,
   ),

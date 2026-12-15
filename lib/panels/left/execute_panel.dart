@@ -34,7 +34,6 @@ class _ExecutePanelState extends ConsumerState<ExecutePanel> {
   @override
   void initState() {
     super.initState();
-    ref.read(selectedPlatformProvider.notifier).load();
     ref.read(runViewProvider.notifier).load();
   }
 

@@ -1,9 +1,13 @@
 import 'package:fide/models/bottom_view.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/hot_reload.dart';
+import 'package:fide/models/run_view.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/debug_readiness_provider.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/run_view_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/widgets/panel_action.dart';
@@ -41,6 +45,23 @@ abstract final class RunActions {
   static final busyProvider = commandRunnerProvider.select(
     (runs) => runs.isAnyBusy(ids),
   );
+
+  /// Whether the Run Debug action is starting or running an app.
+  static final debugRunningProvider = commandRunnerProvider.select(
+    (runs) => runs.isRunning(_debugId),
+  );
+
+  /// The title bar's Play button: shows the Run & Debug tab on its Launch
+  /// view, then runs Run Debug on its platform, as its button there does,
+  /// when [debugReadinessProvider] says it can start; the view tells why
+  /// it can't otherwise.
+  static Future<void> startDebugging(WidgetRef ref) async {
+    ref.read(runViewProvider.notifier).select(RunView.launch);
+    showLeftPanelTab(ref.read, LeftPanelTab.run);
+    final readiness = ref.read(debugReadinessProvider);
+    if (readiness == null || !readiness.canStart) return;
+    await _runApp(ref, _debugId, readiness.platform, isDebug: true);
+  }
 
   /// The service building, running and cleaning the project.
   static FlutterBuildService _buildService(WidgetRef ref) =>

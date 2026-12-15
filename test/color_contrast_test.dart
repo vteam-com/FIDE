@@ -240,6 +240,13 @@ void main() {
         for (final MapEntry(key: name, value: glyph) in {
           'primary': colorScheme.primary,
           'warning': StatusTone.warning.readableIn(colorScheme),
+          // The debug toolbar's Play, ready or not, and its Stop
+          for (final tone in [
+            StatusTone.success,
+            StatusTone.warning,
+            StatusTone.error,
+          ])
+            '${tone.name} glyph': tone.glyphOnWorkspace(colorScheme),
         }.entries) {
           expectContrast(
             glyph,
