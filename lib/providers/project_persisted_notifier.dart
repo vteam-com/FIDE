@@ -51,6 +51,17 @@ abstract class ProjectPersistedNotifier<T> extends PersistedNotifier<T> {
   @protected
   T fromJson(Object? json);
 
+  /// Shows and saves what [change] makes of the value, once the one saved
+  /// for the project loaded, so that one is changed, not saved over.
+  @protected
+  Future<void> persistChange(T Function(T value) change) async {
+    // The ref of this build: unmounted once disposed or built again
+    final built = ref;
+    await loaded;
+    if (!built.mounted) return;
+    await persist(change(state));
+  }
+
   /// Shows [value], that of the project at [projectPath], and saves it for
   /// that project, while it is the current one: a value ending after the
   /// user switched projects is dropped, never shown in nor saved for

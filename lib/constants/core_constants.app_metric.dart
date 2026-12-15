@@ -318,5 +318,11 @@ class AppMetric {
   /// past it the counts are forgotten and read again.
   static const int gitLineCountCacheLimit = 4096;
 
+  /// Most frames of a paused app's stack the debugger reads.
+  static const int debugStackFramesMax = 100;
+
+  /// Most fields, elements or entries of a value the debugger lists.
+  static const int debugChildrenMax = 100;
+
   const AppMetric._();
 }

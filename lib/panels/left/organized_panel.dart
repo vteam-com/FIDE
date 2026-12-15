@@ -31,9 +31,9 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The Organized tab: the project's files grouped by what they are
-/// (views, models, services, assets...), flagging files with more than
-/// one public class.
+/// The Explorer tab's Organized view: the project's files grouped by
+/// what they are (views, models, services, assets...), flagging files
+/// with more than one public class.
 class OrganizedPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
   const OrganizedPanel({super.key});

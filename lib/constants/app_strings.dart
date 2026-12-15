@@ -645,6 +645,44 @@ class AppStrings {
   /// The `Run` text.
   static const String run = 'Run';
 
+  /// The left panel's tab launching and debugging the app.
+  static const String runAndDebug = 'Run & Debug';
+
+  /// What the Debug view's panes show while no app is debugged.
+  static const String debugNotRunning = 'Run Debug to debug the app';
+
+  /// What the Debug view's panes show while the app debugged runs.
+  static const String debugNotPaused = 'Pause the app to see its state';
+
+  /// What the Breakpoints pane shows without any.
+  static const String noBreakpoints =
+      'No breakpoints: click a line number to add one';
+
+  /// What the Watch pane shows without any expression.
+  static const String noWatchExpressions = 'No watch expressions';
+
+  /// The Watch pane's placeholder for a new expression.
+  static const String addWatchExpression = 'Add Expression…';
+
+  /// What the bottom panel's Output shows before any build or run.
+  static const String noRunOutput =
+      'No output yet: build or run the app from Run & Debug';
+
+  /// The Run menu's item adding or removing a breakpoint at the caret.
+  static const String toggleBreakpoint = 'Toggle Breakpoint';
+
+  /// Why the debugged app paused: a breakpoint.
+  static const String debugPausedOnBreakpoint = 'Paused on breakpoint';
+
+  /// Why the debugged app paused: an exception nothing caught.
+  static const String debugPausedOnException = 'Paused on exception';
+
+  /// Why the debugged app paused: the user paused it.
+  static const String debugPaused = 'Paused';
+
+  /// A paused stack's frame where an asynchronous call was awaited.
+  static const String debugAsyncGap = '<asynchronous gap>';
+
   /// The `Run 'flutter pub get' to resolve the dependencies and write 'pubspec.lock'; commit it so every build uses the same package versions.` text.
   static const String lockFileGuidance =
       'Run `flutter pub get` to resolve the dependencies and write `pubspec.lock`; commit it so every build uses the same package versions.';
@@ -675,6 +713,9 @@ class AppStrings {
 
   /// The `Still on CocoaPods` text.
   static const String stillOnCocoapods = 'Still on CocoaPods';
+
+  /// The tooltip of the debug toolbar's button stopping the app debugged.
+  static const String stop = 'Stop';
 
   /// Closes a console run or an AI reply the user stopped.
   static const String stopped = '⏹ Stopped';

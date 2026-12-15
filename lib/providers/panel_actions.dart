@@ -1,8 +1,12 @@
+import 'package:fide/models/bottom_view.dart';
+import 'package:fide/models/folder_view.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/analyzer_review_notifier.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
+import 'package:fide/providers/bottom_view_notifier.dart';
 import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/folder_view_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/right_panel_tab.dart';
@@ -81,10 +85,17 @@ void revealInExplorer(ProviderRead read, String path) {
   read(explorerRevealPathProvider.notifier).set(path);
 }
 
-/// Shows the file at [path] in the left panel's Organized tab, in the
+/// Shows the left panel's Explorer tab on [view], as the View menu's
+/// Organized item does.
+void showFolderView(ProviderRead read, FolderView view) {
+  read(folderViewProvider.notifier).select(view);
+  showLeftPanelTab(read, LeftPanelTab.folder);
+}
+
+/// Shows the file at [path] in the Explorer tab's Organized view, in the
 /// group it belongs to, opened, its row highlighted.
 void revealInOrganized(ProviderRead read, String path) {
-  showLeftPanelTab(read, LeftPanelTab.organized);
+  showFolderView(read, FolderView.organized);
   read(organizedRevealPathProvider.notifier).set(path);
 }
 
@@ -97,6 +108,13 @@ void revealInAnalyzer(ProviderRead read, String path) {
   showRightPanelTab(read, RightPanelTab.analyzer);
   read(analyzerReviewProvider.notifier).select(review);
   read(analyzerRevealPathProvider.notifier).set(path);
+}
+
+/// Shows the bottom panel on [view], without making it the active panel,
+/// as a build or run starting shows its output.
+void showBottomView(ProviderRead read, BottomView view) {
+  read(bottomViewProvider.notifier).select(view);
+  read(SidePanel.bottom.visibleProvider.notifier).set(true);
 }
 
 /// Shows the settings screen in place of the window's view, or returns

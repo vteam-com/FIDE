@@ -92,7 +92,7 @@ class TaskButton extends StatelessWidget {
               backgroundColor: StatusTone.error.color,
               foregroundColor: AppTheme.onFill(StatusTone.error.color),
             ).merge(_shrinkWrapped),
-            icon: const Icon(Icons.stop_rounded, size: AppIconSize.medium),
+            icon: const Icon(AppIcon.stop, size: AppIconSize.medium),
           )
         // Both styles take the same arguments
         : (prominent ? IconButton.filled : IconButton.filledTonal)(

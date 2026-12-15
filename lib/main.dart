@@ -10,6 +10,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/app_update_notifier.dart';
 import 'package:fide/providers/app_view_notifier.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/local_model_notifier.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:fide/providers/panel_actions.dart';
@@ -127,14 +128,17 @@ class _FIDEState extends ConsumerState<FIDE> {
                 child: child,
               ),
               // The menus follow whether the terminal is active, for Clear
-              // Terminal, and whether an app runs, for Hot Reload; the views
-              // are built once, as the Consumer's child
+              // Terminal, whether an app runs, for Hot Reload, and the
+              // debugger's status, for its commands, which keeps the
+              // debugger ready for the next debug run; the views are built
+              // once, as the Consumer's child
               child: Consumer(
                 builder: (context, ref, content) {
                   ref.watch(terminalActiveProvider);
                   ref.watch(
                     commandRunnerProvider.select((runs) => runs.canReload),
                   );
+                  ref.watch(debuggerProvider.select((debug) => debug.status));
                   final menus = _buildMenus(context);
                   return Column(
                     children: [

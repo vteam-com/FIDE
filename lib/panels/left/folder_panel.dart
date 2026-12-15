@@ -4,6 +4,7 @@ import 'package:fide/models/folder_view.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/panels/center/architecture/architecture_edge_style_buttons.dart';
 import 'package:fide/panels/left/folder_layers_panel.dart';
+import 'package:fide/panels/left/organized_panel.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
 import 'package:fide/panels/left/tree_filter.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -22,10 +23,11 @@ import 'package:path/path.dart' as p;
 
 part 'folder_panel.node_builder.dart';
 
-/// The Explorer tab, showing one of two views picked from its sub tabs:
+/// The Explorer tab, showing one of three views picked from its sub tabs:
 /// the project's folders and files as they are on disk, filtered by name
 /// from the field at the bottom, each dragged onto a folder to move it
-/// there, imports following a Dart file, or fCheck's folder layers
+/// there, imports following a Dart file; the same files grouped by what
+/// they are ([OrganizedPanel]); or fCheck's folder layers
 /// ([FolderLayersPanel]).
 class FolderPanel extends ConsumerStatefulWidget {
   /// Creates the panel.
@@ -201,6 +203,7 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
         Expanded(
           child: switch (view) {
             FolderView.tree => tree,
+            FolderView.organized => const OrganizedPanel(),
             FolderView.layers => const FolderLayersPanel(),
           },
         ),

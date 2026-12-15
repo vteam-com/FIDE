@@ -1,10 +1,10 @@
 import 'package:fide/panels/left/execute_panel.dart';
 import 'package:fide/panels/left/folder_panel.dart';
 import 'package:fide/panels/left/git_panel.dart';
-import 'package:fide/panels/left/organized_panel.dart';
 import 'package:fide/panels/left/packages_panel.dart';
 import 'package:fide/panels/left/search_panel.dart';
 import 'package:fide/panels/left/test_panel.dart';
+import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
@@ -19,7 +19,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// What the left panel shows under each [LeftPanelTab], in tab order.
 final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
   PanelTabSpec(LeftPanelTab.folder, build: FolderPanel.new),
-  PanelTabSpec(LeftPanelTab.organized, build: OrganizedPanel.new),
+  PanelTabSpec(
+    LeftPanelTab.search,
+    build: () => ProjectScoped((path) => SearchPanel(projectPath: path)),
+  ),
+  PanelTabSpec(
+    LeftPanelTab.git,
+    build: () => ProjectScoped((path) => GitPanel(projectPath: path)),
+    badge: gitChangeCountProvider,
+    dot: gitPendingPushProvider,
+  ),
   PanelTabSpec(
     LeftPanelTab.packages,
     build: () => ProjectScoped((path) => PackagesPanel(projectPath: path)),
@@ -32,24 +41,16 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
     busy: packagesBusyProvider,
   ),
   PanelTabSpec(
-    LeftPanelTab.git,
-    build: () => ProjectScoped((path) => GitPanel(projectPath: path)),
-    badge: gitChangeCountProvider,
-    dot: gitPendingPushProvider,
-  ),
-  PanelTabSpec(
-    LeftPanelTab.search,
-    build: () => ProjectScoped((path) => SearchPanel(projectPath: path)),
+    LeftPanelTab.test,
+    build: () => ProjectScoped((path) => TestPanel(projectPath: path)),
+    busy: _testBusy,
   ),
   PanelTabSpec(
     LeftPanelTab.run,
     build: () => ProjectScoped((path) => ExecutePanel(projectPath: path)),
+    // A paused app waits on the user, from whichever tab shows
+    badge: debugPausedCountProvider,
     busy: RunActions.busyProvider,
-  ),
-  PanelTabSpec(
-    LeftPanelTab.test,
-    build: () => ProjectScoped((path) => TestPanel(projectPath: path)),
-    busy: _testBusy,
   ),
 ];
 

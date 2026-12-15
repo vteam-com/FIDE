@@ -1,12 +1,16 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/dialogs/goto_line_dialog.dart';
+import 'package:fide/models/debug_command.dart';
+import 'package:fide/models/folder_view.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/active_terminal.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -192,19 +196,43 @@ class NativeMenuBuilder {
   }
 
   /// Builds the Run menu: hot reload and hot restart the running apps,
-  /// enabled while one runs that hot reloads.
+  /// enabled while one runs that hot reloads; the debugger's commands,
+  /// each enabled while it applies; and Toggle Breakpoint.
   PlatformMenu _buildRunMenu() {
     final runner = ref.read(commandRunnerProvider.notifier);
     final canReload = ref.read(commandRunnerProvider).canReload;
+    final debug = ref.read(debuggerProvider);
+    final debugger = ref.read(debuggerProvider.notifier);
     return PlatformMenu(
       label: AppStrings.run,
       menus: [
-        for (final kind in HotReload.values)
-          PlatformMenuItem(
-            label: kind.label,
-            shortcut: kind.shortcut,
-            onSelected: canReload ? () => runner.reloadApps(kind) : null,
-          ),
+        PlatformMenuItemGroup(
+          members: [
+            for (final kind in HotReload.values)
+              PlatformMenuItem(
+                label: kind.label,
+                shortcut: kind.shortcut,
+                onSelected: canReload ? () => runner.reloadApps(kind) : null,
+              ),
+          ],
+        ),
+        PlatformMenuItemGroup(
+          members: [
+            for (final command in DebugCommand.values)
+              PlatformMenuItem(
+                label: command.label,
+                shortcut: command.shortcut,
+                onSelected: command.appliesTo(debug)
+                    ? () => debugger.run(command)
+                    : null,
+              ),
+          ],
+        ),
+        PlatformMenuItem(
+          label: AppStrings.toggleBreakpoint,
+          shortcut: AppShortcut.toggleBreakpoint,
+          onSelected: () => toggleBreakpointAtCaret(ref.read),
+        ),
       ],
     );
   }
@@ -272,6 +300,11 @@ class NativeMenuBuilder {
                   shortcut: shortcut,
                   onSelected: () => switchLeftPanelTab(ref.read, tab),
                 ),
+            PlatformMenuItem(
+              label: FolderView.organized.label,
+              shortcut: AppShortcut.organized,
+              onSelected: () => showFolderView(ref.read, FolderView.organized),
+            ),
           ],
         ),
       ],

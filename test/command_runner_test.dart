@@ -209,6 +209,7 @@ void main() {
       String id = 'debug',
       bool isDebug = true,
       CommandRunner? on,
+      String? vmServiceUri,
     }) async {
       final runs = on ?? runner;
       final done = runs.run(
@@ -226,7 +227,7 @@ void main() {
       );
       await pumpEventQueue();
       expect(runs.state.statusOf(id), ActionStatus.running);
-      daemon.launch(supportsRestart: isDebug);
+      daemon.launch(supportsRestart: isDebug, vmServiceUri: vmServiceUri);
       await pumpEventQueue();
       return done;
     }
@@ -311,6 +312,16 @@ void main() {
 
       runner.stop('debug');
       await done;
+    });
+
+    test('publishes the VM service of a debug app while it runs', () async {
+      final done = await runApp(vmServiceUri: 'ws://127.0.0.1:1/ws');
+
+      expect(runner.state.vmServices, {'debug': 'ws://127.0.0.1:1/ws'});
+
+      await daemon.exit(0);
+      await done;
+      expect(runner.state.vmServices, isEmpty);
     });
 
     test('a release app does not hot reload', () async {

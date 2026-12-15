@@ -5,7 +5,9 @@ import 'package:fide/providers/panel_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The left panel's tabs, in display order; each value's `index` is its
-/// position in the tab bar.
+/// position in the tab bar: finding code (Explorer, Search), then the
+/// project's changes and dependencies (Git, Packages), then executing it
+/// (Test, then Run & Debug at the end, nearest the editor).
 enum LeftPanelTab implements PanelTab {
   folder(
     Key('keyTabFolder'),
@@ -13,27 +15,36 @@ enum LeftPanelTab implements PanelTab {
     Icons.folder_outlined,
     shortcut: AppShortcut.explorer,
   ),
-  organized(
-    Key('keyTabOrganize'),
-    'Organized',
-    Icons.category_outlined,
-    shortcut: AppShortcut.organized,
-  ),
-  packages(Key('keyTabPackages'), 'Packages', Icons.inventory_2_outlined),
-  git(
-    Key('keyTabGit'),
-    'Git',
-    Icons.commit_outlined,
-    shortcut: AppShortcut.git,
-  ),
   search(
     Key('keyTabSearch'),
     'Search',
     AppIcon.searchInFiles,
     shortcut: AppShortcut.search,
   ),
-  run(Key('keyTabRun'), AppStrings.run, Icons.play_arrow_outlined),
-  test(Key('keyTabTest'), 'Test', Icons.check_circle_outlined);
+  git(
+    Key('keyTabGit'),
+    'Git',
+    Icons.commit_outlined,
+    shortcut: AppShortcut.git,
+  ),
+  packages(
+    Key('keyTabPackages'),
+    'Packages',
+    Icons.inventory_2_outlined,
+    shortcut: AppShortcut.packages,
+  ),
+  test(
+    Key('keyTabTest'),
+    'Test',
+    Icons.check_circle_outlined,
+    shortcut: AppShortcut.test,
+  ),
+  run(
+    Key('keyTabRun'),
+    AppStrings.runAndDebug,
+    Icons.play_arrow_outlined,
+    shortcut: AppShortcut.runAndDebug,
+  );
 
   @override
   final Key key;

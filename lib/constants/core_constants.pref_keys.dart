@@ -22,6 +22,12 @@ class PrefKeys {
   /// Which view the Test tab shows: `quality`, `tests` or `coverage`.
   static const String testView = 'test_view';
 
+  /// Which view the Run & Debug tab shows: `launch` or `debug`.
+  static const String runView = 'run_view';
+
+  /// Which view the bottom panel shows: `terminal` or `output`.
+  static const String bottomView = 'bottom_view';
+
   /// Local model the AI panel answers with, as its Ollama tag; a
   /// `LocalModel` name, as earlier versions saved, reads as its tag.
   static const String localModel = 'local_model';
@@ -44,6 +50,14 @@ class PrefKeys {
   /// Prefix for the files a project showed last in the editor, the most
   /// recent first; the project path follows.
   static const String recentFilesPrefix = 'recent_files_';
+
+  /// Prefix for a project's breakpoints, the lines the debugger pauses
+  /// at by file; the project path follows.
+  static const String breakpointsPrefix = 'breakpoints_';
+
+  /// Prefix for a project's watch expressions, which the debugger
+  /// evaluates where it pauses; the project path follows.
+  static const String watchExpressionsPrefix = 'watch_expressions_';
 
   /// Target platform last chosen in the Execute panel.
   static const String selectedPlatform = 'selected_platform';

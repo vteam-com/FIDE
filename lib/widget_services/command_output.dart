@@ -15,13 +15,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// test's or an exception the running app threw, offer Fix Errors, which
 /// sends them to the AI panel to fix their cause.
 class CommandOutput extends ConsumerWidget {
-  /// Creates the view of log [logKey], whose errors come from
-  /// [errorSource].
+  /// Creates the view of log [logKey], titled [title], whose errors come
+  /// from [errorSource].
   const CommandOutput({
     super.key,
     required this.logKey,
     required this.errorSource,
+    this.title = defaultTitle,
   });
+
+  /// The title of an output shown among other sections.
+  static const String defaultTitle = 'Output';
+
+  /// The section's title.
+  final String title;
 
   /// What the log's errors come from, for the AI: running the app, a test
   /// run.
@@ -54,7 +61,7 @@ class CommandOutput extends ConsumerWidget {
     );
     if (text.isEmpty) return const SizedBox.shrink();
     return OutputPanel(
-      title: 'Output',
+      title: title,
       isExpanded: true,
       text: text,
       errorLines: errorLines,

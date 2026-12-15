@@ -61,6 +61,7 @@ class FlutterAppSession {
 
   Process? _process;
   String? _appId;
+  String? _vmServiceUri;
   bool _supportsRestart = false;
   bool _stopping = false;
   int _nextRequestId = 1;
@@ -86,6 +87,11 @@ class FlutterAppSession {
   /// Whether the running app hot reloads and restarts; false in release
   /// mode, and before the app starts or after it stops.
   bool get supportsRestart => _supportsRestart;
+
+  /// The address of the running app's VM service, which a debugger
+  /// connects to: reported by the tool before the app starts, in debug
+  /// mode only; null otherwise and once the app stops.
+  String? get vmServiceUri => _vmServiceUri;
 
   /// Starts `flutter run --machine` and returns its process; [started]
   /// then tells when the app runs, and [exitCode] when the tool exits.
@@ -176,6 +182,8 @@ class FlutterAppSession {
       case 'app.start':
         _appId = message.params['appId'] as String?;
         _supportsRestart = message.params['supportsRestart'] == true;
+      case 'app.debugPort':
+        _vmServiceUri = message.params['wsUri'] as String?;
       case 'app.started':
         if (!_started.isCompleted) _started.complete();
     }
@@ -196,6 +204,7 @@ class FlutterAppSession {
   /// Fails the pending requests and the start, or reports the exit.
   void _exited(int exitCode) {
     _appId = null;
+    _vmServiceUri = null;
     _supportsRestart = false;
     for (final request in _requests.values) {
       request.complete(FlutterDaemonMessage(error: 'Exited with $exitCode'));

@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:fide/models/folder_view.dart';
 import 'package:fide/app_bootstrap.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/main.dart';
@@ -64,6 +65,13 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
   await _settleFor(tester, _renderTime);
 }
 
+/// Shows the Explorer tab's Organized view and lets it render.
+Future<void> _showOrganized(WidgetTester tester) async {
+  await _tapKey(tester, 'keyTabFolder');
+  await tester.tap(find.widgetWithText(Tab, FolderView.organized.label));
+  await _settleFor(tester, _renderTime);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   // The app reopens the first recent project when it starts
@@ -94,7 +102,7 @@ void main() {
     stepStop();
 
     stepStart('Project overview');
-    await _tapKey(tester, 'keyTabOrganize');
+    await _showOrganized(tester);
     await _tapKey(tester, 'keyTabInfo');
     await _capture(tester, 'overview');
     stepStop();
@@ -138,7 +146,7 @@ void main() {
     stepStop();
 
     stepStart('Analyzer');
-    await _tapKey(tester, 'keyTabOrganize');
+    await _showOrganized(tester);
     await _tapKey(tester, 'keyTabAnalyzer');
     // The review runs once its tab opens
     await _settleFor(tester, _analysisTime);

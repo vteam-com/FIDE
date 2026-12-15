@@ -1,10 +1,12 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/models/editor_caret.dart';
+import 'package:fide/panels/center/editor/editor_breakpoints.dart';
 import 'package:fide/panels/center/editor/editor_code_theme.dart';
 import 'package:fide/panels/center/editor/editor_coverage.dart';
 import 'package:fide/panels/center/editor/editor_definition_click.dart';
 import 'package:fide/panels/center/editor/editor_diagnostics.dart';
 import 'package:fide/panels/center/editor/editor_folding.dart';
+import 'package:fide/panels/center/editor/editor_gutter_click.dart';
 import 'package:fide/panels/center/editor/editor_navigator.dart';
 import 'package:fide/panels/center/editor/editor_search_controller.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
@@ -18,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 /// The collaborators of one code editor, all working on its [session]'s
 /// text, created and disposed together: what the code underlines, marks
 /// and folds, the find bar, the moves of the caret, the keys, and what
-/// the light bulb at the caret shows.
+/// the light bulb at the caret shows, and the debugger's marks.
 class EditorControllers {
   /// Creates the collaborators of an editor whose session publishes to
   /// [documents], formats with [formatter], diffs with [git] and shows its
@@ -38,6 +40,7 @@ class EditorControllers {
        ) {
     diagnostics = EditorDiagnostics(code, server: languageServer?.diagnostics);
     coverage = EditorCoverage(code);
+    breakpoints = EditorBreakpoints(code);
     folding = EditorFolding(code);
     navigator = EditorNavigator(code, isActive);
     search = EditorSearchController(
@@ -54,6 +57,12 @@ class EditorControllers {
   /// What the caret is on, for the light bulb beside it; null while no
   /// code shows.
   final ValueNotifier<EditorCaret?> caret = ValueNotifier(null);
+
+  /// The debugger's marks: the breakpoints and the line paused at.
+  late final EditorBreakpoints breakpoints;
+
+  /// Tells a click on the line numbers, toggling a breakpoint.
+  final EditorGutterClick gutterClick = EditorGutterClick();
 
   /// The highlight styles, built once per app theme.
   final EditorCodeTheme codeTheme = EditorCodeTheme();

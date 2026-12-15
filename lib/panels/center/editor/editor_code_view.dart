@@ -5,6 +5,7 @@ import 'package:fide/panels/center/editor/caret_light_bulb.dart';
 import 'package:fide/panels/center/editor/completion_row.dart';
 import 'package:fide/panels/center/editor/editor_code_theme.dart';
 import 'package:fide/panels/center/editor/editor_definition_click.dart';
+import 'package:fide/panels/center/editor/editor_gutter_click.dart';
 import 'package:fide/panels/center/editor/editor_metrics.dart';
 import 'package:fide/panels/center/editor/editor_popup_style.dart';
 import 'package:fide/panels/center/editor/editor_ticker_gate.dart';
@@ -20,7 +21,8 @@ import 'package:re_highlight/re_highlight.dart';
 /// ([CaretLightBulb]), no hover card ([NoHoverCard]), its tickers paused
 /// while it can't blink ([EditorTickerGate]), and a click with the
 /// definition key down ([definitionClick]) going to the definition
-/// ([onGoToDefinition]).
+/// ([onGoToDefinition]), and a click on a line number ([gutterClick])
+/// toggling its breakpoint ([onGutterClick]).
 class EditorCodeView extends StatelessWidget {
   /// Creates the view of [controller]'s code.
   const EditorCodeView({
@@ -34,6 +36,8 @@ class EditorCodeView extends StatelessWidget {
     required this.shortcuts,
     required this.definitionClick,
     required this.onGoToDefinition,
+    required this.gutterClick,
+    required this.onGutterClick,
   });
 
   /// What the caret is on, for the light bulb.
@@ -48,6 +52,9 @@ class EditorCodeView extends StatelessWidget {
   /// Tells a click going to a definition from any other press.
   final EditorDefinitionClick definitionClick;
 
+  /// Tells a click on the line numbers from any other press.
+  final EditorGutterClick gutterClick;
+
   /// The syntax highlighting language.
   final Mode language;
 
@@ -57,6 +64,10 @@ class EditorCodeView extends StatelessWidget {
 
   /// Goes to the definition of the name at the caret.
   final VoidCallback onGoToDefinition;
+
+  /// Called after a click on the line numbers has put the caret on its
+  /// line, to toggle its breakpoint.
+  final VoidCallback onGutterClick;
 
   /// The editor's keys.
   final CodeForgeKeyboardShortcuts shortcuts;
@@ -75,12 +86,21 @@ class EditorCodeView extends StatelessWidget {
     return EditorTickerGate(
       // Sees each click after CodeForge has put the caret there
       child: Listener(
-        onPointerDown: definitionClick.down,
-        onPointerUp: (_) {
+        onPointerDown: (event) {
+          definitionClick.down(event);
+          gutterClick.down(event);
+        },
+        onPointerUp: (event) {
           final goes = definitionClick.up(
             isSelectionCollapsed: controller.selection.isCollapsed,
           );
           if (goes) onGoToDefinition();
+          final numbersWidth = EditorMetrics.lineNumbersWidth(
+            controller.lineCount,
+          );
+          if (gutterClick.up(event, numbersWidth: numbersWidth)) {
+            onGutterClick();
+          }
         },
         // CodeForge is built with the SDK's Material library
         child: SdkMaterialLocalizations(

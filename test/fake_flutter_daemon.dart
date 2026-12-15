@@ -66,12 +66,20 @@ class FakeFlutterDaemon implements Process {
   void errorLine(String text) => _stderr.add(utf8.encode('$text\n'));
 
   /// Writes the events of an app that has launched; [supportsRestart] is
-  /// false in release mode.
-  void launch({bool supportsRestart = true}) {
+  /// false in release mode; [vmServiceUri], the address of its VM service,
+  /// is reported in debug mode.
+  void launch({bool supportsRestart = true, String? vmServiceUri}) {
     event('app.start', {
       'appId': fakeAppId,
       'supportsRestart': supportsRestart,
     });
+    if (vmServiceUri != null) {
+      event('app.debugPort', {
+        'appId': fakeAppId,
+        'port': 0,
+        'wsUri': vmServiceUri,
+      });
+    }
     event('app.started', {'appId': fakeAppId});
   }
 

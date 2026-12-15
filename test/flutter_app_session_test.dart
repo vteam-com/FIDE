@@ -76,6 +76,19 @@ void main() {
     await launchApp(supportsRestart: false);
 
     expect(session.supportsRestart, isFalse);
+    expect(session.vmServiceUri, isNull);
+  });
+
+  test('keeps the VM service a debug app reports until it exits', () async {
+    await session.launch();
+    daemon.launch(vmServiceUri: 'ws://127.0.0.1:1/ws');
+    await session.started;
+
+    expect(session.vmServiceUri, 'ws://127.0.0.1:1/ws');
+
+    await daemon.exit(0);
+    await session.exitCode;
+    expect(session.vmServiceUri, isNull);
   });
 
   test('a hot reload asks the tool, which logs how it went', () async {

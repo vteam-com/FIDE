@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/folder_view.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -29,7 +30,7 @@ enum FileAction {
   /// Shows the file in FIDE's Explorer.
   revealInExplorer(AppStrings.revealInFideExplorer),
 
-  /// Shows the file in FIDE's Organized tab.
+  /// Shows the file in FIDE's Explorer, in its Organized view.
   revealInOrganized(AppStrings.revealInFideOrganized),
 
   /// Shows the file's first finding in FIDE's Analyzer tab.
@@ -57,7 +58,7 @@ enum FileAction {
     open => AppIcon.openInFide,
     openWithDefaultApp => Icons.open_in_new,
     revealInExplorer => LeftPanelTab.folder.icon,
-    revealInOrganized => LeftPanelTab.organized.icon,
+    revealInOrganized => FolderView.organized.icon,
     // The Analyzer tab draws a glyph, never an image
     revealInAnalyzer => RightPanelTab.analyzer.icon!,
     revealInFileManager => Icons.desktop_mac_outlined,

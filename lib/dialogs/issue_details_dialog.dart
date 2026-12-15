@@ -17,7 +17,6 @@ import 'package:fide/providers/quality_baseline_reader.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
-import 'package:fide/widgets/task_outcome_view.dart';
 import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
@@ -31,6 +30,7 @@ import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/task_outcome_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 

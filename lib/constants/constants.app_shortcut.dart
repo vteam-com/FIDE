@@ -196,7 +196,7 @@ class AppShortcut {
     control: true,
   );
 
-  /// Show the left panel's Organized tab.
+  /// Show the Explorer tab's Organized view.
   static const SingleActivator organized = SingleActivator(
     LogicalKeyboardKey.keyJ,
     meta: true,
@@ -221,6 +221,59 @@ class AppShortcut {
   static const SingleActivator search = SingleActivator(
     LogicalKeyboardKey.keyF,
     meta: true,
+    shift: true,
+  );
+
+  /// Show the left panel's Packages tab (as VS Code's Extensions).
+  static const SingleActivator packages = SingleActivator(
+    LogicalKeyboardKey.keyX,
+    meta: true,
+    shift: true,
+  );
+
+  /// Show the left panel's Test tab.
+  static const SingleActivator test = SingleActivator(
+    LogicalKeyboardKey.keyT,
+    meta: true,
+    shift: true,
+  );
+
+  /// Show the left panel's Run & Debug tab (as in VS Code).
+  static const SingleActivator runAndDebug = SingleActivator(
+    LogicalKeyboardKey.keyD,
+    meta: true,
+    shift: true,
+  );
+
+  /// Continue: resume the paused app until the next breakpoint (as in
+  /// VS Code).
+  static const SingleActivator debugResume = SingleActivator(
+    LogicalKeyboardKey.f5,
+  );
+
+  /// Pause the app debugged.
+  static const SingleActivator debugPause = SingleActivator(
+    LogicalKeyboardKey.f6,
+  );
+
+  /// Toggle Breakpoint at the editor's caret line.
+  static const SingleActivator toggleBreakpoint = SingleActivator(
+    LogicalKeyboardKey.f9,
+  );
+
+  /// Step Over: run the paused app to the next line.
+  static const SingleActivator debugStepOver = SingleActivator(
+    LogicalKeyboardKey.f10,
+  );
+
+  /// Step Into: run the paused app into the call on its line.
+  static const SingleActivator debugStepInto = SingleActivator(
+    LogicalKeyboardKey.f11,
+  );
+
+  /// Step Out: run the paused app until its function returns.
+  static const SingleActivator debugStepOut = SingleActivator(
+    LogicalKeyboardKey.f11,
     shift: true,
   );
 

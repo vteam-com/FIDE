@@ -2,6 +2,7 @@
 
 import 'dart:io';
 
+import 'package:fide/models/folder_view.dart';
 import 'package:fide/app_bootstrap.dart';
 import 'package:fide/main.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -284,10 +285,12 @@ void main() {
     }
     stepStop();
 
-    // Switch to Organize tab
+    // Switch to the Explorer's Organized view
     {
-      substep('✓ Organize tab');
-      await tester.tap(find.byKey(const Key('keyTabOrganize')));
+      substep('✓ Organized view');
+      await tester.tap(find.byKey(const Key('keyTabFolder')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(Tab, FolderView.organized.label));
       await tester.pumpAndSettle();
     }
 

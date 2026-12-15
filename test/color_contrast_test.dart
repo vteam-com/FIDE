@@ -147,6 +147,17 @@ void main() {
       }
     });
 
+    test("the debugger's marks read in the $brightness editor", () {
+      final surface = colorScheme.surfaceContainerHighest;
+      final paused = StatusTone.warning.readableIn(colorScheme);
+      for (final MapEntry(key: mark, value: color) in {
+        'breakpoint': StatusTone.error.readableIn(colorScheme),
+        'paused arrow and bar': paused,
+      }.entries) {
+        expectContrast(color, surface, AppTheme.minGlyphContrast, mark);
+      }
+    });
+
     test('every $brightness syntax color reads in the editor', () {
       final surface = colorScheme.surfaceContainerHighest;
       for (final MapEntry(key: token, value: style) in AppTheme.codeTheme(

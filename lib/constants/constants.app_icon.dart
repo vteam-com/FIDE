@@ -79,4 +79,12 @@ class AppIcon {
 
   /// Starting over, such as Hot Restart or restarting the previews.
   static const IconData restart = Icons.restart_alt;
+
+  /// Stops a running task or app: a task button's Stop, the debug
+  /// toolbar's.
+  static const IconData stop = Icons.stop_rounded;
+
+  /// A line the debugger pauses at, in the editor's gutter and the
+  /// Breakpoints list.
+  static const IconData breakpoint = Icons.circle;
 }

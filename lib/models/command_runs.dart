@@ -18,17 +18,23 @@ class CommandRuns {
   /// action of the same id runs for each platform, into its own log.
   final Map<String, RunTiming> timings;
 
+  /// The address of the VM service of each app running in debug mode, by
+  /// action id: what the debugger connects to.
+  final Map<String, String> vmServices;
+
   /// Errors of the last failed build, run or hot reload, or of the build
   /// the AI agent checked its work with; empty once one succeeds. The AI
   /// panel's Fix Build sends them to the model.
   final String buildErrors;
 
   /// Creates a snapshot of [statuses], [logs], the [reloadable] apps, the
-  /// runs' [timings] and the last [buildErrors].
+  /// [vmServices] of the apps debugged, the runs' [timings] and the last
+  /// [buildErrors].
   const CommandRuns({
     this.statuses = const {},
     this.logs = const {},
     this.reloadable = const {},
+    this.vmServices = const {},
     this.timings = const {},
     this.buildErrors = '',
   });

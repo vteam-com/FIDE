@@ -313,6 +313,7 @@ class CommandRunner extends Notifier<CommandRuns> {
   /// live: its launch is the run's result, timed under [timingKey].
   void _addApp(String id, FlutterAppSession session, String timingKey) {
     _apps[id] = session;
+    final vmService = session.vmServiceUri;
     _finish(
       id,
       ActionStatus.live,
@@ -321,25 +322,31 @@ class CommandRunner extends Notifier<CommandRuns> {
       reloadable: session.supportsRestart
           ? {...state.reloadable, id}
           : state.reloadable,
+      vmServices: vmService == null
+          ? null
+          : {...state.vmServices, id: vmService},
     );
   }
 
   /// Sets action [id] to [status], the result of its run, finishing the
   /// run's timing, kept under [timingKey]; with [record], the time it took
-  /// goes to [taskDurationsProvider], unless the run already had its result (an app that
-  /// went live, then ended). [reloadable] is as for [_publish].
+  /// goes to [taskDurationsProvider], unless the run already had its
+  /// result (an app that went live, then ended). [reloadable] and
+  /// [vmServices] are as for [_publish].
   void _finish(
     String id,
     ActionStatus status, {
     required String timingKey,
     bool record = false,
     Set<String>? reloadable,
+    Map<String, String>? vmServices,
   }) {
     final timing = state.timings[timingKey];
     final finished = timing?.finishedAt(_clock());
     _publish(
       {...state.statuses, id: status},
       reloadable: reloadable,
+      vmServices: vmServices,
       timings: finished == null
           ? null
           : {...state.timings, timingKey: finished},
@@ -356,8 +363,14 @@ class CommandRunner extends Notifier<CommandRuns> {
   void _removeApp(String id) {
     _apps.remove(id);
     _pendingReloads.remove(id);
-    if (!state.reloadable.contains(id)) return;
-    _publish(state.statuses, reloadable: {...state.reloadable}..remove(id));
+    if (!state.reloadable.contains(id) && !state.vmServices.containsKey(id)) {
+      return;
+    }
+    _publish(
+      state.statuses,
+      reloadable: {...state.reloadable}..remove(id),
+      vmServices: {...state.vmServices}..remove(id),
+    );
   }
 
   /// Stops every app and kills every other live process.
@@ -376,11 +389,12 @@ class CommandRunner extends Notifier<CommandRuns> {
 
   /// Publishes [statuses] with the logs as they are now, each replaced
   /// with the lines still waiting for [_logPublish], the [reloadable] apps,
-  /// the runs' [timings] and the last [buildErrors]; the current ones of
-  /// those not given.
+  /// the [vmServices] of the apps debugged, the runs' [timings] and the
+  /// last [buildErrors]; the current ones of those not given.
   void _publish(
     Map<String, ActionStatus> statuses, {
     Set<String>? reloadable,
+    Map<String, String>? vmServices,
     Map<String, RunTiming>? timings,
     String? buildErrors,
   }) {
@@ -398,6 +412,7 @@ class CommandRunner extends Notifier<CommandRuns> {
       statuses: statuses,
       logs: logs,
       reloadable: reloadable ?? state.reloadable,
+      vmServices: vmServices ?? state.vmServices,
       timings: timings ?? state.timings,
       buildErrors: buildErrors ?? state.buildErrors,
     );

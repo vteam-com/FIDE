@@ -1,10 +1,13 @@
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/panels/center/editor/editor_code_view.dart';
 import 'package:fide/panels/center/editor/editor_controllers.dart';
 import 'package:fide/panels/center/editor/editor_coverage.dart';
 import 'package:fide/panels/center/editor/editor_screen_search_bar.dart';
 import 'package:fide/panels/center/editor/editor_screen_status_bar.dart';
+import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/coverage_providers.dart';
+import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +18,8 @@ import 'package:re_highlight/re_highlight.dart';
 /// The code of an editor's [controllers] between its find bar, open while
 /// searching, whose Escape and Enter keys it handles, and its status bar,
 /// rebuilt alone as the caret moves; the lines the last full test run
-/// never ran are marked in the code.
+/// never ran are marked in the code, and so are the breakpoints, toggled
+/// by a click on a line number, and the line the debugger is paused at.
 class EditorCodePane extends ConsumerWidget {
   /// Creates the pane of [controllers]'s code, highlighted as [language].
   const EditorCodePane({
@@ -67,12 +71,14 @@ class EditorCodePane extends ConsumerWidget {
         (report) => report.value?.fileAt(p.normalize(session.filePath)),
       ),
     );
+    final colors = Theme.of(context).colorScheme;
     controllers.coverage.showAfterFrame(
       coverage,
       isDirty: session.isDirty,
-      colors: Theme.of(context).colorScheme,
+      colors: colors,
       isActive: isActive,
     );
+    _showDebugMarks(ref, colors);
     return KeyboardListener(
       focusNode: controllers.searchKeysFocusNode,
       onKeyEvent: _handleKeyEvent,
@@ -96,6 +102,8 @@ class EditorCodePane extends ConsumerWidget {
               shortcuts: controllers.shortcuts,
               definitionClick: controllers.definitionClick,
               onGoToDefinition: onGoToDefinition,
+              gutterClick: controllers.gutterClick,
+              onGutterClick: () => _toggleBreakpoint(ref),
             ),
           ),
           ListenableBuilder(
@@ -121,6 +129,38 @@ class EditorCodePane extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Whether the file is Dart, the code a breakpoint can pause in.
+  bool get _isDart =>
+      fileExtensionOf(controllers.session.filePath) == FileExtension.dart;
+
+  /// Marks the file's breakpoints and the line the debugger is paused at,
+  /// when it is in this file, in [colors].
+  void _showDebugMarks(WidgetRef ref, ColorScheme colors) {
+    final path = controllers.session.filePath;
+    final lines = ref.watch(
+      breakpointsProvider.select((breakpoints) => breakpoints.linesOf(path)),
+    );
+    final paused = ref.watch(
+      debuggerProvider.select((debug) => debug.shownLocation),
+    );
+    controllers.breakpoints.showAfterFrame(
+      lines,
+      pausedLine: paused?.path == path ? paused?.line : null,
+      colors: colors,
+      isActive: isActive,
+    );
+  }
+
+  /// Adds a breakpoint on the caret's line, or removes the one there, in
+  /// a Dart file, as a click on its line number does.
+  void _toggleBreakpoint(WidgetRef ref) {
+    if (!_isDart) return;
+    final session = controllers.session;
+    ref
+        .read(breakpointsProvider.notifier)
+        .toggle(session.filePath, session.cursor.line);
   }
 
   /// Whether the file can be formatted: not while its diff shows.

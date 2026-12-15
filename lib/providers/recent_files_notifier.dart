@@ -29,18 +29,12 @@ class RecentFilesNotifier extends ProjectPersistedNotifier<List<String>> {
   /// Records that the editor showed the file at [path], first of the
   /// list. Waits for the saved list to load first, so it is kept, not
   /// saved over with this file alone.
-  Future<void> visit(String path) async {
-    // The ref of this build: unmounted once disposed or built again
-    final built = ref;
-    await loaded;
-    if (!built.mounted) return;
-    await persist(
-      [
-        path,
-        ...state.where((recent) => recent != path),
-      ].take(AppMetric.recentFilesLimit).toList(),
-    );
-  }
+  Future<void> visit(String path) => persistChange(
+    (recent) => [
+      path,
+      ...recent.where((file) => file != path),
+    ].take(AppMetric.recentFilesLimit).toList(),
+  );
 
   @override
   Object? toJson(List<String> value) => value;

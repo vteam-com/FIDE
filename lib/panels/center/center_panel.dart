@@ -2,9 +2,9 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/panels/center/accessibility_panel.dart';
 import 'package:fide/panels/center/app_icons_panel.dart';
 import 'package:fide/panels/center/architecture/architecture_panel.dart';
+import 'package:fide/panels/center/bottom_panel.dart';
 import 'package:fide/panels/center/editor/editor_screen.dart';
 import 'package:fide/panels/center/project_overview_panel.dart';
-import 'package:fide/panels/center/terminal_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/dart_language_server_provider.dart';
@@ -18,8 +18,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The center panel host widget: a center view (Project Overview, App
-/// Icons, Architecture),
-/// else the active editor, else the project overview; the terminal below.
+/// Icons, Architecture), else the active editor, else the project
+/// overview; the bottom panel below: the terminal, or the output of the
+/// app's builds and runs ([BottomPanel]).
 class CenterPanel extends ConsumerStatefulWidget {
   /// Whether the terminal shows below the main content.
   final bool terminalVisible;
@@ -142,7 +143,7 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
               ),
               child: const PanelIsland(
                 panel: SidePanel.bottom,
-                child: TerminalPanel(),
+                child: BottomPanel(),
               ),
             ),
           ],

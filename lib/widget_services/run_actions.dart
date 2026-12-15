@@ -1,17 +1,20 @@
+import 'package:fide/models/bottom_view.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The Run tab's actions on the open project, one set per platform:
-/// Clean, each build, Run Release and Run Debug, with the help each
-/// shows. Their runs belong to [commandRunnerProvider], so they keep
-/// going while the tab is hidden; as [TestRuns] are the Test tab's.
+/// The Run & Debug tab's actions on the open project, one set per
+/// platform: Clean, each build, Run Release and Run Debug, with the help
+/// each shows, their output in the bottom panel, shown as one starts. Their
+/// runs belong to [commandRunnerProvider], so they keep going while the
+/// tab is hidden; as [TestRuns] are the Test tab's.
 abstract final class RunActions {
   /// Id of the action cleaning the project.
   static const String _cleanId = 'clean';
@@ -34,7 +37,7 @@ abstract final class RunActions {
     _debugId,
   };
 
-  /// Whether a Run tab action is busy, ringing the tab.
+  /// Whether a Run & Debug tab action is busy, ringing the tab.
   static final busyProvider = commandRunnerProvider.select(
     (runs) => runs.isAnyBusy(ids),
   );
@@ -194,6 +197,8 @@ abstract final class RunActions {
   }) async {
     final projectPath = ref.read(currentProjectPathProvider);
     if (projectPath == null) return;
+    // The output shows at once, in the bottom panel
+    showBottomView(ref.read, BottomView.output);
     await ref
         .read(commandRunnerProvider.notifier)
         .run(
