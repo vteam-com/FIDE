@@ -8,6 +8,7 @@ import 'package:fide/models/audio_edit.dart';
 import 'package:fide/services/audio_effects.dart';
 import 'package:fide/services/audio_file_service.dart';
 import 'package:fide/services/audio_playback.dart';
+import 'package:fide/services/generations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:logging/logging.dart';
@@ -71,8 +72,8 @@ class AudioEditController extends ChangeNotifier {
   /// Whether [dispose] ran.
   bool _disposed = false;
 
-  /// Counts plays, so a play ending after another started leaves it be.
-  int _playCount = 0;
+  /// The plays, so a play ending after another started leaves it be.
+  final Generations _plays = Generations();
 
   /// Time the sound has played, for the playhead.
   final Stopwatch _played = Stopwatch();
@@ -190,7 +191,7 @@ class AudioEditController extends ChangeNotifier {
 
   /// Stops the sound playing and its playhead.
   void stop() {
-    _playCount++;
+    _plays.supersede();
     _playback.stop();
     _stopped();
   }
@@ -200,13 +201,13 @@ class AudioEditController extends ChangeNotifier {
   Future<void> togglePlay() async {
     final audio = _audio;
     if (_playing || audio == null) return stop();
-    final play = ++_playCount;
+    final play = _plays.start();
     final edit = _edit;
     _playing = true;
     _setBusy(true);
     try {
       final clip = await _render(audio.clip);
-      if (play != _playCount) return;
+      if (!_plays.holds(play)) return;
       _setBusy(false);
       await _playback.play(
         clip,
@@ -218,7 +219,7 @@ class AudioEditController extends ChangeNotifier {
       );
     } finally {
       _setBusy(false);
-      if (play == _playCount) _stopped();
+      if (_plays.holds(play)) _stopped();
     }
   }
 

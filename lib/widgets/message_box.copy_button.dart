@@ -15,7 +15,7 @@ class CopyButton extends StatelessWidget {
   final String confirmation;
 
   /// [tooltip] unless the copy needs naming, such as among several.
-  static const String defaultTooltip = 'Copy to clipboard';
+  static const String defaultTooltip = AppStrings.copy;
 
   /// The text copied, read when pressed: a console's whole log, joined
   /// for each of its updates, would cost on every rebuild.

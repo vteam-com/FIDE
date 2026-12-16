@@ -86,10 +86,22 @@ String? _fileOfUri(
   if (inLib != null) {
     return paths.normalize(paths.joinAll([lib, ...p.posix.split(inLib)]));
   }
+  return relativeFileOfUri(uri, from: from, paths: paths);
+}
+
+/// The file the relative directive [uri] of the file at [from] names,
+/// decoded as a URI; null for a URI with a scheme (`package:`, `dart:`),
+/// which only [projectFileOfUri] resolves, or one that isn't a URI.
+String? relativeFileOfUri(
+  String uri, {
+  required String from,
+  p.Context? paths,
+}) {
+  final context = paths ?? p.context;
   final parsed = Uri.tryParse(uri);
   if (parsed == null || parsed.hasScheme) return null;
-  return paths.normalize(
-    paths.join(paths.dirname(from), paths.fromUri(parsed)),
+  return context.normalize(
+    context.join(context.dirname(from), context.fromUri(parsed)),
   );
 }
 

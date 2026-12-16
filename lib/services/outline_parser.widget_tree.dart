@@ -79,7 +79,7 @@ class _WidgetTree {
 
   /// Adds the widgets [body] returns, at [level].
   void addReturnedBy(FunctionBody body, int level) {
-    for (final returned in _ReturnCollector.returnedBy(body)) {
+    for (final returned in returnedBy(body)) {
       _addValue(returned, level, isChildSlot: true);
     }
   }

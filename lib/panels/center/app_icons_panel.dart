@@ -16,6 +16,7 @@ import 'package:fide/widget_services/app_icon_slot_tile.dart';
 import 'package:fide/widget_services/center_page_header.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/app_icon_image.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/clickable.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
@@ -99,8 +100,7 @@ class AppIconsPanel extends ConsumerWidget {
           'Fixes generate every icon from this image: at least '
           '${AppIconMaster.recommendedSize}×'
           '${AppIconMaster.recommendedSize} px, square, PNG.',
-      action: Wrap(
-        spacing: AppSpacing.medium,
+      action: ButtonWrap(
         children: [
           SecondaryButton(
             icon: AppIcon.choose,

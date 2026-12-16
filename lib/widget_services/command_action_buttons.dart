@@ -1,9 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_status.dart';
 import 'package:fide/widget_services/command_action_list.dart';
 import 'package:fide/widgets/action_time.dart';
 import 'package:fide/widgets/bullet_list.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/task_button.dart';
@@ -34,10 +34,7 @@ class CommandActionButtons extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = withCommandRuns(ref, actions, logKey);
     final inProgress = shown.where((action) => action.isRunning).firstOrNull;
-    return Wrap(
-      spacing: AppSpacing.medium,
-      runSpacing: AppSpacing.medium,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return ButtonWrap(
       children: [
         for (final action in shown) _buildButton(action),
         if (inProgress != null)

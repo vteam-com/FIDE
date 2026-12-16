@@ -135,7 +135,7 @@ class _InstanceUses extends RecursiveAstVisitor<void> {
     if (_isOfState(element)) {
       if (!isStatic) {
         _found = true;
-      } else if (element?.enclosingElement == _state && !_isQualified(node)) {
+      } else if (element?.enclosingElement == _state && !isMemberName(node)) {
         _statics.add(node);
       }
     }
@@ -147,13 +147,4 @@ class _InstanceUses extends RecursiveAstVisitor<void> {
 
   @override
   void visitThisExpression(ThisExpression node) => _found = true;
-
-  /// Whether [node] is written after a target: `Foo.bar`, `a.bar`.
-  static bool _isQualified(SimpleIdentifier node) => switch (node.parent) {
-    PrefixedIdentifier(:final identifier) => identifier == node,
-    PropertyAccess(:final propertyName) => propertyName == node,
-    MethodInvocation(:final methodName, :final target) =>
-      methodName == node && target != null,
-    _ => false,
-  };
 }

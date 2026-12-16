@@ -9,7 +9,6 @@ import 'package:fide/providers/active_terminal.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/center_view.dart';
-import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
@@ -195,12 +194,11 @@ class NativeMenuBuilder {
     );
   }
 
-  /// Builds the Run menu: hot reload and hot restart the running apps,
-  /// enabled while one runs that hot reloads; the debugger's commands,
-  /// each enabled while it applies; and Toggle Breakpoint.
+  /// Builds the Run menu: hot reload and hot restart the app of the
+  /// platform shown, as the title bar's toolbar does, enabled while it
+  /// runs; the debugger's commands, each enabled while it applies; and
+  /// Toggle Breakpoint.
   PlatformMenu _buildRunMenu() {
-    final runner = ref.read(commandRunnerProvider.notifier);
-    final canReload = ref.read(commandRunnerProvider).canReload;
     final debug = ref.read(shownDebuggerProvider);
     return PlatformMenu(
       label: AppStrings.run,
@@ -211,7 +209,10 @@ class NativeMenuBuilder {
               PlatformMenuItem(
                 label: kind.label,
                 shortcut: kind.shortcut,
-                onSelected: canReload ? () => runner.reloadApps(kind) : null,
+                // The debugger shown when chosen, as for its commands
+                onSelected: debug.runId == null
+                    ? null
+                    : () => shownDebugger(ref.read).hotReload(kind),
               ),
           ],
         ),

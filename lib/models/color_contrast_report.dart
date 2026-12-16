@@ -29,7 +29,6 @@ class ColorContrastReport {
     this.schemes = const [],
   });
 
-
   /// Every element judged, passing or not, by file then line.
   final List<ColorContrastCheck> checks;
 

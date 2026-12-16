@@ -129,11 +129,10 @@ class _ReferenceWorker {
       for (final fileUses in uses.values)
         for (final use in fileUses.uses) use.result,
     ]..sort(
-      (a, b) => a.location.path != b.location.path
-          ? a.location.path.compareTo(b.location.path)
-          : a.location.line != b.location.line
-          ? a.location.line.compareTo(b.location.line)
-          : a.matchStart.compareTo(b.matchStart),
+      (a, b) => switch (a.location.compareTo(b.location)) {
+        0 => a.matchStart.compareTo(b.matchStart),
+        final byLocation => byLocation,
+      },
     );
   }
 

@@ -953,6 +953,15 @@ class AppStrings {
   /// The `file` noun, as counted: `1 file`.
   static const String fileNoun = 'file';
 
+  /// The `caller` noun, as counted: `1 caller`.
+  static const String callerNoun = 'caller';
+
+  /// The places calling a declaration, as the Info tab lists them.
+  static const String callers = 'Callers';
+
+  /// The outline's action listing a declaration's [callers].
+  static const String showCallers = 'Show Callers';
+
   /// The `finding` noun, as counted: `1 finding`.
   static const String findingNoun = 'finding';
 

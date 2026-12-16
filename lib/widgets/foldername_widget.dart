@@ -2,6 +2,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/container_counter.dart';
+import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,13 +92,12 @@ class FolderNameWidget extends StatelessWidget {
             tooltip: 'Files in the folder',
           ),
         if (hasError)
-          Icon(
-            node.loadResult == LoadChildrenResult.accessDenied
-                ? Icons.lock
-                : Icons.error,
-            color: StatusTone.error.readableIn(colorScheme),
-            size: AppIconSize.small,
-          ),
+          node.loadResult == LoadChildrenResult.accessDenied
+              ? Icon(
+                  Icons.lock,
+                  color: StatusTone.error.readableIn(colorScheme),
+                )
+              : StatusIndicator.tone(StatusTone.error),
       ],
     );
   }

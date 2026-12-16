@@ -2,6 +2,7 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/source/line_info.dart';
 
 /// [content] parsed as Dart in the latest language version, keeping what
@@ -92,3 +93,54 @@ extension LineNumbers on LineInfo {
   /// The 1-based number of the line [offset] is on.
   int lineAt(int offset) => getLocation(offset).lineNumber;
 }
+
+/// Whether [node] names a member of something written before it: `b` in
+/// `a.b`, `a.b()`, `..b` or `Foo.b()`, rather than standing on its own;
+/// not after `this.`, which names the class's own member as `b` alone
+/// does.
+bool isMemberName(SimpleIdentifier node) => switch (node.parent) {
+  PrefixedIdentifier(:final identifier) => identifier == node,
+  PropertyAccess(:final propertyName, :final realTarget) =>
+    propertyName == node && realTarget is! ThisExpression,
+  MethodInvocation(:final methodName, :final realTarget, :final isCascaded) =>
+    methodName == node &&
+        (isCascaded || (realTarget != null && realTarget is! ThisExpression)),
+  ConstructorName() => true,
+  _ => false,
+};
+
+/// What [body] returns: its expression for `=>`, else the expression of
+/// each of its own `return` statements, in source order, leaving out the
+/// returns of the closures and local functions inside it, which return
+/// for themselves.
+List<Expression> returnedBy(FunctionBody body) {
+  if (body is ExpressionFunctionBody) return [body.expression];
+  final collector = _ReturnCollector();
+  body.visitChildren(collector);
+  return collector.returned;
+}
+
+/// Collects the expressions a function body's own `return` statements
+/// return, for [returnedBy].
+class _ReturnCollector extends RecursiveAstVisitor<void> {
+  /// The returned expressions, in source order.
+  final List<Expression> returned = [];
+
+  @override
+  void visitFunctionExpression(FunctionExpression node) {
+    // Its returns are the closure's, not the body's
+  }
+
+  @override
+  void visitReturnStatement(ReturnStatement node) {
+    if (node.expression case final expression?) returned.add(expression);
+  }
+}
+
+/// The underscores starting a private Dart name.
+final RegExp _privacyPrefix = RegExp('^_+');
+
+/// [name] without the underscores making it private: `_name` as `name`,
+/// such as the name a call passes the private named parameter `this._name`
+/// by.
+String publicNameOf(String name) => name.replaceFirst(_privacyPrefix, '');

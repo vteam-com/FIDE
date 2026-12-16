@@ -4,6 +4,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/coverage_hints.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_state.dart';
+import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/lcov_record.dart';
@@ -121,9 +122,9 @@ class CoverageAnalyzer {
     Set<String> loaded,
   ) {
     if (loaded.contains(path)) return true;
-    final library = unit == null ? null : partOfUriIn(unit);
-    return library != null &&
-        loaded.contains(p.normalize(p.join(p.dirname(path), library)));
+    final uri = unit == null ? null : partOfUriIn(unit);
+    final library = uri == null ? null : relativeFileOfUri(uri, from: path);
+    return library != null && loaded.contains(library);
   }
 
   /// The hand-written Dart files of the `lib` folder of the project at

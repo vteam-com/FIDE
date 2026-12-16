@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/quality_issues.dart';
-import 'package:path/path.dart' as p;
 
 /// Finds the hardcoded strings fCheck located that can still be rewritten
 /// where they are, for the quick fixes that rewrite them.
@@ -83,8 +83,7 @@ class HardcodedStringFinder {
     final unit = parseDart(content).unit;
     if (!isPartFile(unit)) return path;
     final uri = partOfUriIn(unit);
-    if (uri == null || Uri.parse(uri).hasScheme) return null;
-    return p.normalize(p.join(p.dirname(path), uri));
+    return uri == null ? null : relativeFileOfUri(uri, from: path);
   }
 
   /// Adds [amount] to [reason] in [skipped].

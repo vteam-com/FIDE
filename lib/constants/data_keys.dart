@@ -57,6 +57,15 @@ class DataKeys {
   /// The `format` command of dart.
   static const String format = 'format';
 
+  /// The `fix` command of dart.
+  static const String fix = 'fix';
+
+  /// The `gen-l10n` command of flutter, generating the localizations.
+  static const String genL10n = 'gen-l10n';
+
+  /// The CocoaPods executable.
+  static const String pod = 'pod';
+
   /// The `git` executable.
   static const String git = 'git';
 

@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/file_snapshot.dart';
@@ -19,7 +20,7 @@ class L10nGenerator {
   Future<void> generateClasses(String projectPath) async {
     await _runner.runChecked(
       FlutterSdk.executable,
-      ['gen-l10n'],
+      [DataKeys.genL10n],
       workingDirectory: projectPath,
       error: (result) => Exception(
         'Failed to generate localization classes: ${result.stderr}',

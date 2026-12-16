@@ -274,9 +274,7 @@ class PreviewTypeResolver {
   /// or a package the project doesn't resolve.
   String? _pathOf(String uri, {required String from}) {
     if (uri.startsWith(packageScheme)) return packages.pathOf(uri);
-    final parsed = Uri.tryParse(uri);
-    if (parsed == null || parsed.hasScheme) return null;
-    return p.normalize(p.join(p.dirname(from), p.fromUri(parsed)));
+    return relativeFileOfUri(uri, from: from);
   }
 
   /// The content of the file at [path]; empty when it can't be read.

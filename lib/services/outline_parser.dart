@@ -14,7 +14,6 @@ part 'outline_parser.dart_outline_parser.dart';
 part 'outline_parser.markdown_outline_parser.dart';
 part 'outline_parser.outline_parsers.dart';
 part 'outline_parser.outline_visitor.dart';
-part 'outline_parser.return_collector.dart';
 part 'outline_parser.widget_tree.dart';
 part 'outline_parser.yaml_outline_parser.dart';
 

@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/facts_label.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/surface_header_band.dart';
@@ -41,12 +42,12 @@ class DiffSidesBox extends StatelessWidget {
           SurfaceHeaderBand(
             child: Row(
               children: [
-                _side(context, AppStrings.original, originalFacts),
+                _side(AppStrings.original, originalFacts),
                 const SizedBox(
                   height: AppSize.diffHeaderDividerHeight,
                   child: PaneDivider(),
                 ),
-                _side(context, AppStrings.modified, modifiedFacts),
+                _side(AppStrings.modified, modifiedFacts),
                 ...actions,
               ],
             ),
@@ -58,23 +59,7 @@ class DiffSidesBox extends StatelessWidget {
   }
 
   /// The side named [label], then its [facts], dimmed.
-  static Widget _side(BuildContext context, String label, List<String> facts) {
-    return Expanded(
-      child: Text.rich(
-        TextSpan(
-          text: label,
-          style: AppTextStyle.captionStrong,
-          children: [
-            for (final fact in facts)
-              TextSpan(
-                text: '${AppStrings.factSeparator}$fact',
-                style: AppTextStyle.secondary(context),
-              ),
-          ],
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
+  static Widget _side(String label, List<String> facts) {
+    return Expanded(child: FactsLabel(label, facts: facts));
   }
 }

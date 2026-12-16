@@ -4,9 +4,6 @@ part of 'commit_digest.dart';
 /// their names, under the groups holding them, and the lines of code the
 /// coverage report says the tests run.
 abstract final class _TestChanges {
-  /// The folders holding tests.
-  static const List<String> _testFolders = ['test/', 'integration_test/'];
-
   /// A coverage report's count of the lines run of a file, the count in
   /// group 1.
   static final RegExp _linesHit = RegExp(r'^LH:(\d+)$');
@@ -38,11 +35,8 @@ abstract final class _TestChanges {
   /// The group of [_stringLiteral] holding the literal's text.
   static const String _literalText = 'text';
 
-  /// A Dart escape in a test name: `\$`, `\'`.
-  static final RegExp _escape = RegExp(r'\\(.)');
-
   /// Whether [file] is a test.
-  static bool isTest(FileDiff file) => _testFolders.any(file.path.startsWith);
+  static bool isTest(FileDiff file) => ProjectPaths.isTestPath(file.path);
 
   /// Whether [file] is a coverage report.
   static bool isCoverageReport(FileDiff file) =>
@@ -119,11 +113,7 @@ abstract final class _TestChanges {
       literal != null;
       literal = _stringLiteral.firstMatch(rest)
     ) {
-      text.write(
-        literal
-            .namedGroup(_literalText)!
-            .replaceAllMapped(_escape, (m) => m.group(1)!),
-      );
+      text.write(DartStringLiteral.valueOf(literal.namedGroup(_literalText)!));
       rest = rest.substring(literal.end);
     }
     return (text.toString(), rest.trim().isEmpty);

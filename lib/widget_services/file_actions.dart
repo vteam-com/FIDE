@@ -5,6 +5,7 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/more_menu_button.dart';
@@ -74,9 +75,7 @@ class FileActions extends ConsumerWidget {
             ),
           ],
         ),
-        Wrap(
-          spacing: AppSpacing.medium,
-          runSpacing: AppSpacing.tiny,
+        ButtonWrap(
           children: [
             for (final action in actions)
               if (!action.isCopy)

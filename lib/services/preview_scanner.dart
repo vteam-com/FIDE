@@ -241,8 +241,7 @@ class PreviewScanner {
 
   /// The name a call passes the named parameter [name] by: a private
   /// named parameter, such as `this._name`, is passed as `name`.
-  static String _argumentName(String name) =>
-      name.replaceFirst(RegExp('^_+'), '');
+  static String _argumentName(String name) => publicNameOf(name);
 
   /// The declared type of the field a `this.` [parameter] initializes.
   String? _fieldType(ClassDeclaration node, FormalParameter parameter) {

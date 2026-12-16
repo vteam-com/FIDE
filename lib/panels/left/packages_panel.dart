@@ -27,6 +27,7 @@ import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/status_indicator.dart';
+import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/titled_group.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_indent.dart';
@@ -165,7 +166,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         if (upToDate.isNotEmpty)
           SectionPanel(
             title: 'Up to Date',
-            icon: Icons.check_circle_outline,
+            icon: StatusTone.success.icon,
             count: upToDate.length,
             child: _byKind(upToDate, _review),
           ),

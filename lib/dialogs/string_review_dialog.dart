@@ -7,6 +7,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
 import 'package:fide/widgets/app_checkbox.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -149,9 +150,7 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
       for (final fix in StringReview.fixesFor(role))
         if (strings.any((string) => _verdicts[string]!.canTake(fix))) fix,
     ];
-    return Wrap(
-      spacing: AppSpacing.medium,
-      runSpacing: AppSpacing.medium,
+    return ButtonWrap(
       children: [
         for (final fix in fixes)
           _action(

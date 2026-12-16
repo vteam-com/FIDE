@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
@@ -61,7 +62,7 @@ class SymbolInfoSection extends ConsumerWidget {
   /// The places calling [node], [callers] once the outline found them.
   Widget _buildCallers(List<SearchResult>? callers, String? rootPath) {
     return _buildPlaces(
-      'Callers',
+      AppStrings.callers,
       callers,
       rootPath,
       pending: node.isOverride

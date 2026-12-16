@@ -22,17 +22,6 @@ class _StateFinder extends RecursiveAstVisitor<void> {
     }
   }
 
-  /// Whether [node] names a member of the object before it, such as the
-  /// `colorScheme` of `Theme.of(context).colorScheme`, rather than
-  /// standing on its own.
-  static bool isMemberName(SimpleIdentifier node) => switch (node.parent) {
-    PrefixedIdentifier(:final identifier) => identifier == node,
-    PropertyAccess(:final propertyName) => propertyName == node,
-    MethodInvocation(:final methodName, :final target) =>
-      methodName == node && target != null,
-    _ => false,
-  };
-
   @override
   void visitThisExpression(ThisExpression node) => found.add(node);
 

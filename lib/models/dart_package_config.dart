@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:path/path.dart' as p;
 
 /// The packages a Dart project resolves, as `pub get` writes them in its
@@ -11,7 +12,8 @@ class DartPackageConfig {
   const DartPackageConfig({this.libFolders = const {}, this.flutterRoot});
 
   /// The config file's path, relative to the project.
-  static const String file = '.dart_tool/package_config.json';
+  static const String file =
+      '${ProjectPaths.dartToolFolder}/package_config.json';
 
   /// The scheme of the Dart SDK's libraries.
   static const String _dartScheme = 'dart:';

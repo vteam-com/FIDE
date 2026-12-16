@@ -6,6 +6,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/services/debouncer.dart';
+import 'package:fide/services/generations.dart';
 import 'package:fide/services/project_tree_reader.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -32,7 +33,7 @@ class FileSystemWatcher {
 
   /// Bumped by [dispose], so changes read for a previous project are
   /// dropped.
-  int _session = 0;
+  final Generations _sessions = Generations();
 
   /// The events being applied, one after another.
   Future<void> _events = Future.value();
@@ -60,7 +61,7 @@ class FileSystemWatcher {
     }
     _watchers.clear();
     _watchedDirectories.clear();
-    _session++;
+    _sessions.supersede();
     _treeUpdate.cancel();
     _onTreeUpdated = null;
   }
@@ -107,7 +108,7 @@ class FileSystemWatcher {
   /// it, so a file created then deleted at once ends up removed; schedules
   /// a tree update when it changed the tree.
   void _handleFileSystemEvent(FileSystemEvent event, ProjectNode parentNode) {
-    final session = _session;
+    final session = _sessions.current;
     _events = _events.then((_) async {
       if (await _applyEvent(event, parentNode, session)) _scheduleTreeUpdate();
     });
@@ -182,7 +183,7 @@ class FileSystemWatcher {
       );
       final watched = isDirectory && !ProjectFiles.isSkipped(newNode.name);
       if (watched) await _reader.loadTree(newNode);
-      if (session != _session) return false;
+      if (!_sessions.holds(session)) return false;
 
       if (existing != null && existing.isDirectory) {
         _stopWatchingDirectory(filePath);

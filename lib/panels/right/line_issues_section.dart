@@ -1,9 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/widget_services/issue_fixes.dart';
 import 'package:fide/widget_services/issue_row.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/quick_fix_button.dart';
 import 'package:fide/widgets/row_text_indent.dart';
@@ -51,9 +51,7 @@ class LineIssuesSection extends ConsumerWidget {
         _finding(context, ref, issue, finding, fixes),
       if (whole.isNotEmpty)
         RowTextIndent(
-          child: Wrap(
-            spacing: AppSpacing.medium,
-            runSpacing: AppSpacing.medium,
+          child: ButtonWrap(
             children: [
               for (final fix in whole)
                 QuickFixButton(

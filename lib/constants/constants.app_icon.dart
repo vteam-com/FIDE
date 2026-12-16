@@ -43,6 +43,10 @@ class AppIcon {
   /// mark.
   static const IconData accept = Icons.check;
 
+  /// Putting an entry into a list, nothing written in the code: Stage,
+  /// Stage All, Add Watch.
+  static const IconData add = Icons.add;
+
   /// Leaving code out of a check, written in the code: Ignore in Code,
   /// Ignore in Coverage.
   static const IconData ignore = Icons.visibility_off_outlined;

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/pubspec.dart';
@@ -41,7 +42,12 @@ class DartFixer {
   static List<String> applyArguments(
     Iterable<String> codes, {
     String? target,
-  }) => ['fix', '--apply', for (final code in codes) '--code=$code', ?target];
+  }) => [
+    DataKeys.fix,
+    '--apply',
+    for (final code in codes) '--code=$code',
+    ?target,
+  ];
 
   /// Applies `dart fix` for [codes] to the project at [projectPath];
   /// returns the absolute paths of the files it changed. Throws with the

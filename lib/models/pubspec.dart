@@ -28,6 +28,9 @@ class Pubspec {
   /// Name of the package manifest file.
   static const String fileName = 'pubspec.yaml';
 
+  /// Name of the file pub writes the versions it resolved in.
+  static const String lockFileName = 'pubspec.lock';
+
   /// Key of the `flutter:` section, and the name of the Flutter SDK a
   /// dependency comes from (`sdk: flutter`).
   static const String flutterKey = 'flutter';

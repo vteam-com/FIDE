@@ -274,7 +274,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
       children: [
         if (onStage != null)
           CompactTextButton(
-            icon: Icons.add,
+            icon: AppIcon.add,
             onPressed: () => onStage(files),
             label: 'Stage All',
           ),
@@ -312,7 +312,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
               actions: [
                 if (onStage != null)
                   CompactIconButton(
-                    icon: Icons.add,
+                    icon: AppIcon.add,
                     onPressed: () => onStage([file]),
                     tooltip: 'Stage',
                   ),

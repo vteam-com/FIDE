@@ -3,7 +3,6 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/services/dart_references.dart';
-import 'package:path/path.dart' as p;
 
 /// Which import directive of a resolved library brings a name into scope,
 /// and how to write it for another file: what code moving out of a file
@@ -73,9 +72,11 @@ class ImportScope {
     String newPath,
   ) {
     final source = unit.content.substring(directive.offset, directive.end);
-    final uri = directive.uri.stringValue!;
-    if (Uri.parse(uri).hasScheme) return source;
-    final target = p.normalize(p.join(p.dirname(unit.path), uri));
+    final target = relativeFileOfUri(
+      directive.uri.stringValue!,
+      from: unit.path,
+    );
+    if (target == null) return source;
     final start = directive.uri.offset - directive.offset;
     return source.replaceRange(
       start,

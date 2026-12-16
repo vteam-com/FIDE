@@ -76,7 +76,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
         writeElement,
       _ => node.element,
     };
-    if (element == null || element is PrefixElement || _isMemberName(node)) {
+    if (element == null || element is PrefixElement || isMemberName(node)) {
       return;
     }
     final index = _parameters.indexOf(element);
@@ -186,7 +186,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
     AstNode? replaced,
   }) {
     final field = safeIdentifier(
-      name.replaceFirst(RegExp('^_+'), ''),
+      publicNameOf(name),
       suffix: _nameSuffix,
       reserved: _reservedNames,
     );
@@ -227,19 +227,6 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
       element is! FormalParameterElement &&
       element is! LocalFunctionElement &&
       element is! TypeParameterElement;
-
-  /// Whether [node] names a member of something written before it:
-  /// `b` in `a.b`, `a.b()`, `..b` or `Foo.b()`; not after `this.`.
-  static bool _isMemberName(SimpleIdentifier node) => switch (node.parent) {
-    PrefixedIdentifier(:final identifier) => identifier == node,
-    PropertyAccess(:final propertyName, :final realTarget) =>
-      propertyName == node && realTarget is! ThisExpression,
-    MethodInvocation(:final methodName, :final realTarget, :final isCascaded) =>
-      methodName == node &&
-          (isCascaded || (realTarget != null && realTarget is! ThisExpression)),
-    ConstructorName() => true,
-    _ => false,
-  };
 
   /// Whether [node] is written to: assigned, or incremented.
   static bool _isWritten(SimpleIdentifier node) {

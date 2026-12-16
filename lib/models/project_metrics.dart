@@ -1,6 +1,6 @@
 import 'package:fide/models/dependency_version.dart';
-import 'package:flutter/foundation.dart';
 import 'package:fide/models/pubspec.dart';
+import 'package:flutter/foundation.dart';
 
 /// What the project overview and the title bar show about a project; produced by `ProjectAnalyzer`
 /// and cached per project by `ProjectMetricsNotifier`.

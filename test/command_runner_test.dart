@@ -271,7 +271,7 @@ void main() {
       await daemon.exit(0);
       await done;
       expect(status(), ActionStatus.success);
-      expect(runner.state.canReload, isFalse);
+      expect(runner.state.reloadable, isEmpty);
     });
 
     test('hot reloads, ringing meanwhile, and reports the errors', () async {
@@ -328,7 +328,7 @@ void main() {
       final done = await runApp(id: 'run', isDebug: false);
 
       expect(status('run'), ActionStatus.live);
-      expect(runner.state.canReload, isFalse);
+      expect(runner.state.reloadable, isEmpty);
       await runner.reloadApps();
       expect(daemon.requests, isEmpty);
 

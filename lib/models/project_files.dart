@@ -10,7 +10,7 @@ class ProjectFiles {
   /// dependencies and Git data.
   static const Set<String> skippedFolders = {
     ProjectPaths.buildFolder,
-    '.dart_tool',
+    ProjectPaths.dartToolFolder,
     '.git',
     'node_modules',
     'Pods',

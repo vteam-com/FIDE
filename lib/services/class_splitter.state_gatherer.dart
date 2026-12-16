@@ -91,9 +91,7 @@ class _StateGatherer {
     for (final unit in library.units) {
       for (final directive in unit.unit.directives.whereType<PartDirective>()) {
         final uri = directive.uri.stringValue;
-        if (uri != null &&
-            !uri.contains(':') &&
-            p.normalize(p.join(p.dirname(unit.path), uri)) == path) {
+        if (uri != null && relativeFileOfUri(uri, from: unit.path) == path) {
           return (unit, directive);
         }
       }

@@ -1,3 +1,5 @@
+import 'package:fide/models/arb_message.dart';
+
 /// A text of an ICU message to translate: the words between its braces,
 /// with the [cases] leading to it, such as `['other']` for the `other`
 /// case of a plural; empty for a text outside any plural or select.
@@ -18,9 +20,6 @@ final RegExp _case = RegExp(r'\s*(?:offset:\d+\s+)?([=\w]+)\s*\{');
 
 /// Spaces, then the brace closing a choice argument.
 final RegExp _choiceEnd = RegExp(r'\s*\}');
-
-/// A `{placeholder}`.
-final RegExp _placeholder = RegExp(r'\{\w+\}');
 
 /// An ARB message read as ICU, such as
 /// `{count, plural, =1{1 report} other{{count} reports}}`: its structure
@@ -107,7 +106,10 @@ class IcuMessage {
         at++;
         continue;
       }
-      final placeholder = _placeholder.matchAsPrefix(source, at);
+      final placeholder = ArbMessage.placeholderPattern.matchAsPrefix(
+        source,
+        at,
+      );
       if (placeholder != null) {
         text.write(placeholder[0]);
         at = placeholder.end;

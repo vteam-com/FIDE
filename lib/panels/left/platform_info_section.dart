@@ -104,7 +104,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DetailRow('Last Build', _artifacts.lastBuildTime),
+            DetailRow('Last build', _artifacts.lastBuildTime),
             DetailRow(AppStrings.size, _artifacts.size),
           ],
         ),

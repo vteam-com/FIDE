@@ -38,8 +38,12 @@ class CoverageHarness {
   ];
 
   /// The path of the test file in the project at [projectPath].
-  static String pathIn(String projectPath) =>
-      p.join(projectPath, '.dart_tool', 'fide', 'every_library_test.dart');
+  static String pathIn(String projectPath) => p.join(
+    projectPath,
+    ProjectPaths.dartToolFolder,
+    'fide',
+    'every_library_test.dart',
+  );
 
   /// The libraries of the project's package the test file in the
   /// project at [projectPath] imports, by absolute path; none without the

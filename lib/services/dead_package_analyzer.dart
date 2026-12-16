@@ -57,9 +57,6 @@ class DeadPackageAnalyzer {
   /// The `analysis_options.yaml` section holding the legacy `plugins:`.
   static const String _analyzerKey = 'analyzer';
 
-  /// The folder of a package's commands.
-  static const String _binFolder = 'bin';
-
   /// The packages the localizations gen-l10n generates import.
   static const Set<String> _localizationPackages = {
     'flutter_localizations',
@@ -206,7 +203,7 @@ class DeadPackageAnalyzer {
 
   /// Whether the package at [root] has Dart commands in its `bin` folder.
   static bool _hasCommands(String root) => const ProjectFileWalker()
-      .dartFilesSync(p.join(root, _binFolder))
+      .dartFilesSync(p.join(root, ProjectPaths.binFolder))
       .isNotEmpty;
 
   /// Whether the package at [root] offers build_runner builders.
@@ -214,7 +211,8 @@ class DeadPackageAnalyzer {
     final yaml = ProjectConfigReader.readIfExistsSync(
       p.join(root, _buildConfigFile),
     );
-    return yaml != null && (yamlMapOf(yaml)?.containsKey(_buildersKey) ?? false);
+    return yaml != null &&
+        (yamlMapOf(yaml)?.containsKey(_buildersKey) ?? false);
   }
 
   /// Whether the pubspec.yaml [line] has a comment skipping the analyzer.

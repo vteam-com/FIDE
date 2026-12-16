@@ -77,8 +77,8 @@ class DeadParameterAnalyzer {
     ProjectPaths.libFolder,
     ProjectPaths.testFolder,
     ProjectPaths.integrationTestFolder,
-    'bin',
-    'tool',
+    ProjectPaths.binFolder,
+    ProjectPaths.toolFolder,
   ];
 
   /// Finds the dead parameters of the project at [projectPath], its code
@@ -147,11 +147,7 @@ class DeadParameterAnalyzer {
         fixes[planned.parameters.first.functionKey] = fix;
       }
     }
-    parameters.sort(
-      (a, b) => a.location.path == b.location.path
-          ? a.location.line.compareTo(b.location.line)
-          : a.location.path.compareTo(b.location.path),
-    );
+    parameters.sort((a, b) => a.location.compareTo(b.location));
     return DeadParameterReport(parameters: parameters, fixes: fixes);
   }
 

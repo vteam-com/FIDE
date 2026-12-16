@@ -161,8 +161,10 @@ class RepeatedSettingsList
   /// The glyph of findings of [kind].
   static IconData _iconOf(RepeatedSettingsFindingKind kind) => switch (kind) {
     RepeatedSettingsFindingKind.clone => Icons.copy_all_outlined,
-    RepeatedSettingsFindingKind.drift => Icons.call_split,
-    RepeatedSettingsFindingKind.sameEverywhere => Icons.palette_outlined,
+    // Values set alike, drifted apart
+    RepeatedSettingsFindingKind.drift => Icons.difference_outlined,
+    // One value at every call
+    RepeatedSettingsFindingKind.sameEverywhere => Icons.drag_handle,
     RepeatedSettingsFindingKind.literal => Icons.pin_outlined,
   };
 }

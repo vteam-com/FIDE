@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/model_reply.dart';
 
 /// A Flutter, Dart or CocoaPods command the AI agent runs in a project,
@@ -28,11 +29,11 @@ class ProjectCommand {
   static const Map<String, List<String>> _allowed = {
     'flutter pub': _pubCommands,
     'dart pub': _pubCommands,
-    'flutter': ['gen-l10n'],
-    'dart': ['fix', 'format'],
+    'flutter': [DataKeys.genL10n],
+    'dart': [DataKeys.fix, DataKeys.format],
     'dart run build_runner': ['build'],
-    'pod': ['install', 'update'],
-    'pod repo': ['update'],
+    DataKeys.pod: ['install', 'update'],
+    '${DataKeys.pod} repo': ['update'],
   };
 
   /// The commands the agent may run, for the model, such as

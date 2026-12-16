@@ -88,37 +88,12 @@ class _Creations extends RecursiveAstVisitor<void> {
   /// builder function returns.
   static Iterable<String> _screensOf(Expression expression) {
     final returned = switch (expression) {
-      FunctionExpression(body: ExpressionFunctionBody(:final expression)) => [
-        expression,
-      ],
-      FunctionExpression(:final body) => _Returns.of(body),
+      FunctionExpression(:final body) => returnedBy(body),
       _ => [expression],
     };
     return [
       for (final each in returned)
         ?WidgetCreation.of(each.unParenthesized)?.typeName,
     ];
-  }
-}
-
-/// Collects what a function body returns, leaving out the functions
-/// declared in it.
-class _Returns extends RecursiveAstVisitor<void> {
-  /// The expressions returned.
-  final List<Expression> returned = [];
-
-  /// What [body] returns.
-  static List<Expression> of(FunctionBody body) =>
-      (_Returns()..visit(body)).returned;
-
-  /// Collects what [node] returns.
-  void visit(AstNode node) => node.accept(this);
-
-  @override
-  void visitFunctionExpression(FunctionExpression node) {}
-
-  @override
-  void visitReturnStatement(ReturnStatement node) {
-    if (node.expression case final expression?) returned.add(expression);
   }
 }

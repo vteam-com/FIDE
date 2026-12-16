@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/bullet_list.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_panel.dart';
@@ -64,9 +65,7 @@ class ActionCard extends StatelessWidget {
                      onPressed: onFixWithAi,
                      besideQuickFix: false,
                    ))
-           : Wrap(
-               spacing: AppSpacing.medium,
-               runSpacing: AppSpacing.medium,
+           : ButtonWrap(
                children: [
                  for (final fix in fixes) fix.button(isRunning: isRunning),
                ],

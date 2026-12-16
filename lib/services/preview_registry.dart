@@ -1,6 +1,7 @@
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/preview_scan.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:path/path.dart' as p;
 
@@ -22,7 +23,7 @@ class PreviewRegistry {
   });
 
   /// The host's folder, relative to the project.
-  static const String folder = '.dart_tool/fide_preview';
+  static const String folder = '${ProjectPaths.dartToolFolder}/fide_preview';
 
   /// The host's entry point, relative to the project, for `flutter run -t`.
   static const String entryPoint = '$folder/main.dart';

@@ -39,9 +39,6 @@ class CommandRuns {
     this.buildErrors = '',
   });
 
-  /// Whether any app runs that a hot reload or restart applies to.
-  bool get canReload => reloadable.isNotEmpty;
-
   /// Whether any of the actions [ids] is working toward a result, as a
   /// progress ring shows ([ActionStatusResult.isBusy]).
   bool isAnyBusy(Iterable<String> ids) => ids.any((id) => statusOf(id).isBusy);

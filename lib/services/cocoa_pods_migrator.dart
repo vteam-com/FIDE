@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/project_paths.dart';
@@ -102,7 +103,7 @@ class CocoaPodsMigrator {
     for (final platform in migration.podPlatforms) {
       final folder = ProjectPaths(migration.projectPath).platformDir(platform);
       await _runner.runChecked(
-        'pod',
+        DataKeys.pod,
         ['deintegrate'],
         workingDirectory: folder,
         runInShell: true,

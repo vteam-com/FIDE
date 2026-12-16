@@ -95,7 +95,7 @@ class _CallSite {
         isStatic && element?.enclosingElement is InstanceElement,
       _ => false,
     };
-    return isStaticMember && !_StateFinder.isMemberName(node);
+    return isStaticMember && !isMemberName(node);
   }
 
   /// The class a place in [declaration] belongs to: the widget, for a

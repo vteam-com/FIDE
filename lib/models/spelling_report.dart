@@ -2,7 +2,6 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/percent_of.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/spelling_finding.dart';
-import 'package:path/path.dart' as p;
 
 /// The spelling of the project's text: its words checked and those no
 /// known word matches, as the Spelling card shows them, the app's (`lib`
@@ -72,5 +71,5 @@ class SpellingReport {
   /// Whether the file at [path] is in the tests of the project at
   /// [rootPath].
   static bool isTestPath(String rootPath, String path) =>
-      p.isWithin(p.join(rootPath, ProjectPaths.testFolder), path);
+      ProjectPaths.isTestPath(ProjectPaths(rootPath).relativeOf(path));
 }

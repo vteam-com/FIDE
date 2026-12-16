@@ -51,7 +51,7 @@ class _DebugWatchListState extends ConsumerState<DebugWatchList> {
           child: AppTextField(
             controller: _expression,
             hintText: AppStrings.addWatchExpression,
-            icon: Icons.add,
+            icon: AppIcon.add,
             onSubmitted: (text) {
               watches.add(text);
               _expression.clear();

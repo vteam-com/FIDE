@@ -1,4 +1,5 @@
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/yaml_map.dart';
 import 'package:path/path.dart' as p;
@@ -84,7 +85,7 @@ class L10nConfig {
   /// File name of the ARB file of [locale], such as `app_fr.arb`, sharing
   /// the template's prefix.
   String arbFileName(String locale) =>
-      '${templateParts?.prefix ?? ''}$locale.arb';
+      '${templateParts?.prefix ?? ''}$locale.${FileExtension.arb}';
 
   /// Path of the ARB file of [locale] in the project at [root].
   String arbPathFor(String root, String locale) =>

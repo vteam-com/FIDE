@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_declaration_line.dart';
+import 'package:fide/models/dart_string_literal.dart';
 import 'package:fide/models/generated_files.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/models/unified_diff.dart';
 

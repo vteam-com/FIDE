@@ -17,6 +17,16 @@ class ProjectPaths {
   /// Name of the build output folder.
   static const String buildFolder = 'build';
 
+  /// Name of the folder the Dart and Flutter tools keep their state in,
+  /// such as the package config.
+  static const String dartToolFolder = '.dart_tool';
+
+  /// Name of a package's commands folder.
+  static const String binFolder = 'bin';
+
+  /// Name of a package's development scripts folder.
+  static const String toolFolder = 'tool';
+
   /// Name of the source folder.
   static const String libFolder = 'lib';
 
@@ -33,6 +43,14 @@ class ProjectPaths {
 
   /// Name of the integration tests folder.
   static const String integrationTestFolder = 'integration_test';
+
+  /// The folders holding a project's tests.
+  static const List<String> testFolders = [testFolder, integrationTestFolder];
+
+  /// Whether [relativePath], a path in the project with `/` separators
+  /// as [relativeOf] gives, is in its tests.
+  static bool isTestPath(String relativePath) =>
+      testFolders.any((folder) => relativePath.startsWith('$folder/'));
 
   /// [path] relative to [root], with `/` separators on every platform, as
   /// fCheck and the import graph name the project's files.
@@ -62,7 +80,7 @@ class ProjectPaths {
 
   /// Line coverage report written by `flutter test --coverage`.
   String get coverageLcov =>
-      p.join(root, GeneratedFiles.coverageFolder, 'lcov.info');
+      p.join(root, GeneratedFiles.coverageFolder, GeneratedFiles.lcovName);
 
   /// Throws when [executable], the running app's, was built into
   /// [buildDir]: cleaning would delete the running app's own assets.
@@ -105,5 +123,5 @@ class ProjectPaths {
   String get pubspec => p.join(root, Pubspec.fileName);
 
   /// The resolved dependency lock file.
-  String get pubspecLock => p.join(root, 'pubspec.lock');
+  String get pubspecLock => p.join(root, Pubspec.lockFileName);
 }

@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
@@ -133,7 +134,7 @@ class FileOutline extends ConsumerWidget {
     );
   }
 
-  /// [node]'s consumer count, which its menu's Show Consumers lists in
+  /// [node]'s caller count, which its menu's Show Callers lists in
   /// the Info tab; null while they are found or renamed, the outline's bar telling, or
   /// when [node] isn't the counted entry.
   Widget? _buildConsumerCount(OutlineState outline, OutlineNode node) {
@@ -141,13 +142,11 @@ class FileOutline extends ConsumerWidget {
     if (consumers == null || outline.isRenaming) return null;
     return ContainerCounter(
       count: consumers.length,
-      tooltip: consumers.length == 1
-          ? '1 consumer'
-          : '${consumers.length} consumers',
+      tooltip: consumers.length.count(AppStrings.callerNoun),
     );
   }
 
-  /// [node]'s actions: Rename, and Show Consumers, listing its callers in
+  /// [node]'s actions: Rename, and Show Callers, listing its callers in
   /// the Info tab.
   void _showNodeMenu(
     BuildContext context,
@@ -164,7 +163,7 @@ class FileOutline extends ConsumerWidget {
       IconMenuItem(
         value: () => showRightPanelTab(ref.read, RightPanelTab.info),
         icon: RightPanelTab.info.icon,
-        label: 'Show Consumers',
+        label: AppStrings.showCallers,
       ),
     ]);
   }

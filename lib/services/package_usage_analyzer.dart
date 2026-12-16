@@ -350,9 +350,7 @@ class _PackageLibraries {
   /// Whether [name] is public, outside its library.
   static bool _isPublic(String name) => !Identifier.isPrivateName(name);
 
-  /// Orders declarations by file, then line.
-  static int _byLocation(PackageDeclaration a, PackageDeclaration b) {
-    final byPath = a.location.path.compareTo(b.location.path);
-    return byPath != 0 ? byPath : a.location.line.compareTo(b.location.line);
-  }
+  /// Orders declarations by where they are.
+  static int _byLocation(PackageDeclaration a, PackageDeclaration b) =>
+      a.location.compareTo(b.location);
 }

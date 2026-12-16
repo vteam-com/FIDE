@@ -10,6 +10,7 @@ import 'package:fide/panels/center/architecture/architecture_node.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/expansion_chevron.dart';
+import 'package:fide/widgets/facts_label.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/surface_padding.dart';
@@ -161,7 +162,7 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
                 for (final caption in layout.captions)
                   Positioned.fromRect(
                     rect: caption.rect,
-                    child: _caption(context, caption),
+                    child: _caption(caption),
                   ),
                 Positioned.fill(
                   child: ValueListenableBuilder(
@@ -187,26 +188,16 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
 
   /// A layer's name and file count, or a folder's path, at the bottom of
   /// its box.
-  Widget _caption(BuildContext context, ArchitectureCaption caption) {
+  Widget _caption(ArchitectureCaption caption) {
     final detail = caption.detail;
     return Align(
       alignment: Alignment.bottomLeft,
-      child: Text.rich(
-        TextSpan(
-          text: caption.text,
-          children: [
-            if (detail != null)
-              TextSpan(
-                text: '  $detail',
-                style: AppTextStyle.secondary(context),
-              ),
-          ],
-        ),
+      child: FactsLabel(
+        caption.text,
+        facts: [?detail],
         style: caption.isLayer
             ? AppTextStyle.title
             : AppTextStyle.captionStrong,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
       ),
     );
   }

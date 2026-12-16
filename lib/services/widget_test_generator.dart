@@ -10,7 +10,6 @@ import 'package:fide/services/preview_generator.dart';
 import 'package:fide/services/preview_sampler.dart';
 import 'package:fide/services/preview_type_resolver.dart';
 import 'package:fide/services/project_config_reader.dart';
-import 'package:path/path.dart' as p;
 
 /// What [WidgetTestGenerator.generate] made: the test file and its new
 /// content, the widgets it now tests, and those it couldn't build.
@@ -147,10 +146,8 @@ class WidgetTestGenerator {
   /// file itself, or the library a part file names by a relative URI.
   static String _libraryOf(PreviewScan scan, String path) =>
       switch (scan.partOf) {
-        final uri? when !Uri.parse(uri).hasScheme => p.normalize(
-          p.join(p.dirname(path), uri),
-        ),
-        _ => path,
+        final uri? => relativeFileOfUri(uri, from: path) ?? path,
+        null => path,
       };
 
   /// The test pumping [pumped], the code building [widget], and checking
