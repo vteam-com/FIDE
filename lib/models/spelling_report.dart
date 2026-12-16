@@ -1,4 +1,5 @@
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/percent_of.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:path/path.dart' as p;
@@ -46,15 +47,13 @@ class SpellingReport {
 
   /// The score: the share of the distinct words checked in the app that a
   /// known word matches, from 0 to [AppMetric.maxScore], as the app's text
-  /// is what users read; an app with no words scores the maximum.
-  int get score {
-    if (appDistinctWords == 0) return AppMetric.maxScore;
-    final known = appDistinctWords - appMisspelled.length;
-    return (AppMetric.maxScore * known / appDistinctWords).round().clamp(
-      0,
-      AppMetric.maxScore,
-    );
-  }
+  /// is what users read, rounded down as [percentOf] does, so only an
+  /// app with every word known reads 100; an app with no words scores the
+  /// maximum.
+  int get score => percentOf(
+    (appDistinctWords - appMisspelled.length).clamp(0, appDistinctWords),
+    appDistinctWords,
+  );
 
   /// The distinct unknown words written only in the tests, in first-found
   /// order.

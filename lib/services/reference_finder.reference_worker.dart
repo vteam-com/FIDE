@@ -85,7 +85,7 @@ class _ReferenceWorker {
         // caller waits for one, across the isolate's boundary
         onError: (error) {
           _logger.fine('Reference request failed: $error');
-          reply.send((answer: null, error: '$error'));
+          reply.send((answer: null, error: ReadableError.describe(error)));
         },
         onSuperseded: () =>
             reply.send((answer: null, error: ReferenceFinder.superseded)),

@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/color_roles.dart';
+import 'package:fide/models/percent_of.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/wcag_color.dart';
@@ -28,8 +29,6 @@ class ColorContrastReport {
     this.schemes = const [],
   });
 
-  /// Percent in one whole, for [score].
-  static const int _percent = 100;
 
   /// Every element judged, passing or not, by file then line.
   final List<ColorContrastCheck> checks;
@@ -55,9 +54,7 @@ class ColorContrastReport {
 
   /// The share of [checks] that pass, in percent, rounded down so it
   /// shows 100 only when all of them do; 100 when nothing was judged.
-  int get score => checks.isEmpty
-      ? _percent
-      : (checks.length - findings.length) * _percent ~/ checks.length;
+  int get score => percentOf(checks.length - findings.length, checks.length);
 
   /// The checks of [element], in order.
   List<ColorContrastCheck> of(ColorContrastElement element) => [

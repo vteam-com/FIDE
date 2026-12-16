@@ -1,6 +1,6 @@
-import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_state.dart';
+import 'package:fide/models/percent_of.dart';
 
 /// What the last coverage report says of one hand-written Dart file of
 /// `lib`: how many times the tests ran each of its lines and entered each
@@ -77,9 +77,4 @@ class FileCoverage {
     branchHits: branchHits,
     gaps: gaps,
   );
-
-  /// [hit] of [found] in percent, rounded down so that only everything
-  /// reads as complete; [AppMetric.percent] when nothing is to be found.
-  static int percentOf(int hit, int found) =>
-      found == 0 ? AppMetric.percent : hit * AppMetric.percent ~/ found;
 }

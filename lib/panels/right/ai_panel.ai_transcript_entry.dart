@@ -124,7 +124,7 @@ class _AiTranscriptEntryState extends State<AiTranscriptEntry> {
                   style: AppTextStyle.secondary(context),
                 ),
               ),
-            CopyButton(text: widget.message.content),
+            CopyButton(text: () => widget.message.content),
           ],
         ),
       ),

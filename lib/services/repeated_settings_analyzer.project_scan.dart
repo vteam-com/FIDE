@@ -25,22 +25,26 @@ class _ProjectScan {
   ImportGraph get graph => ImportGraph(edges);
 
   /// Scans the `lib` folder of the project at [projectPath], its code
-  /// resolved by [units].
+  /// resolved by [units], which also tell its views, so `lib` is read
+  /// once.
   static Future<_ProjectScan> of(
     String projectPath,
     ResolvedUnits units,
   ) async {
+    final files = await ParsedSourceFile.resolvedUnder(
+      units,
+      p.join(projectPath, ProjectPaths.libFolder),
+      ignoreName: FileLayoutAnalyzer.ignoreName,
+    );
     final scan = _ProjectScan._(
       _CallCollector(
         projectPath,
-        views: const FileLayoutAnalyzer().viewsOf(projectPath),
+        views: const FileLayoutAnalyzer().viewsOf(projectPath, files: files),
       ),
     );
-    final lib = p.join(projectPath, ProjectPaths.libFolder);
-    for (final path in units.dartFilesUnder([lib])) {
-      if (!ParsedSourceFile.isHandWrittenDart(path)) continue;
-      if (await units.unitOf(path) case final result?) {
-        scan._add(projectPath, path, result);
+    for (final file in files) {
+      if (await units.unitOf(file.path) case final result?) {
+        scan._add(projectPath, file.path, result);
       }
     }
     return scan;

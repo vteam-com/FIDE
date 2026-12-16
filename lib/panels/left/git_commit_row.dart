@@ -97,9 +97,7 @@ class CommitRow extends ConsumerWidget {
             url: remote.commitUrl(commit.hash),
           ),
       ],
-      children: isExpanded
-          ? [TreeIndent(child: _details()), _files(ref)]
-          : const [],
+      children: () => [TreeIndent(child: _details()), _files(ref)],
     );
   }
 

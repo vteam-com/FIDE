@@ -1,3 +1,4 @@
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/git_change_stats.dart';
 import 'package:fide/models/git_diff_stats.dart';
@@ -35,6 +36,9 @@ class GitDiffStatsReader {
     ['--cached'],
   ];
 
+  /// Most untracked files counted at once.
+  static const int _countBatch = AppMetric.gitLineCountBatch;
+
   final GitRunner _git;
   final GitMoves _moves;
   final UntrackedLineCounter _lineCounter;
@@ -52,14 +56,14 @@ class GitDiffStatsReader {
     String projectPath,
     GitStatus status,
   ) async {
-    final staged = await _numstat(projectPath, cached: true);
-    final unstaged = await _numstat(projectPath, cached: false);
-    for (final file in status.untracked) {
-      unstaged[file] = await _newFileStats(p.join(projectPath, file));
-    }
-    if (status.unstagedMovedFrom.isNotEmpty) {
-      unstaged.addAll(await _moves.movesIn(projectPath));
-    }
+    final (staged, unstaged, untracked) = await (
+      _numstat(projectPath, cached: true),
+      _numstat(projectPath, cached: false),
+      _untrackedStats(projectPath, status.untracked),
+    ).wait;
+    unstaged.addAll(untracked);
+    // The moves the status paired, counted then
+    unstaged.addAll(status.unstagedMoveStats);
     return GitChangeStats(staged: staged, unstaged: unstaged);
   }
 
@@ -109,6 +113,24 @@ class GitDiffStatsReader {
       return GitHeadChanges(stats: stats, untracked: untrackedPaths);
     }
     return GitHeadChanges(stats: const {}, untracked: untrackedPaths);
+  }
+
+  /// Line counts of the untracked [files] of the project at
+  /// [projectPath], by repository-relative path, counted
+  /// [_countBatch] at a time.
+  Future<Map<String, GitDiffStats>> _untrackedStats(
+    String projectPath,
+    List<String> files,
+  ) async {
+    final stats = <String, GitDiffStats>{};
+    for (var start = 0; start < files.length; start += _countBatch) {
+      final batch = files.skip(start).take(_countBatch).toList();
+      final counted = await [
+        for (final file in batch) _newFileStats(p.join(projectPath, file)),
+      ].wait;
+      stats.addAll(Map.fromIterables(batch, counted));
+    }
+    return stats;
   }
 
   /// Counts every line of the untracked file at [filePath] as added, as

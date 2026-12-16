@@ -290,7 +290,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
       count: files.length,
       isExpanded: isExpanded,
       onToggle: () => setState(() => expandedState[expansionKey] = !isExpanded),
-      children: [for (final file in files) _buildNode(file)],
+      children: () => [for (final file in files) _buildNode(file)],
     );
   }
 

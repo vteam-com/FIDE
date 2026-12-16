@@ -20,13 +20,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final packageInlineOfferedProvider = FutureProvider.autoDispose
     .family<bool, String>((ref, name) async {
       final projectPath = ref.watch(currentProjectPathProvider);
-      final health = ref.watch(packageHealthProvider).value?.of(name);
+      // Only whether this package is under full score: another package's
+      // health checked again changes nothing here
+      final isUnderFullScore = ref.watch(
+        packageHealthProvider.select(
+          (health) => switch (health.value?.of(name)) {
+            final health? =>
+              health.isScored && health.score != AppMetric.maxScore,
+            null => false,
+          },
+        ),
+      );
       final usage = await ref.watch(packageUsageProvider(name).future);
-      if (projectPath == null ||
-          usage == null ||
-          health == null ||
-          !health.isScored ||
-          health.score == AppMetric.maxScore) {
+      if (projectPath == null || usage == null || !isUnderFullScore) {
         return false;
       }
       final blocker = await Isolate.run(

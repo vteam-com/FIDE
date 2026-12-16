@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/file_entry_service.dart';
 import 'package:fide/services/git_runner.dart';
 import 'package:path/path.dart' as p;
@@ -49,7 +50,7 @@ class GitWorkTree {
         );
       }
     } on IOException catch (e) {
-      throw GitException(command, '$e');
+      throw GitException(command, ReadableError.describe(e));
     }
 
     if (modifiedFiles.isNotEmpty) {

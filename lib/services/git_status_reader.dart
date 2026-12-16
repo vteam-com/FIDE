@@ -66,9 +66,9 @@ class GitStatusReader {
       );
     }
     if (status.mayHaveMoves) {
-      for (final MapEntry(key: to, value: stats) in (await _moves.movesIn(
-        path,
-      )).entries) {
+      final moves = await _moves.movesIn(path);
+      status.unstagedMoveStats.addAll(moves);
+      for (final MapEntry(key: to, value: stats) in moves.entries) {
         status.addMove(stats.movedFrom!, to);
       }
     }

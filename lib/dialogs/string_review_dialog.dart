@@ -6,14 +6,13 @@ import 'package:fide/models/hardcoded_string_role.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
-import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_checkbox.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/open_in_fide_button.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
-import 'package:fide/widgets/primary_button.dart';
+import 'package:fide/widgets/quick_fix_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/row_text_indent.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -128,17 +127,13 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     return Tooltip(
       // How many it takes goes in the tooltip, the label naming the action
       message: AppStrings.appliesToStrings(strings.length.localized),
-      child: fix == null
-          ? AiButton(
-              label: AppStrings.fixWithAi,
-              onPressed: onPressed,
-              besideQuickFix: besideQuickFix,
-            )
-          : PrimaryButton(
-              icon: fix.quickFix.icon,
-              label: fix.label,
-              onPressed: onPressed,
-            ),
+      child: QuickFixButton(
+        icon: fix?.quickFix.icon ?? AppIcon.ai,
+        label: fix?.label ?? AppStrings.fixWithAi,
+        usesAi: fix?.quickFix.usesAi ?? true,
+        besideQuickFix: besideQuickFix,
+        onPressed: onPressed,
+      ),
     );
   }
 

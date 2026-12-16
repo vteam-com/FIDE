@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/project_command.dart';
-import 'package:fide/models/project_files.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
@@ -46,7 +45,7 @@ class ProjectCommandService {
     required String directory,
     Future<void>? stop,
   }) async {
-    final before = await _modifiedTimes(projectPath);
+    final before = await _walker.modifiedTimes(projectPath);
     final ProcessResult result;
     try {
       result = await _runner.runUntil(
@@ -63,7 +62,7 @@ class ProjectCommandService {
         changedFiles: const <String>[],
       );
     }
-    final after = await _modifiedTimes(projectPath);
+    final after = await _walker.modifiedTimes(projectPath);
     final changed = [
       for (final MapEntry(key: path, value: modified) in after.entries)
         if (before[path] != modified) path,
@@ -102,24 +101,5 @@ class ProjectCommandService {
       if (output.isNotEmpty)
         'Output:\n${output.truncatedStart(AppMetric.aiCommandOutputChars)}',
     ].join('\n');
-  }
-
-  /// When each file of the project at [projectPath] was last modified,
-  /// by absolute path, leaving out tool output and installed dependencies
-  /// ([ProjectFiles.skippedFolders]).
-  Future<Map<String, DateTime>> _modifiedTimes(String projectPath) async {
-    final times = <String, DateTime>{};
-    try {
-      await for (final file in _walker.walk(projectPath)) {
-        try {
-          times[file.path] = file.statSync().modified;
-        } on FileSystemException {
-          // Removed while listed: not there to compare
-        }
-      }
-    } on FileSystemException {
-      // The project can't be listed: no file to report
-    }
-    return times;
   }
 }

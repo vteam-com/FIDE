@@ -50,9 +50,11 @@ class PackageUsageAnalyzer {
     final files = <String>[];
     final exported = <String>{};
     final uses = <String, List<SourceLocation>>{};
+    final importPrefix = '$packageScheme$package/';
     for (final path in const ProjectFileWalker().dartFilesSync(projectPath)) {
       if (p.isWithin(libraries.root, path)) continue;
-      final parsed = _parse(path);
+      // Only a file naming the package can import it: parse no other
+      final parsed = _parse(path, naming: importPrefix);
       if (parsed == null) continue;
       final visible = libraries.visibleIn(parsed.unit);
       if (visible == null) continue;
@@ -82,10 +84,13 @@ class PackageUsageAnalyzer {
     );
   }
 
-  /// The file at [path] parsed; null when it can't be read.
-  static ParseStringResult? _parse(String path) {
+  /// The file at [path] parsed; null when it can't be read, or when
+  /// [naming] is given and its text doesn't hold it.
+  static ParseStringResult? _parse(String path, {String? naming}) {
     try {
-      return parseDart(File(path).readAsStringSync());
+      final content = File(path).readAsStringSync();
+      if (naming != null && !content.contains(naming)) return null;
+      return parseDart(content);
     } on FileSystemException catch (e) {
       _logger.fine('Could not read $path', e);
       return null;

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/jsonc_word_list.dart';
+import 'package:fide/models/yaml_map.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
@@ -139,8 +140,8 @@ class CspellWords {
     if (!_isYaml(file.path)) {
       return [..._configWords.read(text), ..._configIgnored.read(text)];
     }
-    final yaml = loadYaml(text);
-    if (yaml is! YamlMap) return const [];
+    final yaml = yamlMapOf(text);
+    if (yaml == null) return const [];
     return [
       for (final key in [_configWords.key, _configIgnored.key])
         if (yaml[key] case final YamlList list) ...list.whereType<String>(),

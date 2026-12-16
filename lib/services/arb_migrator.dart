@@ -10,6 +10,7 @@ import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/hand_written_l10n.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_analyzer.dart';
@@ -122,7 +123,7 @@ class ArbMigrator {
       await _checkNoNewErrors(projectPath, errorsBefore);
     } catch (e) {
       await _restore(snapshot, outputDir);
-      throw Exception('Migration undone: $e');
+      throw Exception('Migration undone: ${ReadableError.describe(e)}');
     }
     return ArbMigration(
       keys: templateTranslations.messages.length,

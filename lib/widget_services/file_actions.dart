@@ -32,14 +32,18 @@ class FileActions extends ConsumerWidget {
         ref.watch(centerViewProvider) == null;
     final shell = ref.read(desktopShellProvider);
     final projectPath = ref.watch(currentProjectPathProvider);
-    final analyzerFiles = ref.watch(analyzerFindingFilesProvider).keys;
+    // Only whether this file is listed: a review loading again rebuilds
+    // nothing else
+    final isReviewed = ref.watch(
+      analyzerFindingFilesProvider.select((files) => files.containsKey(path)),
+    );
     final actions = [
       for (final action in FileAction.values)
         if (action.appliesTo(
               path,
               isDirectory: false,
               projectPath: projectPath,
-              analyzerFiles: analyzerFiles,
+              analyzerFiles: [if (isReviewed) path],
             ) &&
             !(action == FileAction.open && isShown))
           action,

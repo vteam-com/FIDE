@@ -313,7 +313,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         isCode: false,
         isExpanded: isExpanded,
         onToggle: () => _controller.toggle(path, label),
-        children: [
+        children: () => [
           if (isExpanded)
             for (final (index, item) in state.items.indexed)
               // Indented as their row, not a level under it: frames need

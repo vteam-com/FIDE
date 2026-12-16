@@ -7,6 +7,7 @@ class YamlOutlineParser extends OutlineParser {
 
   @override
   List<OutlineNode> parse(String content) {
+    // A malformed file throws, so the outline tells why it is empty
     final document = loadYaml(content);
     if (document is! Map) return const [];
 

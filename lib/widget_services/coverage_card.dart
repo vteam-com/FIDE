@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/relative_time.dart';
+import 'package:fide/models/test_view.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/stat_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +25,7 @@ class CoverageCard extends StatelessWidget {
     final stale = coverage.stale.length;
     final notMeasured = coverage.notMeasured.length;
     return StatCard(
-      icon: Icons.track_changes,
+      icon: TestView.coverage.icon,
       title: 'Code coverage',
       value: coverage.measuredAt == null
           ? StatCard.text('No report')

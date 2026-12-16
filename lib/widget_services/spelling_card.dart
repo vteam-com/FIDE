@@ -7,6 +7,7 @@ import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/spelling_sort.dart';
+import 'package:fide/models/strings_view.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/planned_edits.dart';
 import 'package:fide/providers/spelling_providers.dart';
@@ -426,14 +427,14 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
         if (places.any(_isIgnorable))
           _ignoreButton(() => _ignore(word, places)),
       ],
-      children: [
+      children: () => [
         for (final place in places)
           FileLocationRow(
             name: p.relative(place.location.path, from: root),
             path: place.location.path,
             line: place.location.line,
             rootPath: root,
-            icon: Icons.spellcheck,
+            icon: StringsView.spelling.icon,
             actions: [
               if (_isIgnorable(place))
                 _ignoreButton(() => _ignore(word, [place])),

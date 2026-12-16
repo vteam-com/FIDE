@@ -1,4 +1,5 @@
 import 'package:fide/models/dependency_version.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fide/models/pubspec.dart';
 
 /// What the project overview and the title bar show about a project; produced by `ProjectAnalyzer`
@@ -72,6 +73,30 @@ class ProjectMetrics {
 
   /// Total number of files counted.
   int get totalFiles => fileStats.values.fold(0, (sum, count) => sum + count);
+
+  @override
+  int get hashCode => Object.hash(
+    name,
+    version,
+    description,
+    dependencies.length,
+    fileStats.length,
+    totalFiles,
+  );
+
+  /// Compares by value, so measuring an unchanged project again notifies
+  /// nothing that shows its metrics.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectMetrics &&
+          other.name == name &&
+          other.version == version &&
+          other.description == description &&
+          mapEquals(other.dependencies, dependencies) &&
+          mapEquals(other.devDependencies, devDependencies) &&
+          mapEquals(other.fileStats, fileStats) &&
+          mapEquals(other.directoryStructure, directoryStructure);
 
   /// The metrics as JSON for the per-project cache.
   Map<String, dynamic> toJson() => {

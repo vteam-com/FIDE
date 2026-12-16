@@ -160,7 +160,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is CopyButton && widget.text.contains('Dart file'),
+        (widget) => widget is CopyButton && widget.text().contains('Dart file'),
       ),
       findsWidgets,
     );

@@ -1,3 +1,4 @@
+import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/git_file_status.dart';
 
 /// The files of a [GitStatus]'s lists, as sets to look a path up in.
@@ -59,6 +60,11 @@ class GitStatus {
   /// a file deleted from the work tree that git pairs with an untracked
   /// one alike ([addMove]).
   final Map<String, String> unstagedMovedFrom = {};
+
+  /// The line counts of the unstaged moves git paired while the status
+  /// was read, by new path, kept so counting the changes' lines doesn't
+  /// pair them again, which copies the index and diffs the work tree.
+  final Map<String, GitDiffStats> unstagedMoveStats = {};
 
   /// Files the move of [from], deleted from the work tree, to the
   /// untracked [to] as one unstaged rename at [to], in place of the

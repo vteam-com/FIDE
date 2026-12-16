@@ -7,6 +7,7 @@ import 'package:fide/models/coverage_step.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/set_toggle.dart';
+import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/widget_services/coverage_actions.dart';
@@ -108,7 +109,9 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
                       ),
                     ),
                 ],
-                children: [for (final gap in step.gaps) _gapRow(report, gap)],
+                children: () => [
+                  for (final gap in step.gaps) _gapRow(report, gap),
+                ],
               ),
           ]),
         ],
@@ -144,7 +147,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
             name: p.relative(file.path, from: root),
             isCode: true,
             trailing: BadgeStatus.score(file.percent),
-            children: [for (final gap in file.gaps) _gapRow(report, gap)],
+            children: () => [for (final gap in file.gaps) _gapRow(report, gap)],
           ),
         if (stale.isNotEmpty)
           _fileList(report, 'Changed since measured', stale),
@@ -163,7 +166,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
     name,
     name: name,
     count: files.length,
-    children: [
+    children: () => [
       for (final file in files)
         TreeRow.filePath(
           file.path,
@@ -175,11 +178,11 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
 
   /// A branch keyed [key] in [_expanded], named [name], in code style
   /// when [isCode], with [count], [trailing] and [actions] on its row,
-  /// opening and closing [children].
+  /// opening and closing [children], built when open.
   Widget _branch(
     String key, {
     required String name,
-    required List<Widget> children,
+    required List<Widget> Function() children,
     int? count,
     Widget? trailing,
     List<Widget> actions = const [],
@@ -202,7 +205,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
     path: gap.location.path,
     line: gap.location.line,
     rootPath: report.rootPath,
-    icon: Icons.track_changes,
+    icon: TestView.coverage.icon,
     note: 'Never run: lines ${gap.ranges}',
     actions: [
       if (!gap.kind.closesAtOnce)

@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/project_quality.dart';
+import 'package:fide/models/test_view.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/stat_card.dart';
@@ -19,7 +20,7 @@ class ProjectQualityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final issues = quality.issues;
     return StatCard(
-      icon: Icons.verified_outlined,
+      icon: TestView.quality.icon,
       title: 'Quality',
       value: BadgeStatus.score(quality.score, large: true),
       rows: IssueRow.all(issues),

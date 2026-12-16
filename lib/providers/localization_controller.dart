@@ -12,6 +12,7 @@ import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
@@ -66,7 +67,11 @@ class LocalizationController extends Notifier<LocalizationState>
     _arb = ref.watch(arbServiceProvider);
     _reloadWritten = ref.watch(openDocumentsProvider.notifier).reloadWritten;
     ref.listen(stringIssuesProvider, (previous, next) {
-      if (previous != null && next != null) reload();
+      // Each analysis of the overview lists the issues anew: reload only
+      // when they changed, not after every save
+      if (previous != null && next != null && !listEquals(previous, next)) {
+        reload();
+      }
     });
     reload();
     return LocalizationState.initial;

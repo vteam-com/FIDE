@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
@@ -7,6 +8,7 @@ import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/generated_files.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/services/project_file_walker.dart';
+import 'package:fide/services/resolved_units.dart';
 import 'package:path/path.dart' as p;
 
 /// A Dart file of a project, parsed without resolving it, as fCheck's
@@ -27,6 +29,34 @@ class ParsedSourceFile {
       _lines = content.split('\n') {
     isIgnored = _startsIgnored(_lines);
   }
+
+  /// [result], a file the kept resolution already holds, read for the
+  /// analyzer skipped by `// ignore: <ignoreName>` comments, without
+  /// reading or parsing it again.
+  ParsedSourceFile.resolved(
+    ResolvedUnitResult result, {
+    required this.ignoreName,
+  }) : path = result.path,
+       unit = result.unit,
+       _lines = result.content.split('\n') {
+    isIgnored = _startsIgnored(_lines);
+  }
+
+  /// The hand-written Dart files under [folder], resolved by [units] and
+  /// read for the analyzer named [ignoreName], by path, as [readAll] lists
+  /// them; for an analysis running on the kept resolution, which already
+  /// holds their text and code.
+  static Future<List<ParsedSourceFile>> resolvedUnder(
+    ResolvedUnits units,
+    String folder, {
+    required String ignoreName,
+  }) async => [
+    for (final path in units.dartFilesUnder([folder]))
+      if (hasHandWrittenName(path))
+        if (await units.unitOf(path) case final result?
+            when isHandWrittenContent(path, result.content))
+          ParsedSourceFile.resolved(result, ignoreName: ignoreName),
+  ];
 
   /// What the comments a generated file starts with say, in any case:
   /// `// GENERATED FILE. DO NOT EDIT.`, build_runner's `// GENERATED CODE -
@@ -54,12 +84,20 @@ class ParsedSourceFile {
 
   final List<String> _lines;
 
+  /// The 1-based lines with a comment skipping the analyzer, found once,
+  /// as most files have none and [isIgnoredAt] asks for every node.
+  late final Set<int> _ignoredLines = {
+    for (var index = 0; index < _lines.length; index++)
+      if (_skips(_lines[index])) index + 1,
+  };
+
   /// Whether [node] or a node around it starts on a line that skips the
   /// analyzer, as fCheck's ignore comments do.
   bool isIgnoredAt(AstNode node) {
     if (isIgnored) return true;
+    if (_ignoredLines.isEmpty) return false;
     for (AstNode? current = node; current != null; current = current.parent) {
-      if (_skips(_lines[lineOf(current) - 1])) return true;
+      if (_ignoredLines.contains(lineOf(current))) return true;
     }
     return false;
   }
@@ -75,7 +113,7 @@ class ParsedSourceFile {
 
   /// Whether 1-based [line] ends with a comment skipping the analyzer, or
   /// is that comment alone.
-  bool hasIgnoreOn(int line) => _skips(_lines[line - 1]);
+  bool hasIgnoreOn(int line) => _ignoredLines.contains(line);
 
   /// Whether [line] has a comment skipping the analyzer.
   bool _skips(String line) {
@@ -98,7 +136,7 @@ class ParsedSourceFile {
   /// whose name, folder and first comments don't say it is generated. A
   /// file that can't be read, deleted or not UTF-8, counts as hand-written.
   static bool isHandWrittenDart(String path) {
-    if (!_hasHandWrittenName(path)) return false;
+    if (!hasHandWrittenName(path)) return false;
     try {
       return !startsAsGenerated(File(path).readAsLinesSync());
     } on FileSystemException {
@@ -106,10 +144,16 @@ class ParsedSourceFile {
     }
   }
 
+  /// Whether [content], the file at [path] already read, is Dart code
+  /// written by hand, as [isHandWrittenDart] tells, without reading it
+  /// again.
+  static bool isHandWrittenContent(String path, String content) =>
+      hasHandWrittenName(path) && !startsAsGenerated(content.split('\n'));
+
   /// Whether the file at [path] is Dart code written by hand, as
   /// [isHandWrittenDart] tells, read without blocking.
   static Future<bool> readsAsHandWrittenDart(String path) async {
-    if (!_hasHandWrittenName(path)) return false;
+    if (!hasHandWrittenName(path)) return false;
     try {
       return !startsAsGenerated(await File(path).readAsLines());
     } on FileSystemException {
@@ -118,8 +162,8 @@ class ParsedSourceFile {
   }
 
   /// Whether [path] names a Dart file neither its name nor its folder
-  /// says is generated.
-  static bool _hasHandWrittenName(String path) =>
+  /// says is generated, told without reading it.
+  static bool hasHandWrittenName(String path) =>
       fileExtensionOf(path) == FileExtension.dart &&
       !GeneratedFiles.dartSuffixes.any(path.endsWith) &&
       !GeneratedFiles.isLocalizations(path);
@@ -154,11 +198,18 @@ class ParsedSourceFile {
     required String ignoreName,
   }) => [
     for (final path in const ProjectFileWalker().dartFilesSync(libPath))
-      if (isHandWrittenDart(path))
-        ParsedSourceFile(
-          path,
-          File(path).readAsStringSync(),
-          ignoreName: ignoreName,
-        ),
+      if (hasHandWrittenName(path))
+        if (_readOrNull(path) case final content?
+            when !startsAsGenerated(content.split('\n')))
+          ParsedSourceFile(path, content, ignoreName: ignoreName),
   ];
+
+  /// The text of the file at [path], or null when it can't be read.
+  static String? _readOrNull(String path) {
+    try {
+      return File(path).readAsStringSync();
+    } on FileSystemException {
+      return null;
+    }
+  }
 }

@@ -17,8 +17,9 @@ class CopyButton extends StatelessWidget {
   /// [tooltip] unless the copy needs naming, such as among several.
   static const String defaultTooltip = 'Copy to clipboard';
 
-  /// The text copied.
-  final String text;
+  /// The text copied, read when pressed: a console's whole log, joined
+  /// for each of its updates, would cost on every rebuild.
+  final String Function() text;
 
   /// Hover text naming what is copied.
   final String tooltip;
@@ -27,8 +28,11 @@ class CopyButton extends StatelessWidget {
     return CompactIconButton(
       icon: AppIcon.copy,
       tooltip: tooltip,
-      onPressed: () =>
-          MessageBox.copyToClipboard(context, text, confirmation: confirmation),
+      onPressed: () => MessageBox.copyToClipboard(
+        context,
+        text(),
+        confirmation: confirmation,
+      ),
     );
   }
 }

@@ -10,6 +10,7 @@ import 'package:fide/models/localization_state.dart';
 import 'package:fide/models/localization_status.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/models/strings_view.dart';
 import 'package:fide/panels/right/localization/localization_entry_widget.dart';
 import 'package:fide/panels/right/localization/localization_setup_widget.dart';
 import 'package:fide/panels/right/localization/repeated_strings_section.dart';
@@ -189,7 +190,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           (issues.isNotEmpty || (metrics?.usesLocalization ?? false)))
         IssueSection(
           title: 'Unlocalized Strings',
-          icon: Icons.translate,
+          icon: StringsView.localization.icon,
           count: ref.watch(stringIssueCountProvider),
           issues: issues,
           emptyLabel: 'Every string is localized',
@@ -326,9 +327,9 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           LocalizationSetupWidget.initializeCard(_initializeLocalization),
         ] else if (!hasValidArbFiles) ...[
           // Only the user can tell what the files should hold
-          const ActionCard(
+          ActionCard(
             title: 'Malformed ARB Files',
-            icon: Icons.warning,
+            icon: StatusTone.warning.icon,
             description: 'ARB files exist but contain invalid JSON. Check and repair the files in lib/l10n/, or recreate them with Initialize Localization.',
           ),
         ] else if (!hasGeneratedClasses) ...[

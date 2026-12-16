@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -57,25 +58,33 @@ class ProjectAnalyzer {
   }
 
   /// Walks the project tree once, collecting per-extension file counts
-  /// and top-level platform directory sizes.
+  /// and top-level platform directory sizes, in a background isolate, as
+  /// a project holds thousands of files.
   Future<({Map<String, int> fileStats, Map<String, int> structure})>
-  _walkProjectTree(String projectPath) async {
+  _walkProjectTree(String projectPath) {
+    final walker = _walker;
+    return Isolate.run(() => _walkSync(walker, projectPath));
+  }
+
+  /// [_walkProjectTree] walked without waiting, for an isolate.
+  static ({Map<String, int> fileStats, Map<String, int> structure}) _walkSync(
+    ProjectFileWalker walker,
+    String projectPath,
+  ) {
     final fileStats = <String, int>{};
     final structure = <String, int>{};
-
-    await for (final entity in _walker.entities(projectPath)) {
-      final relative = p.relative(entity.path, from: projectPath);
+    for (final entity in walker.entitiesSync(projectPath)) {
       if (entity is File) {
         final extension = FileTypeUtils.extensionOf(entity.path);
         fileStats[extension] = (fileStats[extension] ?? 0) + 1;
       } else if (entity is Directory) {
+        final relative = p.relative(entity.path, from: projectPath);
         final category = p.split(relative).first;
         if (_trackedTopLevelDirectories.contains(category)) {
           structure[category] = (structure[category] ?? 0) + 1;
         }
       }
     }
-
     return (fileStats: fileStats, structure: structure);
   }
 }

@@ -2,8 +2,8 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/dialogs/issue_details_dialog.dart';
 import 'package:fide/models/quality_issue.dart';
-import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,12 +23,8 @@ class IssueRow extends StatelessWidget {
     final onDetails = issue.hasDetails
         ? () => showDetails(context, issue)
         : null;
-    final colorScheme = Theme.of(context).colorScheme;
     return TreeRow(
-      icon: Icon(
-        issue.tone.icon,
-        color: AppTheme.readable(issue.tone.color, colorScheme),
-      ),
+      icon: StatusIndicator.tone(issue.tone),
       name: issue.label,
       nameStyle: issue.tone.toned(context, AppTextStyle.body),
       // The whole label, should the row be too narrow for it

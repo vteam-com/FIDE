@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/semantic_version.dart';
+import 'package:fide/models/yaml_map.dart';
 import 'package:pub_semver/pub_semver.dart' show Version;
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
@@ -113,12 +114,7 @@ class SdkFloor {
   /// The SDK range pub resolved, `sdks` of pubspec.lock's text [lock];
   /// null when it has none or isn't YAML.
   static YamlMap? _lockSdks(String lock) {
-    try {
-      final map = loadYaml(lock);
-      final sdks = map is YamlMap ? map[_sdksKey] : null;
-      return sdks is YamlMap ? sdks : null;
-    } on YamlException {
-      return null;
-    }
+    final sdks = yamlMapOf(lock)?[_sdksKey];
+    return sdks is YamlMap ? sdks : null;
   }
 }

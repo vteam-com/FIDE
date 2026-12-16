@@ -1,3 +1,4 @@
+import 'package:fide/models/yaml_map.dart';
 import 'package:yaml/yaml.dart';
 
 /// The parts of a `pubspec.yaml` the IDE reads.
@@ -128,13 +129,7 @@ class Pubspec {
   /// Parses pubspec [content]; content that isn't a YAML map yields an
   /// empty pubspec.
   factory Pubspec.parse(String content) {
-    Object? document;
-    try {
-      document = loadYaml(content);
-    } on YamlException {
-      document = null;
-    }
-    final map = document is YamlMap ? document : YamlMap();
+    final map = yamlMapOf(content) ?? YamlMap();
     return Pubspec._(
       name: map['name']?.toString(),
       version: map[versionKey]?.toString(),

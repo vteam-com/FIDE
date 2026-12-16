@@ -283,7 +283,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
           ),
         _pubDevButton(package),
       ],
-      children: [TreeIndent(child: PackageChangelogView(package))],
+      children: () => [TreeIndent(child: PackageChangelogView(package))],
     );
   }
 

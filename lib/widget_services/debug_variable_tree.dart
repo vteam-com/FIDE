@@ -85,7 +85,7 @@ class _DebugVariableTreeState extends ConsumerState<DebugVariableTree> {
       isExpanded: isOpen,
       onToggle: () => _toggle(path, childrenId),
       actions: actions,
-      children: [
+      children: () => [
         for (final child in children[childrenId] ?? const <DebugVariable>[])
           _rowOf(child, '$path$_pathSeparator${child.name}', children),
       ],

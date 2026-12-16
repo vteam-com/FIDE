@@ -323,6 +323,10 @@ class AppMetric {
   /// past it the counts are forgotten and read again.
   static const int gitLineCountCacheLimit = 4096;
 
+  /// Most untracked files Git counts the lines of at once, well under the
+  /// open files a process may hold.
+  static const int gitLineCountBatch = 32;
+
   /// Most frames of a paused app's stack the debugger reads.
   static const int debugStackFramesMax = 100;
 

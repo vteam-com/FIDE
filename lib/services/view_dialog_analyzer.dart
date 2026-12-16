@@ -76,7 +76,8 @@ class ViewDialogAnalyzer {
   ) async {
     final paths = ProjectPaths(projectPath);
     final packageName = ProjectConfigReader.packageNameIn(projectPath);
-    final parsed = ParsedSourceFile.readAll(
+    final parsed = await ParsedSourceFile.resolvedUnder(
+      units,
       paths.libDir,
       ignoreName: ignoreName,
     );

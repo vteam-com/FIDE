@@ -210,7 +210,7 @@ void main() {
 
   /// The text the header's Copy copies.
   String copied(WidgetTester tester) =>
-      tester.widgetList<CopyButton>(find.byType(CopyButton)).first.text;
+      tester.widgetList<CopyButton>(find.byType(CopyButton)).first.text();
 
   testWidgets('offers filters, with counts, only for errors or warnings', (
     tester,

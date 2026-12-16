@@ -7,6 +7,7 @@ import 'package:fide/models/action_status.dart';
 import 'package:fide/models/command_runs.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/models/output_log.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/run_timing.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
@@ -235,7 +236,11 @@ class CommandRunner extends Notifier<CommandRuns> {
       );
       setStatus(ActionStatus.error);
     } catch (e) {
-      write((log) => log.addFailure('$failureMark$errorPrefix$e'));
+      write(
+        (log) => log.addFailure(
+          '$failureMark$errorPrefix${ReadableError.describe(e)}',
+        ),
+      );
       setStatus(ActionStatus.error);
     } finally {
       if (isCurrent()) {

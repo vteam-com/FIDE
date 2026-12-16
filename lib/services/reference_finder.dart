@@ -16,6 +16,7 @@ import 'package:fide/models/dart_package_config.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/lookup_field.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unique_name.dart';

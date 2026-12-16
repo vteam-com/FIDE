@@ -106,7 +106,7 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
           actions: [
             if (findings != null)
               CopyButton(
-                text: findings,
+                text: () => findings,
                 tooltip: copyTooltip,
                 confirmation: copiedConfirmation,
               ),

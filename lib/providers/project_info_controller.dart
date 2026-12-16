@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/project_info_state.dart';
+import 'package:fide/providers/keep_while_open.dart';
 import 'package:fide/providers/project_actions.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
@@ -9,7 +10,8 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The measure of the open project its header refreshes; built again per
-/// project, which it measures at once, dropped with the header.
+/// project, which it measures once, kept while that project is open, so
+/// showing the header again doesn't measure it again.
 final projectInfoControllerProvider =
     NotifierProvider.autoDispose<ProjectInfoController, ProjectInfoState>(
       ProjectInfoController.new,
@@ -29,7 +31,8 @@ class ProjectInfoController extends Notifier<ProjectInfoState>
   /// it busy must wait for it; a failure leaves the cached metrics shown.
   @override
   ProjectInfoState build() {
-    _projectPath = ref.watch(currentProjectPathProvider);
+    final projectPath = _projectPath = ref.watch(currentProjectPathProvider);
+    if (projectPath != null) keepWhileOpen(ref, projectPath);
     // The ref of this build: unmounted once disposed or built again
     final built = ref;
     unawaited(

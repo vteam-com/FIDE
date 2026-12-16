@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:fcheck/fcheck.dart' as fcheck;
@@ -29,7 +27,6 @@ import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/saves_paused.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
-import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -66,32 +63,13 @@ final savedCodeMetricsProvider = Provider<LatestCodeMetrics>(
       return null;
     }
     if (overview == null) return null;
-    return await _changedSince(
-          ref.read(projectFileWalkerProvider),
-          projectPath,
-          overview.analyzedFrom,
-        )
+    return await ref
+            .read(projectFileWalkerProvider)
+            .changedSince(projectPath, overview.analyzedFrom)
         ? null
         : overview.code;
   },
 );
-
-/// Whether a file of the project at [projectPath], as [walker] lists
-/// them, changed after [time].
-Future<bool> _changedSince(
-  ProjectFileWalker walker,
-  String projectPath,
-  DateTime time,
-) async {
-  try {
-    await for (final entity in walker.entities(projectPath)) {
-      if ((await entity.stat()).modified.isAfter(time)) return true;
-    }
-    return false;
-  } on FileSystemException {
-    return true;
-  }
-}
 
 /// What `dart analyze` finds in the current project, or null without
 /// one; run again once saves pause, the next time it is read, stopping

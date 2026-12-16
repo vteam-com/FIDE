@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:http/http.dart' as http;
 
@@ -160,7 +161,7 @@ class ModelHttp {
       rethrow;
     } catch (e) {
       throw AiServiceException(
-        '$e\n\n$unreachableHint',
+        '${ReadableError.describe(e)}\n\n$unreachableHint',
         isUnreachable: !isAnswered,
       );
     } finally {

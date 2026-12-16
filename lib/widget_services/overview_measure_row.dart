@@ -7,8 +7,8 @@ import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/overview_navigation.dart';
-import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,10 +31,7 @@ class OverviewMeasureRow extends ConsumerWidget {
     final tone = measure.tone;
     void review() => reviewOverviewMeasure(ref.read, kind);
     return TreeRow(
-      icon: Icon(
-        tone.icon,
-        color: AppTheme.readable(tone.color, Theme.of(context).colorScheme),
-      ),
+      icon: StatusIndicator.tone(tone),
       name: measure.label,
       nameStyle: measure.isGood ? null : tone.toned(context, AppTextStyle.body),
       // The whole line, should the row be too narrow for it

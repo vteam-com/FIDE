@@ -25,13 +25,14 @@ class TreeBranch extends StatelessWidget {
   /// title, or in [nameStyle] when given, its row filled while open or [highlighted], that [onToggle]
   /// opens and closes, its chevron then its [icon] when given, with the
   /// [count] of its entries, the [trailing] indicators and the [actions]
-  /// acting on it.
+  /// acting on it; [children] builds its entries only while it is open,
+  /// so a closed branch of many places costs nothing.
   TreeBranch.toggled({
     Key? key,
     required String name,
     required bool isExpanded,
     required VoidCallback onToggle,
-    required List<Widget> children,
+    required List<Widget> Function() children,
     Widget? icon,
     int? count,
     List<Widget> trailing = const [],
@@ -63,7 +64,7 @@ class TreeBranch extends StatelessWidget {
            onTap: onToggle,
          ),
          isExpanded: isExpanded,
-         children: children,
+         children: isExpanded ? children() : const [],
        );
 
   /// Entries shown under the header when expanded.

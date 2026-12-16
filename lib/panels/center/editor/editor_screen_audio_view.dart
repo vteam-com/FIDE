@@ -129,7 +129,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
         // Its ring spins while the sound is made to play, or saved
         TaskButton(
           key: const Key('keyAudioPlay'),
-          icon: Icons.play_arrow,
+          icon: AppIcon.play,
           tooltip: 'Play',
           stopTooltip: 'Stop',
           running: playing || _controller.isBusy,

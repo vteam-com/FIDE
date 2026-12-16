@@ -55,7 +55,10 @@ class _CallCollector extends RecursiveAstVisitor<void> {
   void collect(ResolvedUnitResult result) {
     _file = result;
     _isLib = _isUnder(result.path, ProjectPaths.libFolder);
-    _isHandWritten = ParsedSourceFile.isHandWrittenDart(result.path);
+    _isHandWritten = ParsedSourceFile.isHandWrittenContent(
+      result.path,
+      result.content,
+    );
     if (_isLib && _isHandWritten) {
       packageName ??= packageOfUri('${result.libraryElement.uri}');
       final relative = _paths.relativeOf(result.path);

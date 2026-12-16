@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/recent_project_facts.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/services/app_icon_inspector.dart';
+import 'package:fide/services/serial_runs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
@@ -19,6 +21,11 @@ final projectIconPathProvider = FutureProvider.family<String?, String>(
       ref.read(buildArtifactsInspectorProvider).projectIconPath(projectPath),
 );
 
+/// Walks the recent projects to tell when each last changed, one at a
+/// time: up to [AppMetric.mruFolderLimit] whole projects are read as the
+/// title bar first shows, beside the project opening.
+final _recentProjectWalksProvider = Provider<SerialRuns>((_) => SerialRuns());
+
 /// What the recent projects menu tells of the project at the given folder
 /// under its name ([RecentProjectFacts]); read once per folder and kept,
 /// as its icon is, so the menu shows it without touching the disk again;
@@ -31,8 +38,13 @@ final recentProjectFactsProvider =
               (await ref.read(projectConfigReaderProvider).pubspec(projectPath))
                   ?.versionLabel,
           lastModified: await ref
-              .read(projectFileWalkerProvider)
-              .lastModified(projectPath),
+              .read(_recentProjectWalksProvider)
+              .run<DateTime?>(
+                () => ref
+                    .read(projectFileWalkerProvider)
+                    .lastModified(projectPath),
+                isCurrent: () => true,
+              ),
         );
       } on FileSystemException catch (error) {
         _logger.warning('Recent project $projectPath unreadable: $error');

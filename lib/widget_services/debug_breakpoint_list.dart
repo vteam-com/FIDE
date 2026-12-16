@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/breakpoints_notifier.dart';
@@ -8,7 +9,6 @@ import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 /// The project's breakpoints, by file then line, each marked as in the
 /// editor's gutter, opening its line at a click, with its Remove button.
@@ -26,7 +26,8 @@ class DebugBreakpointList extends ConsumerWidget {
       children: [
         for (final location in breakpoints.all)
           LocationRow(
-            name: '${p.basename(location.path)}:${location.line}',
+            // Where the file is; its name and line trail the row
+            name: ProjectPaths(root).relativeOf(location.path),
             path: location.path,
             line: location.line,
             rootPath: root,

@@ -87,7 +87,7 @@ class _PackageUsageSectionState extends ConsumerState<PackageUsageSection> {
       count: use.places.length,
       isExpanded: isOpen,
       onToggle: () => setState(() => _open.toggle(use.name)),
-      children: [
+      children: () => [
         for (final place in use.places)
           FileLocationRow(
             name: p.relative(place.path, from: projectPath),

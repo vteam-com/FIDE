@@ -93,6 +93,52 @@ class ProjectFileWalker {
     return newest;
   }
 
+  /// When each file under the folder [root], as [walk] finds them, last
+  /// changed, by absolute path; a file removed while listed left out, and
+  /// none when [root] can't be listed. Walked in a background isolate, as
+  /// [lastModified] is.
+  Future<Map<String, DateTime>> modifiedTimes(String root) =>
+      Isolate.run(() => const ProjectFileWalker()._modifiedTimesSync(root));
+
+  /// [modifiedTimes] read without waiting, for an isolate.
+  Map<String, DateTime> _modifiedTimesSync(String root) {
+    final times = <String, DateTime>{};
+    try {
+      for (final entity in entitiesSync(root)) {
+        if (entity is! File || !ProjectFiles.isListed(entity.path, null)) {
+          continue;
+        }
+        try {
+          times[entity.path] = entity.statSync().modified;
+        } on FileSystemException {
+          // Removed while listed: not there to compare
+        }
+      }
+    } on FileSystemException {
+      // The folder can't be listed: no file to report
+    }
+    return times;
+  }
+
+  /// Whether a file or folder under the folder [root], as [entities]
+  /// finds them, changed after [time], a folder changing as a file in it
+  /// is added or deleted; true when [root] can't be listed, as nothing
+  /// then says it didn't. Walked in a background isolate, as
+  /// [lastModified] is.
+  Future<bool> changedSince(String root, DateTime time) => Isolate.run(
+    () => const ProjectFileWalker()._changedSinceSync(root, time),
+  );
+
+  /// [changedSince] read without waiting, for an isolate.
+  bool _changedSinceSync(String root, DateTime time) {
+    try {
+      return entitiesSync(root)
+          .any((entity) => entity.statSync().modified.isAfter(time));
+    } on FileSystemException {
+      return true;
+    }
+  }
+
   /// Absolute paths of the Dart files under the folder [root], as [walk]
   /// finds them.
   Future<List<String>> dartFiles(String root) => walk(

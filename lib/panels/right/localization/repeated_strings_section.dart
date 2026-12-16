@@ -8,6 +8,7 @@ import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/repeated_string.dart';
 import 'package:fide/models/set_toggle.dart';
+import 'package:fide/models/strings_view.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/compact_text_button.dart';
@@ -119,7 +120,7 @@ class _RepeatedStringsSectionState
         "'${group.value}'${AppStrings.factSeparator}"
         "${group.places.length.count(AppStrings.placeNoun)} in "
         '${group.fileCount.count(AppStrings.fileNoun)}',
-    children: [for (final place in group.places) _placeOf(group, place)],
+    children: () => [for (final place in group.places) _placeOf(group, place)],
   );
 
   /// The English [value] of [template] and how many of its [keys] hold it,
@@ -130,24 +131,24 @@ class _RepeatedStringsSectionState
         name:
             "'$value'${AppStrings.factSeparator}"
             "${keys.length.count(AppStrings.keyNoun)}",
-        children: [
+        children: () => [
           for (final key in keys)
             FileLocationRow(
               name: key,
               path: template.path,
               line: template.lineOf(key),
               rootPath: projectPath,
-              icon: Icons.translate,
+              icon: StringsView.localization.icon,
             ),
         ],
       );
 
-  /// A branch named [name], opened and closed by its [id], showing
+  /// A branch named [name], opened and closed by its [id], building
   /// [children] when open.
   Widget _branch({
     required String id,
     required String name,
-    required List<Widget> children,
+    required List<Widget> Function() children,
   }) {
     final isExpanded = _expanded.contains(id);
     return TreeBranch.toggled(

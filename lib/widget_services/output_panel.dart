@@ -194,7 +194,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
               onPressed: fix.onPressed,
               besideQuickFix: false,
             ),
-          CopyButton(text: _shownText(filter)),
+          CopyButton(text: () => _shownText(filter)),
           CompactToggleButton(
             icon: AppIcon.wrap,
             tooltip: AppStrings.wrapLines,

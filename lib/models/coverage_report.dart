@@ -3,6 +3,7 @@ import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/coverage_step.dart';
 import 'package:fide/models/file_coverage.dart';
+import 'package:fide/models/percent_of.dart';
 
 /// The coverage of a project's hand-written code in `lib`, read from the
 /// last `flutter test --coverage` report: every such file, the ones no test
@@ -44,7 +45,7 @@ class CoverageReport {
   late final int branchesFound = _sum((file) => file.branchesFound);
 
   /// Share of [branchesFound] the tests entered, in percent.
-  int get branchPercent => FileCoverage.percentOf(branchesHit, branchesFound);
+  int get branchPercent => percentOf(branchesHit, branchesFound);
 
   /// The declarations of the files measured whose lines never ran, in
   /// the order of the files.
@@ -73,7 +74,7 @@ class CoverageReport {
   List<FileCoverage> get notMeasured => _inState(CoverageState.notMeasured);
 
   /// Share of [linesFound] the tests ran, in percent.
-  int get percent => FileCoverage.percentOf(linesHit, linesFound);
+  int get percent => percentOf(linesHit, linesFound);
 
   /// The path to complete coverage: a step for each kind of gap there is,
   /// the cheapest first, each with the line coverage it leads to.
@@ -115,7 +116,7 @@ class CoverageReport {
           kind: kind,
           gaps: ofKind,
           lines: lines,
-          percentAfter: FileCoverage.percentOf(hit, found),
+          percentAfter: percentOf(hit, found),
         ),
       );
     }

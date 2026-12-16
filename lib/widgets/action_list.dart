@@ -74,7 +74,7 @@ class _ActionRowState extends State<_ActionRow> {
         ),
       ],
       actions: [_buildRunButton()],
-      children: [
+      children: () => [
         TreeIndent(
           child: Padding(
             padding: AppPadding.listItem,
@@ -103,7 +103,7 @@ class _ActionRowState extends State<_ActionRow> {
   Widget _buildRunButton() {
     final action = widget.action;
     return TaskButton(
-      icon: Icons.play_arrow_rounded,
+      icon: AppIcon.play,
       tooltip: '${action.title}: ${action.description}',
       stopTooltip: 'Stop ${action.title}',
       running: action.isRunning,

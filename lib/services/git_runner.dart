@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/git_porcelain.dart';
 import 'package:fide/services/process_runner.dart';
@@ -45,7 +46,7 @@ class GitRunner {
         error: (result) => GitException(command, '${result.stderr}'),
       );
     } on IOException catch (e) {
-      throw GitException(command, '$e');
+      throw GitException(command, ReadableError.describe(e));
     }
   }
 

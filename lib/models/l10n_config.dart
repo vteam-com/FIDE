@@ -1,7 +1,7 @@
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/yaml_map.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaml/yaml.dart';
 
 /// The `flutter gen-l10n` settings of a project, from its `l10n.yaml` or
 /// Flutter's defaults: where the ARB files are and how the generated class
@@ -63,14 +63,8 @@ class L10nConfig {
   /// Parses the `l10n.yaml` [content]; the defaults for content that
   /// isn't a YAML map.
   factory L10nConfig.parse(String content) {
-    Object? yaml;
-    try {
-      yaml = loadYaml(content);
-    } on YamlException {
-      yaml = null;
-    }
-    if (yaml is! YamlMap) return const L10nConfig();
-    final map = yaml;
+    final map = yamlMapOf(content);
+    if (map == null) return const L10nConfig();
     String text(String key, String fallback) =>
         map[key] is String ? map[key] as String : fallback;
     return L10nConfig(

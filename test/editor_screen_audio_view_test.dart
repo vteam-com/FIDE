@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fide/constants/constants.dart';
 import 'package:fide/panels/center/editor/editor_screen_audio_view.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/wav_codec.dart';
@@ -81,13 +82,13 @@ void main() {
     expect(find.textContaining('0:00.7'), findsOneWidget);
 
     shell.processes.add(FakeProcess());
-    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.tap(find.byIcon(AppIcon.play));
     await settle(tester, until: () => shell.played.isNotEmpty);
     expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
     await tester.tap(find.byIcon(Icons.stop_rounded));
     await settle(tester);
     expect(shell.processes.last.killed, true);
-    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+    expect(find.byIcon(AppIcon.play), findsOneWidget);
 
     var saved = false;
     unawaited(pendingSave!().then((_) => saved = true));

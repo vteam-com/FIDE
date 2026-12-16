@@ -4,9 +4,8 @@ import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/widget_services/issue_fixes.dart';
 import 'package:fide/widget_services/issue_row.dart';
-import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/fix_action.dart';
-import 'package:fide/widgets/primary_button.dart';
+import 'package:fide/widgets/quick_fix_button.dart';
 import 'package:fide/widgets/row_text_indent.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/status_indicator.dart';
@@ -57,17 +56,13 @@ class LineIssuesSection extends ConsumerWidget {
             runSpacing: AppSpacing.medium,
             children: [
               for (final fix in whole)
-                fix.usesAi
-                    ? AiButton(
-                        label: fix.label,
-                        onPressed: () => fix.run(context, ref),
-                        besideQuickFix: hasCodeFix,
-                      )
-                    : PrimaryButton(
-                        icon: fix.icon,
-                        label: fix.label,
-                        onPressed: () => fix.run(context, ref),
-                      ),
+                QuickFixButton(
+                  icon: fix.icon,
+                  label: fix.label,
+                  usesAi: fix.usesAi,
+                  besideQuickFix: hasCodeFix,
+                  onPressed: () => fix.run(context, ref),
+                ),
             ],
           ),
         ),

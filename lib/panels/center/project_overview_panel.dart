@@ -31,8 +31,9 @@ class ProjectOverviewPanel extends ConsumerWidget {
   /// Whether the overview draws straight on the workspace gradient, its
   /// cards floating there: all but its analysis failure, whose error
   /// color reads at WCAG AA only on the panel surface.
-  static bool isClear(WidgetRef ref) =>
-      !ref.watch(projectOverviewProvider).hasError;
+  static bool isClear(WidgetRef ref) => !ref.watch(
+    projectOverviewProvider.select((analysis) => analysis.hasError),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,7 +94,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
             title: AppStrings.atAGlance,
             isExpanded: true,
             rightWidget: CopyButton(
-              text: verdict.facts.join(AppStrings.factSeparator),
+              text: () => verdict.facts.join(AppStrings.factSeparator),
             ),
             child: Builder(
               builder: (context) => Text(
@@ -114,7 +115,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
         title: title,
         count: rows.length,
         isExpanded: true,
-        rightWidget: copied == null ? null : CopyButton(text: copied),
+        rightWidget: copied == null ? null : CopyButton(text: () => copied),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: rows,

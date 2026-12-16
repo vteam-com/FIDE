@@ -28,6 +28,7 @@ import 'package:fide/widgets/markdown_text.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/primary_button.dart';
+import 'package:fide/widgets/quick_fix_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_title.dart';
@@ -257,6 +258,8 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     final issue = widget.issue;
     final fixRequest = issue.fixRequest;
     final quickFixes = issue.quickFixes;
+    // A fix the AI runs gives way to one code runs
+    final hasCodeFix = quickFixes.any((fix) => !fix.usesAi);
     return [
       close,
       if (issue.findings.isNotEmpty)
@@ -274,16 +277,18 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
         ),
       for (final quickFix in quickFixes)
         if (StringFix.of(quickFix) == null)
-          PrimaryButton(
+          QuickFixButton(
             icon: quickFix.icon,
             label: quickFix.label,
+            usesAi: quickFix.usesAi,
+            besideQuickFix: hasCodeFix,
             onPressed: () => _fix(quickFix),
           ),
       if (fixRequest != null)
         AiButton(
           label: issue.aiActionLabel!,
           onPressed: () => _askAi(fixRequest),
-          besideQuickFix: quickFixes.isNotEmpty,
+          besideQuickFix: hasCodeFix,
         ),
     ];
   }

@@ -146,20 +146,28 @@ String withImport(
   String importUri, {
   required bool Function(String) isImported,
 }) {
-  final imports = parseDart(content).unit.directives
-      .whereType<ImportDirective>();
+  final directives = parseDart(content).unit.directives;
+  final imports = directives.whereType<ImportDirective>();
   if (imports.any((import) => isImported(import.uri.stringValue ?? ''))) {
     return content;
   }
-  return withDirective(content, "import '$importUri';");
+  return _withDirectiveAmong(content, directives, "import '$importUri';");
 }
 
 /// Dart [content] with the directive [line] (an import, export or part)
 /// in URI order among the directives of its kind, `dart:` first, then
 /// `package:`, then relative ones, as the `directives_ordering` lint
 /// expects; else after the last directive it may follow, else at the top.
-String withDirective(String content, String line) {
-  final directives = parseDart(content).unit.directives;
+String withDirective(String content, String line) =>
+    _withDirectiveAmong(content, parseDart(content).unit.directives, line);
+
+/// [content], whose [directives] are already parsed, with the directive
+/// [line], placed as [withDirective] places it.
+String _withDirectiveAmong(
+  String content,
+  List<Directive> directives,
+  String line,
+) {
   final isPart = line.startsWith(_partKeyword);
   if (!isPart) {
     final isExport = line.startsWith(_exportKeyword);

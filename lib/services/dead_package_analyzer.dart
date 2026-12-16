@@ -8,6 +8,7 @@ import 'package:fide/models/dead_package.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
+import 'package:fide/models/yaml_map.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
@@ -148,7 +149,7 @@ class DeadPackageAnalyzer {
     final yaml = ProjectConfigReader.readIfExistsSync(
       ProjectPaths(projectPath).analysisOptions,
     );
-    final options = yaml == null ? null : _loadMap(yaml);
+    final options = yaml == null ? null : yamlMapOf(yaml);
     if (options == null) return const {};
     final analyzer = options[_analyzerKey];
     return {
@@ -166,16 +167,6 @@ class DeadPackageAnalyzer {
     final YamlMap map => map.keys.whereType<String>(),
     _ => const [],
   };
-
-  /// [yaml] as a map; null when it isn't YAML or not a map.
-  static YamlMap? _loadMap(String yaml) {
-    try {
-      final document = loadYaml(yaml);
-      return document is YamlMap ? document : null;
-    } on YamlException {
-      return null;
-    }
-  }
 
   /// The pubspec.yaml of the package [name] as [config] resolves it;
   /// null when it doesn't, or its pubspec can't be read.
@@ -223,7 +214,7 @@ class DeadPackageAnalyzer {
     final yaml = ProjectConfigReader.readIfExistsSync(
       p.join(root, _buildConfigFile),
     );
-    return yaml != null && (_loadMap(yaml)?.containsKey(_buildersKey) ?? false);
+    return yaml != null && (yamlMapOf(yaml)?.containsKey(_buildersKey) ?? false);
   }
 
   /// Whether the pubspec.yaml [line] has a comment skipping the analyzer.
