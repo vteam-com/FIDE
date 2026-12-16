@@ -118,4 +118,20 @@ class WidgetFactory extends Object {
       CoverageGapKind.untested,
     ]);
   });
+
+  test('hints telling the same are equal, so the coverage is not read '
+      'again for them', () {
+    CoverageHints hints(int deadLine) => CoverageHints(
+      deadFiles: {path},
+      deadLines: {
+        path: {deadLine},
+      },
+      testedFiles: {path},
+    );
+
+    expect(hints(3), hints(3));
+    expect(hints(3).hashCode, hints(3).hashCode);
+    expect(hints(3), isNot(hints(4)));
+    expect(const CoverageHints(), isNot(hints(3)));
+  });
 }

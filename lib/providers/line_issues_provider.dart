@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The quality issues found on the editor caret's line of the file at the
 /// absolute path given, each holding only its findings there, as the
-/// Info tab lists them.
+/// Info tab lists them: a lookup in [qualityIssueIndexProvider], the same
+/// list for a line each time, and the same empty one for every line
+/// without, so moving the caret between such lines rebuilds nothing.
 final lineIssuesProvider = Provider.autoDispose
     .family<List<QualityIssue>, String>(
-      (ref, path) => QualityIssue.allAt(
-        ref.watch(qualityIssuesProvider),
-        path,
-        ref.watch(editorCursorLineProvider),
-      ),
+      (ref, path) => ref
+          .watch(qualityIssueIndexProvider)
+          .issuesAt(path, ref.watch(editorCursorLineProvider)),
     );

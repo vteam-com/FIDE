@@ -44,6 +44,19 @@ void main() {
       );
     });
 
+    test('one matcher ranks each query as the paths read anew', () {
+      final paths = [
+        '/p/lib/my_awesome_info.dart',
+        '/p/lib/main.dart',
+        '/p/lib/widgets/tree_row.dart',
+      ];
+      final matcher = QuickOpenMatcher(paths, rootPath: root);
+      for (final query in ['main', 'tr', 'w t r', '', 'zzz']) {
+        expect(matcher.rankFor(query, limit: limit), rank(paths, query));
+      }
+      expect(matcher.rankFor('main', limit: limit).first, '/p/lib/main.dart');
+    });
+
     test('ranks a file-name prefix above a scattered match', () {
       final paths = ['/p/lib/my_awesome_info.dart', '/p/lib/main.dart'];
       expect(rank(paths, 'main').first, '/p/lib/main.dart');

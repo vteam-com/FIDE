@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/editor_caret.dart';
+import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/editor/code_forge_renderer.dart';
 import 'package:fide/panels/center/editor/editor_metrics.dart';
@@ -97,12 +98,10 @@ class _CaretLightBulbState extends ConsumerState<CaretLightBulb> {
     final caret = widget.caret.value;
     final top = _caretTop?.value;
     // Rebuilt as the issues change, the bulb toning with them
-    ref.watch(qualityIssuesProvider);
-    final isShown =
-        caret != null &&
-        top != null &&
-        !_hasScrolled &&
-        CaretAction.menuItems(context, ref, caret).isNotEmpty;
+    final quality = ref.watch(qualityIssueIndexProvider);
+    // A file always has a menu, as revealing it in the file manager always
+    // applies: its entries are built once it opens
+    final isShown = caret != null && top != null && !_hasScrolled;
     return NotificationListener<ScrollUpdateNotification>(
       onNotification: (_) {
         if (!_hasScrolled) setState(() => _hasScrolled = true);
@@ -119,7 +118,7 @@ class _CaretLightBulbState extends ConsumerState<CaretLightBulb> {
                 key: _bulbKey,
                 icon: AppIcon.lightBulb,
                 tooltip: AppStrings.showActions,
-                color: _colorAt(caret),
+                color: _colorOf(quality.issuesAt(caret.filePath, caret.line)),
                 onPressed: _showMenu,
               ),
             ),
@@ -128,14 +127,12 @@ class _CaretLightBulbState extends ConsumerState<CaretLightBulb> {
     );
   }
 
-  /// The bulb's color on [caret]: the readable color of the most serious
-  /// tone among the issues on its line, a warning's or an error's, else
-  /// the primary color.
-  Color _colorAt(EditorCaret caret) {
+  /// The bulb's color over [issues], those on the caret's line: the
+  /// readable color of their most serious tone, a warning's or an
+  /// error's, else the primary color.
+  Color _colorOf(List<QualityIssue> issues) {
     final colorScheme = Theme.of(context).colorScheme;
-    final tones = {
-      for (final issue in CaretAction.issuesAt(ref, caret)) issue.tone,
-    };
+    final tones = {for (final issue in issues) issue.tone};
     final tone = tones.contains(StatusTone.error)
         ? StatusTone.error
         : tones.contains(StatusTone.warning)

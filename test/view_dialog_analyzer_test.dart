@@ -5,9 +5,12 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fide/models/view_dialog_review.dart';
+import 'package:fide/services/reference_finder.dart';
 import 'package:fide/services/view_dialog_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'resolved_code_helper.dart';
 
 /// The few Flutter classes the views below use, in a package of their
 /// own as Flutter's are, so the test resolves without Flutter.
@@ -190,12 +193,7 @@ const String _packageConfig = '''
 
 void main() {
   late String project;
-  final sdkPath = p.join(
-    Platform.environment['FLUTTER_ROOT']!,
-    'bin',
-    'cache',
-    'dart-sdk',
-  );
+  late ReferenceFinder runner;
 
   setUp(() {
     project = Directory.systemTemp
@@ -215,12 +213,27 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync(content);
     }
+    runner = resolvedCodeOf(project);
   });
 
   tearDown(() => Directory(project).deleteSync(recursive: true));
 
   Future<ViewDialogReview> review() =>
-      const ViewDialogAnalyzer().review(project, sdkPath);
+      const ViewDialogAnalyzer().review(project, runner);
+
+  test('a later review drops a view deleted since, and finds it once '
+      'written again', () async {
+    final screen = File(p.join(project, 'lib/screens/settings_screen.dart'));
+    expect((await review()).dialogs, hasLength(greaterThan(0)));
+
+    screen.deleteSync();
+    final deleted = await review();
+    expect(deleted.viewCount, 0);
+    expect(deleted.dialogs, isEmpty);
+
+    screen.writeAsStringSync(_screen);
+    expect((await review()).dialogs, hasLength(greaterThan(0)));
+  });
 
   test('lists the dialogs views build, each with its fix or why not', () async {
     final found = await review();
@@ -287,7 +300,7 @@ void main() {
           ..createSync(recursive: true)
           ..writeAsStringSync(content);
       }
-      expect(await _errorsIn(project, sdkPath), isEmpty);
+      expect(await _errorsIn(project, testDartSdkPath), isEmpty);
     },
   );
 

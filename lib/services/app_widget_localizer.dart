@@ -54,12 +54,17 @@ class AppWidgetLocalizer {
   static bool buildsApp(String content) => _apps(content).isNotEmpty;
 
   /// Whether [content] builds an app widget given both localization
-  /// delegates and supported locales, however it computes them.
-  static bool isLocalized(String content) => _apps(content).any(
-    (app) =>
-        namedArgument(app.arguments, _delegatesParameter) != null &&
-        namedArgument(app.arguments, _localesParameter) != null,
-  );
+  /// delegates and supported locales, however it computes them; parsed
+  /// only when it names both parameters, as most files of a project
+  /// don't.
+  static bool isLocalized(String content) =>
+      content.contains(_delegatesParameter) &&
+      content.contains(_localesParameter) &&
+      _apps(content).any(
+        (app) =>
+            namedArgument(app.arguments, _delegatesParameter) != null &&
+            namedArgument(app.arguments, _localesParameter) != null,
+      );
 
   /// [content] with its first app widget given the delegates and locales
   /// of the generated class [config] names, imported from [importUri]

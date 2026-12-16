@@ -127,4 +127,34 @@ Analyzing app...
       3,
     );
   });
+
+  test('lines appended in parts read as the whole text', () {
+    final lines = failingTests.split('\n');
+    final whole = OutputEntries.of(lines, errorLines: {3});
+    var parts = OutputEntries.empty;
+    // Cut inside the framed report, so the frame continues across parts
+    for (final (start, end) in [(0, 3), (3, 11), (11, lines.length)]) {
+      parts = parts.appended(
+        lines.sublist(start, end),
+        errorLines: {
+          for (var index = start; index < end; index++)
+            if (index == 3) index - start,
+        },
+      );
+    }
+
+    expect(parts.severities, whole.severities);
+    expect(parts.starts, whole.starts);
+  });
+
+  test('a line left first once the head is dropped starts its entry', () {
+    final lines = failingTests.split('\n');
+    final entries = OutputEntries.of(lines);
+    // Line 4 continues the failed test's entry
+    final kept = entries.withoutFirst(4);
+
+    expect(kept.starts.first, 0);
+    expect(kept.severities, entries.severities.sublist(4));
+    expect(kept.severities.first, OutputSeverity.error);
+  });
 }

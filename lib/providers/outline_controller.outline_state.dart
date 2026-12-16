@@ -6,7 +6,7 @@ part of 'outline_controller.dart';
 @immutable
 class OutlineState {
   /// Before the first parse.
-  static const OutlineState loading = OutlineState(isLoading: true);
+  static final OutlineState loading = OutlineState(isLoading: true);
 
   /// Value of [cursorLine] while the cursor hasn't moved yet.
   static const int noCursorLine = -1;
@@ -36,7 +36,7 @@ class OutlineState {
   final OutlineNode? editedWidget;
 
   /// Creates an outline state.
-  const OutlineState({
+  OutlineState({
     this.nodes = const [],
     this.isLoading = false,
     this.error = '',
@@ -62,31 +62,48 @@ class OutlineState {
   /// Whether [node] is the entry whose consumers are shown.
   bool isCounted(OutlineNode node) => node.isSameAs(countedNode);
 
+  /// Where each entry ends and what it is nested in, shared by the states
+  /// holding the same entries.
+  late final OutlineScopes _scopes = OutlineScopes.of(nodes);
+
+  /// The entries the cursor is on or inside, by identity.
+  late final Set<OutlineNode> _highlighted = cursorLine == noCursorLine
+      ? const {}
+      : (Set<OutlineNode>.identity()
+          ..addAll(nodes.where((node) => _scopes.covers(node, cursorLine))));
+
   /// Whether the cursor is on [node] or inside its scope.
-  bool isHighlighted(OutlineNode node) =>
-      cursorLine != noCursorLine && node.coversLine(cursorLine, nodes);
+  bool isHighlighted(OutlineNode node) => _highlighted.contains(node);
 
   /// The innermost entry under the cursor, if any, widget-tree entries
   /// aside: the cursor in a build function's widgets selects the function,
   /// whose consumers are counted.
-  OutlineNode? get selected => nodes
+  late final OutlineNode? selected = nodes
       .where((node) => !node.kind.isWidget && isHighlighted(node))
       .lastOrNull;
 
   /// The innermost widget-tree entry under the cursor, if any: the widget
   /// the widget menu edits.
-  OutlineNode? get selectedWidget => nodes
+  late final OutlineNode? selectedWidget = nodes
       .where((node) => node.kind.isWidget && isHighlighted(node))
       .lastOrNull;
 
+  /// Whether this state shows as [other] does: the same entries, work and
+  /// consumers, with the cursor, wherever it is, on the same entries.
+  bool showsAs(OutlineState other) =>
+      identical(nodes, other.nodes) &&
+      isLoading == other.isLoading &&
+      error == other.error &&
+      identical(countedNode, other.countedNode) &&
+      identical(consumers, other.consumers) &&
+      isRenaming == other.isRenaming &&
+      identical(editedWidget, other.editedWidget) &&
+      _highlighted.length == other._highlighted.length &&
+      _highlighted.containsAll(other._highlighted);
+
   /// The entry [node] is nested in, such as a method's class; null for a
   /// top-level entry.
-  OutlineNode? parentOf(OutlineNode node) {
-    for (var i = nodes.indexOf(node) - 1; i >= 0; i--) {
-      if (nodes[i].level < node.level) return nodes[i];
-    }
-    return null;
-  }
+  OutlineNode? parentOf(OutlineNode node) => _scopes.parentOf(node);
 
   /// The class [node] is or is a member of; null for anything else, such
   /// as a top-level function.
@@ -101,7 +118,11 @@ class OutlineState {
   /// under it: every declaration, heading and key, and only the widget
   /// tree of the [selected] declaration, so the outline stays short and
   /// the cursor unfolds the tree it is in.
-  List<({OutlineNode node, int foldedWidgets})> get shownNodes {
+  late final List<({OutlineNode node, int foldedWidgets})> shownNodes =
+      _shownNodes();
+
+  /// Works out [shownNodes].
+  List<({OutlineNode node, int foldedWidgets})> _shownNodes() {
     final selected = this.selected;
     final shown = <OutlineNode>[];
     final folded = <int>[];

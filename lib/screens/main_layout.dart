@@ -180,12 +180,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                   ),
                   ResizableSplitter(onResize: _onResize),
                 ],
-                Expanded(
-                  child: CenterPanel(
-                    terminalVisible: ref.watch(bottomPanelVisibleProvider),
-                    onClose: _closeActiveDocument,
-                  ),
-                ),
+                Expanded(child: CenterPanel(onClose: _closeActiveDocument)),
                 if (rightShown) ...[
                   ResizableSplitter(onResize: _onOutlineResize),
                   SizedBox(

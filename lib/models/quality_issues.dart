@@ -17,6 +17,15 @@ extension QualityIssues on fcheck.ProjectMetrics {
   /// Keys named in the guidance of an out-of-sync generated class.
   static const int _maxListedKeys = 3;
 
+  /// The [qualityIssues] of each analysis, worked out once: fCheck's
+  /// metrics never change once made, and every finding's path is
+  /// normalized on the way.
+  static final Expando<List<QualityIssue>> _qualityIssuesOf = Expando();
+
+  /// The [stringIssues] of each analysis, worked out once, as
+  /// [_qualityIssuesOf].
+  static final Expando<List<QualityIssue>> _stringIssuesOf = Expando();
+
   /// How to localize hardcoded strings.
   static const String _hardcodedStringsGuidance =
       'Text shown to users belongs in the ARB files so it can be '
@@ -77,16 +86,23 @@ extension QualityIssues on fcheck.ProjectMetrics {
   }
 
   /// The hardcoded-string and localization issues, the ones the Localize
-  /// panel helps fix.
-  List<QualityIssue> get stringIssues => [
-    ?_localizationSyncIssue,
-    ?issueFor(fcheck.AnalyzerDomain.hardcodedStrings),
-    ?issueFor(fcheck.AnalyzerDomain.localization),
-  ];
+  /// panel helps fix; the same list each time it is asked of these
+  /// metrics.
+  List<QualityIssue> get stringIssues =>
+      _stringIssuesOf[this] ??= List.unmodifiable([
+        ?_localizationSyncIssue,
+        ?issueFor(fcheck.AnalyzerDomain.hardcodedStrings),
+        ?issueFor(fcheck.AnalyzerDomain.localization),
+      ]);
 
   /// Every analyzer that lowered the score, largest deduction first, then
-  /// the checks bypassed by ignore comments.
-  List<QualityIssue> get qualityIssues {
+  /// the checks bypassed by ignore comments; the same list each time it is
+  /// asked of these metrics.
+  List<QualityIssue> get qualityIssues =>
+      _qualityIssuesOf[this] ??= List.unmodifiable(_allQualityIssues);
+
+  /// [qualityIssues], worked out.
+  List<QualityIssue> get _allQualityIssues {
     final deductions = analyzerDeductionPercents;
     final failing =
         analyzerScores

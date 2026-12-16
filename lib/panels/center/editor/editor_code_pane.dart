@@ -17,7 +17,7 @@ import 'package:re_highlight/re_highlight.dart';
 
 /// The code of an editor's [controllers] between its find bar, open while
 /// searching, whose Escape and Enter keys it handles, and its status bar,
-/// rebuilt alone as the caret moves; the lines the last full test run
+/// rebuilt alone as the caret moves or its line's diagnostics change; the lines the last full test run
 /// never ran are marked in the code, and so are the breakpoints, toggled
 /// by a click on a line number, and the line the debugger is paused at.
 class EditorCodePane extends ConsumerWidget {
@@ -107,7 +107,8 @@ class EditorCodePane extends ConsumerWidget {
             ),
           ),
           ListenableBuilder(
-            listenable: session,
+            // The caret's line and its diagnostics, which change apart
+            listenable: Listenable.merge([session, controllers.diagnostics]),
             builder: (_, _) {
               final LineColumn(:line, :column) = session.cursor;
               return EditorScreenStatusBar(

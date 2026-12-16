@@ -60,30 +60,18 @@ class SpellingIgnores {
   /// or above the line starting the string written over several lines
   /// that holds it, as no comment fits inside the string; null when the
   /// check skips it already.
-  static TextEdit? ignoring(String path, String content, int line) {
-    final file = ParsedSourceFile(path, content, ignoreName: ignoreName);
-    final lines = content.split('\n');
-    if (file.isIgnored || _isSkipped(file, lines, line)) return null;
-    final lineInfo = file.unit.lineInfo;
-    final target = _strings(file.unit)
-        .where((string) => string.start < line && line <= string.end)
-        .map((string) => string.start)
-        .fold(line, (first, start) => start < first ? start : first);
-    if (target != line && _isSkipped(file, lines, target)) return null;
-    final offset = lineInfo.getOffsetOfLine(target - 1);
-    final indent = TextOffsets.indentOf(
-      content,
-      TextOffsets.lineEndOf(content, offset),
-    );
-    return TextEdit(offset, 0, '$indent$comment\n');
-  }
+  static TextEdit? ignoring(String path, String content, int line) =>
+      _Ignoring(path, content).at(line);
 
   /// [content], the Dart file at [path], with the comments making the
-  /// check skip each of its 1-based [lines], one per line or string held.
-  static String ignoringAll(String path, String content, Iterable<int> lines) =>
-      TextEdit.applyAll(content, [
-        for (final line in lines) ?ignoring(path, content, line),
-      ]);
+  /// check skip each of its 1-based [lines], one per line or string held;
+  /// the file parsed once for them all.
+  static String ignoringAll(String path, String content, Iterable<int> lines) {
+    final ignoring = _Ignoring(path, content);
+    return TextEdit.applyAll(content, [
+      for (final line in lines) ?ignoring.at(line),
+    ]);
+  }
 
   /// [content], the Dart file at [path], skipped whole by the comment
   /// atop it (after a `#!` line), the comments skipping a line or a
@@ -148,6 +136,53 @@ class SpellingIgnores {
     final collector = _MultiLineStrings(unit.lineInfo);
     unit.accept(collector);
     return collector.found;
+  }
+}
+
+/// A Dart file parsed once to plan the comments skipping its lines, for
+/// [SpellingIgnores.ignoring] and [SpellingIgnores.ignoringAll].
+class _Ignoring {
+  _Ignoring(String path, this._content)
+    : _file = ParsedSourceFile(
+        path,
+        _content,
+        ignoreName: SpellingIgnores.ignoreName,
+      ),
+      _lines = _content.split('\n');
+
+  /// The file's text.
+  final String _content;
+
+  /// The file, parsed.
+  final ParsedSourceFile _file;
+
+  /// The file's lines.
+  final List<String> _lines;
+
+  /// The strings of the file written over several lines, by their first
+  /// and last lines.
+  late final List<({int start, int end})> _strings = SpellingIgnores._strings(
+    _file.unit,
+  );
+
+  /// See [SpellingIgnores.ignoring].
+  TextEdit? at(int line) {
+    if (_file.isIgnored || SpellingIgnores._isSkipped(_file, _lines, line)) {
+      return null;
+    }
+    final target = _strings
+        .where((string) => string.start < line && line <= string.end)
+        .map((string) => string.start)
+        .fold(line, (first, start) => start < first ? start : first);
+    if (target != line && SpellingIgnores._isSkipped(_file, _lines, target)) {
+      return null;
+    }
+    final offset = _file.unit.lineInfo.getOffsetOfLine(target - 1);
+    final indent = TextOffsets.indentOf(
+      _content,
+      TextOffsets.lineEndOf(_content, offset),
+    );
+    return TextEdit(offset, 0, '$indent${SpellingIgnores.comment}\n');
   }
 }
 

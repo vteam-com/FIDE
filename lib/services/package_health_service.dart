@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:fide/models/package_health.dart';
 import 'package:fide/models/pub_outdated.dart';
@@ -22,11 +23,18 @@ class PackageHealthService {
 
   /// The health of each of [packages], in their order; what can't be read,
   /// such as offline, left unknown rather than failing.
-  Future<List<PackageHealth>> read(Iterable<PubOutdatedPackage> packages) {
+  Future<List<PackageHealth>> read(
+    Iterable<PubOutdatedPackage> packages,
+  ) async {
     final checkedAt = DateTime.now();
+    final cached = await _decodeAll({
+      for (final package in packages)
+        if (_pubDev.cachedListing(package.name) case final file?)
+          package.name: file.path,
+    });
     return Future.wait([
       for (final package in packages)
-        (_listing(package.name), _score(package.name)).wait.then(
+        (_listing(package.name, cached), _score(package.name)).wait.then(
           (results) => PackageHealth.fromJson(
             package,
             checkedAt: checkedAt,
@@ -37,19 +45,42 @@ class PackageHealthService {
     ]);
   }
 
-  /// The listing of [package]'s versions, from the pub cache, else from
-  /// pub.dev; null when neither has it.
-  Future<Map<String, dynamic>?> _listing(String package) async {
-    final cached = _pubDev.cachedListing(package);
-    if (cached != null && await cached.exists()) {
-      try {
-        final dynamic json = jsonDecode(await cached.readAsString());
-        if (json is Map<String, dynamic>) return json;
-      } on FormatException {
-        // A listing pub was writing: ask pub.dev
-      }
+  /// The listing of [package]'s versions, from [cached], the listings
+  /// read from the pub cache, else from pub.dev; null when neither has it.
+  Future<Map<String, dynamic>?> _listing(
+    String package,
+    Map<String, Map<String, dynamic>> cached,
+  ) async => cached[package] ?? await _api('/api/packages/$package');
+
+  /// The listings of the files of [paths], by package, read and decoded
+  /// in one background isolate, as one can weigh half a megabyte; a
+  /// listing missing, or one pub was writing, left out, so pub.dev is
+  /// asked instead.
+  static Future<Map<String, Map<String, dynamic>>> _decodeAll(
+    Map<String, String> paths,
+  ) async => paths.isEmpty
+      ? const {}
+      : Isolate.run(
+          () => {
+            for (final MapEntry(key: package, value: path) in paths.entries)
+              package: ?_decoded(path),
+          },
+        );
+
+  /// The JSON object in the file at [path]; null when it is missing, or
+  /// not one, such as while pub writes it.
+  static Map<String, dynamic>? _decoded(String path) {
+    final file = File(path);
+    if (!file.existsSync()) return null;
+    try {
+      final dynamic json = jsonDecode(file.readAsStringSync());
+      return json is Map<String, dynamic> ? json : null;
+    } on FormatException {
+      return null;
+    } on FileSystemException {
+      // Removed or replaced by pub since it was found
+      return null;
     }
-    return _api('/api/packages/$package');
   }
 
   /// pub.dev's score of [package]; null when it can't be read.

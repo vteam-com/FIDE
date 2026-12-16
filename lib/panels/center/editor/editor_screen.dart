@@ -9,6 +9,7 @@ import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/dart_language_server.dart';
@@ -108,15 +109,15 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _controllers.search.addListener(_onSearchChanged);
     _loadDocument();
 
-    _controllers.diagnostics.show(
-      _currentFile,
-      ref.read(qualityIssuesProvider),
+    // The status bar follows the diagnostics by itself; the light bulb
+    // through the caret, which tells its line's
+    _controllers.diagnostics
+      ..addListener(_publishCaret)
+      ..show(_currentFile, ref.read(qualityIssueIndexProvider));
+    ref.listenManual(
+      qualityIssueIndexProvider,
+      (_, quality) => _controllers.diagnostics.show(_currentFile, quality),
     );
-    ref.listenManual(qualityIssuesProvider, (_, issues) {
-      _controllers.diagnostics.show(_currentFile, issues);
-      setState(() {}); // The status bar shows the cursor line's findings
-      _publishCaret(); // So does the light bulb
-    });
 
     // Receive menu and shortcut commands while mounted
     _activeEditor = ref.read(activeEditorProvider)..attach(this);
@@ -148,7 +149,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
       _loadDocument();
       _controllers.diagnostics.show(
         _currentFile,
-        ref.read(qualityIssuesProvider),
+        ref.read(qualityIssueIndexProvider),
       );
       setState(() => _isLoading = false);
 

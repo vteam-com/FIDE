@@ -20,6 +20,7 @@ class FakeProjectSearch extends ProjectSearchService {
     String query, {
     SearchOptions options = SearchOptions.none,
     int limit = AppMetric.projectSearchMaxResults,
+    List<String> skipping = const [],
   }) => answer(query);
 
   @override

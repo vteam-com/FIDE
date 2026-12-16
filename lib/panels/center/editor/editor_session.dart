@@ -351,7 +351,9 @@ class EditorSession extends ChangeNotifier {
         _logger.warning('Error auto-saving file on close: $e');
       }
     }
-    if (code.openedFile case final shown?) _languageServer?.close(shown);
+    if (code.openedFile case final shown?) {
+      _languageServer?.close(shown, editor: code);
+    }
     code.dispose();
     undo.dispose();
     super.dispose();
@@ -432,7 +434,7 @@ class EditorSession extends ChangeNotifier {
       }
     } else if (shown != null) {
       code.openFile = null;
-      server.close(shown);
+      server.close(shown, editor: code);
     }
   }
 

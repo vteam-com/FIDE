@@ -52,8 +52,9 @@ class ProjectSearchService {
   /// The matches of [query] in the files under [directoryPath], as
   /// [options] match it, in no particular file order: the first [limit]
   /// of them as results, every file holding one and their count.
-  /// Unreadable files, and the tool output and hidden folders
-  /// [ProjectFiles] leaves out, are skipped.
+  /// Unreadable files, the files under the folders of [skipping] (searched
+  /// already), and the tool output and hidden folders [ProjectFiles]
+  /// leaves out, are skipped.
   ///
   /// The files are read and scanned on a background isolate, so a large
   /// project doesn't freeze the window.
@@ -62,9 +63,12 @@ class ProjectSearchService {
     String query, {
     SearchOptions options = SearchOptions.none,
     int limit = AppMetric.projectSearchMaxResults,
+    List<String> skipping = const [],
   }) async {
     if (query.isEmpty) return ProjectSearchHits.none;
-    return Isolate.run(() => _scan(directoryPath, query, options, limit));
+    return Isolate.run(
+      () => _scan(directoryPath, query, options, limit, skipping),
+    );
   }
 
   /// Runs [search] on the calling isolate.
@@ -73,6 +77,7 @@ class ProjectSearchService {
     String query,
     SearchOptions options,
     int limit,
+    List<String> skipping,
   ) async {
     if (!await Directory(directoryPath).exists()) {
       return ProjectSearchHits.none;
@@ -81,11 +86,20 @@ class ProjectSearchService {
     final results = <SearchResult>[];
     final files = <String>[];
     var total = 0;
+    // A file without the query anywhere is passed over whole, never split
+    // into lines, as most files of a search hold no match
+    final needle = options.matchCase ? query : query.toLowerCase();
     await for (final entity in const ProjectFileWalker().walk(directoryPath)) {
+      if (skipping.any((folder) => p.isWithin(folder, entity.path))) continue;
       final String content;
       try {
         content = await entity.readAsString();
       } on FileSystemException {
+        continue;
+      }
+      if (!(options.matchCase ? content : content.toLowerCase()).contains(
+        needle,
+      )) {
         continue;
       }
       final totalBefore = total;

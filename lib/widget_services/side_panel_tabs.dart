@@ -44,6 +44,19 @@ class _SidePanelTabsState<T extends PanelTab>
     vsync: this,
   );
 
+  /// The tabs' headers and pages, built once per list of tabs, so a
+  /// rebuild hands the tab bar and its view the same widgets and nothing
+  /// under them rebuilds.
+  late _TabWidgets _built = _TabWidgets.of(widget.tabs);
+
+  @override
+  void didUpdateWidget(covariant SidePanelTabs<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.tabs, widget.tabs)) {
+      _built = _TabWidgets.of(widget.tabs);
+    }
+  }
+
   @override
   void dispose() {
     _tabController.dispose();
@@ -63,23 +76,48 @@ class _SidePanelTabsState<T extends PanelTab>
       onTap: (index) =>
           ref.read(widget.selected.notifier).set(widget.tabs[index].tab),
       onReselect: () => togglePanelExpanded(ref.read, widget.side),
-      tabs: [
-        for (final spec in widget.tabs)
-          PanelTabHeader(
-            key: spec.tab.key,
-            tooltip: spec.tab.tooltip,
-            badgeCount: spec.badgeCount(ref),
-            busy: spec.isBusy(ref),
-            dot: spec.hasDot(ref),
-            icon: _glyph(spec.tab),
-          ),
-      ],
-      children: [for (final spec in widget.tabs) spec.build()],
+      tabs: _built.headers,
+      children: _built.pages,
     );
   }
 
   /// Where [tab] is in the tab bar.
   int _indexOf(T tab) => widget.tabs.indexWhere((spec) => spec.tab == tab);
+}
+
+/// The headers and pages of a side panel's tabs, built once.
+class _TabWidgets {
+  /// Builds the header and the page of each spec of [tabs].
+  _TabWidgets.of(List<PanelTabSpec<PanelTab>> tabs)
+    : headers = [for (final spec in tabs) _SpecTabHeader(spec)],
+      pages = [for (final spec in tabs) spec.build()];
+
+  /// One header per tab, each watching its own flags.
+  final List<Widget> headers;
+
+  /// One page per tab, in [headers] order.
+  final List<Widget> pages;
+}
+
+/// A tab's header, watching its badge, dot and ring itself, so a flag
+/// flipping rebuilds that header alone, never the panel under the tabs.
+class _SpecTabHeader extends ConsumerWidget {
+  /// Creates the header of [spec]'s tab.
+  _SpecTabHeader(this.spec) : super(key: spec.tab.key);
+
+  /// The tab whose header this is.
+  final PanelTabSpec<PanelTab> spec;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PanelTabHeader(
+      tooltip: spec.tab.tooltip,
+      badgeCount: spec.badgeCount(ref),
+      busy: spec.isBusy(ref),
+      dot: spec.hasDot(ref),
+      icon: _glyph(spec.tab),
+    );
+  }
 
   /// [tab]'s icon: its SVG tinted to the tab color, or its Material icon.
   static Widget _glyph(PanelTab tab) {

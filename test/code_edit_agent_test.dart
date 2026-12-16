@@ -1124,6 +1124,27 @@ void main() {
     expect(store.files['lib/twice.dart'], isNot(contains('cut')));
   });
 
+  test('a text on many lines shows only the places the hint holds', () async {
+    store.files['lib/many.dart'] = [
+      for (var line = 1; line <= 1000; line++) '}',
+    ].join('\n');
+
+    await expectLater(
+      agentOf(FakeChatModel()).tools.replaceInFile('lib/many.dart', '}', 'x'),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          allOf(
+            contains('occurs 1000 times'),
+            contains('lines 1 to 4:'),
+            hasLength(AppMetric.aiEditHintChars + '…'.length),
+          ),
+        ),
+      ),
+    );
+  });
+
   test('build errors come with the line of code they point to', () async {
     store.files['lib/main.dart'] = 'void main() {\n  final a = b;\n}';
     final model = FakeChatModel(

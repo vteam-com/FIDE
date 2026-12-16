@@ -1,6 +1,7 @@
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/spelling_finding.dart';
+import 'package:fide/services/spelling_suggester.dart';
 
 /// Finds the words of Dart text that no known word matches, splitting
 /// names such as `adaptiveLandscape` and `adaptive_landscape` into their
@@ -252,11 +253,8 @@ class SpellingChecker {
   /// The words a match of [known] is taken from, lowercase.
   final Set<String> known;
 
-  /// The suggestion of each unknown word checked, by the word.
-  final Map<String, String?> _nearest = {};
-
-  /// Known words by their first letter, for [nearest] to scan.
-  late final Map<String, List<String>> _byInitial = _indexByInitial(known);
+  /// Suggests the closest known word of each unknown word checked.
+  late final SpellingSuggester _suggester = SpellingSuggester(known);
 
   /// Creates a checker matching words against [known], lowercase.
   SpellingChecker(this.known);
@@ -305,7 +303,7 @@ class SpellingChecker {
             SpellingFinding(
               location: SourceLocation(path, index + 1),
               word: lower,
-              suggestion: nearest(lower),
+              suggestion: _suggester.nearest(lower),
             ),
           );
         }
@@ -358,80 +356,4 @@ class SpellingChecker {
 
   /// A hex colour code's digits: letters a to f only.
   static final RegExp _hexColor = RegExp(r'^[a-fA-F]+$');
-
-  /// The known word closest to [word], within
-  /// [AppMetric.spellingMaxSuggestionDistance] edits, among the known words
-  /// starting with the same letter, as a typo keeps its first letter; null
-  /// when none is. Cached per word.
-  String? nearest(String word) {
-    if (_nearest.containsKey(word)) return _nearest[word];
-    String? best;
-    var bestDistance = AppMetric.spellingMaxSuggestionDistance + 1;
-    for (final candidate in _byInitial[word[0]] ?? const <String>[]) {
-      if ((candidate.length - word.length).abs() >= bestDistance) continue;
-      final distance = _distance(word, candidate, bestDistance - 1);
-      if (distance < bestDistance) {
-        best = candidate;
-        bestDistance = distance;
-        if (distance == 1) break;
-      }
-    }
-    return _nearest[word] = best;
-  }
-
-  /// [words] grouped by their first letter, in one pass.
-  static Map<String, List<String>> _indexByInitial(Set<String> words) {
-    final index = <String, List<String>>{};
-    for (final word in words) {
-      if (word.isEmpty) continue;
-      index.putIfAbsent(word[0], () => []).add(word);
-    }
-    return index;
-  }
-
-  /// Rows of the edit-distance table kept at once: the current, the previous
-  /// and the one before a swap of neighbours looks back to.
-  static const int _rollingRows = 3;
-
-  /// How many letters back a swap of neighbours looks, to the row and
-  /// column it started from.
-  static const int _swapLookBack = 2;
-
-  /// Edits between [a] and [b], counting a swap of neighbours as one, or
-  /// [limit] + 1 once they are known to be more than [limit] apart.
-  static int _distance(String a, String b, int limit) {
-    final rows = List.generate(
-      _rollingRows,
-      (_) => List<int>.filled(b.length + 1, 0),
-    );
-    for (var j = 0; j <= b.length; j++) {
-      rows[0][j] = j;
-    }
-    for (var i = 1; i <= a.length; i++) {
-      final current = rows[i % _rollingRows];
-      final previous = rows[(i - 1) % _rollingRows];
-      current[0] = i;
-      var rowMinimum = current[0];
-      for (var j = 1; j <= b.length; j++) {
-        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-        var value = [
-          previous[j] + 1,
-          current[j - 1] + 1,
-          previous[j - 1] + cost,
-        ].reduce((x, y) => x < y ? x : y);
-        if (i >= _swapLookBack &&
-            j >= _swapLookBack &&
-            a[i - 1] == b[j - _swapLookBack] &&
-            a[i - _swapLookBack] == b[j - 1]) {
-          final swapped =
-              rows[(i - _swapLookBack) % _rollingRows][j - _swapLookBack] + 1;
-          if (swapped < value) value = swapped;
-        }
-        current[j] = value;
-        if (value < rowMinimum) rowMinimum = value;
-      }
-      if (rowMinimum > limit) return limit + 1;
-    }
-    return rows[a.length % _rollingRows][b.length];
-  }
 }

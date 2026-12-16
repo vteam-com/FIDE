@@ -39,47 +39,41 @@ class CommandOutput extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Only this log's text: other logs and status changes don't rebuild it
-    final (:text, :errorLines, :errors, :errorEntries, :failed) = ref.watch(
-      commandRunnerProvider.select((runs) {
-        final log = runs.logOf(logKey);
-        return (
-          text: log.text,
-          errorLines: log.errorLines,
-          errors: log.errors,
-          errorEntries: log.errorEntries,
-          failed: log.failed,
-        );
-      }),
+    // Only this log: other logs and status changes don't rebuild it
+    final log = ref.watch(
+      commandRunnerProvider.select((runs) => runs.logOf(logKey)),
     );
+    final lastBuildErrors = ref.watch(lastBuildErrorsProvider);
+    if (log.isEmpty) return const SizedBox.shrink();
     // Fix Build sends the last failed build's errors: offered only when
     // they are the ones shown, not another platform's or a test run's
-    final isLastBuildFailure = ref.watch(
-      lastBuildErrorsProvider.select(
-        (last) => last.isNotEmpty && last == errors,
-      ),
-    );
-    if (text.isEmpty) return const SizedBox.shrink();
-    return OutputPanel(
+    final isLastBuildFailure =
+        lastBuildErrors.isNotEmpty &&
+        log.hasErrors &&
+        lastBuildErrors == log.errors;
+    return OutputPanel.log(
       title: title,
       isExpanded: true,
-      text: text,
-      errorLines: errorLines,
-      failed: failed,
+      log: log,
+      failed: log.failed,
       onClear: () => ref.read(commandRunnerProvider.notifier).clearLog(logKey),
       fix: isLastBuildFailure
           ? OutputFix(
               AiAction.fixBuild.label,
               () => ref.read(aiRequestsProvider).fixBuild(),
             )
-          : errorEntries.isEmpty
-          ? null
-          : OutputFix(
+          : log.hasErrorEntries
+          ? OutputFix(
               AppStrings.fixErrors,
+              // The entries read once pressed, not at each new line
               () => ref
                   .read(aiRequestsProvider)
-                  .fixErrors(errorEntries, errorSource),
-            ),
+                  .fixErrors(
+                    ref.read(commandRunnerProvider).logOf(logKey).errorEntries,
+                    errorSource,
+                  ),
+            )
+          : null,
     );
   }
 }

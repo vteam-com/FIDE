@@ -115,4 +115,13 @@ String greeting(String name) => 'Welcome to the app, \$name';
     expect(issue.quickFixes, [QuickFix.removeDeadCode]);
     expect(issue.aiActionLabel, isNull);
   });
+
+  test('works its issues out once per analysis', () {
+    final metrics = analyzed({
+      'lib/home.dart': "const String greeting = 'Welcome to the app';\n",
+    });
+
+    expect(metrics.qualityIssues, same(metrics.qualityIssues));
+    expect(metrics.stringIssues, same(metrics.stringIssues));
+  });
 }

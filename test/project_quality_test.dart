@@ -231,6 +231,28 @@ void main() {
       expect(quality.needsAttention, false);
     });
 
+    test('an analysis run again finding the same leaves it equal', () {
+      ProjectQuality analyzed(int score) => ProjectQuality(
+        score: score,
+        issues: DartAnalysis.parse(_report, rootPath: '/demo').issues,
+      );
+      final first = analyzed(AppMetric.maxScore);
+
+      expect(analyzed(AppMetric.maxScore), first);
+      expect(analyzed(AppMetric.maxScore).hashCode, first.hashCode);
+      expect(analyzed(AppMetric.warningScoreThreshold), isNot(first));
+      expect(
+        ProjectQuality(
+          score: AppMetric.maxScore,
+          issues: DartAnalysis.parse(
+            _report.replaceFirst('lib/b.dart:9', 'lib/b.dart:10'),
+            rootPath: '/demo',
+          ).issues,
+        ),
+        isNot(first),
+      );
+    });
+
     test('a lower score needs attention', () {
       expect(
         const ProjectQuality(

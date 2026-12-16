@@ -33,6 +33,11 @@ final openDocumentsProvider =
 /// contents can refresh.
 final savedFilesRevisionProvider = settableProvider<int>((_) => 0);
 
+/// The absolute paths of the files the last save wrote, set as
+/// [savedFilesRevisionProvider] is bumped, so the Dart language server
+/// reads them again rather than when its file watcher notices them.
+final lastSavedFilesProvider = settableProvider<List<String>>((_) => const []);
+
 /// Bumped like [savedFilesRevisionProvider], but only by saves that wrote
 /// a file other than Dart source, so views derived from assets and
 /// platform files (such as the app icons) don't refresh for code edits.
@@ -73,6 +78,7 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
   /// Tells the views derived from file contents that [filePaths] were
   /// written, after each [save] and [reloadWritten].
   void _onSaved(Iterable<String> filePaths) {
+    ref.read(lastSavedFilesProvider.notifier).set([...filePaths]);
     ref.read(savedFilesRevisionProvider.notifier).bump();
     if (!filePaths.every(FileTypeUtils.isDartFile)) {
       ref.read(savedAssetsRevisionProvider.notifier).bump();

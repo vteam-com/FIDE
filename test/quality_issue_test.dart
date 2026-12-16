@@ -1,4 +1,5 @@
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quality_issue_index.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/source_location.dart';
@@ -60,13 +61,14 @@ void main() {
     );
     const path = '/project/lib/models/concert.dart';
 
-    final onLine = QualityIssue.allAt([issue], path, 48);
+    final index = QualityIssueIndex(const [issue]);
+    final onLine = index.issuesAt(path, 48);
 
     expect(onLine.single.findings, [finding]);
     expect(onLine.single.label, issue.label);
     expect(onLine.single.quickFixes, issue.quickFixes);
-    expect(QualityIssue.allAt([issue], path, 49), isEmpty);
-    expect(QualityIssue.allAt([issue], '/project/lib/a.dart', 48), isEmpty);
+    expect(index.issuesAt(path, 49), isEmpty);
+    expect(index.issuesAt('/project/lib/a.dart', 48), isEmpty);
   });
 
   test('names its AI action and request with its verb', () {

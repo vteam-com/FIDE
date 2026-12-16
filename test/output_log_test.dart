@@ -1,4 +1,5 @@
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/output_entries.dart';
 import 'package:fide/models/output_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -115,5 +116,22 @@ void main() {
     expect(fresh.output, 'fresh\n');
     expect(fresh.dropped, 0);
     expect(fresh.hasErrors, isFalse);
+  });
+
+  test('its lines and entries are those of its text', () {
+    final log = _logOf((change) {
+      for (var i = 0; i <= AppMetric.outputLogMaxLines; i++) {
+        change.addOutput('line $i');
+      }
+      change.addError('boom');
+    });
+
+    final lines = log.text.split('\n')..removeLast();
+    expect(log.lines, lines);
+    final whole = OutputEntries.of(lines, errorLines: log.errorLines);
+    expect(log.entries.severities, whole.severities);
+    expect(log.entries.starts, whole.starts);
+    expect(log.hasErrorEntries, isTrue);
+    expect(log.errorEntries, 'boom\n');
   });
 }

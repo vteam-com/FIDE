@@ -4,6 +4,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/quality_baseline.dart';
 import 'package:fide/providers/quality_baseline_reader.dart';
+import 'package:fide/providers/saves_hold.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
@@ -59,11 +60,14 @@ class BlockingTaskDialog extends StatefulWidget {
     required String step,
     required Future<T> Function(BlockingTask task) run,
   }) async {
-    final task = BlockingTask(step);
-    if (!context.mounted) return run(task);
+    if (!context.mounted) return run(BlockingTask(step));
+    final read = ProviderScope.containerOf(context, listen: false).read;
     // Read before the task writes a file
-    final baseline = readQualityBaseline(
-      ProviderScope.containerOf(context, listen: false).read,
+    final baseline = readQualityBaseline(read);
+    // Its saves rerun the analyses once, as its outcome shows or it ends
+    final task = BlockingTask(
+      step,
+      onWorkEnded: read(savesHoldProvider.notifier).hold(),
     );
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = DialogRoute<void>(

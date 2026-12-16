@@ -17,6 +17,7 @@ import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/split_pane.dart';
 import 'package:fide/widgets/split_panes.dart';
@@ -235,14 +236,21 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   }
 
   /// The pane [title] heads, showing [child], with [rightWidget] in its
-  /// header; the title names the pane too.
+  /// header; the title names the pane too. [isScrollable] when [child]
+  /// scrolls itself, as a lazy list does.
   static SplitPane _sectionPane(
     String title,
     Widget child, {
     Widget? rightWidget,
+    bool isScrollable = false,
   }) => SplitPane.section(
     title,
-    SectionPanel(title: title, rightWidget: rightWidget, child: child),
+    SectionPanel(
+      title: title,
+      rightWidget: rightWidget,
+      isScrollable: isScrollable,
+      child: child,
+    ),
   );
 
   /// The pane of [files] titled [titleText]: each file is colored
@@ -285,42 +293,52 @@ class _GitPanelState extends ConsumerState<GitPanel> {
       ],
     );
 
-    // Build content widget with file list
-    final contentWidget = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final file in files)
-          GitFileRow(
-            projectPath: widget.projectPath,
-            path: file,
-            status: kindOf(file),
-            movedFrom: movedFrom[file],
-            stats: stats[file],
-            onTap: (item) => openFileDiff(ref.read, item),
-            actions: [
-              if (onStage != null)
-                CompactIconButton(
-                  icon: Icons.add,
-                  onPressed: () => onStage([file]),
-                  tooltip: 'Stage',
-                ),
-              if (onUnstage != null)
-                CompactIconButton(
-                  icon: AppIcon.remove,
-                  onPressed: () => onUnstage([file]),
-                  tooltip: 'Unstage',
-                ),
-              if (canDiscard && onDiscard != null)
-                CompactIconButton(
-                  icon: AppIcon.discard,
-                  onPressed: () => onDiscard([file]),
-                  tooltip: 'Discard Changes',
-                ),
-            ],
-          ),
+    // Only the rows in view are built: untracked files can be hundreds;
+    // as tall as its rows when they are few, so the pane gives the rest
+    // of its room to the others
+    final contentWidget = PanelScrollView.builder(
+      inDialog: true,
+      sections: [
+        [
+          for (final file in files)
+            (_ /*context*/) => GitFileRow(
+              key: ValueKey(file),
+              projectPath: widget.projectPath,
+              path: file,
+              status: kindOf(file),
+              movedFrom: movedFrom[file],
+              stats: stats[file],
+              onTap: (item) => openFileDiff(ref.read, item),
+              actions: [
+                if (onStage != null)
+                  CompactIconButton(
+                    icon: Icons.add,
+                    onPressed: () => onStage([file]),
+                    tooltip: 'Stage',
+                  ),
+                if (onUnstage != null)
+                  CompactIconButton(
+                    icon: AppIcon.remove,
+                    onPressed: () => onUnstage([file]),
+                    tooltip: 'Unstage',
+                  ),
+                if (canDiscard && onDiscard != null)
+                  CompactIconButton(
+                    icon: AppIcon.discard,
+                    onPressed: () => onDiscard([file]),
+                    tooltip: 'Discard Changes',
+                  ),
+              ],
+            ),
+        ],
       ],
     );
 
-    return _sectionPane(titleText, contentWidget, rightWidget: rightWidget);
+    return _sectionPane(
+      titleText,
+      contentWidget,
+      rightWidget: rightWidget,
+      isScrollable: true,
+    );
   }
 }

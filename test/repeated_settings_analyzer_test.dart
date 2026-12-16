@@ -5,6 +5,8 @@ import 'package:fide/services/repeated_settings_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'resolved_code_helper.dart';
+
 /// A stand-in for the Flutter classes the analyzer recognizes by name.
 const String _framework = '''
 class Widget { const Widget(); }
@@ -118,15 +120,7 @@ void main() {
   }
 
   Future<RepeatedSettingsReview> review() =>
-      const RepeatedSettingsAnalyzer().review(
-        project,
-        p.join(
-          Platform.environment['FLUTTER_ROOT']!,
-          'bin',
-          'cache',
-          'dart-sdk',
-        ),
-      );
+      const RepeatedSettingsAnalyzer().review(project, resolvedCodeOf(project));
 
   test('finds clones, drifts, shared values and numbers', () async {
     write('framework.dart', _framework);

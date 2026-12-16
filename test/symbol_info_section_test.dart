@@ -6,6 +6,7 @@ import 'package:fide/models/source_location.dart';
 import 'package:fide/panels/right/symbol_info_section.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_controller.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/reference_finder.dart';

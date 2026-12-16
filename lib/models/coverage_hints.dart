@@ -1,9 +1,14 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 /// What fCheck's analysis tells of the project's code that sorts its
 /// coverage gaps by what closes them, as plain data a background isolate
 /// reads: the code nothing uses and the files tests import.
+///
+/// Two hints telling the same are equal, so the coverage is read again
+/// only when an analysis tells something new, not after each analysis.
+@immutable
 class CoverageHints {
   /// Creates the hints.
   const CoverageHints({
@@ -50,4 +55,19 @@ class CoverageHints {
 
   /// The files a test imports, directly or not, by absolute path.
   final Set<String> testedFiles;
+
+  @override
+  int get hashCode =>
+      Object.hash(deadFiles.length, deadLines.length, testedFiles.length);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CoverageHints &&
+          setEquals(other.deadFiles, deadFiles) &&
+          setEquals(other.testedFiles, testedFiles) &&
+          other.deadLines.length == deadLines.length &&
+          deadLines.entries.every(
+            (entry) => setEquals(other.deadLines[entry.key], entry.value),
+          );
 }

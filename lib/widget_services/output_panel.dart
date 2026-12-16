@@ -4,6 +4,7 @@ import 'package:fide/models/file_location.dart';
 import 'package:fide/models/output_entries.dart';
 import 'package:fide/models/output_filter.dart';
 import 'package:fide/models/output_fix.dart';
+import 'package:fide/models/output_log.dart';
 import 'package:fide/models/output_severity.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -22,6 +23,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'output_panel.line_block.dart';
+
 /// Command output in a collapsible section, its lines in the order they
 /// came, errors and warnings in their colors, with Copy, Wrap and Clear in
 /// its header, led by Fix Build when the output is a failed build's, or
@@ -34,6 +37,9 @@ import 'package:material_ui/material_ui.dart';
 /// `path:line:column` references to existing files, relative ones
 /// resolved against the open project, are links that open the file at
 /// that line.
+///
+/// A streaming [log] is read as it is kept: its lines, and the entry each
+/// was read in as it came, so a new publication reads only its new lines.
 class OutputPanel extends ConsumerStatefulWidget {
   /// Creates a section titled [title] showing [text].
   const OutputPanel({
@@ -45,7 +51,20 @@ class OutputPanel extends ConsumerStatefulWidget {
     this.failed = false,
     required this.onClear,
     this.fix,
-  });
+  }) : log = null;
+
+  /// Creates a section titled [title] showing the lines of [log], such as
+  /// a command's streaming output.
+  const OutputPanel.log({
+    super.key,
+    required this.title,
+    this.isExpanded = false,
+    required OutputLog this.log,
+    this.failed = false,
+    required this.onClear,
+    this.fix,
+  }) : text = '',
+       errorLines = const {};
 
   /// The indexes of the lines of [text] that came as errors (stderr).
   final Set<int> errorLines;
@@ -64,7 +83,10 @@ class OutputPanel extends ConsumerStatefulWidget {
   /// build, Fix Errors for other errors; no button when null.
   final OutputFix? fix;
 
-  /// The command output shown.
+  /// The log shown, in place of [text]; null when [text] is.
+  final OutputLog? log;
+
+  /// The command output shown, unless [log] is.
   final String text;
 
   /// The section heading.
@@ -84,22 +106,21 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   List<String> _lines = const [];
 
   /// The text's errors and warnings, and the severity of each line.
-  OutputEntries _entries = OutputEntries.of(const []);
+  OutputEntries _entries = OutputEntries.empty;
 
   /// The lines of the text in blocks, each its own paragraph, so a change
-  /// lays out again only the blocks it touched; each keyed by its text,
-  /// its lines' severities and how many blocks before it have the same,
-  /// so a block keeps its paragraph wherever it moves.
-  List<({ValueKey<(String, String, int)> key, int start, int end})> _blocks =
-      const [];
+  /// lays out again only the blocks it touched; each keyed by its lines,
+  /// their severities and how many blocks before it have the same, so a
+  /// block keeps its paragraph wherever it moves.
+  List<_BlockKey> _blocks = const [];
 
   /// The paragraph built for each block, by its key: a block unchanged
   /// keeps its widget, so the framework skips it; built again when the
   /// theme changes.
-  Map<ValueKey<(String, String, int)>, Widget> _paragraphs = {};
+  Map<_BlockKey, Widget> _paragraphs = {};
 
   /// The key of each block's paragraph, to find it on screen.
-  Map<ValueKey<(String, String, int)>, GlobalKey> _anchors = {};
+  Map<_BlockKey, GlobalKey> _anchors = {};
 
   /// The line Show in Context asked to show, once every line is laid out.
   int? _reveal;
@@ -136,7 +157,8 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   @override
   void didUpdateWidget(OutputPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.text != widget.text ||
+    if (oldWidget.log != widget.log ||
+        oldWidget.text != widget.text ||
         oldWidget.errorLines != widget.errorLines) {
       _update();
     }
@@ -248,7 +270,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   /// entry shown, a blank line between them.
   String _shownText(OutputFilter filter) {
     final severity = filter.severity;
-    if (severity == null) return widget.text;
+    if (severity == null) return widget.log?.text ?? widget.text;
     return [
       for (final (:start, :end) in _entries.rangesOf(severity))
         _lines.sublist(start, end).join('\n'),
@@ -281,17 +303,17 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   /// One paragraph per block of every line, unchanged blocks keeping
   /// their widgets.
   List<Widget> _buildBlocks(TextStyle style, TextStyle linkStyle) {
-    final anchors = <ValueKey<(String, String, int)>, GlobalKey>{};
+    final anchors = <_BlockKey, GlobalKey>{};
     final paragraphs = {
       for (final block in _blocks)
-        block.key:
-            _paragraphs[block.key] ??
+        block:
+            _paragraphs[block] ??
             _paragraph(
-              block.start,
-              block.end,
+              block.value.$1.start,
+              block.value.$1.end,
               style,
               linkStyle,
-              key: anchors[block.key] = _anchors[block.key] ?? GlobalKey(),
+              key: anchors[block] = _anchors[block] ?? GlobalKey(),
             ),
     };
     for (final key in paragraphs.keys) {
@@ -399,9 +421,10 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   /// its entry.
   void _revealLine(int line) {
     if (!mounted) return;
-    for (final block in _blocks) {
+    for (final key in _blocks) {
+      final block = key.value.$1;
       if (line < block.start || line >= block.end) continue;
-      final paragraph = _paragraphIn(_anchors[block.key]?.currentContext);
+      final paragraph = _paragraphIn(_anchors[key]?.currentContext);
       if (paragraph == null) return;
       var offset = 0;
       for (var index = block.start; index < line; index++) {
@@ -439,13 +462,20 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
     return found;
   }
 
-  /// Splits the current text into lines, entries and [_blocks] and finds
-  /// its links, scanning only the lines not seen before; the recognizers
-  /// of places still linked to are kept, the others disposed.
+  /// Reads the lines and entries of the current log, or splits the
+  /// current text into them, cuts them into [_blocks] and finds their
+  /// links, scanning only the lines not seen before; the recognizers of
+  /// places still linked to are kept, the others disposed.
   void _update() {
-    final lines = widget.text.split('\n');
-    // The newline ending the last line starts no line of its own
-    if (lines.last.isEmpty) lines.removeLast();
+    final log = widget.log;
+    final List<String> lines;
+    if (log != null) {
+      lines = log.lines;
+    } else {
+      lines = widget.text.split('\n');
+      // The newline ending the last line starts no line of its own
+      if (lines.last.isEmpty) lines.removeLast();
+    }
     final baseDir = ref.read(currentProjectPathProvider);
     final lineLinks = <String, List<FileLocation>>{};
     final recognizers = <(String, int, int), TapGestureRecognizer>{};
@@ -473,7 +503,8 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
     _lineLinks = lineLinks;
     _recognizers = recognizers;
     _lines = lines;
-    _entries = OutputEntries.of(lines, errorLines: widget.errorLines);
+    _entries =
+        log?.entries ?? OutputEntries.of(lines, errorLines: widget.errorLines);
     _blocks = _blocksOf(lines, _entries.severities);
   }
 
@@ -481,12 +512,14 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
   /// [AppMetric.outputBlockLines] divides, or once it holds
   /// [AppMetric.outputBlockMaxLines]: the ends follow the lines, so
   /// appending lines or dropping the oldest leaves the blocks between
-  /// as they were; each keyed by its lines and their [severities].
-  static List<({ValueKey<(String, String, int)> key, int start, int end})>
-  _blocksOf(List<String> lines, List<OutputSeverity> severities) {
-    final blocks =
-        <({ValueKey<(String, String, int)> key, int start, int end})>[];
-    final seen = <(String, String), int>{};
+  /// as they were; each keyed by its lines and their [severities],
+  /// compared line by line rather than joined.
+  static List<_BlockKey> _blocksOf(
+    List<String> lines,
+    List<OutputSeverity> severities,
+  ) {
+    final blocks = <_BlockKey>[];
+    final seen = <_LineBlock, int>{};
     var start = 0;
     for (var end = 1; end <= lines.length; end++) {
       final last = lines[end - 1];
@@ -495,20 +528,9 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
           end - start < AppMetric.outputBlockMaxLines) {
         continue;
       }
-      final text = lines.sublist(start, end).join('\n');
-      final tones = [
-        for (var index = start; index < end; index++) severities[index].index,
-      ].join();
-      final copies = seen.update(
-        (text, tones),
-        (n) => n + 1,
-        ifAbsent: () => 0,
-      );
-      blocks.add((
-        key: ValueKey((text, tones, copies)),
-        start: start,
-        end: end,
-      ));
+      final block = _LineBlock(lines, severities, start, end);
+      final copies = seen.update(block, (n) => n + 1, ifAbsent: () => 0);
+      blocks.add(ValueKey((block, copies)));
       start = end;
     }
     return blocks;

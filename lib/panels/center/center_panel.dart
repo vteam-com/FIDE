@@ -19,17 +19,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// The center panel host widget: a center view (Project Overview, App
 /// Icons, Architecture), else the active editor, else the project
-/// overview; the bottom panel below: the terminal, or the output of the
-/// app's builds and runs ([BottomPanel]).
+/// overview; the bottom panel below, while shown: the terminal, or the
+/// output of the app's builds and runs ([BottomPanel]).
 class CenterPanel extends ConsumerStatefulWidget {
-  /// Whether the terminal shows below the main content.
-  final bool terminalVisible;
-
   /// Closes the active editor tab.
   final VoidCallback? onClose;
 
   /// Creates the center panel.
-  const CenterPanel({super.key, required this.terminalVisible, this.onClose});
+  const CenterPanel({super.key, this.onClose});
 
   @override
   ConsumerState<CenterPanel> createState() => _CenterPanelState();
@@ -41,6 +38,19 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
   /// Tallest the terminal may be in the last layout, leaving the editor
   /// [AppSize.editorMinHeight].
   double _maxTerminalHeight = AppSize.bottomPanelMaxHeight;
+
+  /// The main content, built once per [CenterPanel.onClose], so resizing
+  /// the terminal or the side panels hands it the same widget and the
+  /// editor under it doesn't rebuild.
+  late Widget _content = _CenterContent(onClose: widget.onClose);
+
+  @override
+  void didUpdateWidget(covariant CenterPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onClose != oldWidget.onClose) {
+      _content = _CenterContent(onClose: widget.onClose);
+    }
+  }
 
   /// Resizes the terminal by its splitter's [delta]; an expanded terminal
   /// stops being expanded and resizes from its expanded height.
@@ -70,26 +80,52 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
     return _terminalHeight.clamp(AppSize.terminalMinHeight, _maxTerminalHeight);
   }
 
-  /// The editor of [filePath], once the project's Dart language server
-  /// started, or couldn't, which takes a fraction of a second the first
-  /// time; the editor uses that server for as long as it lives, so a new
-  /// server makes a new editor.
-  Widget _editorOf(String filePath) =>
-      switch (ref.watch(dartLanguageServerProvider)) {
-        AsyncValue(isLoading: true) => const LoadingPlaceholder(),
-        AsyncValue(:final value) => EditorScreen(
-          key: ValueKey(value),
-          filePath: filePath,
-          languageServer: value,
-          onClose: widget.onClose,
-        ),
-      };
-
   @override
   Widget build(BuildContext context) {
+    final terminalVisible = ref.watch(bottomPanelVisibleProvider);
+    final terminalExpanded = ref.watch(bottomPanelExpandedProvider);
+    return LayoutBuilder(
+      builder: (_ /*context*/, constraints) => Column(
+        children: [
+          // Main content takes remaining space
+          Expanded(child: _content),
+          // Terminal section (always shown if visible, independent of editor state)
+          if (terminalVisible) ...[
+            // Resizable splitter
+            ResizableSplitter(onResize: _onTerminalResize, isHorizontal: true),
+
+            // Terminal at bottom
+            SizedBox(
+              height: _fitTerminalHeight(
+                constraints.maxHeight,
+                expanded: terminalExpanded,
+              ),
+              child: const PanelIsland(
+                panel: SidePanel.bottom,
+                child: BottomPanel(),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The center panel's main content on its island: the center view shown,
+/// else the active file's editor, else the project overview. Apart from
+/// the terminal, so resizing it rebuilds nothing here.
+class _CenterContent extends ConsumerWidget {
+  /// Creates the content; [onClose] closes the active editor tab.
+  const _CenterContent({this.onClose});
+
+  /// Closes the active editor tab.
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     // Only the active file's path: its text and caret change on each edit
     final activeFile = ref.watch(activeFilePathProvider);
-    final terminalExpanded = ref.watch(bottomPanelExpandedProvider);
     ref.listen(activeFilePathProvider, (previous, next) {
       final view = ref.read(centerViewProvider.notifier);
       final opened = ref.read(centerViewOpenedFileProvider.notifier);
@@ -113,42 +149,31 @@ class _CenterPanelState extends ConsumerState<CenterPanel> {
       CenterView.accessibility => ProjectScoped(
         (path) => AccessibilityPanel(projectPath: path),
       ),
-      null when activeFile != null => _editorOf(activeFile),
+      null when activeFile != null => _editorOf(ref, activeFile),
       null => const ProjectOverviewPanel(),
     };
 
-    return LayoutBuilder(
-      builder: (_ /*context*/, constraints) => Column(
-        children: [
-          // Main content takes remaining space
-          // The overview's cards float on the gradient, as the settings do
-          Expanded(
-            child: PanelIsland(
-              isClear:
-                  mainContent is ProjectOverviewPanel &&
-                  ProjectOverviewPanel.isClear(ref),
-              child: mainContent,
-            ),
-          ),
-          // Terminal section (always shown if visible, independent of editor state)
-          if (widget.terminalVisible) ...[
-            // Resizable splitter
-            ResizableSplitter(onResize: _onTerminalResize, isHorizontal: true),
-
-            // Terminal at bottom
-            SizedBox(
-              height: _fitTerminalHeight(
-                constraints.maxHeight,
-                expanded: terminalExpanded,
-              ),
-              child: const PanelIsland(
-                panel: SidePanel.bottom,
-                child: BottomPanel(),
-              ),
-            ),
-          ],
-        ],
-      ),
+    // The overview's cards float on the gradient, as the settings do
+    return PanelIsland(
+      isClear:
+          mainContent is ProjectOverviewPanel &&
+          ProjectOverviewPanel.isClear(ref),
+      child: mainContent,
     );
   }
+
+  /// The editor of [filePath], once the project's Dart language server
+  /// started, or couldn't, which takes a fraction of a second the first
+  /// time; the editor uses that server for as long as it lives, so a new
+  /// server makes a new editor.
+  Widget _editorOf(WidgetRef ref, String filePath) =>
+      switch (ref.watch(dartLanguageServerProvider)) {
+        AsyncValue(isLoading: true) => const LoadingPlaceholder(),
+        AsyncValue(:final value) => EditorScreen(
+          key: ValueKey(value),
+          filePath: filePath,
+          languageServer: value,
+          onClose: onClose,
+        ),
+      };
 }

@@ -28,16 +28,17 @@ abstract final class SystemMemory {
   /// The computer's memory in whole GB, rounded down: macOS's
   /// `hw.memsize`, Linux's `MemTotal`, which leaves out what the kernel
   /// keeps, so a 32 GB computer reads a little under 32 (rounded up
-  /// there); null on another system or when it can't be read.
-  static int? gigabytes() {
+  /// there); null on another system or when it can't be read. Read
+  /// without blocking, as `sysctl` is a process to start.
+  static Future<int?> gigabytes() async {
     try {
       if (Platform.isMacOS) {
-        final result = Process.runSync(_sysctl, ['-n', 'hw.memsize']);
+        final result = await Process.run(_sysctl, ['-n', 'hw.memsize']);
         final bytes = int.tryParse(result.stdout.toString().trim());
         return bytes == null ? null : bytes ~/ _bytesPerGb;
       }
       if (Platform.isLinux) {
-        final match = _memTotal.firstMatch(File(_meminfo).readAsStringSync());
+        final match = _memTotal.firstMatch(await File(_meminfo).readAsString());
         final kb = int.tryParse(match?.group(1) ?? '');
         return kb == null ? null : (kb / _kbPerGb).ceil();
       }

@@ -28,6 +28,7 @@ import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/dead_parameter_analyzer.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/pubspec_sorter.dart';
+import 'package:fide/services/resolved_code_runner.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_fixer.dart';
 import 'package:path/path.dart' as p;

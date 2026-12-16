@@ -11,9 +11,27 @@ class ServerDiagnostics extends ChangeNotifier {
   /// The LSP severity of an error, which a diagnostic giving none has.
   static const int _errorSeverity = 1;
 
+  /// The LSP severity of a warning.
+  static const int _warningSeverity = 2;
+
+  /// The LSP severity of an information.
+  static const int _infoSeverity = 3;
+
+  /// What `dart analyze` prints, by the LSP severity the server reports;
+  /// a hint, which it never prints, has none.
+  static const Map<int, StatusTone> _printedTones = {
+    _errorSeverity: StatusTone.error,
+    _warningSeverity: StatusTone.warning,
+    _infoSeverity: StatusTone.info,
+  };
+
+  /// What the server puts between a diagnostic's problem and how to fix
+  /// it, where `dart analyze` puts a space.
+  static const String _correctionSeparator = '\n';
+
   /// Each file's diagnostics, by normalized path; files without any are
   /// left out.
-  final Map<String, List<LspErrors>> _byFile = {};
+  final Map<String, List<PublishedDiagnostic>> _byFile = {};
 
   final String _projectPath;
 
@@ -26,6 +44,68 @@ class ServerDiagnostics extends ChangeNotifier {
   /// order; the same list until the server publishes the file's again.
   List<LspErrors> of(String filePath) =>
       _byFile[p.normalize(filePath)] ?? const [];
+
+  /// Every diagnostic last published for a file of the project, as
+  /// `dart analyze` run in the project's folder would print it: its
+  /// problem and how to fix it on one line, joined by a space, where the
+  /// server joins them by a line break; null when one is a hint or has no
+  /// name, which `dart analyze` never prints.
+  List<PrintedDiagnostic>? get printed {
+    final printed = <PrintedDiagnostic>[];
+    for (final MapEntry(key: path, value: diagnostics) in _byFile.entries) {
+      if (!p.isWithin(_projectPath, path)) continue;
+      for (final diagnostic in diagnostics) {
+        final tone = _printedTones[diagnostic.severity];
+        final code = diagnostic.code;
+        if (tone == null || code == null) return null;
+        if (diagnostic.range case {
+          'start': {'line': final int line, 'character': final int column},
+        }) {
+          printed.add(
+            PrintedDiagnostic(
+              tone: tone,
+              location: SourceLocation(path, line + 1, column: column + 1),
+              message: diagnostic.message.replaceFirst(
+                _correctionSeparator,
+                ' ',
+              ),
+              code: code,
+              contexts: diagnostic.contexts,
+            ),
+          );
+        } else {
+          return null;
+        }
+      }
+    }
+    return printed;
+  }
+
+  /// The place a diagnostic's related information [related] points at,
+  /// at its 1-based line and column; null when it isn't one in a file.
+  static PrintedContext? _contextOf(Object? related) {
+    if (related case {
+      'message': final String message,
+      'location': {
+        'uri': final String uri,
+        'range': {
+          'start': {'line': final int line, 'character': final int column},
+        },
+      },
+    }) {
+      final file = Uri.tryParse(uri);
+      if (file == null || !file.isScheme(DataKeys.fileScheme)) return null;
+      return PrintedContext(
+        location: SourceLocation(
+          p.normalize(file.toFilePath()),
+          line + 1,
+          column: column + 1,
+        ),
+        message: message,
+      );
+    }
+    return null;
+  }
 
   /// Records the `textDocument/publishDiagnostics` notice [params]: a
   /// file's URI and its diagnostics, which replace those it had.
@@ -40,10 +120,18 @@ class ServerDiagnostics extends ChangeNotifier {
           'range': final Map<String, dynamic> range,
           'message': final String message,
         })
-          LspErrors(
+          PublishedDiagnostic(
             severity: item['severity'] as int? ?? _errorSeverity,
             range: range,
             message: message,
+            code: item['code'] is String ? item['code'] as String : null,
+            contexts: [
+              for (final related in switch (item['relatedInformation']) {
+                final List<dynamic> related => related,
+                _ => const [],
+              })
+                ?_contextOf(related),
+            ],
           ),
     ];
     if (diagnostics.isEmpty) {

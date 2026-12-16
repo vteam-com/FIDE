@@ -1,6 +1,3 @@
-import 'dart:isolate';
-
-import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
@@ -24,6 +21,8 @@ import 'package:fide/services/file_layout_analyzer.dart';
 import 'package:fide/services/import_scope.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/resolved_code_runner.dart';
+import 'package:fide/services/resolved_units.dart';
 import 'package:fide/services/widget_creation.dart';
 import 'package:fide/services/widget_extraction.dart';
 import 'package:fide/services/widget_states.dart';
@@ -61,17 +60,19 @@ class ViewDialogAnalyzer {
   /// The arguments building the dialog's widget.
   static const Set<String> builderArguments = {'builder', 'pageBuilder'};
 
-  /// Reviews the views of the project at [projectPath], resolved against
-  /// the Dart SDK at [sdkPath], off the UI thread.
-  Future<ViewDialogReview> review(String projectPath, String sdkPath) =>
-      Isolate.run(() => _review(projectPath, sdkPath));
-
-  /// [review]'s work, on the background isolate: finds the views, then
-  /// resolves each view's library and plans Extract Dialog for each
-  /// dialog it builds.
-  static Future<ViewDialogReview> _review(
+  /// Reviews the views of the project at [projectPath], its code
+  /// resolved off the UI thread by [runner].
+  Future<ViewDialogReview> review(
     String projectPath,
-    String sdkPath,
+    ResolvedCodeRunner runner,
+  ) => runner.runResolved((units) => reviewResolved(projectPath, units));
+
+  /// The review of the views of the project at [projectPath], its code
+  /// resolved by [units]: finds the views, then reads each view's library
+  /// resolved and plans Extract Dialog for each dialog it builds.
+  static Future<ViewDialogReview> reviewResolved(
+    String projectPath,
+    ResolvedUnits units,
   ) async {
     final paths = ProjectPaths(projectPath);
     final packageName = ProjectConfigReader.packageNameIn(projectPath);
@@ -103,16 +104,11 @@ class ViewDialogAnalyzer {
             !isPartFile(file.unit))
           file.path,
     ];
-    final collection = AnalysisContextCollection(
-      includedPaths: [paths.libDir],
-      sdkPath: sdkPath,
-    );
     final finders = <_DialogFinder>[];
     final taken = {...declared};
     for (final path in libraries) {
-      final session = collection.contextFor(path).currentSession;
-      final library = await session.getResolvedLibrary(path);
-      if (library is! ResolvedLibraryResult) continue;
+      final library = await units.libraryOf(path);
+      if (library == null) continue;
       for (final unit in library.units) {
         final file = files[unit.path];
         if (file == null || file.isIgnored) continue;

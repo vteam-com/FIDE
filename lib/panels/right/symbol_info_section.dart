@@ -30,9 +30,15 @@ class SymbolInfoSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final outline = ref.watch(outlineControllerProvider(path));
+    // Only what the section shows: the cursor moving within the outline
+    // changes neither
+    final (:owner, :callers) = ref.watch(
+      outlineControllerProvider(path).select(
+        (outline) =>
+            (owner: outline.classOf(node), callers: outline.consumersOf(node)),
+      ),
+    );
     final rootPath = ref.watch(currentProjectPathProvider);
-    final owner = outline.classOf(node);
     final name = owner == null || identical(owner, node)
         ? node.name
         : '${owner.usedName}.${node.name}';
@@ -45,16 +51,15 @@ class SymbolInfoSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.large,
         children: [
-          _buildCallers(outline, rootPath),
+          _buildCallers(callers, rootPath),
           if (callsOthers) _buildCallees(ref, rootPath),
         ],
       ),
     );
   }
 
-  /// The places calling [node], as [outline] found them.
-  Widget _buildCallers(OutlineState outline, String? rootPath) {
-    final callers = outline.consumersOf(node);
+  /// The places calling [node], [callers] once the outline found them.
+  Widget _buildCallers(List<SearchResult>? callers, String? rootPath) {
     return _buildPlaces(
       'Callers',
       callers,

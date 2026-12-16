@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:isolate';
+
 import 'package:analyzer/source/line_info.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/text_case.dart';
@@ -18,34 +21,41 @@ import 'package:fide/services/spelling_checker.dart';
 /// such as a dummy key a test holds, and every key or certificate in PEM
 /// armor.
 class SpellingFixer {
-  /// Creates the fixer reading the files with [reader] and the project's
-  /// package name with [config].
-  const SpellingFixer({required this.reader, required this.config});
-
-  /// Reads the project's package name, whose own names are fixed.
-  final ProjectConfigReader config;
-
-  /// Reads the files checked.
-  final FileContentReader reader;
+  /// Creates the fixer.
+  const SpellingFixer();
 
   /// The new content of each file the Spelling check reads in the project
   /// at [projectPath] that has [word] in it, by absolute path, with
-  /// [replacement] in its place; files without [word], and those too big
-  /// to open, are left out.
+  /// [replacement] in its place; files without [word], and those over
+  /// [FileContentReader.maxFileSize], are left out. Planned off the UI
+  /// thread, as it reads the whole project.
   Future<Map<String, String>> plan(
     String projectPath,
     String word,
     String replacement,
-  ) async {
-    final changed = <String, String>{};
+  ) => Isolate.run(() => planIn(projectPath, word, replacement));
+
+  /// [plan], run on the calling thread.
+  static Map<String, String> planIn(
+    String projectPath,
+    String word,
+    String replacement,
+  ) {
+    final lowercase = word.toLowerCase();
+    // Only a file holding the word can change, and only such a file can
+    // declare or use a name holding it: the names the project calls into
+    // are read from them alone, the same for every name a match is in
     final contents = {
       for (final path in SpellingAnalyzer.checkedFiles(projectPath))
-        path: ?await reader.tryRead(path),
+        if (_read(path) case final text?
+            when text.toLowerCase().contains(lowercase))
+          path: text,
     };
     final external = ExternalNames.of(
       contents,
-      ownPackage: await config.packageName(projectPath),
+      ownPackage: ProjectConfigReader.packageNameIn(projectPath),
     );
+    final changed = <String, String>{};
     for (final MapEntry(key: path, value: text) in contents.entries) {
       final skipped = SpellingAnalyzer.skippedLines(path, text);
       if (skipped == null) continue;
@@ -53,6 +63,15 @@ class SpellingFixer {
       if (updated != text) changed[path] = updated;
     }
     return changed;
+  }
+
+  /// The text of the file at [path]; null when it is over
+  /// [FileContentReader.maxFileSize], as the editor doesn't open it.
+  static String? _read(String path) {
+    final file = File(path);
+    return file.lengthSync() > FileContentReader.maxFileSize
+        ? null
+        : file.readAsStringSync();
   }
 
   /// [text] with each match of [word] replaced by [replacement], but in

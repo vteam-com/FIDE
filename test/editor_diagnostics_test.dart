@@ -2,6 +2,7 @@ import 'package:code_forge/code_forge.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quality_issue_index.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
@@ -70,7 +71,8 @@ void main() {
   setUp(() => controller = CodeForgeController()..text = text);
 
   test('underlines the file findings from indentation to line end', () {
-    EditorDiagnostics(controller).show(path, const [magicNumbers]);
+    EditorDiagnostics(controller)
+        .show(path, QualityIssueIndex(const [magicNumbers]));
 
     expect(controller.diagnostics, hasLength(1));
     final diagnostic = controller.diagnostics.single;
@@ -82,7 +84,7 @@ void main() {
 
   test('gives the diagnostics of a line, most severe first', () {
     final diagnostics = EditorDiagnostics(controller)
-      ..show(path, const [magicNumbers, secrets]);
+      ..show(path, QualityIssueIndex(const [magicNumbers, secrets]));
 
     expect(diagnostics.onLine(0), isNull);
     expect(
@@ -93,7 +95,7 @@ void main() {
 
   test('clears the findings without issues', () {
     EditorDiagnostics(controller)
-      ..show(path, const [magicNumbers])
+      ..show(path, QualityIssueIndex(const [magicNumbers]))
       ..show(path, null);
 
     expect(controller.diagnostics, isEmpty);
@@ -109,7 +111,7 @@ void main() {
       EditorDiagnostics(
         controller,
         server: server,
-      ).show(path, const [magicNumbers]);
+      ).show(path, QualityIssueIndex(const [magicNumbers]));
 
       expect(controller.diagnostics.map((d) => d.message), [
         'Undefined name',
@@ -125,7 +127,7 @@ void main() {
       EditorDiagnostics(
         controller,
         server: server,
-      ).show(path, const [dartAnalyzer, magicNumbers]);
+      ).show(path, QualityIssueIndex(const [dartAnalyzer, magicNumbers]));
 
       expect(controller.diagnostics.map((d) => d.message), [
         'Magic numbers: 42',
@@ -144,7 +146,7 @@ void main() {
       EditorDiagnostics(
         controller,
         server: server,
-      ).show(yaml, const [yamlIssue]);
+      ).show(yaml, QualityIssueIndex(const [yamlIssue]));
 
       expect(controller.diagnostics, hasLength(1));
     });

@@ -79,6 +79,18 @@ void main() {
     expect(SpellingIgnores.ignoringAll(path, ignored, [6]), ignored);
   });
 
+  test('ignoring places of code and of a string at once writes the '
+      'comment above each', () {
+    const code = "void f() {\n  print('kjbqzwx');\n}\n";
+    const keyStart = "const String _publicKeyPem = '''";
+    // The key's lines, 9 and 10, follow the code's 3
+    expect(
+      SpellingIgnores.ignoringAll(path, '$code$_keyFile', [2, 9, 10]),
+      "void f() {\n  $comment\n  print('kjbqzwx');\n}\n"
+      '${_keyFile.replaceFirst(keyStart, '$comment\n$keyStart')}',
+    );
+  });
+
   test('ignoring a place of code writes the comment above it, indented as '
       'it', () {
     const code = 'void f() {\n  print(\'kjbqzwx\');\n}\n';

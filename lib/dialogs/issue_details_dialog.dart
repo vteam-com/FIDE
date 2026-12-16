@@ -15,15 +15,18 @@ import 'package:fide/providers/ai_request.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/quality_baseline_reader.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
+import 'package:fide/providers/saves_hold.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
 import 'package:fide/widgets/fix_action.dart';
+import 'package:fide/widgets/listenable_selector.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/markdown_text.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/secondary_button.dart';
@@ -91,18 +94,21 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
       canPop: !_running,
       child: AppDialog(
         title: widget.title,
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.large,
-          children: [
+        // The findings can be hundreds: only those in view are built
+        scrollable: false,
+        content: PanelScrollView.builder(
+          inDialog: true,
+          sections: [
             if (task != null)
-              _status(task)
+              [(_ /*context*/) => _status(task)]
             else if (guidance != null) ...[
-              const SectionTitle(AppStrings.bestPractice),
-              MarkdownText(
-                data: guidance,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
+              [(_ /*context*/) => const SectionTitle(AppStrings.bestPractice)],
+              [
+                (context) => MarkdownText(
+                  data: guidance,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ],
             ],
             if (issue.findings.isNotEmpty) ..._findings(task),
           ],
@@ -122,45 +128,78 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     return TaskOutcomeView(outcome, baseline: baseline);
   }
 
-  /// The findings, ticked off by [task] once a fix runs; the one its own
-  /// fix runs on alone.
-  List<Widget> _findings(BlockingTask? task) {
+  /// The findings' sections: their title, how many [task] fixed once a
+  /// fix runs, then a row each, built as it scrolls into view; the one
+  /// its own fix runs on alone.
+  List<List<WidgetBuilder>> _findings(BlockingTask? task) {
     final fixing = _fixing;
     final findings = fixing == null ? widget.issue.findings : [fixing];
-    if (task == null) {
-      return [
-        SectionTitle(AppStrings.findings, count: findings.length),
-        Text(
-          'Tap a finding to open it in the editor.',
-          style: AppTextStyle.secondary(context),
-        ),
-        Column(children: [for (final f in findings) _findingRow(f, null)]),
-      ];
-    }
     return [
-      ListenableBuilder(
-        listenable: Listenable.merge([task.working, task.finished]),
-        builder: (_, _) {
-          final fixed = findings
-              .where((f) => task.finished.value[f.location.path] ?? false)
-              .length;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.large,
-            children: [
-              SectionTitle(AppStrings.findings, count: findings.length),
-              Text(
-                '${fixed.localized} of ${findings.length.localized} fixed',
+      [
+        (_ /*context*/) =>
+            SectionTitle(AppStrings.findings, count: findings.length),
+      ],
+      [
+        (context) => task == null
+            ? Text(
+                'Tap a finding to open it in the editor.',
                 style: AppTextStyle.secondary(context),
-              ),
-              Column(
-                children: [for (final f in findings) _findingRow(f, task)],
-              ),
-            ],
-          );
-        },
-      ),
+              )
+            : _progress(task, findings),
+      ],
+      [
+        for (final finding in findings)
+          (_ /*context*/) => _findingRow(finding, task),
+      ],
     ];
+  }
+
+  /// How many of [findings] [task] fixed, counted again as each file is
+  /// done with, by the files rather than every finding.
+  Widget _progress(BlockingTask task, List<QualityFinding> findings) {
+    final perFile = <String, int>{};
+    for (final finding in findings) {
+      perFile.update(
+        finding.location.path,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    return ListenableBuilder(
+      listenable: task.finished,
+      builder: (context, _) {
+        var fixed = 0;
+        for (final MapEntry(key: path, value: succeeded)
+            in task.finished.value.entries) {
+          if (succeeded) fixed += perFile[path] ?? 0;
+        }
+        return Text(
+          '${fixed.localized} of ${findings.length.localized} fixed',
+          style: AppTextStyle.secondary(context),
+        );
+      },
+    );
+  }
+
+  /// The mark of [finding]: once [task] runs, fixed, left or being fixed,
+  /// following the task as its own file's state changes alone; else its
+  /// issue's tone.
+  Widget _findingIcon(QualityFinding finding, BlockingTask? task) {
+    if (task == null) return StatusIndicator.tone(widget.issue.tone);
+    final path = finding.location.path;
+    return ListenableSelector<(bool?, bool)>(
+      listenable: Listenable.merge([task.working, task.finished]),
+      select: () => (task.finished.value[path], task.working.value == path),
+      builder: (_ /*context*/, state) => switch (state) {
+        (true, _) => StatusIndicator.tone(StatusTone.success),
+        (false, _) => StatusIndicator.tone(StatusTone.error),
+        (null, true) => StatusIndicator(
+          icon: Icons.arrow_forward,
+          color: StatusTone.info.color,
+        ),
+        (null, false) => StatusIndicator.tone(widget.issue.tone),
+      },
+    );
   }
 
   /// One finding, marked by [task] as fixed, left or being fixed once a
@@ -169,18 +208,8 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   Widget _findingRow(QualityFinding finding, BlockingTask? task) {
     final fix = finding.fix;
     final issue = widget.issue;
-    final state = task?.finished.value[finding.location.path];
-    final icon = switch (state) {
-      true => StatusIndicator.tone(StatusTone.success),
-      false => StatusIndicator.tone(StatusTone.error),
-      null when task?.working.value == finding.location.path => StatusIndicator(
-        icon: Icons.arrow_forward,
-        color: StatusTone.info.color,
-      ),
-      null => StatusIndicator.tone(issue.tone),
-    };
     return LocationRow(
-      icon: icon,
+      icon: _findingIcon(finding, task),
       name: finding.text,
       path: finding.location.path,
       line: finding.location.line,
@@ -274,15 +303,19 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
       _running = true;
       _baseline = readQualityBaseline(ref.read);
     });
-    await ref
-        .read(quickFixControllerProvider)
-        .apply(
-          fix,
-          confirm: (_, _) async => true,
-          notify: (message, tone) =>
-              _outcome = ActionOutcome.toned(message, tone),
-          block: (_, run) => run(task),
-        );
+    // Its saves rerun the analyses once it ends, as its outcome shows
+    await whileSavesHeld(
+      ref.read,
+      () => ref
+          .read(quickFixControllerProvider)
+          .apply(
+            fix,
+            confirm: (_, _) async => true,
+            notify: (message, tone) =>
+                _outcome = ActionOutcome.toned(message, tone),
+            block: (_, run) => run(task),
+          ),
+    );
     if (!mounted) return;
     setState(() {
       _running = false;
@@ -303,7 +336,10 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
       _fixing = finding;
       _baseline = readQualityBaseline(ref.read);
     });
-    final outcome = await ref.read(quickFixControllerProvider).fixFinding(fix);
+    final outcome = await whileSavesHeld(
+      ref.read,
+      () => ref.read(quickFixControllerProvider).fixFinding(fix),
+    );
     task.finishFiles([path], succeeded: outcome?.tone == StatusTone.success);
     if (!mounted) return;
     setState(() {

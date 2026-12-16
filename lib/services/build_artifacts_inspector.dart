@@ -23,6 +23,10 @@ class BuildArtifactsInspector {
   /// Shown for the last build of a platform never built.
   static const String _never = 'Never';
 
+  /// How many folders down an app's entries tell when it last changed,
+  /// deep enough to reach a macOS app's `Contents/MacOS/<executable>`.
+  static const int _changeDepth = 3;
+
   /// Platforms whose icon best represents the whole app, sharpest first.
   static const List<FlutterPlatform> _projectIconPlatforms = [
     FlutterPlatform.ios,
@@ -107,22 +111,41 @@ class BuildArtifactsInspector {
   }
 
   /// The newest app [platform] left under [buildDir], meant for an
-  /// isolate; null when none is there.
+  /// isolate; null when none is there. The apps are told apart by when
+  /// their top entries changed ([_changedAt]), and only the newest is
+  /// measured whole, as an app bundle holds thousands of files.
   static _Output? _newestOutput(String buildDir, FlutterPlatform platform) {
     final root = Directory(p.joinAll([buildDir, ...platform.outputRoot]));
     if (!root.existsSync()) return null;
     final outputs = platform.isOutputRoot
         ? [root]
         : _outputsUnder(root, platform, 1);
-    _Output? newest;
-    for (final output in outputs) {
-      final measured = _measure(output);
-      if (measured != null &&
-          (newest == null || measured.modified.isAfter(newest.modified))) {
-        newest = measured;
+    final byNewest = [
+      for (final output in outputs) (output, _changedAt(output)),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    // An empty folder is no app, so the next newest is measured instead
+    for (final (output, _) in byNewest) {
+      if (_measure(output) case final measured?) return measured;
+    }
+    return null;
+  }
+
+  /// When [output], a file or a folder, last changed, as told by itself
+  /// and its entries [_changeDepth] folders down: a build rewrites an
+  /// app's executable and manifest, such as `Contents/MacOS` and
+  /// `Contents/Info.plist`, without listing the whole bundle.
+  static DateTime _changedAt(FileSystemEntity output) {
+    var latest = output.statSync().modified;
+    void visit(Directory folder, int depth) {
+      for (final entry in folder.listSync(followLinks: false)) {
+        final modified = entry.statSync().modified;
+        if (modified.isAfter(latest)) latest = modified;
+        if (entry is Directory && depth < _changeDepth) visit(entry, depth + 1);
       }
     }
-    return newest;
+
+    if (output is Directory) visit(output, 1);
+    return latest;
   }
 
   /// The apps [platform] left in [folder], [depth] folders under its

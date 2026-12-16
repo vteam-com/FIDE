@@ -4,6 +4,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/project_rename.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';

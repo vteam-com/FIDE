@@ -232,9 +232,7 @@ class _CallCollector extends RecursiveAstVisitor<void> {
   /// Records that the file collected declares [element].
   void _declare(ExecutableElement element) {
     if (!_isLib || !_isHandWritten) return;
-    _callableOf(element)
-      ..declarationPath = _file.path
-      ..session = _file.session;
+    _callableOf(element).declarationPath = _file.path;
   }
 
   /// The function the arguments of [node] are passed to; null for none

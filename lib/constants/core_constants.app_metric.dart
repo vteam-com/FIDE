@@ -9,6 +9,11 @@ class AppMetric {
   /// Bytes in a megabyte, each unit [fileSizeDivisor] times the previous.
   static const int bytesPerMegabyte = fileSizeDivisor * fileSizeDivisor;
 
+  /// Most project-wide analyses running at once (`AnalysisQueue`): a save
+  /// reruns about ten, each in an isolate of its own, which would leave
+  /// the editor and the local AI model no CPU; the others wait their turn.
+  static const int analysisRunsMax = 2;
+
   /// Most recent projects kept, listed in the title bar's project menu
   /// and on the welcome screen.
   static const int mruFolderLimit = 20;

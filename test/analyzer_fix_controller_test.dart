@@ -9,6 +9,7 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/quick_fix_providers.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/class_split_service.dart';

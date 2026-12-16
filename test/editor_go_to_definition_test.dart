@@ -8,6 +8,7 @@ import 'package:fide/panels/center/center_panel.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/services/reference_finder.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -90,9 +91,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(body: CenterPanel(terminalVisible: false)),
-        ),
+        child: const MaterialApp(home: Scaffold(body: CenterPanel())),
       ),
     );
     await tester.runAsync(

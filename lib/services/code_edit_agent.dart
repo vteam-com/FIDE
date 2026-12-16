@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:analyzer/source/line_info.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
@@ -10,6 +11,7 @@ import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/code_declaration_kind.dart';
 import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_changed_exception.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/git_changes.dart';

@@ -1,10 +1,13 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/action_status.dart';
 import 'package:fide/models/build_artifacts.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
+import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/more_menu_button.dart';
@@ -44,6 +47,14 @@ class PlatformInfoSection extends ConsumerStatefulWidget {
   /// The platform the Execute panel builds and runs.
   final FlutterPlatform selectedPlatform;
 
+  /// Whether a Run & Debug action is starting up: building, or cleaning,
+  /// before its app launches or it ends; the app built is read again as
+  /// one is done, as it may have built a newer app or removed it.
+  static final _startingProvider = commandRunnerProvider.select(
+    (runs) =>
+        RunActions.ids.any((id) => runs.statusOf(id) == ActionStatus.running),
+  );
+
   @override
   ConsumerState<PlatformInfoSection> createState() =>
       _PlatformInfoSectionState();
@@ -69,6 +80,9 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(PlatformInfoSection._startingProvider, (wasStarting, starting) {
+      if ((wasStarting ?? false) && !starting) _inspectArtifacts();
+    });
     // Whether it builds shows once: the warning under the actions, which
     // show disabled when it can't
     return Column(

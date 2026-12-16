@@ -18,9 +18,15 @@ import 'package:flutter/foundation.dart';
 class BlockingTask {
   /// Creates the task, at [step] first; [confirmed] when the user already
   /// confirmed it, as pressing a fix under its findings does, so
-  /// [confirm] asks nothing.
-  BlockingTask(String step, {this.confirmed = false})
+  /// [confirm] asks nothing. [onWorkEnded] runs once the task's work is
+  /// over: as it shows its outcome ([end]), else once it is disposed,
+  /// such as to let the analyses its saves held back run again.
+  BlockingTask(String step, {this.confirmed = false, this._onWorkEnded})
     : step = ValueNotifier(step);
+
+  /// Runs once the task's work is over, then is dropped; see
+  /// [BlockingTask.new].
+  void Function()? _onWorkEnded;
 
   /// Whether the user confirmed the task before it started.
   final bool confirmed;
@@ -78,6 +84,7 @@ class BlockingTask {
   /// Tells the user the task ended with [ended], in place of its
   /// progress; resolves once they close the dialog.
   Future<void> end(ActionOutcome ended) {
+    _endWork();
     outcome.value = ended;
     return _closed.future;
   }
@@ -89,11 +96,19 @@ class BlockingTask {
 
   /// Releases the notifiers once the task ended.
   void dispose() {
+    _endWork();
     step.dispose();
     outcome.dispose();
     question.dispose();
     working.dispose();
     finished.dispose();
+  }
+
+  /// Runs [_onWorkEnded], once.
+  void _endWork() {
+    final ended = _onWorkEnded;
+    _onWorkEnded = null;
+    ended?.call();
   }
 
   /// Tells the dialog the task now changes the file at [path].

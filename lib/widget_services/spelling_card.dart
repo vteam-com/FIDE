@@ -28,6 +28,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+/// The places of each unknown word of `report` in the `sort` order, as
+/// the Spelling card groups them, with what it tells of the report: the
+/// words the app writes (`inApp`), its score and how many files hold an
+/// unknown word.
+typedef _WordPlaces = ({
+  SpellingReport report,
+  SpellingSort sort,
+  List<MapEntry<String, List<SpellingFinding>>> places,
+  Set<String> inApp,
+  int score,
+  int files,
+});
+
 /// The project's [spelling], alone in the Strings tab's Spelling view,
 /// so without box nor title, which its sub tab already says: its score,
 /// of the app's words alone, what users read, the count of unknown words
@@ -94,6 +107,13 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   final Set<String> _expanded = {};
   final TextEditingController _filter = TextEditingController();
   SpellingSort _sort = SpellingSort.mostUsed;
+
+  /// The places of each unknown word of [SpellingCard.spelling] in the
+  /// [_sort] order, and what the card tells of the report, kept with the
+  /// report and the sort they were worked out for, so the filter's
+  /// keystrokes and the taps on a word don't go through every place
+  /// again.
+  _WordPlaces? _words;
 
   @override
   void initState() {
@@ -212,10 +232,10 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   Widget build(BuildContext context) {
     final spelling = widget.spelling;
     final query = _filter.text.trim().toLowerCase();
-    final places = _placesByWord(
-      spelling.findings,
-      _sort,
-    ).entries.where((entry) => entry.key.contains(query)).toList();
+    final words = _wordPlaces();
+    final places = words.places
+        .where((entry) => entry.key.contains(query))
+        .toList();
     // Until it is read, the list a project without one gets
     final wordList =
         ref.watch(spellingWordListProvider(spelling.rootPath)).value ??
@@ -227,22 +247,25 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.medium,
       children: [
-        _actions(wordList),
-        Text(_summary(wordList.path), style: AppTextStyle.secondary(context)),
+        _actions(wordList, words.score),
+        Text(
+          _summary(wordList.path, words),
+          style: AppTextStyle.secondary(context),
+        ),
         FilterField(controller: _filter, hintText: 'Filter words…'),
-        ..._grouped(places),
+        ..._grouped(places, words.inApp),
       ],
     );
   }
 
-  /// The score, the sort and Open Word List, at [wordList] once it
+  /// The [score], the sort and Open Word List, at [wordList] once it
   /// exists.
-  Widget _actions(({String path, int? line}) wordList) {
+  Widget _actions(({String path, int? line}) wordList, int score) {
     final spelling = widget.spelling;
     return Row(
       spacing: AppSpacing.tiny,
       children: [
-        BadgeStatus.score(spelling.score),
+        BadgeStatus.score(score),
         const Spacer(),
         ChoiceButtons<SpellingSort>(
           values: SpellingSort.values,
@@ -268,13 +291,12 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     );
   }
 
-  /// What the card found, and what its actions do with the word list at
-  /// [wordListPath].
-  String _summary(String wordListPath) {
+  /// What the card found, its unknown [words], and what its actions do
+  /// with the word list at [wordListPath].
+  String _summary(String wordListPath, _WordPlaces words) {
     final spelling = widget.spelling;
-    final files = {for (final f in spelling.findings) f.location.path}.length;
-    return '${spelling.misspelled.length.count('unknown ${AppStrings.wordNoun}')} '
-        'in ${files.count(AppStrings.fileNoun)}, '
+    return '${words.places.length.count('unknown ${AppStrings.wordNoun}')} '
+        'in ${words.files.count(AppStrings.fileNoun)}, '
         '${spelling.findings.length.count(AppStrings.placeNoun)}, of '
         '${spelling.distinctWords.count('distinct ${AppStrings.wordNoun}')} '
         'checked; the score counts the app\'s, what users read, apart from '
@@ -315,11 +337,13 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   void _onFilterChanged() => setState(() {});
 
   /// The boxes of the words [places] lists: the app's, written where
-  /// users read them, then those only the tests hold, each with its count,
-  /// Accept All and Ignore of its words shown, listing its words, and shown while
-  /// it lists some.
-  List<Widget> _grouped(List<MapEntry<String, List<SpellingFinding>>> places) {
-    final inApp = widget.spelling.appMisspelled.toSet();
+  /// users read them ([inApp]), then those only the tests hold, each with
+  /// its count, Accept All and Ignore of its words shown, listing its
+  /// words, and shown while it lists some.
+  List<Widget> _grouped(
+    List<MapEntry<String, List<SpellingFinding>>> places,
+    Set<String> inApp,
+  ) {
     final groups = [
       (
         AppStrings.app,
@@ -429,6 +453,24 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   /// Whether [place] is in a Dart file, where a comment can skip it.
   static bool _isIgnorable(SpellingFinding place) =>
       fileExtensionOf(place.location.path) == FileExtension.dart;
+
+  /// [_words], worked out again when the report or the sort changed.
+  _WordPlaces _wordPlaces() {
+    final spelling = widget.spelling;
+    final kept = _words;
+    final sameReport = kept != null && identical(kept.report, spelling);
+    if (sameReport && kept.sort == _sort) return kept;
+    return _words = (
+      report: spelling,
+      sort: _sort,
+      places: _placesByWord(spelling.findings, _sort).entries.toList(),
+      inApp: sameReport ? kept.inApp : spelling.appMisspelled.toSet(),
+      score: sameReport ? kept.score : spelling.score,
+      files: sameReport
+          ? kept.files
+          : {for (final f in spelling.findings) f.location.path}.length,
+    );
+  }
 
   /// The places of each unknown word, in the [sort] order.
   static Map<String, List<SpellingFinding>> _placesByWord(

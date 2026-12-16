@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
@@ -58,11 +59,41 @@ class DeadCodeRemover {
   }
 
   /// What removing [metrics]' dead code from the project at
-  /// [projectPath] takes; reads the project's Dart files.
+  /// [projectPath] takes; reads and parses the project's Dart files in a
+  /// background isolate, so the UI stays responsive.
   static Future<DeadCodePlan> plan(
     String projectPath,
     fcheck.ProjectMetrics metrics,
-  ) async {
+  ) => _planInIsolate(
+    projectPath,
+    metrics.deadCodeIssues,
+    analysisRootPath: metrics.analysisRootPath,
+    packageName: metrics.projectName,
+  );
+
+  /// [_plan] run in an isolate, sent only the findings and names it reads.
+  static Future<DeadCodePlan> _planInIsolate(
+    String projectPath,
+    List<fcheck.DeadCodeIssue> issues, {
+    required String analysisRootPath,
+    required String packageName,
+  }) => Isolate.run(
+    () => _plan(
+      projectPath,
+      issues,
+      analysisRootPath: analysisRootPath,
+      packageName: packageName,
+    ),
+  );
+
+  /// What removing the dead code [issues] tell from the project at
+  /// [projectPath] takes, their paths relative to [analysisRootPath].
+  static Future<DeadCodePlan> _plan(
+    String projectPath,
+    List<fcheck.DeadCodeIssue> issues, {
+    required String analysisRootPath,
+    required String packageName,
+  }) async {
     final paths = ProjectPaths(projectPath);
     final contents = <String, String>{};
     for (final folder in paths.sourceDirs) {
@@ -75,21 +106,21 @@ class DeadCodeRemover {
       }
     }
     String relative(String path) => paths.relativeOf(
-      p.isAbsolute(path) ? path : p.join(metrics.analysisRootPath, path),
+      p.isAbsolute(path) ? path : p.join(analysisRootPath, path),
     );
     final kept = <String>[];
     final deleted = _deletedFiles(
       contents,
       {
-        for (final issue in metrics.deadCodeIssues)
+        for (final issue in issues)
           if (issue.type == fcheck.DeadCodeIssueType.deadFile)
             relative(issue.filePath),
       },
-      packageName: metrics.projectName,
+      packageName: packageName,
       kept: kept,
     );
     final byFile = <String, List<fcheck.DeadCodeIssue>>{};
-    for (final issue in metrics.deadCodeIssues) {
+    for (final issue in issues) {
       final path = relative(issue.filePath);
       if (issue.type == fcheck.DeadCodeIssueType.deadFile ||
           deleted.contains(path) ||
@@ -110,17 +141,21 @@ class DeadCodeRemover {
     // for in the files as the removals leave them; keeping a declaration
     // keeps the names it uses, so repeat until none is kept
     var after = _after(others, removals);
+    final names = _FileNames(after);
     for (var changed = true; changed;) {
       changed = false;
       for (final removal in [...removals]) {
         if (!removal.named) continue;
-        final user = _userOf(removal.name, removal.path, after);
+        final user = names.userOf(removal.name, removal.path);
         if (user == null) continue;
         removals.remove(removal);
         kept.add('${removal.where}: $user names it');
         changed = true;
       }
-      if (changed) after = _after(others, removals);
+      if (changed) {
+        after = _after(others, removals);
+        names.update(after);
+      }
     }
     final edited = {
       for (final path in {for (final removal in removals) removal.path})
@@ -257,16 +292,42 @@ class DeadCodeRemover {
   static bool _overrides(MethodDeclaration method) => method.metadata.any(
     (annotation) => annotation.name.name == CodeTaxonomy.overrideAnnotation,
   );
+}
 
-  /// The first file of [others] but [path] naming [name] as a word; null
-  /// when none does: fCheck reports dead what only [path] names.
-  static String? _userOf(String name, String path, Map<String, String> others) {
-    final word = wholeIdentifier(name);
-    return others.entries
-        .where((entry) => entry.key != path && word.hasMatch(entry.value))
-        .firstOrNull
-        ?.key;
+/// The identifiers each file names, by project-relative path, read once
+/// and read again only for the files a change rewrites, so looking for a
+/// name's user is a set lookup per file rather than a search of its text.
+class _FileNames {
+  _FileNames(Map<String, String> files) {
+    update(files);
   }
+
+  /// A run of the characters an identifier is made of, as
+  /// [wholeIdentifier] reads a name's bounds.
+  static final RegExp _identifier = RegExp(r'[\w$]+');
+
+  /// Each file's text, as last read.
+  Map<String, String> _texts = const {};
+
+  /// The identifiers each file names.
+  final Map<String, Set<String>> _names = {};
+
+  /// Reads again the files of [files] whose text changed.
+  void update(Map<String, String> files) {
+    for (final MapEntry(key: path, value: text) in files.entries) {
+      if (identical(_texts[path], text)) continue;
+      _names[path] = {
+        for (final match in _identifier.allMatches(text)) match[0]!,
+      };
+    }
+    _texts = files;
+  }
+
+  /// The first file but [path] naming [name] as a word; null when none
+  /// does: fCheck reports dead what only [path] names.
+  String? userOf(String name, String path) => _texts.keys
+      .where((file) => file != path && _names[file]!.contains(name))
+      .firstOrNull;
 }
 
 /// Finds the declaration a dead code finding names: the class, function,

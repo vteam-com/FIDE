@@ -108,4 +108,27 @@ void main() {
 
     expect(find.text(AppStrings.copyList), findsNothing);
   });
+
+  testWidgets('builds only the findings in view', (tester) async {
+    const count = 500;
+    await show(
+      tester,
+      QualityIssue(
+        label: 'Magic numbers',
+        findings: [
+          for (var line = 1; line <= count; line++)
+            QualityFinding(
+              location: SourceLocation('/project/lib/a.dart', line),
+              text: '$line',
+            ),
+        ],
+        rootPath: '/project',
+      ),
+    );
+
+    expect(
+      find.byType(LocationRow, skipOffstage: false).evaluate().length,
+      lessThan(count),
+    );
+  });
 }

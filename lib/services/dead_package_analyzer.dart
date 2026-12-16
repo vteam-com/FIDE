@@ -40,9 +40,6 @@ class DeadPackageAnalyzer {
   /// fCheck's naming.
   static const String ignoreName = 'fcheck_dead_package';
 
-  /// The analyzer's configuration file, in the project's folder.
-  static const String _analysisOptionsFile = 'analysis_options.yaml';
-
   /// build_runner's configuration file, in a package's folder.
   static const String _buildConfigFile = 'build.yaml';
 
@@ -149,7 +146,7 @@ class DeadPackageAnalyzer {
   /// plugins; none without the file or when it isn't YAML.
   static Set<String> _analysisOptionsPackages(String projectPath) {
     final yaml = ProjectConfigReader.readIfExistsSync(
-      p.join(projectPath, _analysisOptionsFile),
+      ProjectPaths(projectPath).analysisOptions,
     );
     final options = yaml == null ? null : _loadMap(yaml);
     if (options == null) return const {};

@@ -17,10 +17,24 @@ final localModelProvider = NotifierProvider<LocalModelNotifier, String>(
 class LocalModelNotifier extends PersistedNotifier<String> {
   /// The model for the computer's memory ([LocalModel.forMemory]) until
   /// [load] restores the one picked: Qwen3 Coder on 32 GB or more, as
-  /// MiMo, made for 16 GB, is less reliable at multi-file edits.
+  /// MiMo, made for 16 GB, is less reliable at multi-file edits. The
+  /// memory is read, not watched: once read, [load] shows its model, as a
+  /// rebuild would drop the model restored.
   @override
   String initialValue() =>
-      LocalModel.forMemory(ref.watch(systemMemoryGbProvider)).tag;
+      LocalModel.forMemory(ref.read(systemMemoryGbProvider).value).tag;
+
+  /// Shows the model for the computer's memory once it is read, unless
+  /// one was picked meanwhile, then restores the one picked.
+  @override
+  Future<void> load() async {
+    final shown = state;
+    final memory = await ref.read(systemMemoryGbProvider.future);
+    if (ref.mounted && state == shown) {
+      state = LocalModel.forMemory(memory).tag;
+    }
+    await super.load();
+  }
 
   /// The saved tag; a [LocalModel] name, as earlier versions saved, reads
   /// as its tag.

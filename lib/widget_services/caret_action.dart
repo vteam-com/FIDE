@@ -12,6 +12,7 @@ import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/project_editor.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
@@ -91,11 +92,7 @@ enum CaretAction {
   /// The quality issues found on [caret]'s line, each holding only its
   /// findings there, which tone the light bulb and lead its menu.
   static List<QualityIssue> issuesAt(WidgetRef ref, EditorCaret caret) =>
-      QualityIssue.allAt(
-        ref.read(qualityIssuesProvider),
-        caret.filePath,
-        caret.line,
-      );
+      ref.read(qualityIssueIndexProvider).issuesAt(caret.filePath, caret.line);
 
   /// The light bulb's menu for [caret]: the fixes of the issues on its
   /// line ([IssueFix.of]), each issue's How to Fix, then the actions
@@ -128,6 +125,10 @@ enum CaretAction {
       for (final action in values)
         if (action.appliesTo(caret, ref)) action,
     ];
+    // Named after the kind of the gap it closes, looked up once
+    final gapKind = actions.contains(closeCoverageGap)
+        ? _gapAt(ref, caret)?.kind
+        : null;
     final issues = issuesAt(ref, caret);
     return [
       for (final issue in issues) ...[
@@ -147,8 +148,8 @@ enum CaretAction {
       for (final action in actions)
         IconMenuItem(
           value: () => action.run(context, ref, caret),
-          icon: action._gapKindAt(ref, caret)?.actionIcon ?? action.icon,
-          label: action._gapKindAt(ref, caret)?.actionLabel ?? action.label,
+          icon: action._iconFor(gapKind),
+          label: action._labelFor(gapKind),
         ),
       if (actions.isNotEmpty && reveals.isNotEmpty) const PopupMenuDivider(),
       for (final action in reveals)
@@ -216,10 +217,15 @@ enum CaretAction {
     showRightPanelTab(ref.read, RightPanelTab.ai);
   }
 
-  /// The kind of the coverage gap [closeCoverageGap] closes at [caret],
-  /// naming it; null for the other actions.
-  CoverageGapKind? _gapKindAt(WidgetRef ref, EditorCaret caret) =>
-      this == closeCoverageGap ? _gapAt(ref, caret)?.kind : null;
+  /// The action's glyph, [closeCoverageGap]'s that of what closes a gap
+  /// of [gapKind].
+  IconData _iconFor(CoverageGapKind? gapKind) =>
+      (this == closeCoverageGap ? gapKind?.actionIcon : null) ?? icon;
+
+  /// The action's label, [closeCoverageGap]'s naming what closes a gap of
+  /// [gapKind].
+  String _labelFor(CoverageGapKind? gapKind) =>
+      (this == closeCoverageGap ? gapKind?.actionLabel : null) ?? label;
 
   /// The coverage gap the caret's line is in; null when it is in none.
   static CoverageGap? _gapAt(WidgetRef ref, EditorCaret caret) =>
@@ -242,8 +248,11 @@ enum CaretAction {
   }
 
   /// The first word of [caret]'s name the Spelling check flags on its
-  /// line, or null when it flags none there.
+  /// line, or null when it flags none there or hasn't run: the light bulb
+  /// never starts the project-wide check, reading it only once something
+  /// else, such as the Strings tab or the overview, did.
   static String? _unknownWord(WidgetRef ref, EditorCaret caret) {
+    if (!ref.read(spellingProvider.exists)) return null;
     final name = caret.name.toLowerCase();
     final findings = ref.read(spellingProvider).value?.findings ?? const [];
     for (final finding in findings) {

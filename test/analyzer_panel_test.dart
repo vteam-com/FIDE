@@ -10,11 +10,13 @@ import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/panels/right/analyzer_panel.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
 import 'package:fide/providers/view_dialog_review_provider.dart';
 import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/file_mover.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/busy_bar.dart';
@@ -31,6 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_code_formatter.dart';
 import 'fake_file_content_reader.dart';
 import 'open_project_helper.dart';
+import 'widget_test_support.dart';
 
 /// An `Icon` whose color drifted between a view and a widget.
 const RepeatedSettingsReview _review = RepeatedSettingsReview(
@@ -309,13 +312,15 @@ void main() {
     await pumpPanel(tester, _cycleReview, reader: reader);
 
     await tester.tap(find.text('Use Sizes.large'));
+    // The Layers check runs in a background isolate
+    final refused = find.textContaining(
+      'Not fixed: it would add a Layers issue',
+    );
+    await settle(tester, until: () => refused.evaluate().isNotEmpty);
     await tester.pumpAndSettle();
 
     expect(reader.files['/p/lib/a.dart'], 'Icon(size: 32)');
-    expect(
-      find.textContaining('Not fixed: it would add a Layers issue'),
-      findsOneWidget,
-    );
+    expect(refused, findsOneWidget);
   });
 
   testWidgets('a finding code cannot fix says why and offers the AI', (
@@ -406,6 +411,41 @@ void main() {
     expect(find.text('score_card.dart'), findsOneWidget);
     expect(find.text('From lib/screens to lib/widgets'), findsOneWidget);
     expect(find.text('ScoreCard'), findsOneWidget);
+  });
+
+  testWidgets('a file asked for has its card scrolled into view', (
+    tester,
+  ) async {
+    const count = 60;
+    const asked = count - 2;
+    final container = await pumpPanel(
+      tester,
+      null,
+      layout: FileLayoutReview(
+        fileCount: count,
+        packageName: 'demo',
+        moves: [
+          for (var i = 0; i < count; i++)
+            FileMove(
+              category: CodeCategory.widgets,
+              location: SourceLocation('lib/screens/w$i.dart', 1),
+              target: 'lib/widgets/w$i.dart',
+              name: 'W$i',
+            ),
+        ],
+      ),
+      shown: AnalyzerReview.layout,
+    );
+    // Built as they scroll into view: the card asked for is not yet
+    expect(find.text('w$asked.dart', skipOffstage: false), findsNothing);
+
+    container
+        .read(analyzerRevealPathProvider.notifier)
+        .set('/p/lib/screens/w$asked.dart');
+    await tester.pumpAndSettle();
+
+    expect(find.text('w$asked.dart').hitTestable(), findsOneWidget);
+    expect(container.read(analyzerRevealPathProvider), isNull);
   });
 
   testWidgets('a file that cannot move says why, without Move', (tester) async {

@@ -43,6 +43,13 @@ class QuickOpenDialog extends StatefulWidget {
 
 class _QuickOpenDialogState extends State<QuickOpenDialog> {
   final TextEditingController _controller = TextEditingController();
+
+  /// The files, read once for every query typed.
+  late final QuickOpenMatcher _matcher = QuickOpenMatcher(
+    widget.files,
+    rootPath: widget.rootPath,
+  );
+
   late List<String> _results = _rank('');
   int _selected = 0;
 
@@ -146,12 +153,8 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
   }
 
   /// The files best matching [query].
-  List<String> _rank(String query) => QuickOpenMatcher.rank(
-    widget.files,
-    query,
-    rootPath: widget.rootPath,
-    limit: AppMetric.quickOpenMaxResults,
-  );
+  List<String> _rank(String query) =>
+      _matcher.rankFor(query, limit: AppMetric.quickOpenMaxResults);
 
   /// The row for result [index]: its icon and relative path.
   Widget _row(int index) {

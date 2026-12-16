@@ -12,8 +12,11 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/dead_parameter_analyzer.dart';
+import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'resolved_code_helper.dart';
 
 /// Helpers whose parameters every call gives one value: a separator always
 /// the same constant, a flag and a count never passed, a positional
@@ -117,12 +120,7 @@ const String _packageConfig = '''
 
 void main() {
   late String project;
-  final sdkPath = p.join(
-    Platform.environment['FLUTTER_ROOT']!,
-    'bin',
-    'cache',
-    'dart-sdk',
-  );
+  late ReferenceFinder runner;
 
   void write(String path, String content) => File(p.join(project, path))
     ..createSync(recursive: true)
@@ -134,12 +132,57 @@ void main() {
         .resolveSymbolicLinksSync();
     write('pubspec.yaml', 'name: demo\npublish_to: none\n');
     write('.dart_tool/package_config.json', _packageConfig);
+    runner = resolvedCodeOf(project);
   });
 
   tearDown(() => Directory(project).deleteSync(recursive: true));
 
   Future<DeadParameterReport> analyze() =>
-      const DeadParameterAnalyzer().analyze(project, sdkPath);
+      const DeadParameterAnalyzer().analyze(project, runner);
+
+  test('a later run sees the files changed since, and the declarations '
+      'they moved', () async {
+    write(
+      'lib/greet.dart',
+      "String greet(String name, {String greeting = 'Hello'}) =>\n"
+          "    '\$greeting \$name';\n",
+    );
+    write(
+      'lib/uses.dart',
+      "import 'greet.dart';\n\nfinal a = greet('a');\nfinal b = greet('b');\n",
+    );
+    final dead = "greet() greeting neverPassed 'Hello'";
+    expect((await analyze()).parameters.map(_describe), [dead]);
+
+    write(
+      'lib/uses.dart',
+      "import 'greet.dart';\n\nfinal a = greet('a');\n"
+          "final b = greet('b', greeting: 'Hi');\n",
+    );
+    expect((await analyze()).parameters, isEmpty);
+
+    // The declaration moves down: its callers, unchanged, still reach it
+    write(
+      'lib/greet.dart',
+      "// Greetings.\n\nString greet(String name, {String greeting = 'Hello'}) "
+          "=>\n    '\$greeting \$name';\n",
+    );
+    write(
+      'lib/uses.dart',
+      "import 'greet.dart';\n\nfinal a = greet('a');\nfinal b = greet('b');\n",
+    );
+    final moved = (await analyze()).parameters;
+    expect(moved.map(_describe), [dead]);
+    expect(moved.single.location.line, 3);
+
+    File(p.join(project, 'lib', 'uses.dart')).deleteSync();
+    write(
+      'lib/more.dart',
+      "import 'greet.dart';\n\nfinal c = greet('c', greeting: 'Hey');\n"
+          "final d = greet('d', greeting: 'Yo');\n",
+    );
+    expect((await analyze()).parameters, isEmpty);
+  });
 
   test('finds the parameters every call gives one value', () async {
     write('lib/format.dart', _format);
@@ -181,7 +224,7 @@ void main() {
     });
     applied.contents.forEach(write);
 
-    expect(await _problemsIn(project, sdkPath), isEmpty);
+    expect(await _problemsIn(project, testDartSdkPath), isEmpty);
     final format = File(p.join(project, 'lib/format.dart')).readAsStringSync();
     expect(format, contains('String join(List<String> parts) {'));
     expect(format, contains('final items = parts;'));
@@ -223,7 +266,7 @@ void main() {
     });
     applied.contents.forEach(write);
 
-    expect(await _problemsIn(project, sdkPath), isEmpty);
+    expect(await _problemsIn(project, testDartSdkPath), isEmpty);
     final format = File(p.join(project, 'lib/format.dart')).readAsStringSync();
     expect(
       format,

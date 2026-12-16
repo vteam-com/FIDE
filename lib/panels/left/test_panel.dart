@@ -43,11 +43,17 @@ class TestPanel extends ConsumerWidget {
           values: TestView.values,
           selected: shown,
           count: (view) => switch (view) {
-            TestView.quality =>
-              ref.watch(projectQualityProvider)?.issues.length ?? 0,
+            TestView.quality => ref.watch(
+              projectQualityProvider.select(
+                (quality) => quality?.issues.length ?? 0,
+              ),
+            ),
             TestView.tests => 0,
-            TestView.coverage =>
-              ref.watch(coverageProvider).value?.gaps.length ?? 0,
+            TestView.coverage => ref.watch(
+              coverageProvider.select(
+                (report) => report.value?.gaps.length ?? 0,
+              ),
+            ),
           },
           onSelected: ref.read(testViewProvider.notifier).select,
           actions: [

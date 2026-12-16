@@ -2,8 +2,8 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/string_review.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_editor.dart';
-import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/class_split_writer.dart';
@@ -12,7 +12,6 @@ import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:fide/services/quick_fix_runner.dart';
-import 'package:fide/services/reference_finder.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_constants_extractor.dart';
 import 'package:fide/services/string_fixer.dart';
@@ -20,19 +19,6 @@ import 'package:fide/services/string_localizer.dart';
 import 'package:fide/services/string_lookup_passer.dart';
 import 'package:fide/services/string_rewriter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// Finds where the open project uses a declaration; null while no project
-/// is open. Its background analysis stops when the project closes.
-final referenceFinderProvider = Provider<ReferenceFinder?>((ref) {
-  final projectPath = ref.watch(currentProjectPathProvider);
-  if (projectPath == null) return null;
-  final finder = ReferenceFinder(
-    projectPath: projectPath,
-    dartSdkPath: () => requireDartSdkPath(ref),
-  );
-  ref.onDispose(finder.dispose);
-  return finder;
-});
 
 /// Provides the [StringLookupPasser] behind the Pass a Lookup quick fix,
 /// resolving the open project; null while no project is open.
@@ -138,8 +124,9 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     ),
     QuickFix.removeDeadParameters: RemoveDeadParametersHandler(
       ref.read(deadParameterAnalyzerProvider),
-      () => requireDartSdkPath(ref),
-      // Read when it runs: the writer is the open project's
+      // Read when they run: the finder and the writer are the open
+      // project's
+      () => ref.read(referenceFinderProvider),
       () => ref.read(sourceWriterProvider),
     ),
     QuickFix.sortMembers: SortMembersHandler(ref.read(codeReviewProvider)),

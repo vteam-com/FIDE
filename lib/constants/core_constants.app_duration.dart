@@ -95,5 +95,10 @@ class AppDuration {
   /// edits it queued: its 200 ms debounce, plus a margin.
   static const Duration languageServerSyncPause = Duration(milliseconds: 300);
 
+  /// Longest the project's quality waits for the Dart language server to
+  /// analyze what changed, before `dart analyze` runs instead: far longer
+  /// than it takes after a save, as a server never done is stuck.
+  static const Duration languageServerSettle = Duration(seconds: 30);
+
   const AppDuration._();
 }

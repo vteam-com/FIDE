@@ -15,8 +15,7 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/services/app_icon_inspector.dart';
 import 'package:fide/services/repeated_settings_analyzer.dart';
-import 'package:fide/services/flutter_sdk.dart';
-import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/resolved_code_runner.dart';
 import 'package:fide/services/project_overview_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -26,34 +25,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_file_content_reader.dart';
 import 'open_project_helper.dart';
 
-/// A DRY review counting its runs.
+/// A DRY review counting its runs, and recording the resolution each ran
+/// over.
 class _CountingRepeatedSettingsAnalyzer implements RepeatedSettingsAnalyzer {
   int runs = 0;
+
+  /// The resolution each run was given.
+  final Set<ResolvedCodeRunner> runners = {};
 
   @override
   Future<RepeatedSettingsReview> review(
     String projectPath,
-    String sdkPath,
+    ResolvedCodeRunner runner,
   ) async {
     runs++;
+    runners.add(runner);
     return const RepeatedSettingsReview(
       findings: [],
       widgetCount: 0,
       fileCount: 0,
     );
-  }
-}
-
-/// A Flutter SDK counting its lookups of the Dart SDK.
-class _CountingFlutterSdk extends FlutterSdk {
-  _CountingFlutterSdk() : super(const ProcessRunner());
-
-  int lookups = 0;
-
-  @override
-  Future<String?> dartSdkPath() async {
-    lookups++;
-    return '/sdk';
   }
 }
 
@@ -129,13 +120,11 @@ void main() {
   }
 
   test(
-    'a burst of saves runs one DRY review, the SDK looked up once',
+    'a burst of saves runs one DRY review, over the one resolution kept',
     () async {
       final analyzer = _CountingRepeatedSettingsAnalyzer();
-      final sdk = _CountingFlutterSdk();
       final container = open([
         repeatedSettingsAnalyzerProvider.overrideWithValue(analyzer),
-        flutterSdkProvider.overrideWithValue(sdk),
       ]);
       container.listen(repeatedSettingsReviewProvider, (_, _) {});
       await container.read(repeatedSettingsReviewProvider.future);
@@ -145,7 +134,7 @@ void main() {
       await saveBurst(container);
 
       expect(analyzer.runs, 3);
-      expect(sdk.lookups, 1);
+      expect(analyzer.runners, hasLength(1));
     },
   );
 

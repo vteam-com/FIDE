@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:analyzer/dart/ast/ast.dart';
@@ -21,6 +22,7 @@ import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/project_tree_reader.dart';
 import 'package:fide/services/widget_creation.dart';
 import 'package:fide/services/widget_kinds.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 part 'project_categorizer.class_counts.dart';
@@ -38,6 +40,8 @@ part 'project_categorizer.file_facts.dart';
 /// Each file is read at most once per run, and not again in later runs
 /// while it keeps its date and size.
 class ProjectCategorizer {
+  static final Logger _logger = Logger('ProjectCategorizer');
+
   final ProjectTreeReader _reader;
 
   final AssetCategorizer _assets;
@@ -84,7 +88,12 @@ class ProjectCategorizer {
       }
     }
 
-    await _sortByContent(root, nodes, factsOf);
+    final libFiles = _libDartFiles(root);
+    await _readChangedFacts([
+      ...libFiles,
+      ..._files(nodes.values.expand((list) => list)),
+    ]);
+    await _sortByContent(libFiles, nodes, factsOf);
     await _moveDialogs(nodes, factsOf);
 
     final classes = _ClassCounts(code);
@@ -126,22 +135,26 @@ class ProjectCategorizer {
     );
   }
 
-  /// Adds to [nodes] the Dart files of `lib` under [root] no category's
-  /// folder holds, by their facts ([factsOf]): a file building an app is
-  /// a view, one declaring a widget, among the classes of every file of
-  /// `lib`, a widget.
+  /// The Dart files of `lib` under [root].
+  static List<ProjectNode> _libDartFiles(ProjectNode root) {
+    final lib = root.descendantAt(ProjectPaths.libFolder);
+    return lib == null || lib.isFile
+        ? const <ProjectNode>[]
+        : lib.files().where(_isDart).toList();
+  }
+
+  /// Adds to [nodes] the Dart files of [libFiles], those of `lib`, no
+  /// category's folder holds, by their facts ([factsOf]): a file building
+  /// an app is a view, one declaring a widget, among the classes of every
+  /// file of `lib`, a widget.
   static Future<void> _sortByContent(
-    ProjectNode root,
+    List<ProjectNode> libFiles,
     Map<CodeCategory, List<ProjectNode>> nodes,
     Future<_FileFacts?> Function(ProjectNode node) factsOf,
   ) async {
     final categorized = {
       for (final list in nodes.values) ..._files(list).map((node) => node.path),
     };
-    final lib = root.descendantAt(ProjectPaths.libFolder);
-    final libFiles = lib == null || lib.isFile
-        ? const <ProjectNode>[]
-        : lib.files().where(_isDart).toList();
     final kinds = WidgetKinds([
       for (final file in libFiles) ...?(await factsOf(file))?.classes,
     ]);
@@ -239,6 +252,45 @@ class ProjectCategorizer {
 
   static bool _isDart(ProjectNode node) =>
       !node.isDirectory && FileTypeUtils.isDartFile(node.path);
+
+  /// Reads the facts of the Dart and ARB files of [files] not read yet,
+  /// or changed since, all in one background isolate, so no file's code
+  /// is parsed on the UI isolate; a file that can't be read is left to
+  /// [_factsOf].
+  Future<void> _readChangedFacts(Iterable<ProjectNode> files) async {
+    final stamps = <String, FileStamp>{};
+    final contents = <String, String>{};
+    for (final file in files) {
+      final path = file.path;
+      if (stamps.containsKey(path) ||
+          (!FileTypeUtils.isDartFile(path) &&
+              fileExtensionOf(path) != FileExtension.arb)) {
+        continue;
+      }
+      try {
+        final stamp = await _entries.stamp(path);
+        if (stamp == null || _facts[path]?.stamp == stamp) continue;
+        contents[path] = await _contents.read(path);
+        stamps[path] = stamp;
+      } on FileSystemException catch (e) {
+        _logger.fine('Facts of $path left unread: $e');
+      }
+    }
+    if (contents.isEmpty) return;
+    _facts.addAll(await _factsInIsolate(contents, stamps));
+  }
+
+  /// The facts of each file of [contents], by path, as [stamps] describe
+  /// them, read in a background isolate.
+  static Future<Map<String, _FileFacts>> _factsInIsolate(
+    Map<String, String> contents,
+    Map<String, FileStamp> stamps,
+  ) => Isolate.run(
+    () => {
+      for (final MapEntry(key: path, value: content) in contents.entries)
+        path: _FileFacts(path, content, stamps[path]!),
+    },
+  );
 
   /// The facts of the file at [path], read again only when it changed
   /// since the last run; null when it can't be read.

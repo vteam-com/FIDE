@@ -8,6 +8,7 @@ import 'package:fide/models/source_fix.dart';
 import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/quick_fix_providers.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/class_split_writer.dart';
@@ -95,7 +96,7 @@ class AnalyzerFixController extends Notifier<Object?> {
           path: await _reader.readToEdit(p.join(projectPath, path)),
       };
       final applied = fix.applyTo(contents);
-      _refuseNewIssues(layers, applied.contents, packageName);
+      await _refuseNewIssues(layers, applied.contents, packageName);
       count = applied.count;
       final files = {
         for (final MapEntry(key: path, value: content)
@@ -173,20 +174,16 @@ class AnalyzerFixController extends Notifier<Object?> {
   /// Throws when [changed], files' new text by project-relative path,
   /// would add a Layers issue fCheck reports to [before]; checks nothing
   /// when [before] is empty.
-  static void _refuseNewIssues(
+  static Future<void> _refuseNewIssues(
     ImportGraph before,
     Map<String, String> changed,
     String? packageName,
-  ) {
+  ) async {
     if (before.edges.isEmpty) return;
-    final after = before.updated({
+    final added = await before.issuesAddedBy({
       for (final MapEntry(key: path, value: content) in changed.entries)
         if (p.posix.isWithin(ProjectPaths.libFolder, path)) path: content,
     }, packageName: packageName);
-    final added = ImportGraph.compareIssues(
-      before.layerIssues,
-      after.layerIssues,
-    ).added;
     if (added.isNotEmpty) {
       throw StateError(
         'Not fixed: it would add a Layers issue fCheck reports: '

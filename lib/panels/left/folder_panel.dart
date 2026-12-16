@@ -15,6 +15,7 @@ import 'package:fide/widget_services/movable_tree_row.dart';
 import 'package:fide/widget_services/project_drop_target.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/folder_node.dart';
+import 'package:fide/widgets/lazy_row_reveal.dart';
 import 'package:fide/widgets/sub_tab_bar.dart';
 import 'package:fide/widgets/tree_list_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,9 +52,6 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
 
   /// Where a revealed row is scrolled to: the middle of the tree.
   static const double _revealAlignment = 0.5;
-
-  /// Jumps toward a revealed row not built yet before giving up.
-  static const int _revealAttempts = 3;
 
   /// Scrolls the tree, to reveal a row.
   final ScrollController _scrollController = ScrollController();
@@ -111,37 +109,19 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
     await _expandTo(path);
     if (!mounted) return;
     setState(() => _revealedPath = path);
-    _scrollToRevealed(_revealAttempts);
+    _scrollToRevealed();
   }
 
   /// Once the current frame is laid out, scrolls the revealed row into
-  /// view. The tree builds only the rows on screen, so a row far off it is
-  /// first jumped near, up to [attemptsLeft] times, until it is built.
-  void _scrollToRevealed(int attemptsLeft) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final rowContext = _revealedKey.currentContext;
-      if (rowContext != null) {
-        Scrollable.ensureVisible(
-          rowContext,
-          alignment: _revealAlignment,
-          duration: AppDuration.editorScroll,
-        );
-        return;
-      }
-      final index = _rows.indexWhere((row) => row.node.path == _revealedPath);
-      if (index < 0 || attemptsLeft == 0 || !_scrollController.hasClients) {
-        return;
-      }
-      // Rows are about one height: the row sits at its share of the list
-      final position = _scrollController.position;
-      final extent = position.maxScrollExtent + position.viewportDimension;
-      position.jumpTo(
-        (extent * index / _rows.length).clamp(0, position.maxScrollExtent),
-      );
-      _scrollToRevealed(attemptsLeft - 1);
-    });
-  }
+  /// view, jumping near it first while the tree hasn't built it.
+  void _scrollToRevealed() => revealLazyRow(
+    key: _revealedKey,
+    controller: _scrollController,
+    indexOf: () => _rows.indexWhere((row) => row.node.path == _revealedPath),
+    rowCount: () => _rows.length,
+    isMounted: () => mounted,
+    alignment: _revealAlignment,
+  );
 
   @override
   void initState() {

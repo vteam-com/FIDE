@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fide/models/action_outcome.dart';
+import 'package:fide/providers/saves_hold.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -46,11 +47,15 @@ void main() {
     task.report('Writing main.dart…');
     await tester.pump();
     expect(find.text('Writing main.dart…'), findsOneWidget);
+    // Its saves wait to rerun the analyses until its outcome shows
+    final container = ProviderScope.containerOf(context, listen: false);
+    expect(container.read(savesHeld), isTrue);
 
     done.complete(const ActionOutcome.success('main.dart updated'));
     await tester.pump();
     await tester.pump();
     expect(find.text('main.dart updated'), findsOneWidget);
+    expect(container.read(savesHeld), isFalse);
     expect(handed?.message, 'main.dart updated');
     expect(find.text('Writing main.dart…'), findsNothing);
     expect(find.text('Cancel'), findsNothing);

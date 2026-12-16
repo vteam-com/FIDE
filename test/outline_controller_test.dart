@@ -4,12 +4,14 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
+import 'package:fide/models/outline_scopes.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/widget_wrapper.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_controller.dart';
 import 'package:fide/providers/outline_providers.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/flutter_sdk.dart';
@@ -141,6 +143,7 @@ void main() {
   test(
     'the cursor highlights the entry under it and counts its consumers',
     () async {
+      await container.read(openDocumentsProvider.notifier).open(path);
       await _settle();
 
       container.read(editorCursorLineProvider.notifier).set(2);
@@ -170,6 +173,7 @@ void main() {
       File(path).writeAsStringSync(
         'class A {\n  void a() {}\n  void b() {}\n  void c() {}\n}\n',
       );
+      await container.read(openDocumentsProvider.notifier).open(path);
       await _settle();
       await controller().parse();
       final cursor = container.read(editorCursorLineProvider.notifier);
@@ -187,6 +191,38 @@ void main() {
       expect(outline().consumersOf(outline().selected!), hasLength(1));
     },
   );
+
+  test('only the caret in this file\'s editor moves its outline', () async {
+    final other = p.join(folder.path, 'b.dart');
+    File(other).writeAsStringSync('class B {}\n');
+    await container.read(openDocumentsProvider.notifier).open(other);
+    await _settle();
+
+    container.read(editorCursorLineProvider.notifier).set(2);
+
+    expect(outline().selected, isNull);
+  });
+
+  test('the cursor moving within the same entries notifies no one', () async {
+    File(path).writeAsStringSync(
+      'class A {\n  void run() {\n    print(1);\n    print(2);\n  }\n}\n',
+    );
+    await container.read(openDocumentsProvider.notifier).open(path);
+    await _settle();
+    final cursor = container.read(editorCursorLineProvider.notifier)..set(2);
+    var notified = 0;
+    container.listen(outlineControllerProvider(path), (_, _) => notified++);
+
+    cursor.set(3);
+    cursor.set(4);
+    expect(notified, 0);
+    expect(outline().selected?.name, 'run');
+
+    cursor.set(1);
+    expect(notified, 1);
+    expect(outline().selected?.name, 'A');
+    await _settle();
+  });
 
   test('rename rewrites the project and reports the files', () async {
     await _settle();
@@ -291,14 +327,14 @@ void main() {
     const b = OutlineNode(name: 'B', kind: OutlineKind.dartClass, line: 5);
 
     test('is busy while it counts, renames or edits, not once counted', () {
-      expect(const OutlineState(nodes: [a]).isBusy, isFalse);
-      expect(const OutlineState(nodes: [a], countedNode: a).isBusy, isTrue);
+      expect(OutlineState(nodes: [a]).isBusy, isFalse);
+      expect(OutlineState(nodes: [a], countedNode: a).isBusy, isTrue);
       expect(
-        const OutlineState(nodes: [a], countedNode: a, consumers: []).isBusy,
+        OutlineState(nodes: [a], countedNode: a, consumers: []).isBusy,
         isFalse,
       );
       expect(
-        const OutlineState(
+        OutlineState(
           nodes: [a],
           countedNode: a,
           consumers: [],
@@ -306,14 +342,14 @@ void main() {
         ).isBusy,
         isTrue,
       );
-      expect(const OutlineState(nodes: [a], editedWidget: a).isBusy, isTrue);
+      expect(OutlineState(nodes: [a], editedWidget: a).isBusy, isTrue);
     });
 
     test('selects the innermost entry under the cursor', () {
-      const state = OutlineState(nodes: [a, run, b], cursorLine: 3);
+      final state = OutlineState(nodes: [a, run, b], cursorLine: 3);
 
       expect(state.selected, run);
-      expect(const OutlineState(nodes: [a, run, b]).selected, isNull);
+      expect(OutlineState(nodes: [a, run, b]).selected, isNull);
     });
 
     test('highlights the widgets under the cursor but selects their '
@@ -324,14 +360,14 @@ void main() {
         line: 3,
         level: 2,
       );
-      const state = OutlineState(nodes: [a, run, column, b], cursorLine: 3);
+      final state = OutlineState(nodes: [a, run, column, b], cursorLine: 3);
 
       expect(state.isHighlighted(column), isTrue);
       expect(state.selected, run);
     });
 
     test('copyWith replaces the counted entry and its consumers', () {
-      final counted = const OutlineState().copyWith(
+      final counted = OutlineState().copyWith(
         counted: (node: a),
         found: (uses: const <SearchResult>[]),
       );
@@ -343,7 +379,7 @@ void main() {
     });
 
     test('parentOf and classOf find what an entry is nested in', () {
-      const state = OutlineState(nodes: [a, run, b]);
+      final state = OutlineState(nodes: [a, run, b]);
 
       expect(state.parentOf(run), a);
       expect(state.parentOf(a), isNull);
@@ -408,16 +444,51 @@ void main() {
     const b = OutlineNode(name: 'B', kind: OutlineKind.dartClass, line: 5);
     const outline = [a, run, b];
 
-    test('coversLine spans an entry to the next one as deep or less', () {
-      expect(a.coversLine(1, outline), isTrue);
-      expect(a.coversLine(4, outline), isTrue);
-      expect(a.coversLine(5, outline), isFalse);
-      expect(run.coversLine(3, outline), isTrue);
-      expect(run.coversLine(4, outline), isTrue);
+    test('covers spans an entry to the next one as deep or less', () {
+      final scopes = OutlineScopes(outline);
+
+      expect(scopes.covers(a, 1), isTrue);
+      expect(scopes.covers(a, 4), isTrue);
+      expect(scopes.covers(a, 5), isFalse);
+      expect(scopes.covers(run, 3), isTrue);
+      expect(scopes.covers(run, 4), isTrue);
       // The last entry runs to the end
-      expect(b.coversLine(100, outline), isTrue);
-      expect(b.coversLine(4, outline), isFalse);
-      expect(b.coversLine(4, [a]), isFalse);
+      expect(scopes.covers(b, 100), isTrue);
+      expect(scopes.covers(b, 4), isFalse);
+      // An entry outside the outline covers its own line alone
+      expect(OutlineScopes(const [a]).covers(b, 4), isFalse);
+      expect(OutlineScopes(const [a]).covers(b, 5), isTrue);
+    });
+
+    test('covers and parentOf follow nesting, the deepest closing first', () {
+      const inner = OutlineNode(
+        name: 'Inner',
+        kind: OutlineKind.widget,
+        line: 3,
+        level: 2,
+      );
+      const other = OutlineNode(
+        name: 'other',
+        kind: OutlineKind.method,
+        line: 4,
+        level: 1,
+      );
+      final scopes = OutlineScopes(const [a, run, inner, other, b]);
+
+      // Inner and run end where other starts, A where B does
+      expect(scopes.covers(inner, 3), isTrue);
+      expect(scopes.covers(inner, 4), isFalse);
+      expect(scopes.covers(run, 4), isFalse);
+      expect(scopes.covers(other, 4), isTrue);
+      expect(scopes.covers(a, 4), isTrue);
+      expect(scopes.covers(a, 5), isFalse);
+      expect(scopes.parentOf(inner), run);
+      expect(scopes.parentOf(other), a);
+      expect(scopes.parentOf(b), isNull);
+    });
+
+    test('scopes are worked out once per outline', () {
+      expect(OutlineScopes.of(outline), same(OutlineScopes.of(outline)));
     });
 
     test(

@@ -166,4 +166,21 @@ void main() {
     expect(report.testMisspelled, isEmpty);
     expect(report.score, lessThan(AppMetric.maxScore));
   });
+
+  test('off the UI thread, reports as on it, run after run', () async {
+    write('lib/a.dart', '// the adaptive landsacpe here\n');
+    const analyzer = SpellingAnalyzer();
+
+    final first = await analyzer.analyzeOffThread(project.path);
+    write('lib/b.dart', '// another landsacpe\n');
+    final second = await analyzer.analyzeOffThread(project.path);
+
+    expect(first.findings.single.suggestion, 'landscape');
+    expect(second.findings, hasLength(2));
+    expect(
+      second.findings.map((finding) => finding.suggestion),
+      everyElement('landscape'),
+    );
+    expect(second.score, analyzer.analyze(project.path).score);
+  });
 }

@@ -1,7 +1,5 @@
-import 'dart:isolate';
 import 'dart:math' as math;
 
-import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
@@ -25,6 +23,8 @@ import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/dart_references.dart';
 import 'package:fide/services/file_layout_analyzer.dart';
 import 'package:fide/services/parsed_source_file.dart';
+import 'package:fide/services/resolved_code_runner.dart';
+import 'package:fide/services/resolved_units.dart';
 import 'package:fide/services/widget_extraction.dart';
 import 'package:fide/services/widget_kinds.dart';
 import 'package:fide/services/widget_states.dart';
@@ -132,19 +132,22 @@ class RepeatedSettingsAnalyzer {
   /// value to be its default.
   static const int minUses = 3;
 
-  /// Reviews the `lib` folder of the project at [projectPath], resolved
-  /// against the Dart SDK at [sdkPath], off the UI thread.
-  Future<RepeatedSettingsReview> review(String projectPath, String sdkPath) =>
-      Isolate.run(() => _review(projectPath, sdkPath));
-
-  /// [review]'s work, on the background isolate: finds the views, resolves
-  /// every Dart file of `lib`, collects the widgets built, then derives
-  /// each kind of finding from them.
-  static Future<RepeatedSettingsReview> _review(
+  /// Reviews the `lib` folder of the project at [projectPath], its code
+  /// resolved off the UI thread by [runner].
+  Future<RepeatedSettingsReview> review(
     String projectPath,
-    String sdkPath,
+    ResolvedCodeRunner runner,
+  ) => runner.runResolved((units) => reviewResolved(projectPath, units));
+
+  /// The review of the `lib` folder of the project at [projectPath], its
+  /// code resolved by [units]: finds the views, collects the widgets
+  /// every Dart file of `lib` builds, then derives each kind of finding
+  /// from them.
+  static Future<RepeatedSettingsReview> reviewResolved(
+    String projectPath,
+    ResolvedUnits units,
   ) async {
-    final scan = await _ProjectScan.of(projectPath, sdkPath);
+    final scan = await _ProjectScan.of(projectPath, units);
     final collector = scan.collector;
     final calls = collector.calls;
     final findings = [

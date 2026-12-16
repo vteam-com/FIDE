@@ -8,6 +8,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/code_edit_agent_factory.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/saves_hold.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/ai_request_router.dart';
 import 'package:fide/services/chat_model.dart';
@@ -41,11 +42,32 @@ class AiChatNotifier extends Notifier<AiChat> {
     ref.listen(openProjectPath, (previous, next) {
       if (previous != next) reset();
     });
+    listenSelf((_, chat) => _holdSaves(busy: chat.isBusy));
     ref.onDispose(() {
       _cancelToken?.cancel();
       _draftThrottle.cancel();
+      _holdSaves(busy: false);
     });
     return const AiChat();
+  }
+
+  /// Ends the hold on the work saves start taken while a reply or task is
+  /// pending; null while none is.
+  void Function()? _releaseSaves;
+
+  /// Holds back the work saves start while a reply or task is pending
+  /// ([busy]), which every way it ends (its reply, a failure, Stop, a
+  /// project switch) ends: the files an AI task writes, step after step,
+  /// then rerun the project's analyses once, never competing with the
+  /// local model for the CPU meanwhile.
+  void _holdSaves({required bool busy}) {
+    if (busy == (_releaseSaves != null)) return;
+    if (busy) {
+      _releaseSaves = ref.read(savesHoldProvider.notifier).hold();
+    } else {
+      _releaseSaves?.call();
+      _releaseSaves = null;
+    }
   }
 
   /// Decides who answers each prompt and what they are sent, from the

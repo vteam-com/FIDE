@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -11,8 +12,10 @@ import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/code_taxonomy.dart';
+import 'package:fide/models/dart_package_config.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/lookup_field.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unique_name.dart';
@@ -24,6 +27,8 @@ import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/lookup_field_resolver.dart';
 import 'package:fide/services/name_locator.dart';
 import 'package:fide/services/name_uses.dart';
+import 'package:fide/services/resolved_code_runner.dart';
+import 'package:fide/services/resolved_units.dart';
 import 'package:fide/services/superseding_jobs.dart';
 import 'package:fide/services/symbol_renamer.dart';
 import 'package:fide/services/widget_states.dart';
@@ -44,6 +49,7 @@ part 'reference_finder.reference_request.dart';
 part 'reference_finder.reference_worker.dart';
 part 'reference_finder.rename_at_caret_request.dart';
 part 'reference_finder.rename_request.dart';
+part 'reference_finder.resolved_analysis_request.dart';
 
 /// Finds where a project uses a declaration (its consumers), by resolving
 /// the code with the Dart analyzer rather than matching text, so `build`
@@ -52,13 +58,19 @@ part 'reference_finder.rename_request.dart';
 /// The analysis lives in a background isolate started on first use and kept
 /// for later lookups, which then only re-read files changed on disk; it
 /// answers every narrow interface this class implements, so its clients
-/// depend on the one they use and share the one analysis.
+/// depend on the one they use and share the one analysis, the
+/// project-wide analyses resolving the code too ([ResolvedCodeRunner]).
+/// It answers one request at a time, so the unsaved edits or planned
+/// changes a lookup or a compile check overlays are gone before a
+/// project-wide analysis runs; a change to the project's pubspec,
+/// analysis options or package config builds the analysis again.
 class ReferenceFinder
     implements
         CodeNavigator,
         SymbolRenamer,
         LookupFieldResolver,
-        CompileChecker {
+        CompileChecker,
+        ResolvedCodeRunner {
   /// The error message of a [find] or [callees] a newer one replaced
   /// before it started.
   static const String superseded = 'A newer lookup replaced this one';
@@ -116,6 +128,10 @@ class ReferenceFinder
       _request(CheckCompilesRequest(contents, action));
 
   @override
+  Future<T> runResolved<T>(ResolvedAnalysis<T> analysis) =>
+      _request(ResolvedAnalysisRequest(analysis));
+
+  @override
   Future<Map<String, String>> rename({
     required String filePath,
     required int line,
@@ -135,9 +151,16 @@ class ReferenceFinder
   Future<T> _request<T>(ReferenceRequest<T> request) async {
     final worker = await (_worker ??= _spawn());
     final reply = ReceivePort();
+    // A worker ending before it answers, such as once disposed, answers
+    // null, so whoever waits fails instead of waiting forever
+    final isolate = _isolate;
+    isolate?.addOnExitListener(reply.sendPort);
     worker.send((request, reply.sendPort));
-    final (:answer, :error) = await reply.first as _ReferenceReply;
+    final replied = await reply.first as _ReferenceReply?;
+    isolate?.removeOnExitListener(reply.sendPort);
     reply.close();
+    if (replied == null) throw StateError(AppStrings.analysisEnded);
+    final (:answer, :error) = replied;
     if (error != null) throw Exception(error);
     return request.answerFrom(answer);
   }

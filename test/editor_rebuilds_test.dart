@@ -46,9 +46,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(body: CenterPanel(terminalVisible: false)),
-        ),
+        child: const MaterialApp(home: Scaffold(body: CenterPanel())),
       ),
     );
     // The editor loads its icon fonts from the assets for real, then

@@ -21,20 +21,38 @@ final Logger _logger = Logger('ReferenceFinder');
 /// Files are read through an overlay so a rename can be checked against the
 /// analysis before anything is written.
 class _ReferenceWorker {
-  _ReferenceWorker(this._projectPath, String sdkPath)
-    : _analysis = OverlayAnalysis(projectPath: _projectPath, sdkPath: sdkPath);
+  _ReferenceWorker(this._projectPath, this._sdkPath)
+    : _analysis = OverlayAnalysis(projectPath: _projectPath, sdkPath: _sdkPath);
 
   /// A whole Dart identifier.
   static final RegExp _identifier = RegExp('^$identifierPattern\$');
 
-  /// The project's analysis, with a change being checked overlaid.
-  final OverlayAnalysis _analysis;
+  /// The project's analysis, with a change being checked overlaid; built
+  /// again once the project's configuration changes ([_configStamps]).
+  OverlayAnalysis _analysis;
 
   /// The project's analysis contexts.
   AnalysisContextCollection get _collection => _analysis.collection;
 
+  /// The project's files resolved for the project-wide analyses, kept
+  /// from one run to the next; never resolved while a change is overlaid.
+  late ResolvedUnits _units = ResolvedUnits(_collection);
+
   /// The analyzed Dart files, with their modification times and text.
-  final FileTexts _files = FileTexts();
+  FileTexts _files = FileTexts();
+
+  /// Whether a refresh has run: the files it finds after the first are
+  /// new to the analysis, which may have seen them missing.
+  bool _refreshed = false;
+
+  /// The Dart SDK the project is resolved against.
+  final String _sdkPath;
+
+  /// The modification times of the project's configuration files (its
+  /// pubspec, analysis options and package config) at the last refresh,
+  /// `null` for one missing; null before the first: a context reads them
+  /// only when built, so a change builds the analysis again.
+  String? _configStamps;
 
   /// The analyzed project's folder: what it calls elsewhere isn't listed.
   final String _projectPath;
@@ -99,6 +117,9 @@ class _ReferenceWorker {
         LookupFieldsRequest(:final sites) => await _lookupFields(sites),
         CheckCompilesRequest(:final contents, :final action) =>
           await _checkCompiles(contents, action).then((_) => null),
+        final ResolvedAnalysisRequest<Object?> analysis => await analysis.runOn(
+          _units,
+        ),
       };
 
   /// See [ReferenceFinder.find].
@@ -387,24 +408,60 @@ class _ReferenceWorker {
       : _files.mentioning(name);
 
   /// Tells the analysis about Dart files added, changed or deleted since
-  /// the last request.
+  /// the last request, after building it again when the project's
+  /// configuration changed.
   Future<void> _refresh() async {
+    _restartOnConfigChange();
     final seen = <String>{};
     for (final context in _collection.contexts) {
       for (final path in context.contextRoot.analyzedFiles()) {
         if (!FileTypeUtils.isDartFile(path)) continue;
         seen.add(path);
-        if (_files.update(path, File(path).lastModifiedSync())) {
+        final isNew = _refreshed && !_files.knows(path);
+        if (_files.update(path, File(path).lastModifiedSync()) || isNew) {
           context.changeFile(path);
         }
       }
     }
-    for (final path in _files.paths.toList()) {
-      if (seen.contains(path)) continue;
+    final deleted = [
+      for (final path in _files.paths)
+        if (!seen.contains(path)) path,
+    ];
+    for (final path in deleted) {
       _files.remove(path);
       _collection.contextFor(path).changeFile(path);
     }
+    _units.forget(deleted);
+    _refreshed = true;
     await _analysis.applyChanges();
+  }
+
+  /// Builds the analysis again, dropping what it kept, when the project's
+  /// configuration files changed since the last refresh.
+  void _restartOnConfigChange() {
+    final paths = ProjectPaths(_projectPath);
+    final stamps = [
+      for (final path in [
+        paths.pubspec,
+        paths.analysisOptions,
+        p.join(_projectPath, DartPackageConfig.file),
+      ])
+        _modifiedOrNull(path),
+    ].join(' ');
+    final changed = _configStamps != null && stamps != _configStamps;
+    _configStamps = stamps;
+    if (!changed) return;
+    unawaited(_collection.dispose());
+    _analysis = OverlayAnalysis(projectPath: _projectPath, sdkPath: _sdkPath);
+    _units = ResolvedUnits(_collection);
+    _files = FileTexts();
+    _refreshed = false;
+  }
+
+  /// When the file at [path] was last modified; null when it is missing.
+  static DateTime? _modifiedOrNull(String path) {
+    final file = File(path);
+    return file.existsSync() ? file.lastModifiedSync() : null;
   }
 
   /// [path] resolved, or null when it can't be.

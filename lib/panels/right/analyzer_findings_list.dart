@@ -8,11 +8,14 @@ import 'package:fide/models/source_fix.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widgets/empty_state.dart';
+import 'package:fide/widgets/lazy_row_reveal.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+part 'analyzer_findings_list.findings_view.dart';
 
 /// A review of the Analyzer tab for the project at [projectPath], listed
 /// as a section per kind of finding that has any: its title, the kind's
@@ -41,30 +44,6 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
     final revealedPath = revealed == null
         ? null
         : ProjectPaths(projectPath).relativeOf(revealed);
-    final revealedKey = GlobalKey();
-    var isRevealedShown = false;
-    if (revealed != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
-        if (!context.mounted) return;
-        if (ref.read(analyzerRevealPathProvider) == revealed) {
-          ref.read(analyzerRevealPathProvider.notifier).set(null);
-        }
-        if (revealedKey.currentContext case final shown?) {
-          Scrollable.ensureVisible(shown, duration: AppDuration.editorScroll);
-        }
-      });
-    }
-    Widget cardShown(T finding) {
-      final built = card(context, ref, finding, running: running);
-      if (isRevealedShown ||
-          revealedPath == null ||
-          !pathsOf(finding).contains(revealedPath)) {
-        return built;
-      }
-      isRevealedShown = true;
-      return KeyedSubtree(key: revealedKey, child: built);
-    }
-
     final sections = [
       for (final kind in kinds)
         if (findingsOf(kind) case final findings when findings.isNotEmpty)
@@ -76,10 +55,14 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
         message: emptyMessage,
       );
     }
-    return PanelScrollView(
-      children: [
-        for (final (kind, findings) in sections) ...[
-          SectionTitle(
+    // Each row built as it scrolls into view, the first card in the file
+    // asked for revealed
+    final rows = <WidgetBuilder>[];
+    int? revealRow;
+    for (final (kind, findings) in sections) {
+      rows
+        ..add(
+          (_ /*context*/) => SectionTitle(
             labelOf(kind),
             count: findings.length,
             action: sectionAction(
@@ -90,11 +73,23 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
               running: running,
             ),
           ),
-          Text(describe(kind), style: AppTextStyle.secondary(context)),
-          for (final finding in findings) cardShown(finding),
-        ],
-      ],
-    );
+        )
+        ..add(
+          (context) =>
+              Text(describe(kind), style: AppTextStyle.secondary(context)),
+        );
+      for (final finding in findings) {
+        if (revealRow == null &&
+            revealedPath != null &&
+            pathsOf(finding).contains(revealedPath)) {
+          revealRow = rows.length;
+        }
+        rows.add(
+          (_ /*context*/) => card(context, ref, finding, running: running),
+        );
+      }
+    }
+    return _FindingsView(rows: rows, revealed: revealed, revealRow: revealRow);
   }
 
   /// The card of [finding], with its changes, disabled while one is

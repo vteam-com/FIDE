@@ -197,13 +197,16 @@ class _FIDEState extends ConsumerState<FIDE> {
         };
 
         // Settings replace the view, which stays mounted so closing them
-        // returns to it unchanged; it stops painting, so the settings show
-        // on the window's gradient
+        // returns to it unchanged; it stops painting and animating, so the
+        // settings show on the window's gradient and its tickers rest
         final settingsVisible = ref.watch(settingsVisibleProvider);
         return Stack(
           children: [
             Positioned.fill(
-              child: Offstage(offstage: settingsVisible, child: content),
+              child: TickerMode(
+                enabled: !settingsVisible,
+                child: Offstage(offstage: settingsVisible, child: content),
+              ),
             ),
             if (settingsVisible)
               Positioned.fill(

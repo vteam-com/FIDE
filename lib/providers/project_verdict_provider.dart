@@ -10,16 +10,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// done so far, each measure joining as its analysis ends; null until the
 /// project's quality is known.
 final projectVerdictProvider = Provider<ProjectVerdict?>((ref) {
-  final overview = ref.watch(projectOverviewProvider).value;
+  final overview = ref.watch(lastValueOf(projectOverviewProvider));
   final quality = ref.watch(projectQualityProvider);
   if (overview == null || quality == null) return null;
   return ProjectVerdictBuilder.of(
     overview: overview,
     quality: quality,
-    coverage: ref.watch(coverageProvider).value,
-    spelling: ref.watch(spellingProvider).value,
-    contrast: ref.watch(colorContrastProvider).value,
-    appIcons: ref.watch(appIconReviewProvider).value,
+    coverage: ref.watch(lastValueOf(coverageProvider)),
+    spelling: ref.watch(lastValueOf(spellingProvider)),
+    contrast: ref.watch(lastValueOf(colorContrastProvider)),
+    appIcons: ref.watch(lastValueOf(appIconReviewProvider)),
     packages: ref.watch(packageListsProvider),
   );
 });

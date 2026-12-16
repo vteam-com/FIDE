@@ -5,9 +5,11 @@ import 'package:fide/models/coverage_state.dart';
 /// What the last coverage report says of one hand-written Dart file of
 /// `lib`: how many times the tests ran each of its lines and entered each
 /// of its branches, and whether that still holds for the file today.
+/// Its counts are worked out once, as the editor's status bar reads them
+/// at each caret move.
 class FileCoverage {
   /// Creates the coverage of the file at [path].
-  const FileCoverage({
+  FileCoverage({
     required this.path,
     required this.state,
     this.lineHits = const {},
@@ -33,20 +35,22 @@ class FileCoverage {
   final CoverageState state;
 
   /// Branches the tests entered.
-  int get branchesHit => branchHits.values.fold(
+  late final int branchesHit = branchHits.values.fold(
     0,
     (sum, taken) => sum + taken.where((count) => count > 0).length,
   );
 
   /// Instrumented branches.
-  int get branchesFound =>
-      branchHits.values.fold(0, (sum, taken) => sum + taken.length);
+  late final int branchesFound = branchHits.values.fold(
+    0,
+    (sum, taken) => sum + taken.length,
+  );
 
   /// Whether every instrumented line ran and every branch was entered.
   bool get isComplete => uncoveredLines.isEmpty;
 
   /// Lines the tests ran.
-  int get linesHit => lineHits.values.where((hits) => hits > 0).length;
+  late final int linesHit = lineHits.values.where((hits) => hits > 0).length;
 
   /// Instrumented lines.
   int get linesFound => lineHits.length;
@@ -56,12 +60,14 @@ class FileCoverage {
 
   /// The 1-based lines that never ran or start a branch never entered,
   /// in order.
-  List<int> get uncoveredLines => {
-    for (final MapEntry(key: line, value: hits) in lineHits.entries)
-      if (hits == 0) line,
-    for (final MapEntry(key: line, value: taken) in branchHits.entries)
-      if (taken.any((count) => count == 0)) line,
-  }.toList()..sort();
+  late final List<int> uncoveredLines = List.unmodifiable(
+    {
+      for (final MapEntry(key: line, value: hits) in lineHits.entries)
+        if (hits == 0) line,
+      for (final MapEntry(key: line, value: taken) in branchHits.entries)
+        if (taken.any((count) => count == 0)) line,
+    }.toList()..sort(),
+  );
 
   /// This coverage with [gaps].
   FileCoverage withGaps(List<CoverageGap> gaps) => FileCoverage(

@@ -120,7 +120,11 @@ void main() {
   ) async {
     await tester.pumpWidget(_panel());
     await tester.pumpAndSettle();
-    expect(find.byType(FileNameWidget), findsNWidgets(_fileCount));
+    // Only the rows in view are built, not every changed file
+    expect(
+      find.byType(FileNameWidget, skipOffstage: false).evaluate().length,
+      lessThan(_fileCount),
+    );
 
     var rebuiltRows = 0;
     debugOnRebuildDirtyWidget = (element, _) {

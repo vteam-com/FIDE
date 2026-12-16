@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/color_contrast_issues.dart';
 import 'package:fide/models/dart_analysis.dart';
@@ -12,15 +13,20 @@ import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quality_issue_index.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/untranslated_locales.dart';
+import 'package:fide/providers/dart_analysis_run.dart';
 import 'package:fide/providers/follow_busy.dart';
+import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_analysis_provider.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
+import 'package:fide/providers/saves_paused.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/services/project_file_walker.dart';
@@ -38,6 +44,12 @@ final projectOverviewProvider = projectAnalysisProvider<ProjectOverview>((
   final service = ref.watch(projectOverviewServiceProvider);
   return () => service.load(projectPath);
 });
+
+/// The open project's fCheck metrics from its overview, or null until it
+/// is analyzed: the same metrics while it is analyzed again, so what is
+/// worked out of them is worked out again only once the new ones are in.
+final ProviderListenable<fcheck.ProjectMetrics?> overviewCodeProvider =
+    projectOverviewProvider.select((overview) => overview.value?.code);
 
 /// Hands the overview's fCheck analysis, made with fCheck's default
 /// settings, to the quick fixes and the AI reviews, so they analyze the
@@ -83,15 +95,11 @@ Future<bool> _changedSince(
 
 /// What `dart analyze` finds in the current project, or null without
 /// one; run again once saves pause, the next time it is read, stopping
-/// the run a newer save made stale.
-final dartAnalysisProvider = projectAnalysisProvider<DartAnalysis>((
-  ref,
-  projectPath,
-) {
-  final analyzer = ref.watch(dartAnalyzerProvider);
-  final stop = runSuperseded(ref);
-  return () => analyzer.analyze(projectPath, stop: stop);
-});
+/// the run a newer save made stale; read from the Dart language server
+/// instead when it can stand in for it ([dartAnalysisRun]).
+final dartAnalysisProvider = projectAnalysisProvider<DartAnalysis>(
+  dartAnalysisRun,
+);
 
 /// The `dart analyze` run whose output the Info panel cleared, hidden
 /// there until the next run; null when none is. The run itself stays, as
@@ -101,14 +109,21 @@ final clearedDartAnalysisProvider = settableProvider<DartAnalysis?>(
 );
 
 /// The open project's health checks, or null without one; run again once
-/// saves pause, one run at a time.
+/// saves of files other than Dart source pause (pubspec.yaml, an asset:
+/// a code edit changes none of them) and once files added, moved or
+/// deleted pause, one run at a time.
 final healthIndicatorsProvider = projectAnalysisProvider<HealthIndicators>((
   ref,
   projectPath,
 ) {
+  whenSavesPause(
+    ref,
+    ref.invalidateSelf,
+    revisions: [projectTreeRevisionProvider],
+  );
   final checker = ref.watch(healthCheckerProvider);
   return () => checker.check(projectPath);
-});
+}, revision: savedAssetsRevisionProvider);
 
 /// What the color contrast analyzer finds in the current project, or null
 /// without one; run again once saves pause, one run at a time, off the UI
@@ -119,24 +134,30 @@ final colorContrastProvider = isolatedAnalysisProvider(
 );
 
 /// The parameters of the current project's code every call gives the
-/// same value, or null without a project; resolved again once saves pause,
-/// one run at a time, off the UI thread.
+/// same value, or null without a project; run again once saves pause, one
+/// run at a time, off the UI thread, over the code the open project's
+/// [referenceFinderProvider] keeps resolved, so a run resolves only what
+/// the saves changed.
 final deadParametersProvider = projectAnalysisProvider<DeadParameterReport>((
   ref,
   projectPath,
 ) {
   final analyzer = ref.watch(deadParameterAnalyzerProvider);
-  return () async =>
-      analyzer.analyze(projectPath, await requireDartSdkPath(ref));
+  final runner = ref.watch(referenceFinderProvider);
+  return () => analyzer.analyze(projectPath, runner!);
 });
 
 /// The spelling of the current project's Dart code, or null without a
 /// project: its words no known word matches, run again once saves pause,
-/// one run at a time, off the UI thread.
-final spellingProvider = isolatedAnalysisProvider(
-  spellingAnalyzerProvider,
-  (analyzer, projectPath) => analyzer.analyze(projectPath),
-);
+/// one run at a time, off the UI thread, in an isolate keeping the known
+/// words from one run to the next.
+final spellingProvider = projectAnalysisProvider<SpellingReport>((
+  ref,
+  projectPath,
+) {
+  final analyzer = ref.watch(spellingAnalyzerProvider);
+  return () => analyzer.analyzeOffThread(projectPath);
+});
 
 /// The open project's quality: fCheck's score less what `dart analyze`'s
 /// diagnostics, the colors below WCAG 2 level AA, the packages at risk
@@ -147,17 +168,19 @@ final spellingProvider = isolatedAnalysisProvider(
 /// project. The others add their issues once they are done.
 final projectQualityProvider = Provider<ProjectQuality?>((ref) {
   final projectPath = ref.watch(currentProjectPathProvider);
-  final code = ref.watch(projectOverviewProvider).value?.code;
+  final code = ref.watch(overviewCodeProvider);
   if (projectPath == null || code == null) return null;
-  final dart = ref.watch(dartAnalysisProvider);
-  final colors = ref.watch(colorContrastProvider);
+  // Each source's result alone, not whether it runs again, which
+  // projectQualityBusyProvider tells: a run starting changes nothing here
+  final dart = ref.watch(dartAnalysisProvider.select(_settled));
+  final colors = ref.watch(colorContrastProvider.select(_settled));
   // Offline, the packages can't be checked: no issue, nothing deducted,
   // as the Packages card already tells
-  final risks = ref.watch(packageRisksProvider);
+  final risks = ref.watch(packageRisksProvider.select(_settled));
   final deduction =
-      (dart.hasError ? 0 : dart.value?.deduction ?? 0) +
-      (colors.hasError ? 0 : colors.value?.deduction ?? 0) +
-      (risks.hasError ? 0 : risks.value?.deduction ?? 0);
+      (dart.error == null ? dart.value?.deduction ?? 0 : 0) +
+      (colors.error == null ? colors.value?.deduction ?? 0 : 0) +
+      (risks.error == null ? risks.value?.deduction ?? 0 : 0);
   return ProjectQuality(
     score: (code.complianceScore - deduction).clamp(0, AppMetric.maxScore),
     issues: [
@@ -171,13 +194,28 @@ final projectQualityProvider = Provider<ProjectQuality?>((ref) {
         _didNotRun(ColorContrastIssues.title, error)
       else
         ?colors.value?.issue(projectPath),
-      if (!risks.hasError) ...?risks.value?.issues(projectPath),
-      ?ref.watch(deadPackagesProvider).value?.issue(projectPath),
-      ?ref.watch(deadParametersProvider).value?.issue(projectPath),
-      ...?ref.watch(healthIndicatorsProvider).value?.issues(projectPath),
+      if (risks.error == null) ...?risks.value?.issues(projectPath),
+      ?ref.watch(lastValueOf(deadPackagesProvider))?.issue(projectPath),
+      ?ref.watch(lastValueOf(deadParametersProvider))?.issue(projectPath),
+      ...?ref.watch(lastValueOf(healthIndicatorsProvider))?.issues(projectPath),
     ],
   );
 });
+
+/// [source]'s last value, or null until it has one: a run starting, or
+/// ending on the same value, notifies nothing, so what is worked out of
+/// the value is worked out again only for a new one.
+ProviderListenable<T?> lastValueOf<T>(FutureProvider<T?> source) =>
+    source.select((state) => state.value);
+
+/// [state]'s last result: its value and the error of its last run, null
+/// when it ran fine; not whether it runs again.
+_Settled<T> _settled<T>(AsyncValue<T> state) =>
+    (value: state.value, error: state.error);
+
+/// An analysis' last value and its last run's error, as [_settled] reads
+/// them: a record, so two equal results compare equal.
+typedef _Settled<T> = ({T? value, Object? error});
 
 /// The issue telling that the analysis [title] failed with [error].
 QualityIssue _didNotRun(String title, Object error) => QualityIssue(
@@ -213,6 +251,8 @@ typedef ProviderInvalidate = void Function(ProviderOrFamily provider);
 /// pub.dev again too.
 void refreshProjectQuality(ProviderInvalidate invalidate) {
   invalidate(packageUpdatesProvider);
+  // Refreshed, `dart analyze` runs rather than the language server
+  invalidate(dartAnalyzeCheckpointProvider);
   for (final source in _qualitySources) {
     invalidate(source);
   }
@@ -225,10 +265,18 @@ final qualityIssuesProvider = Provider<List<QualityIssue>?>(
   (ref) => ref.watch(projectQualityProvider)?.issues,
 );
 
+/// [qualityIssuesProvider]'s issues by file and line, worked out once per
+/// quality: the editor marks a file's findings, and its light bulb and
+/// the Info tab tell a line's, with a lookup.
+final qualityIssueIndexProvider = Provider<QualityIssueIndex>((ref) {
+  final issues = ref.watch(qualityIssuesProvider);
+  return issues == null ? QualityIssueIndex.empty : QualityIssueIndex(issues);
+});
+
 /// The open project's hardcoded-string and localization issues, or null
 /// until the overview is analyzed.
 final stringIssuesProvider = Provider<List<QualityIssue>?>(
-  (ref) => ref.watch(projectOverviewProvider).value?.code.stringIssues,
+  (ref) => ref.watch(overviewCodeProvider)?.stringIssues,
 );
 
 /// The locales fCheck finds each ARB key of the open project untranslated

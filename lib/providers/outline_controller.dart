@@ -5,12 +5,14 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
+import 'package:fide/models/outline_scopes.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_providers.dart';
 import 'package:fide/providers/project_editor.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/debouncer.dart';
@@ -63,7 +65,11 @@ class OutlineController extends Notifier<OutlineState> {
       ),
       (_, _) => scheduleParse(),
     );
-    ref.listen(editorCursorLineProvider, (_, line) => setCursorLine(line));
+    // Only the caret in this file's editor: another file's lines say
+    // nothing about this outline
+    ref.listen(editorCursorLineProvider, (_, line) {
+      if (ref.read(activeFilePathProvider) == filePath) setCursorLine(line);
+    });
     ref.onDispose(() {
       _parse.cancel();
       _consumers.cancel();
@@ -72,6 +78,12 @@ class OutlineController extends Notifier<OutlineState> {
     unawaited(Future.microtask(parse));
     return OutlineState.loading;
   }
+
+  /// Tells listeners of a new state unless only the cursor moved, within
+  /// the same entries, which shows nothing new.
+  @override
+  bool updateShouldNotify(OutlineState previous, OutlineState next) =>
+      !next.showsAs(previous);
 
   /// Whether entries can be renamed: a project must be open.
   bool get canRename => ref.read(referenceFinderProvider) != null;

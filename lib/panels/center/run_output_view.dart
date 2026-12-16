@@ -24,9 +24,7 @@ class RunOutputView extends ConsumerWidget {
     final platform = ref.watch(selectedPlatformProvider);
     final logKey = RunActions.logKeyOf(platform);
     final hasText = ref.watch(
-      commandRunnerProvider.select(
-        (runs) => runs.logOf(logKey).text.isNotEmpty,
-      ),
+      commandRunnerProvider.select((runs) => !runs.logOf(logKey).isEmpty),
     );
     if (!hasText) return const EmptyLabel(AppStrings.noRunOutput);
     return SplitPanes(

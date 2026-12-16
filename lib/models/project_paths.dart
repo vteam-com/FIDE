@@ -11,6 +11,9 @@ class ProjectPaths {
   /// Creates the locations for the project at [root].
   const ProjectPaths(this.root);
 
+  /// Name of the analyzer's options file, at the project's root.
+  static const String analysisOptionsFile = 'analysis_options.yaml';
+
   /// Name of the build output folder.
   static const String buildFolder = 'build';
 
@@ -94,6 +97,9 @@ class ProjectPaths {
 
   /// The app entry point.
   String get mainDart => p.join(libDir, 'main.dart');
+
+  /// The analyzer's options file.
+  String get analysisOptions => p.join(root, analysisOptionsFile);
 
   /// The package manifest.
   String get pubspec => p.join(root, Pubspec.fileName);

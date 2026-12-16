@@ -452,6 +452,10 @@ class AppStrings {
   /// Why the analyzer could not read [path].
   static String cantAnalyze(String path) => "Can't analyze $path";
 
+  /// Why a request to the project's analysis got no answer: it stopped,
+  /// such as when the project closed.
+  static const String analysisEnded = 'The analysis stopped before answering';
+
   /// Why a folder picked as a project failed to open.
   static const String notAFlutterProject =
       'make sure it is a valid Flutter project';

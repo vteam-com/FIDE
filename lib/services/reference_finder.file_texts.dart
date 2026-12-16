@@ -19,6 +19,9 @@ class FileTexts {
   /// The known files.
   Iterable<String> get paths => _modified.keys;
 
+  /// Whether [path] is known, recorded by [update] and not removed since.
+  bool knows(String path) => _modified.containsKey(path);
+
   /// Records that [path] was last modified at [modified]; true when it was
   /// known with another time, its text then read again on next use.
   bool update(String path, DateTime modified) {

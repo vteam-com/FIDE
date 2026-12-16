@@ -16,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// from its latest analysis, worked out once per analysis for the Repeated
 /// Strings section and its count; empty until the project is analyzed.
 final repeatedStringsProvider = Provider<List<RepeatedString>>((ref) {
-  final metrics = ref.watch(projectOverviewProvider).value?.code;
+  final metrics = ref.watch(overviewCodeProvider);
   return metrics == null ? const [] : RepeatedString.allIn(metrics);
 });
 

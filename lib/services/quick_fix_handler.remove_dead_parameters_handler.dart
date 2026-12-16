@@ -1,32 +1,29 @@
 part of 'quick_fix_handler.dart';
 
-/// Runs [QuickFix.removeDeadParameters]: removes the dead parameters a
-/// fresh analysis finds, as many functions' as one pass can fix.
+/// Runs [QuickFix.removeDeadParameters]: removes the dead parameters an
+/// analysis of the files as saved now finds, as many functions' as one
+/// pass can fix.
 class RemoveDeadParametersHandler implements QuickFixHandler {
-  /// Creates the handler analyzing with [_analyzer], against the Dart SDK
-  /// [_sdkPath] finds, and writing through the writer [_writer] reads,
-  /// null while no project is open.
-  const RemoveDeadParametersHandler(
-    this._analyzer,
-    this._sdkPath,
-    this._writer,
-  );
+  /// Creates the handler analyzing with [_analyzer], the code resolved by
+  /// the runner [_runner] reads, and writing through the writer [_writer]
+  /// reads, each null while no project is open.
+  const RemoveDeadParametersHandler(this._analyzer, this._runner, this._writer);
 
   final DeadParameterAnalyzer _analyzer;
 
-  final Future<String> Function() _sdkPath;
+  final ResolvedCodeRunner? Function() _runner;
 
   final SourceWriter? Function() _writer;
 
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
     final writer = _writer();
-    if (writer == null) return _nothingToDo(AppStrings.noProjectIsOpen);
+    final runner = _runner();
+    if (writer == null || runner == null) {
+      return _nothingToDo(AppStrings.noProjectIsOpen);
+    }
     request.onProgress?.call('Finding the dead parameters');
-    final report = await _analyzer.analyze(
-      request.projectPath,
-      await _sdkPath(),
-    );
+    final report = await _analyzer.analyze(request.projectPath, runner);
     if (report.fixes.isEmpty) {
       return _nothingToDo('No dead parameter code can remove');
     }

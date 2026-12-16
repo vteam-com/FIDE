@@ -13,6 +13,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/preview_scope_notifier.dart';
 import 'package:fide/providers/preview_service_providers.dart';
+import 'package:fide/providers/saves_paused.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/preview_host.dart';
@@ -80,10 +81,8 @@ class PreviewController extends Notifier<PreviewState> {
     ref.listen(selectedFileProvider, (_, file) {
       _enqueue(() => _show(file?.path), kind: _showJob);
     });
-    ref.listen(
-      savedFilesRevisionProvider,
-      (_, _) => _enqueue(_refresh, kind: _refreshJob),
-    );
+    // Once saves pause, and not while a task writes file after file
+    whenSavesPause(ref, () => _enqueue(_refresh, kind: _refreshJob));
     ref.listen(previewScopeProvider, (_, scope) {
       _enqueue(() => _setScope(scope), kind: _scopeJob);
     });

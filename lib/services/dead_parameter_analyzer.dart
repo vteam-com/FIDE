@@ -1,9 +1,6 @@
 import 'dart:io';
-import 'dart:isolate';
 
-import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
-import 'package:analyzer/dart/analysis/session.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/precedence.dart';
 import 'package:analyzer/dart/ast/token.dart';
@@ -18,7 +15,6 @@ import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_parameter.dart';
 import 'package:fide/models/dead_parameter_kind.dart';
 import 'package:fide/models/dead_parameter_report.dart';
-import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
@@ -27,6 +23,8 @@ import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/resolved_code_runner.dart';
+import 'package:fide/services/resolved_units.dart';
 import 'package:path/path.dart' as p;
 
 part 'dead_parameter_analyzer.call_collector.dart';
@@ -83,17 +81,20 @@ class DeadParameterAnalyzer {
     'tool',
   ];
 
-  /// Finds the dead parameters of the project at [projectPath], resolved
-  /// against the Dart SDK at [sdkPath], off the UI thread.
-  Future<DeadParameterReport> analyze(String projectPath, String sdkPath) =>
-      Isolate.run(() => _analyze(projectPath, sdkPath));
-
-  /// [analyze]'s work, on the background isolate: collects every call of
-  /// the project's functions, judges their parameters, then plans the fix
-  /// of each function with dead ones from its declaration, read again.
-  static Future<DeadParameterReport> _analyze(
+  /// Finds the dead parameters of the project at [projectPath], its code
+  /// resolved off the UI thread by [runner].
+  Future<DeadParameterReport> analyze(
     String projectPath,
-    String sdkPath,
+    ResolvedCodeRunner runner,
+  ) => runner.runResolved((units) => analyzeResolved(projectPath, units));
+
+  /// The dead parameters of the project at [projectPath], its code
+  /// resolved by [units]: collects every call of the project's functions,
+  /// judges their parameters, then plans the fix of each function with
+  /// dead ones from its declaration.
+  static Future<DeadParameterReport> analyzeResolved(
+    String projectPath,
+    ResolvedUnits units,
   ) async {
     final folders = [
       for (final folder in _folders)
@@ -104,32 +105,27 @@ class DeadParameterAnalyzer {
       return DeadParameterReport.none;
     }
     final collector = _CallCollector(projectPath, isApp: _isApp(projectPath));
-    final collection = AnalysisContextCollection(
-      includedPaths: folders,
-      sdkPath: sdkPath,
-    );
-    for (final context in collection.contexts) {
-      final paths = context.contextRoot.analyzedFiles().toList()..sort();
-      for (final path in paths) {
-        if (fileExtensionOf(path) != FileExtension.dart) continue;
-        final result = await context.currentSession.getResolvedUnit(path);
-        if (result is ResolvedUnitResult) collector.collect(result);
+    for (final path in units.dartFilesUnder(folders)) {
+      if (await units.unitOf(path) case final result?) {
+        collector.collect(result);
       }
     }
     return _report(
       projectPath,
       collector.candidates(),
       _Layers(ImportGraph(collector.edges), collector.packageName),
+      units,
     );
   }
 
-  /// The report of [candidates], each function's declaration read again
-  /// to find where it reads its parameters and plan its fix, refused when
-  /// it would add an issue to [layers].
+  /// The report of [candidates], each function's declaration, resolved
+  /// by [units], read again to find where it reads its parameters and
+  /// plan its fix, refused when it would add an issue to [layers].
   static Future<DeadParameterReport> _report(
     String projectPath,
     List<_Candidate> candidates,
     _Layers layers,
+    ResolvedUnits units,
   ) async {
     final byFunction = <_Callable, List<_Candidate>>{};
     for (final candidate in candidates) {
@@ -138,10 +134,8 @@ class DeadParameterAnalyzer {
     final parameters = <DeadParameter>[];
     final fixes = <String, SourceFix>{};
     for (final MapEntry(key: callable, value: dead) in byFunction.entries) {
-      final result = await callable.session!.getResolvedUnit(
-        callable.declarationPath!,
-      );
-      if (result is! ResolvedUnitResult) continue;
+      final result = await units.unitOf(callable.declarationPath!);
+      if (result == null) continue;
       final planned = _FixPlanner(
         projectPath,
         result,

@@ -56,10 +56,12 @@ final hostOperatingSystemProvider = Provider<String>(
   (_) => Platform.operatingSystem,
 );
 
-/// The computer's memory in GB, read once ([SystemMemory.gigabytes]);
-/// null when it can't be read. Override in tests to pick the default
-/// local model.
-final systemMemoryGbProvider = Provider<int?>((_) => SystemMemory.gigabytes());
+/// The computer's memory in GB, read once ([SystemMemory.gigabytes]),
+/// without blocking the UI; null when it can't be read. Override in tests
+/// to pick the default local model.
+final systemMemoryGbProvider = FutureProvider<int?>(
+  (_) => SystemMemory.gigabytes(),
+);
 
 /// Provides the [DesktopShell] of the platform FIDE runs on, chosen once.
 final desktopShellProvider = Provider<DesktopShell>(

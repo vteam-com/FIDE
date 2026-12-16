@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/dart_imports.dart';
@@ -44,14 +46,39 @@ class ImportGraph {
   /// its keys.
   final Map<String, Set<String>> edges;
 
-  /// The Layers issues fCheck reports for the graph.
-  List<fcheck.LayersIssue> get layerIssues => fcheck.validateLayers({
-    for (final MapEntry(key: path, value: targets) in edges.entries)
-      path: [
-        for (final target in targets)
-          if (edges.containsKey(target)) target,
-      ],
-  });
+  /// The Layers issues of each graph whose issues were read, kept with it
+  /// (a const class holds no late field), as a review's graph is checked
+  /// against again for each fix it offers.
+  static final Expando<List<fcheck.LayersIssue>> _issuesOf = Expando();
+
+  /// The Layers issues fCheck reports for the graph, worked out once.
+  List<fcheck.LayersIssue> get layerIssues =>
+      _issuesOf[this] ??= fcheck.validateLayers({
+        for (final MapEntry(key: path, value: targets) in edges.entries)
+          path: [
+            for (final target in targets)
+              if (edges.containsKey(target)) target,
+          ],
+      });
+
+  /// The Layers issues the graph after the files of [changed], their new
+  /// text by path, read in the package [packageName], has that this one
+  /// has not; worked out in a background isolate, as both graphs span the
+  /// whole of `lib`. This graph's own issues are kept, so the next change
+  /// checked against it reads them without validating it again.
+  Future<List<fcheck.LayersIssue>> issuesAddedBy(
+    Map<String, String> changed, {
+    String? packageName,
+  }) async {
+    final known = _issuesOf[this];
+    final (before, added) = await Isolate.run(() {
+      final before = known ?? layerIssues;
+      final after = updated(changed, packageName: packageName).layerIssues;
+      return (before, compareIssues(before, after).added);
+    });
+    _issuesOf[this] = before;
+    return added;
+  }
 
   /// The files that depend on each file, by path.
   Map<String, Set<String>> importers() {

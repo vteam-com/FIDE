@@ -14,13 +14,9 @@ typedef SpellingWordList = ({String path, int? line});
 /// planning the words added to them.
 final cspellWordsProvider = Provider<CspellWords>((_) => const CspellWords());
 
-/// Provides the [SpellingFixer] behind Fix Word, reading the files as the
-/// editor does.
+/// Provides the [SpellingFixer] behind Fix Word.
 final spellingFixerProvider = Provider<SpellingFixer>(
-  (ref) => SpellingFixer(
-    reader: ref.read(fileContentReaderProvider),
-    config: ref.read(projectConfigReaderProvider),
-  ),
+  (_) => const SpellingFixer(),
 );
 
 /// Provides the [SpellingIgnorer] behind Ignore in Code, reading the

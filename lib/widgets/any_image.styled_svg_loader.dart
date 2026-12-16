@@ -28,13 +28,15 @@ class StyledSvgLoader extends SvgLoader<void> {
     return SvgStyleInliner.inline(utf8.decode(source, allowMalformed: true));
   }
 
+  // The file by its path, as `FileImage` compares it: a new `File` of the
+  // same path, made on each build, hits flutter_svg's cache
   @override
-  int get hashCode => Object.hash(file, bytes, theme, colorMapper);
+  int get hashCode => Object.hash(file?.path, bytes, theme, colorMapper);
 
   @override
   bool operator ==(Object other) =>
       other is StyledSvgLoader &&
-      other.file == file &&
+      other.file?.path == file?.path &&
       other.bytes == bytes &&
       other.theme == theme &&
       other.colorMapper == colorMapper;

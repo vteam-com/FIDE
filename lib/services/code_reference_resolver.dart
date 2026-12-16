@@ -77,10 +77,8 @@ class CodeReferenceResolver {
         ? text.substring(0, text.length - _callSuffix.length)
         : text;
     if (!_name.hasMatch(name)) return null;
-    final found = await _declarations.find(name);
-    if (found.isEmpty || found.any((each) => each.path != found.first.path)) {
-      return null;
-    }
+    final found = await _declarations.findInOneFile(name);
+    if (found.isEmpty) return null;
     return SourceLocation(
       _files.resolve(found.first.path),
       found.first.declaration.line,

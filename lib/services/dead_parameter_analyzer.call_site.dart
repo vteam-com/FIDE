@@ -19,9 +19,6 @@ class _Callable {
   /// null for one declared elsewhere, never judged.
   String? declarationPath;
 
-  /// The session resolving [declarationPath], to read it again.
-  AnalysisSession? session;
-
   /// What tells [element] apart, whichever element model it comes from:
   /// its library's file, its name's offset, and its owner's and its own
   /// names, as an unnamed constructor has no name offset.

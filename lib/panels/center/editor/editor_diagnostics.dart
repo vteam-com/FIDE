@@ -3,8 +3,10 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quality_issue_index.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/services/dart_language_server.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 /// What a [CodeForge] editor marks in its file, each as a wavy underline,
@@ -16,7 +18,11 @@ import 'package:path/path.dart' as p;
 /// CodeForge shows the server's diagnostics of whichever file the server
 /// reports on, as the server reports on every file of the project: this
 /// puts the editor's file's back each time.
-class EditorDiagnostics {
+///
+/// It notifies its listeners each time what it shows changes, so the
+/// status bar and the light bulb telling the caret line's diagnostics
+/// follow without rebuilding the editor.
+class EditorDiagnostics extends ChangeNotifier {
   /// Creates the diagnostics [_code] shows, the language server's from
   /// [server] when there is one.
   EditorDiagnostics(this._code, {ServerDiagnostics? server})
@@ -45,7 +51,9 @@ class EditorDiagnostics {
   /// change of them from one of another file's.
   List<LspErrors> _fromServer = const [];
 
-  List<QualityIssue>? _issues;
+  /// The project's quality issues of [_filePath], each holding only its
+  /// findings there.
+  List<QualityIssue> _issues = const [];
 
   final ServerDiagnostics? _server;
 
@@ -53,9 +61,11 @@ class EditorDiagnostics {
   List<LspErrors> _shown = const [];
 
   /// Stops following the editor and the server.
+  @override
   void dispose() {
     _code.diagnosticsNotifier.removeListener(_keepShown);
     _server?.removeListener(_onServerChanged);
+    super.dispose();
   }
 
   /// The diagnostics on 0-based [line], most severe first, as one message
@@ -75,11 +85,15 @@ class EditorDiagnostics {
   }
 
   /// Marks the diagnostics of [filePath], the file whose text the editor
-  /// holds: the language server's, then the findings of [issues] located
+  /// holds: the language server's, then the findings [quality] locates
   /// there, findings past the last line skipped; no findings when
-  /// [issues] is null.
-  void show(String filePath, List<QualityIssue>? issues) {
-    _filePath = p.normalize(filePath);
+  /// [quality] is null. Showing the same findings of the same file again
+  /// changes nothing.
+  void show(String filePath, QualityIssueIndex? quality) {
+    final path = p.normalize(filePath);
+    final issues = quality?.issuesIn(path) ?? const <QualityIssue>[];
+    if (path == _filePath && listEquals(issues, _issues)) return;
+    _filePath = path;
     _issues = issues;
     _update();
   }
@@ -117,13 +131,13 @@ class EditorDiagnostics {
     final server = _server;
     final isAnalyzed = server != null && server.analyzes(_filePath);
     _fromServer = isAnalyzed ? server.of(_filePath) : const [];
+    final lineCount = _code.lineCount;
     _shown = [
       ..._fromServer,
-      for (final issue in _issues ?? const <QualityIssue>[])
+      for (final issue in _issues)
         if (!isAnalyzed || issue.title != DartAnalysis.title)
           for (final finding in issue.findings)
-            if (p.equals(finding.location.path, _filePath) &&
-                finding.location.line <= _code.lineCount)
+            if (finding.location.line <= lineCount)
               _lineDiagnostic(
                 finding.location.line - 1,
                 _severityOf(issue.tone),
@@ -131,6 +145,7 @@ class EditorDiagnostics {
               ),
     ];
     _code.diagnosticsNotifier.value = _shown;
+    notifyListeners();
   }
 
   /// The LSP severity marking [tone].

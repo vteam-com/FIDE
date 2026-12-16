@@ -13,23 +13,32 @@ typedef OutputLine = ({String text, bool isError});
 /// Output and error lines captured from the commands a panel runs, in the
 /// order they came, for its console: an immutable value, replaced by a new
 /// one ([apply]) when lines come, so the views selecting it see the
-/// change. It keeps the newest [AppMetric.outputLogMaxLines] lines, and
-/// builds each text once per log rather than on every read.
+/// change. It keeps the newest [AppMetric.outputLogMaxLines] lines, reads
+/// each line's entry ([OutputEntries]) once, as it comes, and builds each
+/// text once per log rather than on every read.
 class OutputLog {
-  /// Creates a log of [lines], the newest kept, after [dropped] lines
-  /// dropped from its head; [failed] when they are those of a failed run.
-  OutputLog._(List<OutputLine> lines, {this.dropped = 0, this.failed = false})
-    : _lines = List.unmodifiable(lines);
+  /// Creates a log of [lines], the newest kept, whose [_entries] are
+  /// read, after [dropped] lines dropped from its head; [failed] when
+  /// they are those of a failed run.
+  OutputLog._(
+    List<OutputLine> lines,
+    this._entries, {
+    this.dropped = 0,
+    this.failed = false,
+  }) : _lines = List.unmodifiable(lines);
 
   /// A log holding [lines], the newest [AppMetric.outputLogMaxLines] kept.
   factory OutputLog.of(Iterable<OutputLine> lines) =>
       empty.apply(OutputLogChange()..addLines(lines));
 
   /// The log with no line.
-  static final OutputLog empty = OutputLog._(const []);
+  static final OutputLog empty = OutputLog._(const [], OutputEntries.empty);
 
   /// The kept lines, in the order they came.
   final List<OutputLine> _lines;
+
+  /// The entries of [_lines], each line read once, as it came.
+  final OutputEntries _entries;
 
   /// Lines dropped from the head to stay within the cap.
   final int dropped;
@@ -56,11 +65,27 @@ class OutputLog {
   /// headed by how many earlier lines were dropped.
   late final String text = _buildText();
 
+  /// The lines of [text], without the newline ending each: every line
+  /// kept, headed by how many earlier lines were dropped.
+  late final List<String> lines = List.unmodifiable([
+    if (dropped > 0) _droppedNote,
+    for (final line in _lines) line.text,
+  ]);
+
+  /// The entries of [lines], the note of the lines dropped an entry of its
+  /// own.
+  late final OutputEntries entries = dropped > 0
+      ? _entries.afterLine()
+      : _entries;
+
   /// The indexes, among the lines of [text], of the error lines.
   late final Set<int> errorLines = Set.unmodifiable({
     for (final (index, line) in _lines.indexed)
       if (line.isError) index + (dropped > 0 ? 1 : 0),
   });
+
+  /// Whether any entry kept is an error ([errorEntries] isn't empty).
+  bool get hasErrorEntries => _entries.countOf(OutputSeverity.error) > 0;
 
   /// Whether any error line is kept.
   bool get hasErrors => _lines.any((line) => line.isError);
@@ -68,14 +93,27 @@ class OutputLog {
   /// Whether no line is kept.
   bool get isEmpty => _lines.isEmpty;
 
+  /// The note heading [text] once lines were dropped.
+  String get _droppedNote => '… $dropped earlier lines dropped';
+
   /// This log with [change] applied: emptied first when it clears it,
-  /// then its lines appended, the oldest dropped beyond the cap.
+  /// then its lines appended, the oldest dropped beyond the cap; only the
+  /// lines appended are read for their entries.
   OutputLog apply(OutputLogChange change) {
     final base = change._clears ? empty : this;
-    final lines = [...base._lines, ...change._lines];
+    final added = change._lines;
+    final lines = [...base._lines, ...added];
     final overflow = max(0, lines.length - AppMetric.outputLogMaxLines);
+    final entries = base._entries.appended(
+      [for (final line in added) line.text],
+      errorLines: {
+        for (final (index, line) in added.indexed)
+          if (line.isError) index,
+      },
+    );
     return OutputLog._(
       lines.sublist(overflow),
+      entries.withoutFirst(overflow),
       dropped: base.dropped + overflow,
       failed: base.failed || change._fails,
     );
@@ -83,18 +121,10 @@ class OutputLog {
 
   /// Builds [errorEntries] from the lines.
   String _buildErrorEntries() {
-    final texts = [for (final line in _lines) line.text];
-    final entries = OutputEntries.of(
-      texts,
-      errorLines: {
-        for (final (index, line) in _lines.indexed)
-          if (line.isError) index,
-      },
-    );
     final buffer = StringBuffer();
-    for (final (:start, :end) in entries.rangesOf(OutputSeverity.error)) {
-      for (final text in texts.sublist(start, end)) {
-        buffer.writeln(text);
+    for (final (:start, :end) in _entries.rangesOf(OutputSeverity.error)) {
+      for (final line in _lines.sublist(start, end)) {
+        buffer.writeln(line.text);
       }
     }
     return buffer.toString();
@@ -104,7 +134,7 @@ class OutputLog {
   String _buildText() {
     if (_lines.isEmpty) return '';
     final buffer = StringBuffer();
-    if (dropped > 0) buffer.writeln('… $dropped earlier lines dropped');
+    if (dropped > 0) buffer.writeln(_droppedNote);
     for (final line in _lines) {
       buffer.writeln(line.text);
     }

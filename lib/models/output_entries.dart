@@ -7,7 +7,8 @@ import 'package:fide/models/output_severity.dart';
 ///
 /// Told from the text alone, as Flutter's tools print it, and the lines
 /// that came on stderr: those are errors, unless they say they are
-/// warnings, as Xcode's do.
+/// warnings, as Xcode's do. Each line is read once, as it comes
+/// ([appended]): streaming output reads only its new lines.
 class OutputEntries {
   /// A line saying it is a warning: `warning:` (Xcode, the analyzer),
   /// `Warning:` (pub, Flutter), `WARNING`, or a `dart analyze` finding.
@@ -38,23 +39,48 @@ class OutputEntries {
   /// The last line of a framed report.
   static final RegExp _frameEnd = RegExp(r'^═+$');
 
+  /// The entries of no line.
+  static final OutputEntries empty = OutputEntries._(const [], const []);
+
   /// The severity of each line, its entry's.
   final List<OutputSeverity> severities;
 
   /// The index of the first line of each entry, in order.
   final List<int> starts;
 
-  const OutputEntries._(this.severities, this.starts);
+  /// Whether the last line read is inside a framed report, which the
+  /// lines [appended] continue.
+  final bool _inFrame;
+
+  /// How many entries are of each severity, counted once.
+  late final Map<OutputSeverity, int> _counts = () {
+    final counts = <OutputSeverity, int>{};
+    for (final start in starts) {
+      counts.update(severities[start], (count) => count + 1, ifAbsent: () => 1);
+    }
+    return counts;
+  }();
+
+  OutputEntries._(this.severities, this.starts, {this._inFrame = false});
 
   /// The entries of [lines], those at [errorLines] having come on stderr.
   factory OutputEntries.of(
     List<String> lines, {
     Set<int> errorLines = const {},
-  }) {
-    final severities = <OutputSeverity>[];
-    final starts = <int>[];
-    var inFrame = false;
-    var severity = OutputSeverity.info;
+  }) => empty.appended(lines, errorLines: errorLines);
+
+  /// How many entries are of [severity].
+  int countOf(OutputSeverity severity) => _counts[severity] ?? 0;
+
+  /// These entries followed by those of [lines], read as they continue
+  /// the last line read, the lines at [errorLines] (counted in [lines])
+  /// having come on stderr; the lines already read are not read again.
+  OutputEntries appended(List<String> lines, {Set<int> errorLines = const {}}) {
+    if (lines.isEmpty) return this;
+    final severities = [...this.severities];
+    final starts = [...this.starts];
+    var inFrame = _inFrame;
+    var severity = severities.lastOrNull ?? OutputSeverity.info;
     for (final (index, line) in lines.indexed) {
       final continues =
           starts.isNotEmpty &&
@@ -62,18 +88,26 @@ class OutputEntries {
               (_continuation.hasMatch(line) && !_finding.hasMatch(line)));
       if (inFrame && _frameEnd.hasMatch(line)) inFrame = false;
       if (!continues) {
-        starts.add(index);
+        starts.add(severities.length);
         severity = _severityOf(line, fromStderr: errorLines.contains(index));
         inFrame = line.startsWith(_frameStart);
       }
       severities.add(severity);
     }
-    return OutputEntries._(severities, starts);
+    return OutputEntries._(
+      List.unmodifiable(severities),
+      List.unmodifiable(starts),
+      inFrame: inFrame,
+    );
   }
 
-  /// How many entries are of [severity].
-  int countOf(OutputSeverity severity) =>
-      starts.where((start) => severities[start] == severity).length;
+  /// These entries after one more line, first, an entry of its own, such
+  /// as a note heading them.
+  OutputEntries afterLine() => OutputEntries._(
+    List.unmodifiable([OutputSeverity.info, ...severities]),
+    List.unmodifiable([0, for (final start in starts) start + 1]),
+    inFrame: _inFrame,
+  );
 
   /// The lines of each entry of [severity], from its first line to the one
   /// after its last.
@@ -87,6 +121,25 @@ class OutputEntries {
               : severities.length,
         ),
   ];
+
+  /// These entries without their first [count] lines; the line left
+  /// first, when it continued an entry, starts it, keeping its severity.
+  OutputEntries withoutFirst(int count) {
+    if (count <= 0) return this;
+    final starts = [
+      for (final start in this.starts)
+        if (start >= count) start - count,
+    ];
+    final severities = count < this.severities.length
+        ? this.severities.sublist(count)
+        : const <OutputSeverity>[];
+    if (severities.isNotEmpty && starts.firstOrNull != 0) starts.insert(0, 0);
+    return OutputEntries._(
+      List.unmodifiable(severities),
+      List.unmodifiable(starts),
+      inFrame: _inFrame,
+    );
+  }
 
   /// The severity of an entry starting with [line].
   static OutputSeverity _severityOf(String line, {required bool fromStderr}) {

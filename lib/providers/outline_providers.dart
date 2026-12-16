@@ -1,7 +1,7 @@
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
-import 'package:fide/providers/quick_fix_providers.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/services/outline_parser.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

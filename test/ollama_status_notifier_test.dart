@@ -102,7 +102,7 @@ void main() {
         ollamaInstallerProvider.overrideWithValue(installer),
         // A 16 GB computer, defaulting to the lightest model
         systemMemoryGbProvider.overrideWithValue(
-          AppMetric.aiSmallModelMinMemoryGb,
+          const AsyncData(AppMetric.aiSmallModelMinMemoryGb),
         ),
       ],
     );
@@ -157,11 +157,35 @@ void main() {
 
   test('a computer with room for Qwen3 Coder starts on it', () {
     final app = ProviderContainer(
-      overrides: [systemMemoryGbProvider.overrideWithValue(48)],
+      overrides: [
+        systemMemoryGbProvider.overrideWithValue(const AsyncData(48)),
+      ],
     );
     addTearDown(app.dispose);
 
     expect(app.read(localModelProvider), LocalModel.qwenCoder.tag);
+  });
+
+  test('the memory read late picks the model, a saved pick winning', () async {
+    for (final (saved, expected) in [
+      (null, LocalModel.qwenCoder.tag),
+      ('llama3:8b', 'llama3:8b'),
+    ]) {
+      SharedPreferences.setMockInitialValues({PrefKeys.localModel: ?saved});
+      final memory = Completer<int?>();
+      final app = ProviderContainer(
+        overrides: [systemMemoryGbProvider.overrideWith((_) => memory.future)],
+      );
+      addTearDown(app.dispose);
+      // Unknown memory until read: the lightest model
+      expect(app.read(localModelProvider), LocalModel.defaultModel.tag);
+
+      final loading = app.read(localModelProvider.notifier).load();
+      memory.complete(48);
+      await loading;
+
+      expect(app.read(localModelProvider), expected);
+    }
   });
 
   test('the client prefers the model picked', () async {
@@ -169,7 +193,7 @@ void main() {
       overrides: [
         ollamaInstallerProvider.overrideWithValue(installer),
         systemMemoryGbProvider.overrideWithValue(
-          AppMetric.aiSmallModelMinMemoryGb,
+          const AsyncData(AppMetric.aiSmallModelMinMemoryGb),
         ),
       ],
     );

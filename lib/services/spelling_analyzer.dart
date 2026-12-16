@@ -7,6 +7,7 @@ import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/services/cspell_words.dart';
 import 'package:fide/services/external_names.dart';
+import 'package:fide/services/kept_isolate.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/spelling_checker.dart';
@@ -22,7 +23,8 @@ import 'package:list_english_words/list_english_words.dart';
 /// the places an `// ignore: fcheck_spelling` comment skips
 /// ([SpellingIgnores]), such as dummy keys in a test.
 ///
-/// Reads the files synchronously, so run it with `Isolate.run`.
+/// Reads the files synchronously: [analyzeOffThread] runs it off the UI
+/// thread.
 class SpellingAnalyzer {
   /// Folders of the project whose Dart files are checked.
   static const List<String> checkedFolders = [
@@ -33,15 +35,46 @@ class SpellingAnalyzer {
   /// Creates the analyzer.
   const SpellingAnalyzer();
 
+  /// The words every project knows: English's, the programming terms and
+  /// Dart's keywords, all of them, as `typedef` and `rethrow`; built once
+  /// per isolate.
+  static final Set<String> _commonWords = {
+    ...list_english_words,
+    ...SpellingChecker.programmingTerms,
+    for (final keyword in Keyword.values) keyword.lexeme,
+  };
+
+  /// The checker of the last run in this isolate, with the project's own
+  /// words it knows besides [_commonWords]: kept while they stay the same,
+  /// so a kept isolate ([KeptIsolate]) builds the known words and suggests
+  /// a correction of each unknown word once, not at every check.
+  static ({Set<String> projectWords, SpellingChecker checker})? _lastChecker;
+
+  /// A checker knowing [_commonWords] and [projectWords], the project's
+  /// own: the last one, when they are the same.
+  static SpellingChecker _checkerKnowing(Set<String> projectWords) {
+    if (_lastChecker case (:final checker, projectWords: final kept)
+        when kept.length == projectWords.length &&
+            kept.containsAll(projectWords)) {
+      return checker;
+    }
+    final checker = SpellingChecker({..._commonWords, ...projectWords});
+    _lastChecker = (projectWords: projectWords, checker: checker);
+    return checker;
+  }
+
+  /// The isolate the checks run in, off the UI thread, keeping their
+  /// known words and suggestions from one check to the next; kept for the
+  /// app's life.
+  static final KeptIsolate _isolate = KeptIsolate('Spelling check');
+
+  /// [analyze], run in an isolate kept for it, off the UI thread.
+  Future<SpellingReport> analyzeOffThread(String projectPath) =>
+      _isolate.run(() => analyze(projectPath));
+
   /// The spelling report of the project at [projectPath].
   SpellingReport analyze(String projectPath) {
-    final checker = SpellingChecker({
-      ...list_english_words,
-      ...SpellingChecker.programmingTerms,
-      // Dart's keywords, all of them, as `typedef` and `rethrow`
-      for (final keyword in Keyword.values) keyword.lexeme,
-      ...const CspellWords().read(projectPath),
-    });
+    final checker = _checkerKnowing(const CspellWords().read(projectPath));
     var checked = 0;
     final words = <String>{};
     final appWords = <String>{};

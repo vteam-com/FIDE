@@ -54,18 +54,12 @@ class HealthChecker {
   /// model downloaded at runtime, never counting; every file without a
   /// repository.
   Future<List<LargeFile>> _largeFiles(String projectPath) async {
-    final carried = await _git.carriedFiles(projectPath);
     final large = <LargeFile>[];
-    await for (final entity in _walker.entities(projectPath)) {
-      if (entity is! File) continue;
-      final path = p.relative(entity.path, from: projectPath);
-      // Git writes its paths with forward slashes on every system
-      if (carried != null &&
-          !carried.contains(p.posix.joinAll(p.split(path)))) {
-        continue;
+    await for (final file in _filesToSize(projectPath)) {
+      final bytes = await _sizeOf(file);
+      if (bytes > _largeFileBytes) {
+        large.add(LargeFile(p.relative(file.path, from: projectPath), bytes));
       }
-      final bytes = await _sizeOf(entity);
-      if (bytes > _largeFileBytes) large.add(LargeFile(path, bytes));
     }
     return large..sort(
       (a, b) => switch (b.bytes.compareTo(a.bytes)) {
@@ -73,6 +67,24 @@ class HealthChecker {
         final bySize => bySize,
       },
     );
+  }
+
+  /// The files whose size counts: those Git lists as carried, sized
+  /// alone without walking the folders; every file the walker lists
+  /// without a repository.
+  Stream<File> _filesToSize(String projectPath) async* {
+    final carried = await _git.carriedFiles(projectPath);
+    if (carried == null) {
+      yield* _walker
+          .entities(projectPath)
+          .where((entity) => entity is File)
+          .cast<File>();
+      return;
+    }
+    for (final path in carried) {
+      // Git writes its paths with forward slashes on every system
+      yield File(p.joinAll([projectPath, ...p.posix.split(path)]));
+    }
   }
 
   /// How many bytes [file] holds; none when it can't be read, like a

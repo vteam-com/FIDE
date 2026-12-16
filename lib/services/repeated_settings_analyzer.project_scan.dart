@@ -24,25 +24,22 @@ class _ProjectScan {
   /// them.
   ImportGraph get graph => ImportGraph(edges);
 
-  /// Scans the `lib` folder of the project at [projectPath], resolved
-  /// against the Dart SDK at [sdkPath].
-  static Future<_ProjectScan> of(String projectPath, String sdkPath) async {
-    final collection = AnalysisContextCollection(
-      includedPaths: [p.join(projectPath, ProjectPaths.libFolder)],
-      sdkPath: sdkPath,
-    );
+  /// Scans the `lib` folder of the project at [projectPath], its code
+  /// resolved by [units].
+  static Future<_ProjectScan> of(
+    String projectPath,
+    ResolvedUnits units,
+  ) async {
     final scan = _ProjectScan._(
       _CallCollector(
         projectPath,
         views: const FileLayoutAnalyzer().viewsOf(projectPath),
       ),
     );
-    for (final context in collection.contexts) {
-      final paths = context.contextRoot.analyzedFiles().toList()..sort();
-      for (final path in paths) {
-        if (!ParsedSourceFile.isHandWrittenDart(path)) continue;
-        final result = await context.currentSession.getResolvedUnit(path);
-        if (result is! ResolvedUnitResult) continue;
+    final lib = p.join(projectPath, ProjectPaths.libFolder);
+    for (final path in units.dartFilesUnder([lib])) {
+      if (!ParsedSourceFile.isHandWrittenDart(path)) continue;
+      if (await units.unitOf(path) case final result?) {
         scan._add(projectPath, path, result);
       }
     }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_files.dart';
@@ -73,12 +74,24 @@ class ProjectFileWalker {
       .cast<File>();
 
   /// When a file under the folder [root], as [walk] finds them, last
-  /// changed; null when it holds none.
+  /// changed; null when it holds none. Walked in a background isolate, as
+  /// a project holds thousands of files to stat; throws a
+  /// [FileSystemException] when a folder can't be listed.
   Future<DateTime?> lastModified(String root) =>
-      walk(root).fold(null, (DateTime? newest, file) {
-        final modified = file.statSync().modified;
-        return newest == null || modified.isAfter(newest) ? modified : newest;
-      });
+      Isolate.run(() => const ProjectFileWalker()._lastModifiedSync(root));
+
+  /// [lastModified] read without waiting, for an isolate.
+  DateTime? _lastModifiedSync(String root) {
+    DateTime? newest;
+    for (final entity in entitiesSync(root)) {
+      if (entity is! File || !ProjectFiles.isListed(entity.path, null)) {
+        continue;
+      }
+      final modified = entity.statSync().modified;
+      if (newest == null || modified.isAfter(newest)) newest = modified;
+    }
+    return newest;
+  }
 
   /// Absolute paths of the Dart files under the folder [root], as [walk]
   /// finds them.

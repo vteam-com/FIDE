@@ -76,6 +76,7 @@ void main() {
       git: GitDiffs(const GitRunner(ProcessRunner())),
       languageServer: server,
     )..load(documents.state.active!);
+    expect(server.shownFiles, {mainPath});
     final diagnostics = EditorDiagnostics(
       session.code,
       server: server.diagnostics,

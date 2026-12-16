@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/saves_paused.dart';
 import 'package:fide/providers/settable.dart';
-import 'package:fide/services/serial_runs.dart';
+import 'package:fide/services/analysis_queue.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
@@ -21,18 +22,24 @@ Future<void> runSuperseded(Ref ref) {
 /// `prepare` returns it.
 typedef ProjectAnalysisRun<T> = Future<T> Function();
 
+/// The queue every [projectAnalysisProvider]'s runs share, so at most
+/// [AppMetric.analysisRunsMax] run at once; kept for the app's life.
+final analysisQueueProvider = Provider<AnalysisQueue>((_) => AnalysisQueue());
+
 /// An analysis of the open project, or null without one: `prepare`, given
 /// the provider's ref and the project's folder, watches what the analysis
-/// depends on and returns its run, which starts once the run before it
-/// ended, one run at a time, on runs the provider owns, and again once
-/// saves pause (see [whenSavesPause]; [revision] picks the saves that
-/// count). A newer save or refresh supersedes a run, before it starts or
-/// while it runs, and its result is then dropped (null).
+/// depends on and returns its run, which waits its turn in the queue all
+/// analyses share ([analysisQueueProvider]), starting once the run of this
+/// analysis before it ended, and runs again once saves pause (see
+/// [whenSavesPause]; [revision] picks the saves that count). A newer save
+/// or refresh supersedes a run, before it starts or while it runs, and its
+/// result is then dropped (null).
 FutureProvider<T?> projectAnalysisProvider<T>(
   ProjectAnalysisRun<T> Function(Ref ref, String projectPath) prepare, {
   SettableProvider<int>? revision,
 }) {
-  final runs = Provider<SerialRuns>((_) => SerialRuns());
+  // This analysis in the queue: its runs never overlap one another
+  final owner = Object();
   return FutureProvider<T?>((ref) async {
     final projectPath = ref.watch(currentProjectPathProvider);
     if (projectPath == null) return null;
@@ -42,8 +49,8 @@ FutureProvider<T?> projectAnalysisProvider<T>(
       revisions: revision == null ? null : [revision],
     );
     final run = prepare(ref, projectPath);
-    final serial = ref.watch(runs);
-    return serial.run(run, isCurrent: () => ref.mounted);
+    final queue = ref.watch(analysisQueueProvider);
+    return queue.run(owner, run, isCurrent: () => ref.mounted);
   });
 }
 

@@ -26,7 +26,7 @@ void main() {
   }
 
   testWidgets('without a report says how to measure it', (tester) async {
-    await pump(tester, const CoverageReport(rootPath: root, measuredAt: null));
+    await pump(tester, CoverageReport(rootPath: root, measuredAt: null));
 
     expect(find.text('No report'), findsOneWidget);
     expect(
@@ -43,7 +43,7 @@ void main() {
       CoverageReport(
         rootPath: root,
         measuredAt: DateTime(2026),
-        files: const [
+        files: [
           FileCoverage(
             path: cart,
             state: CoverageState.measured,

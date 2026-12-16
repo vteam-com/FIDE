@@ -119,12 +119,13 @@ class ProjectFileStore {
     ];
     // The source folders searched first, so the search's own limit never
     // cuts their lines off for a minified script's; the rest only while
-    // they leave room, as it comes last
-    final lines = unseen(
-      await searcher.searchFolders(ProjectPaths(root).sourceDirs, text),
-    );
+    // they leave room, as it comes last, never reading them again
+    final sourceDirs = ProjectPaths(root).sourceDirs;
+    final lines = unseen(await searcher.searchFolders(sourceDirs, text));
     if (lines.length < limit) {
-      lines.addAll(unseen(await searcher.search(root, text)));
+      lines.addAll(
+        unseen(await searcher.search(root, text, skipping: sourceDirs)),
+      );
     }
     // A file named after what is searched comes first in its rank:
     // "dart analyze" filled the 50 lines before dart_analyzer.dart's

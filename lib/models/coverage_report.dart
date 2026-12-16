@@ -12,9 +12,12 @@ import 'package:fide/models/file_coverage.dart';
 /// Complete means every instrumented line ran and every branch was
 /// entered, but the code a `// coverage:ignore-…` comment leaves out,
 /// whose places [ignoredPlaces] counts so it shows.
+///
+/// Its sums, gaps and steps are worked out once, as the views and the
+/// editor read them at each rebuild.
 class CoverageReport {
   /// Creates the report of the project at [rootPath].
-  const CoverageReport({
+  CoverageReport({
     required this.rootPath,
     required this.measuredAt,
     this.files = const [],
@@ -35,17 +38,19 @@ class CoverageReport {
   final String rootPath;
 
   /// Branches the tests entered, in the files measured.
-  int get branchesHit => _sum((file) => file.branchesHit);
+  late final int branchesHit = _sum((file) => file.branchesHit);
 
   /// Instrumented branches of the files measured.
-  int get branchesFound => _sum((file) => file.branchesFound);
+  late final int branchesFound = _sum((file) => file.branchesFound);
 
   /// Share of [branchesFound] the tests entered, in percent.
   int get branchPercent => FileCoverage.percentOf(branchesHit, branchesFound);
 
   /// The declarations of the files measured whose lines never ran, in
   /// the order of the files.
-  List<CoverageGap> get gaps => [for (final file in files) ...file.gaps];
+  late final List<CoverageGap> gaps = List.unmodifiable([
+    for (final file in files) ...file.gaps,
+  ]);
 
   /// Whether the project has a report.
   bool get hasReport => measuredAt != null;
@@ -58,10 +63,10 @@ class CoverageReport {
       );
 
   /// Lines the tests ran, in the files measured.
-  int get linesHit => _sum((file) => file.linesHit);
+  late final int linesHit = _sum((file) => file.linesHit);
 
   /// Instrumented lines of the files measured.
-  int get linesFound => _sum((file) => file.linesFound);
+  late final int linesFound = _sum((file) => file.linesFound);
 
   /// The files no test run loaded, so the report holds none of their
   /// lines.
@@ -72,8 +77,16 @@ class CoverageReport {
 
   /// The path to complete coverage: a step for each kind of gap there is,
   /// the cheapest first, each with the line coverage it leads to.
-  List<CoverageStep> get steps {
-    final byPath = {for (final file in files) file.path: file};
+  late final List<CoverageStep> steps = _steps();
+
+  /// The files by path, for [fileAt].
+  late final Map<String, FileCoverage> _byPath = {
+    for (final file in files) file.path: file,
+  };
+
+  /// Works [steps] out.
+  List<CoverageStep> _steps() {
+    final byPath = _byPath;
     var found = linesFound;
     var hit = linesHit;
     final steps = <CoverageStep>[];
@@ -114,12 +127,7 @@ class CoverageReport {
 
   /// The coverage of the file at [path]; null when it is no hand-written
   /// file of `lib`.
-  FileCoverage? fileAt(String path) {
-    for (final file in files) {
-      if (file.path == path) return file;
-    }
-    return null;
-  }
+  FileCoverage? fileAt(String path) => _byPath[path];
 
   /// The files in [state].
   List<FileCoverage> _inState(CoverageState state) => [

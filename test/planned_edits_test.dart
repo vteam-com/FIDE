@@ -45,10 +45,7 @@ void main() {
 
   test('Fix Word keeps the unsaved edits of an open file', () async {
     final outcome = await edits.apply(
-      () => const SpellingFixer(
-        reader: diskReader,
-        config: diskConfig,
-      ).plan(project.path, 'avaiable', 'available'),
+      () => const SpellingFixer().plan(project.path, 'avaiable', 'available'),
       done: (written) => 'Fixed ${written.length}',
     );
 
@@ -80,10 +77,7 @@ void main() {
 
     final outcome = await edits.apply(
       task: task,
-      () => const SpellingFixer(
-        reader: diskReader,
-        config: diskConfig,
-      ).plan(project.path, 'avaiable', 'available'),
+      () => const SpellingFixer().plan(project.path, 'avaiable', 'available'),
       done: (_) => 'Fixed',
     );
 

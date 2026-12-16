@@ -325,17 +325,18 @@ class AgentFileTools {
         : [for (final match in oldText.allMatches(content)) match.start];
     if (starts.isEmpty) {
       throw FormatException(
-        'old_text not found in $path. ${_nearMatches(content, oldText)}'
-            .truncated(AppMetric.aiEditHintChars),
+        _nearMatches(content, oldText, 'old_text not found in $path. '),
       );
     }
     if (starts.length > 1 && !all) {
+      final excerpts = _FileExcerpts(content);
       throw FormatException(
-        'old_text occurs ${starts.length} times in $path: include more of '
-                'the lines around the one to change, or set replace_all to '
-                'true to change them all.\n'
-                '${[for (final start in starts) _excerpt(content, start, start + oldText.length)].join('\n')}'
-            .truncated(AppMetric.aiEditHintChars),
+        _FileExcerpts.joinedWithin(
+          'old_text occurs ${starts.length} times in $path: include more of '
+          'the lines around the one to change, or set replace_all to '
+          'true to change them all.\n',
+          starts.map((start) => excerpts.of(start, start + oldText.length)),
+        ),
       );
     }
     if (all) {
@@ -349,7 +350,8 @@ class AgentFileTools {
       newText,
     );
     final saved = await write(path, replaced);
-    return '$saved Now ${_excerpt(replaced, start, start + newText.length)}'
+    return '$saved Now '
+            '${_FileExcerpts(replaced).of(start, start + newText.length)}'
         .truncated(AppMetric.aiReadFileChars);
   }
 
@@ -438,42 +440,94 @@ class AgentFileTools {
     }
   }
 
-  /// Where the first line of [oldText], which [content] doesn't hold as
-  /// is, appears once indentation is set aside: most often the model
-  /// mistyped the whitespace. Empty when it appears nowhere either.
-  static String _nearMatches(String content, String oldText) {
+  /// [heading], then where the first line of [oldText], which [content]
+  /// doesn't hold as is, appears once indentation is set aside: most
+  /// often the model mistyped the whitespace; nothing more when it
+  /// appears nowhere either. Cut to [AppMetric.aiEditHintChars], only the
+  /// places that fit read: `}` can be on hundreds of lines.
+  static String _nearMatches(String content, String oldText, String heading) {
     final first = const LineSplitter()
         .convert(oldText)
         .map((line) => line.trim())
         .firstWhere((line) => line.isNotEmpty, orElse: () => '');
-    if (first.isEmpty) return '';
-    final near = [
-      for (final match in first.allMatches(content))
-        _excerpt(content, match.start, match.end),
-    ];
-    return near.isEmpty
-        ? 'Read the file to copy the text exactly.'
-        : 'Its first line is in these lines; copy old_text from them '
-              'exactly, whitespace included:\n${near.join('\n')}';
+    if (first.isEmpty) return heading.truncated(AppMetric.aiEditHintChars);
+    final matches = first.allMatches(content);
+    if (matches.isEmpty) {
+      return '${heading}Read the file to copy the text exactly.'.truncated(
+        AppMetric.aiEditHintChars,
+      );
+    }
+    final excerpts = _FileExcerpts(content);
+    return _FileExcerpts.joinedWithin(
+      '${heading}Its first line is in these lines; copy old_text from them '
+      'exactly, whitespace included:\n',
+      matches.map((match) => excerpts.of(match.start, match.end)),
+    );
+  }
+}
+
+/// Excerpts of a file's text around offsets, its lines split and its line
+/// breaks found once however many excerpts are taken.
+class _FileExcerpts {
+  /// Creates the excerpts of [_content].
+  _FileExcerpts(this._content)
+    : _lines = const LineSplitter().convert(_content);
+
+  /// The text excerpted.
+  final String _content;
+
+  /// Its lines.
+  final List<String> _lines;
+
+  /// Where its lines start, after each line break as
+  /// [TextOffsets.positionOf] counts them.
+  late final LineInfo _lineStarts = LineInfo([
+    0,
+    for (
+      var at = _content.indexOf(_newline);
+      at != -1;
+      at = _content.indexOf(_newline, at + 1)
+    )
+      at + _newline.length,
+  ]);
+
+  /// The line break [_lineStarts] follows.
+  static const String _newline = '\n';
+
+  /// [heading] then [parts], each on its own line, cut to
+  /// [AppMetric.aiEditHintChars] as [TextTruncation.truncated] cuts it,
+  /// the parts past the cut never taken.
+  static String joinedWithin(String heading, Iterable<String> parts) {
+    final text = StringBuffer(heading);
+    var separator = '';
+    for (final part in parts) {
+      if (text.length > AppMetric.aiEditHintChars) break;
+      text
+        ..write(separator)
+        ..write(part);
+      separator = _newline;
+    }
+    return text.toString().truncated(AppMetric.aiEditHintChars);
   }
 
-  /// The lines of [content] from the one holding [start] to the one
-  /// holding [end], with [AppMetric.aiEditContextLines] more on each side,
-  /// exactly as the file has them, under a heading numbering them from 1:
-  /// what an edit made, or where a text is, so the model needn't read the
-  /// file to see it.
-  static String _excerpt(String content, int start, int end) {
-    final lines = const LineSplitter().convert(content);
-    int lineOf(int offset) => TextOffsets.positionOf(content, offset).line - 1;
-    final first = (lineOf(start) - AppMetric.aiEditContextLines).clamp(
+  /// The lines from the one holding [start] to the one holding [end], with
+  /// [AppMetric.aiEditContextLines] more on each side, exactly as the file
+  /// has them, under a heading numbering them from 1: what an edit made,
+  /// or where a text is, so the model needn't read the file to see it.
+  String of(int start, int end) {
+    final first = (_lineOf(start) - AppMetric.aiEditContextLines).clamp(
       0,
-      lines.length,
+      _lines.length,
     );
-    final last = (lineOf(end) + AppMetric.aiEditContextLines + 1).clamp(
+    final last = (_lineOf(end) + AppMetric.aiEditContextLines + 1).clamp(
       first,
-      lines.length,
+      _lines.length,
     );
     return 'lines ${first + 1} to $last:\n'
-        '${lines.sublist(first, last).join('\n')}';
+        '${_lines.sublist(first, last).join('\n')}';
   }
+
+  /// The 0-based line of [offset]: how many line breaks come before it.
+  int _lineOf(int offset) =>
+      _lineStarts.lineAt(offset.clamp(0, _content.length)) - 1;
 }

@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   const path = '/project/lib/a.dart';
-  const coverage = FileCoverage(
+  final coverage = FileCoverage(
     path: path,
     state: CoverageState.measured,
     lineHits: {1: 1, 2: 0},
@@ -46,7 +46,7 @@ void main() {
     expect(controller.gutterDecorations, isEmpty);
 
     marks.show(
-      const FileCoverage(path: path, state: CoverageState.stale),
+      FileCoverage(path: path, state: CoverageState.stale),
       isDirty: false,
       colors: colors,
     );
@@ -61,7 +61,7 @@ void main() {
     ));
     expect(
       EditorCoverage.statusOf(
-        const FileCoverage(path: path, state: CoverageState.notMeasured),
+        FileCoverage(path: path, state: CoverageState.notMeasured),
       )?.label,
       'Coverage not measured',
     );

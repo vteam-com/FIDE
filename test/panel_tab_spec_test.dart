@@ -7,7 +7,10 @@ import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_tab_badges.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/settable.dart';
+import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/providers/side_panel.dart';
 import 'package:fide/widget_services/run_actions.dart';
+import 'package:fide/widget_services/side_panel_tabs.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_tab_header.dart';
 import 'package:fide/widgets/panel_tab_spec.dart';
@@ -155,6 +158,51 @@ void main() {
     await pumpHeader(busy: true);
     expect(ring, findsOneWidget);
     expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
+  });
+
+  testWidgets('a badge flipping rebuilds its header, never the pages', (
+    tester,
+  ) async {
+    var pageBuilds = 0;
+    final tabs = [
+      PanelTabSpec(
+        LeftPanelTab.git,
+        build: () => Builder(
+          builder: (_) {
+            pageBuilds++;
+            return const SizedBox();
+          },
+        ),
+        badge: _countProvider,
+        busy: _busyProvider,
+      ),
+      const PanelTabSpec(LeftPanelTab.run, build: SizedBox.new),
+    ];
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(activeLeftPanelTabProvider.notifier).set(LeftPanelTab.git);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: SidePanelTabs(
+              side: SidePanel.left,
+              tabs: tabs,
+              selected: activeLeftPanelTabProvider,
+            ),
+          ),
+        ),
+      ),
+    );
+    final builds = pageBuilds;
+
+    container.read(_countProvider.notifier).set(4);
+    container.read(_busyProvider.notifier).set(false);
+    await tester.pump();
+
+    expect(find.text('4'), findsOneWidget);
+    expect(pageBuilds, builds);
   });
 
   testWidgets('a project panel gets the open project, else the placeholder', (
