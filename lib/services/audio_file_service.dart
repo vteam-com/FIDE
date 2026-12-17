@@ -63,7 +63,7 @@ class AudioFileService {
       }
     }
     return _inTemporaryFolder((folder) async {
-      final wav = p.join(folder, '$_scratchName.$FileExtension.wav');
+      final wav = p.join(folder, '$_scratchName.${FileExtension.wav}');
       await _convert(path, wav);
       return _decode(await File(wav).readAsBytes(), peakCount);
     });
@@ -71,12 +71,30 @@ class AudioFileService {
 
   /// Saves [clip] to [path], in the format its extension names.
   ///
+  /// The sound is written beside the file, hidden, then moved over it at
+  /// once, so the file is always whole: nothing reading it meanwhile, nor
+  /// a save cut short, ever sees half a sound.
+  ///
   /// Throws a [ProcessException] when no converter writes that format.
   Future<void> save(AudioClip clip, String path) async {
-    final extension = FileTypeUtils.extensionOf(path);
+    final partial = p.join(
+      p.dirname(path),
+      '.${p.basename(path)}.${DataKeys.partialFile}',
+    );
+    try {
+      await _write(clip, partial, FileTypeUtils.extensionOf(path));
+      await File(partial).rename(path);
+    } finally {
+      final left = File(partial);
+      if (left.existsSync()) await left.delete();
+    }
+  }
+
+  /// Writes [clip] to [path] in the format [extension] names.
+  Future<void> _write(AudioClip clip, String path, String extension) async {
     if (extension == FileExtension.wav) return writeWav(clip, path);
     await _inTemporaryFolder((folder) async {
-      final wav = p.join(folder, '$_scratchName.$FileExtension.wav');
+      final wav = p.join(folder, '$_scratchName.${FileExtension.wav}');
       await writeWav(clip, wav);
       final converted = p.join(folder, '$_scratchName.$extension');
       await _convert(wav, converted);

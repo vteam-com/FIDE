@@ -54,7 +54,7 @@ class _ResizableSplitterState extends State<ResizableSplitter> {
         onVerticalDragEnd: widget.isHorizontal ? (_) => _endDrag() : null,
         // The splitter is the gap between two panel islands: it stays
         // transparent so the workspace gradient shows through, and only a
-        // pill grip fades in while the pointer is over it
+        // pill grip shows while the pointer is over it
         child: SizedBox(
           width: widget.isHorizontal
               ? double.infinity
@@ -63,8 +63,7 @@ class _ResizableSplitterState extends State<ResizableSplitter> {
               ? AppSize.splitterThickness
               : double.infinity,
           child: Center(
-            child: AnimatedContainer(
-              duration: AppDuration.splitterHover,
+            child: Container(
               width: widget.isHorizontal
                   ? AppSize.splitterGripLength
                   : AppSize.splitterGripThickness,

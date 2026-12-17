@@ -6,6 +6,10 @@ class DataKeys {
   /// The `content` data id.
   static const String content = 'content';
 
+  /// The extension of a file being written beside the file it replaces,
+  /// moved over it once complete.
+  static const String partialFile = 'partial';
+
   /// The `error` data id.
   static const String error = 'error';
 

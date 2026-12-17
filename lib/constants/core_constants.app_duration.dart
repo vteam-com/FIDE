@@ -5,12 +5,7 @@ class AppDuration {
   /// How long a section takes to expand or collapse.
   static const Duration expand = Duration(milliseconds: 200);
 
-  static const Duration splitterHover = Duration(milliseconds: 150);
   static const Duration editorScroll = Duration(milliseconds: 100);
-
-  /// How long the architecture graph takes to glide to a file or to fit
-  /// the view.
-  static const Duration graphPan = Duration(milliseconds: 300);
 
   /// How long the workspace gradient takes to glide to the active panel.
   static const Duration gradientMove = Duration(milliseconds: 300);

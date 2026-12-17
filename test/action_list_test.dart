@@ -36,7 +36,7 @@ void main() {
   // one shown alone is hit
   final ring = find.descendant(
     of: find.byType(TaskButton).hitTestable(),
-    matching: find.byType(CircularProgressIndicator),
+    matching: find.byType(LoadingIndicator),
   );
   final stop = find.byIcon(Icons.stop_rounded).hitTestable();
 

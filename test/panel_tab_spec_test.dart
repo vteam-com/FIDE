@@ -150,7 +150,7 @@ void main() {
         ),
       ),
     );
-    final ring = find.byType(CircularProgressIndicator);
+    final ring = find.byType(LoadingIndicator);
 
     await pumpHeader(busy: false);
     expect(ring, findsNothing);

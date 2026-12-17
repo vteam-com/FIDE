@@ -62,11 +62,12 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(TaskButton),
-        matching: find.byType(CircularProgressIndicator),
+        matching: find.byType(LoadingIndicator),
       ),
       findsOneWidget,
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
 
     await tester.tap(stop);
     await tester.pumpAndSettle();

@@ -7,7 +7,7 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget button) =>
       tester.pumpWidget(MaterialApp(home: Scaffold(body: button)));
 
-  final ring = find.byType(CircularProgressIndicator);
+  final ring = find.byType(LoadingIndicator);
 
   testWidgets('idle, it runs the task, without a ring', (tester) async {
     var runs = 0;

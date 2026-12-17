@@ -25,10 +25,7 @@ class MessageWidget extends StatefulWidget {
   State<MessageWidget> createState() => _MessageWidgetState();
 }
 
-class _MessageWidgetState extends State<MessageWidget>
-    with TickerProviderStateMixin {
-  late AnimationController _animationController;
-
+class _MessageWidgetState extends State<MessageWidget> {
   /// Fades the message out once the tone's display duration is over.
   Timer? _autoDismissTimer;
 
@@ -36,34 +33,34 @@ class _MessageWidgetState extends State<MessageWidget>
   /// timer fires reports [MessageWidget.onClose] only once.
   bool _dismissing = false;
 
-  late Animation<double> _fadeAnimation;
+  /// Whether the message is faded in: false on its first frame, so it
+  /// fades in from there, and again once it is dismissed.
+  bool _shown = false;
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: AppDuration.messageAnimation,
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-    );
-    _animationController.forward();
-
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_dismissing) setState(() => _shown = true);
+    });
     _autoDismissTimer = Timer(widget.type.messageDuration, _dismiss);
   }
 
   @override
   void dispose() {
     _autoDismissTimer?.cancel();
-    _animationController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fadeAnimation,
+    return AnimatedOpacity(
+      opacity: _shown ? 1 : 0,
+      duration: AppDuration.messageAnimation,
+      curve: Curves.easeInOut,
+      onEnd: () {
+        if (_dismissing) widget.onClose?.call();
+      },
       // Shown in an overlay, outside any Material: this one gives the text
       // the theme's default style (no debug underline) and the buttons
       // their ink
@@ -155,8 +152,8 @@ class _MessageWidgetState extends State<MessageWidget>
     if (_dismissing || !mounted) return;
     _dismissing = true;
     _autoDismissTimer?.cancel();
-    _animationController.reverse().then((_) {
-      if (mounted) widget.onClose?.call();
-    });
+    // Never shown yet: nothing to fade out, so no fade ends to report it
+    if (!_shown) return widget.onClose?.call();
+    setState(() => _shown = false);
   }
 }

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
 import 'package:fide/widgets/canvas_controller.dart';
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Zoom and pan of an [ArchitectureCanvas], gliding from one to the next:
@@ -13,14 +15,16 @@ import 'package:material_ui/material_ui.dart';
 class ArchitectureViewport {
   /// Creates the viewport, its glides ticked by [vsync].
   ArchitectureViewport({required TickerProvider vsync})
-    : _glide = AnimationController(
-        vsync: vsync,
-        duration: AppDuration.graphPan,
-      ) {
+    : _glide = AnimationController.unbounded(vsync: vsync) {
     _glide.addListener(_onGlide);
   }
 
-  /// Glides the view from one zoom and pan to another.
+  /// The spring a glide follows: Material 3 Expressive's standard spatial
+  /// spring, settling with no visible bounce.
+  static const SpringDescription _glideSpring = Springs.standardDefaultSpatial;
+
+  /// Glides the view from one zoom and pan to another, from 0 to 1 along
+  /// [_glideSpring]; unbounded, as a spring may pass its end a little.
   final AnimationController _glide;
 
   /// The zoom and pan [_glide] moves through; null before the first glide.
@@ -101,8 +105,9 @@ class ArchitectureViewport {
     _glideAnimation = Matrix4Tween(
       begin: transformation.value,
       end: end,
-    ).animate(CurvedAnimation(parent: _glide, curve: Curves.easeOut));
-    _glide.forward(from: 0);
+    ).animate(_glide);
+    _glide.value = 0;
+    unawaited(_glide.animateWith(SpringSimulation(_glideSpring, 0, 1, 0)));
   }
 
   /// Moves the view along the running glide.

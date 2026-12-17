@@ -52,10 +52,7 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
           (kind, findings),
     ];
     if (sections.isEmpty) {
-      return EmptyState(
-        icon: StatusTone.success.icon,
-        message: emptyMessage,
-      );
+      return EmptyState(icon: StatusTone.success.icon, message: emptyMessage);
     }
     // Each row built as it scrolls into view, the first card in the file
     // asked for revealed
