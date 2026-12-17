@@ -15,7 +15,7 @@ class AppOpacity {
   /// Primary tint over the panel surface at the light workspace gradient's
   /// core, darkening it to a blue: as dark as the title bar's and the
   /// settings' dim text allows, reading at AA on it.
-  static const double workspaceGlowLight = 0.44;
+  static const double workspaceGlowLight = 0.42;
 
   /// Primary tint over the panel surface at the dark workspace gradient's
   /// core, brightening it to a blue the title bar's dim text still reads

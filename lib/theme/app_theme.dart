@@ -11,6 +11,13 @@ class AppTheme {
   // Single seed color for consistent theming
   static const Color _seedColor = Colors.blue;
 
+  /// How the scheme's palettes grow from [_seedColor]: Material's vibrant
+  /// variant, the seed's blue kept for the primary and its colors livelier
+  /// than the default's pastels, the surfaces staying cool, apart from the
+  /// status colors.
+  static const DynamicSchemeVariant _schemeVariant =
+      DynamicSchemeVariant.vibrant;
+
   /// Text and glyphs drawn on [fill], such as a badge, a message or a red
   /// Stop button: white, the same on every fill, unless white falls short
   /// of [minTextContrast] there, as on the warning orange, then black.
@@ -46,6 +53,7 @@ class AppTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: _seedColor,
       brightness: brightness,
+      dynamicSchemeVariant: _schemeVariant,
     );
     // One color for every line: dividers, header strips, box and popup
     // outlines

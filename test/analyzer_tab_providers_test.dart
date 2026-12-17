@@ -1,12 +1,17 @@
+import 'package:fide/models/analyzer_review.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/repeated_settings_review.dart';
+import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
+import 'package:fide/providers/view_dialog_review_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'open_project_helper.dart';
 
 /// A File Layout review moving [count] files.
 FileLayoutReview _layout(int count) => FileLayoutReview(
@@ -34,6 +39,15 @@ RepeatedSettingsReview _repeated(int count) => RepeatedSettingsReview(
   ],
   widgetCount: count,
   fileCount: count,
+);
+
+/// A Dialogs in Views review finding a dialog in each of [paths].
+ViewDialogReview _dialogs(List<String> paths) => ViewDialogReview(
+  dialogs: [
+    for (final path in paths)
+      ViewDialog(location: SourceLocation(path, 1), shows: 'showDialog'),
+  ],
+  viewCount: paths.length,
 );
 
 void main() {
@@ -80,5 +94,30 @@ void main() {
     await container.read(repeatedSettingsReviewProvider.future);
     await Future<void>.delayed(Duration.zero);
     expect(container.read(analyzerFindingCountProvider), 5);
+  });
+
+  test('the badge counts the dialogs of a Dialogs in Views review the tab '
+      'ran, and Reveal in FIDE Analyzer finds their files', () async {
+    final container = ProviderContainer(
+      overrides: [
+        viewDialogReviewProvider.overrideWith(
+          (_) async => _dialogs(['lib/a_view.dart', 'lib/b_view.dart']),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    openProjectAt(container, '/p');
+    container
+      ..listen(analyzerFindingCountProvider, (_, _) {})
+      ..listen(analyzerFindingFilesProvider, (_, _) {});
+
+    await container.read(viewDialogReviewProvider.future);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(container.read(analyzerFindingCountProvider), 2);
+    expect(container.read(analyzerFindingFilesProvider), {
+      '/p/lib/a_view.dart': AnalyzerReview.dialogs,
+      '/p/lib/b_view.dart': AnalyzerReview.dialogs,
+    });
   });
 }

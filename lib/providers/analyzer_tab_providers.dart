@@ -11,7 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// in order, without starting it: none until it has run.
 final _layoutPathsProvider = follow(
   fileLayoutReviewProvider,
-  (review) => [for (final move in review.value?.moves ?? const []) move.path],
+  (review) => [
+    for (final move in [...?review.value?.moves]) move.path,
+  ],
   none: const <String>[],
 );
 
@@ -35,7 +37,7 @@ final _repeatedPathsProvider = follow(
 final _dialogPathsProvider = follow(
   viewDialogReviewProvider,
   (review) => [
-    for (final dialog in review.value?.dialogs ?? const []) dialog.path,
+    for (final dialog in [...?review.value?.dialogs]) dialog.location.path,
   ],
   none: const <String>[],
 );
