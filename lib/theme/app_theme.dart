@@ -50,6 +50,12 @@ class AppTheme {
     // One color for every line: dividers, header strips, box and popup
     // outlines
     final lineColor = colorScheme.outline.withValues(alpha: AppOpacity.divider);
+    // One shape for every menu, the menu bar's and the popups' alike: the
+    // box corner, outlined in the line color
+    final menuShape = RoundedRectangleBorder(
+      borderRadius: AppRadius.box,
+      side: BorderSide(color: lineColor, width: AppBorderWidth.thin),
+    );
     final base = ThemeData.from(colorScheme: colorScheme, useMaterial3: true);
     final choiceGlyph = WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.selected)
@@ -83,8 +89,8 @@ class AppTheme {
       // Progress in the current Material 3 look: rounded ends, a gap
       // between the progress and its track, a stop at the track's end
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        // Deprecated, yet the one way to opt in until Flutter makes it the
-        // default: drop it then
+        // Flutter's switch to its 2024 look, deprecated from the start as
+        // it goes once that look is the default: remove it then
         // ignore: deprecated_member_use
         year2023: false,
       ),
@@ -104,8 +110,11 @@ class AppTheme {
           iconColor: choiceGlyph,
         ),
       ),
-      menuTheme: const MenuThemeData(
-        style: MenuStyle(shape: WidgetStatePropertyAll(boxShape)),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          shape: WidgetStatePropertyAll(menuShape),
+          elevation: const WidgetStatePropertyAll(AppSpacing.medium),
+        ),
       ),
       dialogTheme: const DialogThemeData(
         shape: RoundedRectangleBorder(borderRadius: AppRadius.islandBox),
@@ -141,11 +150,25 @@ class AppTheme {
         waitDuration: AppDuration.tooltipWait,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.box,
-          side: BorderSide(color: lineColor, width: AppBorderWidth.thin),
-        ),
+        shape: menuShape,
         elevation: AppSpacing.medium,
+      ),
+      // Sliders in the current Material 3 look, sized for a toolbar: a
+      // rounded track, a gap around a bar handle narrowing as it is dragged
+      sliderTheme: SliderThemeData(
+        // Flutter's switch to its 2024 look, deprecated from the start as
+        // it goes once that look is the default: remove it then
+        // ignore: deprecated_member_use
+        year2023: false,
+        trackHeight: AppSpacing.medium,
+        thumbSize: WidgetStateProperty.resolveWith(
+          (states) => Size(
+            states.contains(WidgetState.pressed)
+                ? AppBorderWidth.medium
+                : AppSpacing.tiny,
+            AppIconSize.large,
+          ),
+        ),
       ),
     );
   }
