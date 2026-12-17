@@ -17,8 +17,10 @@ import 'package:material_ui/material_ui.dart';
 /// and the panel buttons, in sight whatever the panels show: while its app
 /// is debugged, Continue while paused, else Pause, the steps, Hot Reload,
 /// Hot Restart, then Stop; otherwise Play, starting a debug run
-/// ([RunActions.startDebugging]), green when [debugReadinessProvider]
-/// knows no problem, orange when it knows one, its tooltip telling which.
+/// ([RunActions.startDebugging]): a filled circle, green when
+/// [debugReadinessProvider] knows no problem, orange when it knows one,
+/// its Play crossed out when the run can't start, its tooltip telling
+/// which.
 class DebugToolbar extends ConsumerWidget {
   /// Creates the toolbar.
   const DebugToolbar({super.key});
@@ -78,8 +80,10 @@ class _DebugControls extends ConsumerWidget {
   }
 }
 
-/// Play, starting a debug run of the open project; disabled while one
-/// starts, as the Run & Debug tab's ring shows it.
+/// Play, starting a debug run of the open project, in a circle filled in
+/// its readiness's tone, crossed out when the run can't start, which then
+/// only shows the Run & Debug tab saying why; disabled while one starts,
+/// as the Run & Debug tab's ring shows it.
 class _PlayButton extends ConsumerWidget {
   const _PlayButton();
 
@@ -93,9 +97,9 @@ class _PlayButton extends ConsumerWidget {
     final tone = readiness.isReady ? StatusTone.success : StatusTone.warning;
     return CompactIconButton(
       key: const Key('keyStartDebugging'),
-      icon: AppIcon.play,
+      icon: readiness.canStart ? AppIcon.play : AppIcon.playBlocked,
       tooltip: starting ? AppStrings.debugStarting : readiness.tooltip,
-      color: tone.glyphOnWorkspace(Theme.of(context).colorScheme),
+      fill: tone.glyphOnWorkspace(Theme.of(context).colorScheme),
       onPressed: starting ? null : () => RunActions.startDebugging(ref),
     );
   }

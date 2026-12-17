@@ -88,6 +88,10 @@ class AppIcon {
   /// run, and the debug toolbar's Continue.
   static const IconData play = Icons.play_arrow_rounded;
 
+  /// Play crossed out: the title bar's Play while a debug run can't start,
+  /// the project lacking the platform or the computer unable to build it.
+  static const IconData playBlocked = Icons.play_disabled_rounded;
+
   /// Stops a running task or app: a task button's Stop, the debug
   /// toolbar's.
   static const IconData stop = Icons.stop_rounded;

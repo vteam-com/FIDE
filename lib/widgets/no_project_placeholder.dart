@@ -1,5 +1,6 @@
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/widgets/empty_state.dart';
+import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -14,11 +15,8 @@ class NoProjectPlaceholder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loadingPath = ref.watch(loadingProjectPathProvider);
     if (loadingPath != null) {
-      return EmptyState(
+      return LoadingPlaceholder(
         message: 'Loading ${p.basename(loadingPath)}…',
-        // Material 3 Expressive's loading indicator, morphing on its own
-        // layer, so each frame repaints it alone, not the panel around it
-        child: const RepaintBoundary(child: LoadingIndicator()),
       );
     }
     return const EmptyState(

@@ -3,8 +3,9 @@ import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A wizard step's header: its number in a circle, its title, and a rule
-/// to the edge.
+/// A wizard step's header: its number in Material 3 Expressive's scalloped
+/// shape, the one a running task's ring turns, its title, and a rule to
+/// the edge.
 class StepHeader extends StatelessWidget {
   /// Creates the header of step [number], titled [title].
   const StepHeader({super.key, required this.number, required this.title});
@@ -21,10 +22,11 @@ class StepHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: AppIconSize.large,
-          height: AppIconSize.large,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
+          // A control's height, so the scallops have room around the number
+          width: AppSize.compactControl,
+          height: AppSize.compactControl,
+          decoration: ShapeDecoration(
+            shape: MaterialShapeBorder(shape: MaterialShapes.cookie9Sided),
             color: colorScheme.primary,
           ),
           child: Center(

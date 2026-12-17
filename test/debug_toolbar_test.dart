@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/debug_readiness.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/status_tone.dart';
@@ -59,9 +60,9 @@ Future<ProviderContainer> _pumpToolbar(
   return ProviderScope.containerOf(tester.element(find.byType(DebugToolbar)));
 }
 
-/// The color of the Play button's glyph.
-Color? _playColor(WidgetTester tester) =>
-    tester.widget<CompactIconButton>(find.byKey(_play)).color;
+/// The Play button.
+CompactIconButton _playButton(WidgetTester tester) =>
+    tester.widget<CompactIconButton>(find.byKey(_play));
 
 void main() {
   testWidgets('Play is green when nothing is known in the way of debugging', (
@@ -71,23 +72,27 @@ void main() {
 
     expect(find.byKey(_play), findsOneWidget);
     expect(
-      _playColor(tester),
+      _playButton(tester).fill,
       StatusTone.success.glyphOnWorkspace(AppTheme.lightTheme.colorScheme),
     );
+    expect(_playButton(tester).icon, AppIcon.play);
     expect(find.byTooltip(_ready.tooltip), findsOneWidget);
   });
 
-  testWidgets('Play is orange on a platform the computer cannot build, and '
-      'shows the Run & Debug tab without starting a run', (tester) async {
+  testWidgets('Play is orange and crossed out on a platform the computer '
+      'cannot build, and shows the Run & Debug tab without starting a run', (
+    tester,
+  ) async {
     final container = await _pumpToolbar(tester, _linuxOnMac);
 
     await tester.tap(find.byKey(_play));
     await tester.pump();
 
     expect(
-      _playColor(tester),
+      _playButton(tester).fill,
       StatusTone.warning.glyphOnWorkspace(AppTheme.lightTheme.colorScheme),
     );
+    expect(_playButton(tester).icon, AppIcon.playBlocked);
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
     expect(find.byTooltip(_linuxOnMac.tooltip), findsOneWidget);
   });

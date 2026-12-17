@@ -257,6 +257,19 @@ void main() {
         }
       }
     });
+
+    test('the title bar\'s Play glyph reads on its $brightness circle', () {
+      // Filled in its readiness's tone, ready or not
+      for (final tone in [StatusTone.success, StatusTone.warning]) {
+        final fill = tone.glyphOnWorkspace(colorScheme);
+        expectContrast(
+          AppTheme.onFill(fill),
+          fill,
+          AppTheme.minGlyphContrast,
+          'Play on its ${tone.name} circle',
+        );
+      }
+    });
   }
 
   test('every terminal color but black reads on its background', () {

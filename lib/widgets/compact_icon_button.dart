@@ -1,9 +1,13 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/svg_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A small, unpadded icon button for toolbars and panel headers; a
-/// [selected] one, such as a toggle that is on, shows in the primary color.
+/// [selected] one, such as a toggle that is on, shows in the primary color,
+/// and one given a [fill] is a filled circle, its glyph in
+/// [AppTheme.onFill], for an action that must stand out, such as the title
+/// bar's Play or a task's Stop.
 class CompactIconButton extends StatelessWidget {
   /// Creates a button showing [icon] that calls [onPressed].
   const CompactIconButton({
@@ -12,6 +16,7 @@ class CompactIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.color,
+    this.fill,
     this.selected = false,
   }) : svgAsset = null,
        iconSize = AppIconSize.medium,
@@ -27,6 +32,7 @@ class CompactIconButton extends StatelessWidget {
     this.color,
     this.selected = false,
   }) : svgAsset = null,
+       fill = null,
        iconSize = AppIconSize.panelHeader,
        size = AppSize.panelHeaderHeight;
 
@@ -39,11 +45,22 @@ class CompactIconButton extends StatelessWidget {
     this.selected = false,
   }) : icon = null,
        color = null,
+       fill = null,
        iconSize = AppIconSize.medium,
        size = AppSize.compactControl;
 
+  /// The button as drawn, on every platform: no touch target padding
+  /// around it.
+  static const ButtonStyle _shrinkWrapped = ButtonStyle(
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
+
   /// Icon color; the theme's when null.
   final Color? color;
+
+  /// The circle's fill, the glyph drawn over it in [AppTheme.onFill]; a
+  /// plain glyph when null.
+  final Color? fill;
 
   /// The glyph shown, unless [svgAsset] is.
   final IconData? icon;
@@ -69,7 +86,9 @@ class CompactIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final svgAsset = this.svgAsset;
-    return IconButton(
+    final fill = this.fill;
+    // Both take the same arguments; filled, a disabled one keeps its circle
+    return (fill == null ? IconButton.new : IconButton.filled)(
       onPressed: onPressed,
       icon: svgAsset == null ? Icon(icon) : SvgIcon(svgAsset),
       iconSize: iconSize,
@@ -78,7 +97,12 @@ class CompactIconButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: BoxConstraints(minWidth: size, minHeight: size),
       // As drawn, on every platform: no touch target padding around it
-      style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      style: fill == null
+          ? _shrinkWrapped
+          : IconButton.styleFrom(
+              backgroundColor: fill,
+              foregroundColor: AppTheme.onFill(fill),
+            ).merge(_shrinkWrapped),
     );
   }
 }

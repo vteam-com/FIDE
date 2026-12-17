@@ -1,6 +1,6 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/theme/app_theme.dart';
+import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/task_ring.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,16 +83,11 @@ class TaskButton extends StatelessWidget {
       return _buildLabeled(label);
     }
     final button = running && onStop != null
-        ? IconButton.filled(
-            onPressed: onStop,
+        ? CompactIconButton(
+            icon: AppIcon.stop,
             tooltip: stopTooltip,
-            constraints: constraints,
-            padding: EdgeInsets.zero,
-            style: IconButton.styleFrom(
-              backgroundColor: StatusTone.error.color,
-              foregroundColor: AppTheme.onFill(StatusTone.error.color),
-            ).merge(_shrinkWrapped),
-            icon: const Icon(AppIcon.stop, size: AppIconSize.medium),
+            onPressed: onStop,
+            fill: StatusTone.error.color,
           )
         // Both styles take the same arguments
         : (prominent ? IconButton.filled : IconButton.filledTonal)(
