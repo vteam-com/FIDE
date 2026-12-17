@@ -20,6 +20,10 @@ class ScoreGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final tone = AppTheme.readable(
+      StatusTone.ofScore(score).color,
+      colorScheme,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.tiny,
@@ -34,10 +38,10 @@ class ScoreGauge extends StatelessWidget {
           value: score / AppMetric.maxScore,
           minHeight: AppSpacing.tiny,
           borderRadius: AppRadius.mark,
-          color: AppTheme.readable(
-            StatusTone.ofScore(score).color,
-            colorScheme,
-          ),
+          color: tone,
+          // The stop marking the track's end in the score's tone, as its
+          // bar, not the theme's primary color
+          stopIndicatorColor: tone,
           backgroundColor: colorScheme.surfaceContainerHighest,
         ),
       ],

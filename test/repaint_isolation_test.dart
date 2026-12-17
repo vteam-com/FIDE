@@ -1,9 +1,13 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widget_services/panel_island.dart';
+import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/settable.dart';
 import 'package:fide/widgets/busy_bar.dart';
-import 'package:fide/widgets/inline_spinner.dart';
+import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/task_button.dart';
+import 'package:fide/widgets/task_ring.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,11 +30,16 @@ const int _frames = 60;
 const Duration _frame = Duration(milliseconds: 16);
 
 /// How often a panel beside an island showing [indicator] repaints over
-/// [_frames] frames.
-Future<int> _siblingPaints(WidgetTester tester, Widget indicator) async {
+/// [_frames] frames, the app's providers changed by [overrides].
+Future<int> _siblingPaints(
+  WidgetTester tester,
+  Widget indicator, {
+  List<Override> overrides = const [],
+}) async {
   final painter = _CountingPainter();
   await tester.pumpWidget(
     ProviderScope(
+      overrides: overrides,
       child: MaterialApp(
         home: Scaffold(
           body: Row(
@@ -61,11 +70,21 @@ void main() {
     expect(await _siblingPaints(tester, const BusyBar()), 0);
   });
 
-  testWidgets('a spinning InlineSpinner leaves the panel beside it unpainted', (
-    tester,
-  ) async {
-    expect(await _siblingPaints(tester, const InlineSpinner()), 0);
-  });
+  testWidgets(
+    'a project loading indicator leaves the panel beside it unpainted',
+    (tester) async {
+      final paints = await _siblingPaints(
+        tester,
+        const NoProjectPlaceholder(),
+        overrides: [
+          loadingProjectPathProvider.overrideWith(
+            () => Settable((_) => '/work/app'),
+          ),
+        ],
+      );
+      expect(paints, 0);
+    },
+  );
 
   testWidgets(
     'a running TaskButton ring leaves the panel beside it unpainted',
@@ -94,7 +113,11 @@ void main() {
                 child: const SizedBox.square(dimension: AppIconSize.large),
               ),
               const BusyBar.over(busy: true, child: SizedBox.shrink()),
-              const InlineSpinner.small(),
+              const TaskRing(
+                size: AppIconSize.large,
+                spinning: true,
+                child: SizedBox.shrink(),
+              ),
             ],
           ),
         ),

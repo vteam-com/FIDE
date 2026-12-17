@@ -18,7 +18,6 @@ import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/overview_measure_row.dart';
-import 'package:fide/widgets/inline_spinner.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/score_ring.dart';
 import 'package:fide/widgets/section_panel.dart';
@@ -194,6 +193,6 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('Loading app…'), findsOneWidget);
-    expect(find.byType(InlineSpinner), findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsOneWidget);
   });
 }

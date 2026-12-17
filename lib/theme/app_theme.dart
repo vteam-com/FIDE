@@ -25,9 +25,13 @@ class AppTheme {
     borderRadius: AppRadius.box,
   );
 
-  /// The style shared by the filled, outlined and text buttons.
+  /// The style shared by the filled, outlined and text buttons: Material 3
+  /// Expressive's extra small size, the standalone control height, in its
+  /// square shape, whose corners close from the large radius to the box's
+  /// as it is pressed, never a stadium.
   static const ButtonStyle _buttonStyle = ButtonStyle(
-    shape: WidgetStatePropertyAll(boxShape),
+    sizeVariant: ButtonSizeVariant.xSmall,
+    shapeVariant: ButtonShapeVariant.square,
     minimumSize: WidgetStatePropertyAll(Size(AppSize.control, AppSize.control)),
     padding: WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: AppSpacing.large),
@@ -56,11 +60,34 @@ class AppTheme {
       textTheme: AppTextStyle.textTheme(base.textTheme),
       // An icon given no size takes the default, not Flutter's 24 px
       iconTheme: base.iconTheme.copyWith(size: AppIconSize.medium),
-      // One shape and height for every labeled button: the boxes' corner,
-      // the standalone control height, the body text
-      filledButtonTheme: const FilledButtonThemeData(style: _buttonStyle),
-      outlinedButtonTheme: const OutlinedButtonThemeData(style: _buttonStyle),
-      textButtonTheme: const TextButtonThemeData(style: _buttonStyle),
+      // One shape and height for every labeled button, in Material 3
+      // Expressive's style: its shape answering a press, the standalone
+      // control height, the body text
+      filledButtonTheme: const FilledButtonThemeData(
+        style: _buttonStyle,
+        variant: StyleVariant.material3Expressive,
+      ),
+      outlinedButtonTheme: const OutlinedButtonThemeData(
+        style: _buttonStyle,
+        variant: StyleVariant.material3Expressive,
+      ),
+      textButtonTheme: const TextButtonThemeData(
+        style: _buttonStyle,
+        variant: StyleVariant.material3Expressive,
+      ),
+      // Icon buttons in Material 3 Expressive's style too: round at rest,
+      // their corners closing as they are pressed; each keeps its size
+      iconButtonTheme: const IconButtonThemeData(
+        variant: StyleVariant.material3Expressive,
+      ),
+      // Progress in the current Material 3 look: rounded ends, a gap
+      // between the progress and its track, a stop at the track's end
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        // Deprecated, yet the one way to opt in until Flutter makes it the
+        // default: drop it then
+        // ignore: deprecated_member_use
+        year2023: false,
+      ),
       // One-of-N picks (`ChoiceButtons`): the picked segment filled in the
       // primary color, its glyph in [onFill], the others in full strength,
       // apart by the line every box has
