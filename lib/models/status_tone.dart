@@ -57,6 +57,17 @@ enum StatusTone {
       ? warning
       : success;
 
+  /// The most serious of [tones], an error before a warning; null when
+  /// they hold neither, as information asks nothing.
+  static StatusTone? mostSerious(Iterable<StatusTone> tones) {
+    final asked = tones.toSet();
+    return asked.contains(error)
+        ? error
+        : asked.contains(warning)
+        ? warning
+        : null;
+  }
+
   /// Whether a status of this tone asks the user to act: a warning or an
   /// error, not information.
   bool get needsAttention => this == warning || this == error;

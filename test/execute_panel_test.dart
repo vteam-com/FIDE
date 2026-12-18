@@ -8,10 +8,18 @@ import 'package:fide/panels/left/execute_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/build_service_providers.dart';
 import 'package:fide/providers/debugger_notifier.dart';
+import 'package:fide/providers/widget_inspector_notifier.dart';
+import 'package:fide/models/inspector_node.dart';
+import 'package:fide/models/inspector_property.dart';
+import 'package:fide/models/inspector_state.dart';
+import 'package:fide/models/inspector_tree.dart';
+import 'package:fide/models/source_location.dart';
+import 'package:fide/models/widget_details.dart';
 import 'package:fide/providers/platform_service_providers.dart';
 import 'package:fide/providers/selected_platform_notifier.dart';
 import 'package:fide/services/build_artifacts_inspector.dart';
 import 'package:fide/theme/app_theme.dart';
+import 'package:fide/widget_services/widget_tree_view.dart';
 import 'package:fide/widgets/platform_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +59,43 @@ class _DebuggerOfOne extends DebuggerNotifier {
       : const DebugState();
 }
 
+/// An inspector of [_debugged]'s app showing a tree, its `Text` picked
+/// with its details read.
+class _InspectorOfOne extends WidgetInspectorNotifier {
+  _InspectorOfOne(super.platform);
+
+  @override
+  InspectorState build() => platform != _debugged
+      ? const InspectorState()
+      : InspectorState(
+          isAttached: true,
+          tree: InspectorTree(
+            const InspectorNode(
+              id: 'root',
+              type: 'RootWidget',
+              children: [
+                InspectorNode(
+                  id: 'title',
+                  type: 'Text',
+                  text: 'Hello',
+                  location: SourceLocation('/p/lib/home.dart', 12),
+                ),
+              ],
+            ),
+          ),
+          selectedId: 'title',
+          details: const WidgetDetails(
+            id: 'title',
+            properties: [InspectorProperty('maxLines', '2')],
+            width: 120,
+            height: 20.5,
+            constraints: 'BoxConstraints(0.0<=w<=Infinity, h=20.5)',
+            flexFactor: 1,
+            flexFit: 'loose',
+          ),
+        );
+}
+
 void main() {
   late Directory project;
 
@@ -81,6 +126,7 @@ void main() {
             _Artifacts(artifacts),
           ),
           debuggerProvider.overrideWith2(_DebuggerOfOne.new),
+          widgetInspectorProvider.overrideWith2(_InspectorOfOne.new),
         ],
         child: MaterialApp(
           theme: AppTheme.darkTheme,
@@ -117,6 +163,42 @@ void main() {
     }
     expect(find.text('Variables'), findsOneWidget);
     expect(find.text('Breakpoints'), findsOneWidget);
+  });
+
+  testWidgets('a debugged app shows its widgets, the one picked with '
+      'its place, layout and properties; a branch folds', (tester) async {
+    final container = await pumpPanel(tester);
+
+    expect(find.text('Widgets'), findsOneWidget);
+    expect(find.text('Widget Details'), findsOneWidget);
+    // In the tree, and heading the details
+    expect(find.text('Text "Hello"'), findsOneWidget);
+    expect(find.text('Text'), findsOneWidget);
+    expect(
+      find.text(
+        '120 × 20.5 · BoxConstraints(0.0<=w<=Infinity, h=20.5) · '
+        'flex 1, loose',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('maxLines: 2'), findsOneWidget);
+    expect(
+      find.byTooltip('${AppStrings.selectWidgetMode} (OFF)'),
+      findsWidgets,
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(WidgetTreeView),
+        matching: find.byIcon(Icons.expand_more),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(container.read(widgetInspectorProvider(_debugged)).collapsed, {
+      'root',
+    });
+    expect(find.text('Text "Hello"'), findsNothing);
   });
 
   testWidgets('another platform shows its own debugger: Watch and '

@@ -99,4 +99,8 @@ class AppIcon {
   /// A line the debugger pauses at, in the editor's gutter and the
   /// Breakpoints list.
   static const IconData breakpoint = Icons.circle;
+
+  /// Turning on the app's select mode, where a tap picks the widget
+  /// under it (the widget inspector's Select Widget Mode).
+  static const IconData selectWidget = Icons.ads_click;
 }

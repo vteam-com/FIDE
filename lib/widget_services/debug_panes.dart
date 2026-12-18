@@ -3,19 +3,25 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/debugger_notifier.dart';
+import 'package:fide/providers/widget_inspector_notifier.dart';
 import 'package:fide/widget_services/debug_breakpoint_list.dart';
 import 'package:fide/widget_services/debug_call_stack.dart';
 import 'package:fide/widget_services/debug_variable_tree.dart';
 import 'package:fide/widget_services/debug_watch_list.dart';
+import 'package:fide/widget_services/widget_details_view.dart';
+import 'package:fide/widget_services/widget_tree_view.dart';
 import 'package:fide/widgets/compact_text_button.dart';
+import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/empty_label.dart';
+import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/split_pane.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The debugger's panes of the platform the Run & Debug tab shows, as
-/// each platform debugs its own app: while its app is debugged, Call Stack
+/// each platform debugs its own app: while its app is debugged, its
+/// widget inspector's Widgets and Widget Details, then Call Stack
 /// (why it paused in its header) and Variables of the frame shown; always,
 /// Watch, evaluated in its app, and Breakpoints, both kept per project and
 /// set in every app debugged, so they are set up before a run.
@@ -24,6 +30,8 @@ abstract final class DebugPanes {
   static const String _variablesTitle = 'Variables';
   static const String _watchTitle = 'Watch';
   static const String _breakpointsTitle = 'Breakpoints';
+  static const String _widgetsTitle = 'Widgets';
+  static const String _widgetDetailsTitle = 'Widget Details';
 
   /// The panes of [platform], Call Stack and Variables only when its app
   /// [isAttached].
@@ -32,6 +40,14 @@ abstract final class DebugPanes {
     required bool isAttached,
   }) => [
     if (isAttached) ...[
+      SplitPane.section(_widgetsTitle, _WidgetsPane(platform)),
+      SplitPane.section(
+        _widgetDetailsTitle,
+        SectionPanel(
+          title: _widgetDetailsTitle,
+          child: WidgetDetailsView(platform: platform),
+        ),
+      ),
       SplitPane.section(_callStackTitle, _CallStackPane(platform)),
       SplitPane.section(_variablesTitle, _VariablesPane(platform)),
     ],
@@ -44,6 +60,47 @@ abstract final class DebugPanes {
     ),
     const SplitPane.section(_breakpointsTitle, _BreakpointsPane()),
   ];
+}
+
+/// The widgets of [platform]'s app the project's code creates, with the
+/// app's Select Widget Mode and Refresh in its header.
+class _WidgetsPane extends ConsumerWidget {
+  const _WidgetsPane(this.platform);
+
+  /// The platform whose app is inspected.
+  final FlutterPlatform platform;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = widgetInspectorProvider(platform);
+    final (isLoading, isSelecting) = ref.watch(
+      provider.select(
+        (inspector) => (inspector.isLoading, inspector.isSelecting),
+      ),
+    );
+    final inspector = ref.read(provider.notifier);
+    return SectionPanel(
+      title: DebugPanes._widgetsTitle,
+      isScrollable: true,
+      rightWidget: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.tiny,
+        children: [
+          CompactToggleButton(
+            icon: AppIcon.selectWidget,
+            tooltip: AppStrings.selectWidgetMode,
+            isOn: isSelecting,
+            onChanged: (on) => inspector.setSelectMode(on: on),
+          ),
+          RefreshButton(
+            busy: isLoading,
+            onPressed: isLoading ? null : inspector.refresh,
+          ),
+        ],
+      ),
+      child: WidgetTreeView(platform: platform),
+    );
+  }
 }
 
 /// The stack of [platform]'s paused app, why it paused in its header.

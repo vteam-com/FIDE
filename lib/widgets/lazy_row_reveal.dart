@@ -1,6 +1,10 @@
 import 'package:fide/constants/constants.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The alignment of a row [revealLazyRow] scrolls to the middle of its
+/// list.
+const double lazyRowCentered = 0.5;
+
 /// How many times [revealLazyRow] jumps near a row not built yet.
 const int lazyRowRevealAttempts = 3;
 

@@ -50,9 +50,6 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
   /// Marks the row of [_revealedPath], to scroll it into view.
   final GlobalKey _revealedKey = GlobalKey();
 
-  /// Where a revealed row is scrolled to: the middle of the tree.
-  static const double _revealAlignment = 0.5;
-
   /// Scrolls the tree, to reveal a row.
   final ScrollController _scrollController = ScrollController();
 
@@ -120,7 +117,7 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
     indexOf: () => _rows.indexWhere((row) => row.node.path == _revealedPath),
     rowCount: () => _rows.length,
     isMounted: () => mounted,
-    alignment: _revealAlignment,
+    alignment: lazyRowCentered,
   );
 
   @override

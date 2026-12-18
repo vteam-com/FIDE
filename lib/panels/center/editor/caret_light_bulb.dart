@@ -132,12 +132,7 @@ class _CaretLightBulbState extends ConsumerState<CaretLightBulb> {
   /// error's, else the primary color.
   Color _colorOf(List<QualityIssue> issues) {
     final colorScheme = Theme.of(context).colorScheme;
-    final tones = {for (final issue in issues) issue.tone};
-    final tone = tones.contains(StatusTone.error)
-        ? StatusTone.error
-        : tones.contains(StatusTone.warning)
-        ? StatusTone.warning
-        : null;
+    final tone = StatusTone.mostSerious(issues.map((issue) => issue.tone));
     return tone == null
         ? colorScheme.primary
         : AppTheme.readable(tone.color, colorScheme);

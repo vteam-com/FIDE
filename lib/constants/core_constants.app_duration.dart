@@ -95,5 +95,10 @@ class AppDuration {
   /// than it takes after a save, as a server never done is stuck.
   static const Duration languageServerSettle = Duration(seconds: 30);
 
+  /// Pause after the app debugged changes (a hot reload, a route pushed)
+  /// before the widget inspector reads its tree again, so the app has
+  /// drawn its new frame and a burst of changes reads it once.
+  static const Duration inspectorSettle = Duration(milliseconds: 300);
+
   const AppDuration._();
 }

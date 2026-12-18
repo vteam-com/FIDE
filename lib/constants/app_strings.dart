@@ -681,6 +681,43 @@ class AppStrings {
   static const String noRunOutput =
       'No output yet: build or run the app from Run & Debug';
 
+  /// The widget inspector's toggle of the app's select mode, where a tap
+  /// picks the widget under it.
+  static const String selectWidgetMode = 'Select Widget Mode';
+
+  /// What the Widgets pane shows while it reads the app's widgets.
+  static const String inspectorReading = 'Reading the app\'s widgets…';
+
+  /// What the Widgets pane shows when the app shows no widget the
+  /// project's code creates.
+  static const String inspectorNoWidgets = 'No widget of the project shown yet';
+
+  /// What the Widgets pane shows when its filter matches no widget.
+  static const String inspectorNoMatch = 'No widget matches';
+
+  /// What the Widget Details pane shows before a widget is picked.
+  static const String inspectorNoPick =
+      'Pick a widget in the tree, in the app (Select Widget Mode) or with '
+      'the caret on the line creating it';
+
+  /// What the Widget Details pane shows while it reads a widget's
+  /// properties.
+  static const String inspectorReadingDetails = 'Reading the widget…';
+
+  /// A widget of class [type] drawing [text], on one line.
+  static String widgetWithText(String type, String text) =>
+      '$type "${text.replaceAll('\n', ' ')}"';
+
+  /// An unbounded size or constraint.
+  static const String unbounded = '∞';
+
+  /// A widget's size in logical pixels.
+  static String widgetSize(String width, String height) => '$width × $height';
+
+  /// The share of its `Row` or `Column`'s room a widget takes, and how it
+  /// fills it.
+  static String widgetFlex(int factor, String fit) => 'flex $factor, $fit';
+
   /// The Run menu's item adding or removing a breakpoint at the caret.
   static const String toggleBreakpoint = 'Toggle Breakpoint';
 
