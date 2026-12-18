@@ -26,11 +26,12 @@ import 'package:material_ui/material_ui.dart';
 /// glyph. Selecting it opens it: its full subject, author, date and hash,
 /// the files it changed, and Open on the remote's site.
 class CommitRow extends ConsumerWidget {
-  /// Creates the row of [commit], in the repository at [projectPath].
+  /// Creates the row of [commit], in the repository whose top folder is
+  /// [repoRoot].
   const CommitRow(
     this.commit, {
     super.key,
-    required this.projectPath,
+    required this.repoRoot,
     required this.isExpanded,
     required this.onToggle,
   });
@@ -47,15 +48,15 @@ class CommitRow extends ConsumerWidget {
   /// Opens or closes the row.
   final VoidCallback onToggle;
 
-  /// The repository's folder.
-  final String projectPath;
+  /// The repository's top folder, where the paths of its files start.
+  final String repoRoot;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final primary = Theme.of(context).colorScheme.primary;
     final shortHash = commit.hash.substring(0, AppMetric.gitHashShortLength);
     final remote = isExpanded
-        ? ref.watch(gitRemoteProvider(projectPath)).value
+        ? ref.watch(gitRemoteProvider(repoRoot)).value
         : null;
     return TreeBranch.toggled(
       isExpanded: isExpanded,
@@ -121,7 +122,7 @@ class CommitRow extends ConsumerWidget {
   /// counts; selecting one opens it, but for a file the commit deleted.
   Widget _files(WidgetRef ref) {
     final files = ref.watch(
-      gitCommitFilesProvider((root: projectPath, hash: commit.hash)),
+      gitCommitFilesProvider((root: repoRoot, hash: commit.hash)),
     );
     return switch (files) {
       AsyncData(:final value) when value.isEmpty => const EmptyLabel(
@@ -145,7 +146,7 @@ class CommitRow extends ConsumerWidget {
 
   /// The row of [file], as the Changes pane shows a file.
   Widget _file(WidgetRef ref, GitCommitFile file) => GitFileRow(
-    projectPath: projectPath,
+    repoRoot: repoRoot,
     path: file.path,
     status: file.status,
     movedFrom: file.stats?.movedFrom,

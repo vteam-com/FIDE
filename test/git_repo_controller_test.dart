@@ -200,6 +200,34 @@ void main() {
       expect(File(moved).existsSync(), isFalse);
     });
 
+    test('acts at the top of the repository a project sits below', () async {
+      final project = path.join(repo.path, 'example');
+      final lib = Directory(path.join(project, 'lib'))
+        ..createSync(recursive: true);
+      final changed = File(path.join(lib.path, 'b.dart'))
+        ..writeAsStringSync('one\n');
+      _git(repo.path, ['add', '.']);
+      _git(repo.path, ['commit', '-q', '-m', 'example']);
+      changed.writeAsStringSync('two\n');
+      final untracked = File(path.join(lib.path, 'c.dart'))
+        ..writeAsStringSync('one\ntwo\n');
+      final provider = gitRepoControllerProvider(project);
+      container.listen(provider, (_, _) {});
+      GitRepoState current() => container.read(provider).value!;
+
+      final state = await container.read(provider.future);
+      expect(path.equals(state.root, repo.path), isTrue);
+      expect(state.status.untracked, ['example/lib/c.dart']);
+      expect(state.unstagedStats['example/lib/c.dart']!.added, isPositive);
+
+      final repoFiles = container.read(provider.notifier);
+      await repoFiles.stage(['example/lib/b.dart']);
+      expect(current().status.staged, ['example/lib/b.dart']);
+
+      await repoFiles.discard(['example/lib/c.dart']);
+      expect(untracked.existsSync(), isFalse);
+    });
+
     test('a failed action throws and still reloads', () async {
       await load();
 

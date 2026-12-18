@@ -40,7 +40,7 @@ void main() {
               date: DateTime.now(),
               isUnpushed: unpushed,
             ),
-            projectPath: '/repo',
+            repoRoot: '/repo',
             isExpanded: expanded,
             onToggle: () {},
           ),

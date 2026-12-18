@@ -8,14 +8,14 @@ import 'package:path/path.dart' as p;
 
 /// A file a change touches, as the Git panel lists it, in the working
 /// copy's changes and in a commit's alike: its path relative to the
-/// project, colored by how it changed, where it moved from, its +/- line
+/// repository, colored by how it changed, where it moved from, its +/- line
 /// counts, and the [actions] acting on it.
 class GitFileRow extends StatelessWidget {
-  /// Creates the row of the file at [path], in the repository at
-  /// [projectPath].
+  /// Creates the row of the file at [path], in the repository whose top
+  /// folder is [repoRoot].
   const GitFileRow({
     super.key,
-    required this.projectPath,
+    required this.repoRoot,
     required this.path,
     required this.status,
     this.movedFrom,
@@ -38,8 +38,8 @@ class GitFileRow extends StatelessWidget {
   /// with `/`, as porcelain lists a wholly untracked one.
   final String path;
 
-  /// The repository's folder.
-  final String projectPath;
+  /// The repository's top folder, where [path] starts.
+  final String repoRoot;
 
   /// Lines added and removed; no counter when null.
   final GitDiffStats? stats;
@@ -51,10 +51,10 @@ class GitFileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final origin = movedFrom;
     final item = FileSystemItem.fromPath(
-      p.join(projectPath, path),
+      p.join(repoRoot, path),
       isDirectory: path.endsWith('/'),
       gitStatus: status,
-      movedFrom: origin == null ? null : p.join(projectPath, origin),
+      movedFrom: origin == null ? null : p.join(repoRoot, origin),
     );
     final onTap = this.onTap;
     // Selecting a file rebuilds its row and the one it leaves, not the
@@ -66,7 +66,7 @@ class GitFileRow extends StatelessWidget {
         isSelected: isSelected,
         showGitBadge: false,
         showPath: true,
-        rootPath: projectPath,
+        rootPath: repoRoot,
         trailing: DiffCounter(gitStats: stats),
         onTap: onTap == null ? null : () => onTap(item),
         actions: actions,

@@ -172,6 +172,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             _conflictsTitle,
             status.conflicted,
             kindOf: (_) => GitFileStatus.updated,
+            root: repo.root,
             stats: repo.unstagedStats,
             onStage: _stageFiles,
             onUnstage: null,
@@ -182,6 +183,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             status.staged,
             kindOf: (file) => status.stagedKinds[file] ?? GitFileStatus.added,
             movedFrom: status.stagedMovedFrom,
+            root: repo.root,
             stats: repo.stagedStats,
             onStage: null,
             onUnstage: _unstageFiles,
@@ -195,6 +197,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             kindOf: (file) =>
                 status.unstagedKinds[file] ?? GitFileStatus.modified,
             movedFrom: status.unstagedMovedFrom,
+            root: repo.root,
             stats: repo.unstagedStats,
             onStage: _stageFiles,
             onUnstage: null,
@@ -207,6 +210,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
             _untrackedTitle,
             status.untracked,
             kindOf: (_) => GitFileStatus.added,
+            root: repo.root,
             stats: repo.unstagedStats,
             onStage: _stageFiles,
             onUnstage: null,
@@ -223,7 +227,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                       CommitRow(
                         commit,
                         key: ValueKey(commit.hash),
-                        projectPath: widget.projectPath,
+                        repoRoot: repo.root,
                         isExpanded: _openCommits.contains(commit.hash),
                         onToggle: () =>
                             setState(() => _openCommits.toggle(commit.hash)),
@@ -253,13 +257,15 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     ),
   );
 
-  /// The pane of [files] titled [titleText]: each file is colored
+  /// The pane of [files], paths from the repository's top folder [root],
+  /// titled [titleText]: each file is colored
   /// by the change [kindOf] reports and shows its +/- line counts from
   /// [stats], a renamed one with where it moved from in [movedFrom], with
   /// the stage, unstage and discard actions that apply.
   SplitPane _buildFilePane(
     String titleText,
     List<String> files, {
+    required String root,
     required GitFileStatus Function(String) kindOf,
     Map<String, String> movedFrom = const {},
     required Map<String, GitDiffStats> stats,
@@ -303,7 +309,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
           for (final file in files)
             (_ /*context*/) => GitFileRow(
               key: ValueKey(file),
-              projectPath: widget.projectPath,
+              repoRoot: root,
               path: file,
               status: kindOf(file),
               movedFrom: movedFrom[file],

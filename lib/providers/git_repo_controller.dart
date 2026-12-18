@@ -37,8 +37,12 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// Creates the controller of the repository at [projectPath].
   GitRepoController(this.projectPath);
 
-  /// Folder of the repository.
+  /// Folder of the project, the repository's top folder or one below it.
   final String projectPath;
+
+  /// The repository's top folder, where Git's paths start and its actions
+  /// run; the project's folder until the state is loaded.
+  String get _root => state.value?.root ?? projectPath;
 
   /// The network action running now, which every state loaded meanwhile
   /// carries.
@@ -109,7 +113,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   Future<String> writeCommitMessage(AiCancelToken cancel) async {
     final String diff;
     try {
-      diff = await ref.read(gitDiffsProvider).stagedDiff(projectPath);
+      diff = await ref.read(gitDiffsProvider).stagedDiff(_root);
     } on GitException catch (e) {
       throw GitException(
         e.command,
@@ -119,7 +123,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
     // The project's recent messages show the model its style
     final recent = await ref
         .read(gitHistoryProvider)
-        .recentCommits(projectPath, count: AppMetric.aiCommitStyleExamples);
+        .recentCommits(_root, count: AppMetric.aiCommitStyleExamples);
     cancel.throwIfCancelled();
     return ref
         .read(commitMessageWriterProvider)
@@ -134,7 +138,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// so the index records the move.
   Future<void> stage(List<String> files) => _mutate(
     (git) => git.stage(
-      projectPath,
+      _root,
       _withOrigins(files, (status) => status.unstagedMovedFrom),
     ),
   );
@@ -143,7 +147,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// back to the index.
   Future<void> unstage(List<String> files) => _mutate(
     (git) => git.unstage(
-      projectPath,
+      _root,
       _withOrigins(files, (status) => status.stagedMovedFrom),
     ),
   );
@@ -152,7 +156,7 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   /// moved one goes back where it moved from.
   Future<void> discard(List<String> files) => _mutate(
     (git) => git.discard(
-      projectPath,
+      _root,
       _withOrigins(files, (status) => status.unstagedMovedFrom),
     ),
   );
@@ -174,32 +178,39 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
 
   /// Commits the staged changes with [message].
   Future<void> commit(String message) =>
-      _mutate((git) => git.commit(projectPath, message));
+      _mutate((git) => git.commit(_root, message));
 
   /// Amends the last commit with the staged changes, rewording it unless
   /// [message] is empty.
   Future<void> amend(String message) =>
-      _mutate((git) => git.amend(projectPath, message));
+      _mutate((git) => git.amend(_root, message));
 
   /// Pushes local commits.
   Future<void> push() =>
-      _run(GitActivity.push, () => _mutate((git) => git.push(projectPath)));
+      _run(GitActivity.push, () => _mutate((git) => git.push(_root)));
 
   /// Pulls remote commits.
   Future<void> pull() =>
-      _run(GitActivity.pull, () => _mutate((git) => git.pull(projectPath)));
+      _run(GitActivity.pull, () => _mutate((git) => git.pull(_root)));
 
   /// Status, then everything derived from it, of the repository.
   Future<GitRepoState> _load() async {
     final history = ref.read(gitHistoryProvider);
-    final status = await ref.read(gitStatusReaderProvider).status(projectPath);
+    final reader = ref.read(gitStatusReaderProvider);
+    // Git lists paths from the repository's top folder, which may sit
+    // above the project's, as in a monorepo: everything runs from there
+    final root =
+        (await reader.repoLocation(projectPath))?.topAbove(projectPath) ??
+        projectPath;
+    final status = await reader.status(root);
     final (commits, canAmend, counts, stats) = await (
-      history.recentCommits(projectPath),
-      history.canAmend(projectPath),
-      history.syncCounts(projectPath),
-      ref.read(gitDiffStatsReaderProvider).changeStats(projectPath, status),
+      history.recentCommits(root),
+      history.canAmend(root),
+      history.syncCounts(root),
+      ref.read(gitDiffStatsReaderProvider).changeStats(root, status),
     ).wait;
     return GitRepoState(
+      root: root,
       status: status,
       commits: commits,
       stagedStats: stats.staged,

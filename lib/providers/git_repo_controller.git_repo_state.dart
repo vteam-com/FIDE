@@ -5,6 +5,7 @@ part of 'git_repo_controller.dart';
 class GitRepoState {
   /// Creates the state of a repository.
   const GitRepoState({
+    required this.root,
     required this.status,
     required this.commits,
     required this.stagedStats,
@@ -17,6 +18,11 @@ class GitRepoState {
 
   /// The network action running, or null.
   final GitActivity? activity;
+
+  /// The repository's top folder, which may sit above the project's, as
+  /// in a monorepo: Git lists every path from it, so its actions run
+  /// there and its files are found there.
+  final String root;
 
   /// Staged, unstaged and untracked files.
   final GitStatus status;
@@ -42,6 +48,7 @@ class GitRepoState {
 
   /// This state with [activity] running.
   GitRepoState withActivity(GitActivity? activity) => GitRepoState(
+    root: root,
     status: status,
     commits: commits,
     stagedStats: stagedStats,

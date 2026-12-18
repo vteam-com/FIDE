@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as p;
+
 /// Where a folder sits in its Git repository.
 class GitRepoLocation {
   /// Creates the location of a folder [prefix] below the repository
@@ -13,4 +15,18 @@ class GitRepoLocation {
 
   /// The repository path of the file named [fileName] in the folder.
   String pathOf(String fileName) => '$prefix$fileName';
+
+  /// The repository's top folder as reached from the absolute [folder]
+  /// this location describes: [folder] without the [prefix]'s folders,
+  /// spelled as [folder] is, where [root] has its links resolved (macOS's
+  /// `/tmp` is `/private/tmp`), so the files git lists under it match the
+  /// project's own paths.
+  String topAbove(String folder) {
+    final depth = p.split(prefix).where((part) => part.isNotEmpty).length;
+    var top = p.normalize(folder);
+    for (var level = 0; level < depth; level++) {
+      top = p.dirname(top);
+    }
+    return top;
+  }
 }
