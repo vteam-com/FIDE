@@ -1,7 +1,9 @@
 part of 'quick_fix_handler.dart';
 
 /// Runs a [QuickFix] that `dart fix` applies, such as
-/// [QuickFix.specifyTypes] or [QuickFix.removeUnusedImports], for the fix's [QuickFix.dartCodes] alone.
+/// [QuickFix.specifyTypes] or [QuickFix.removeUnusedImports], for the
+/// fix's [QuickFix.dartCodes] alone, or [QuickFix.applyDartFixes], for the
+/// codes `dart fix` can fix now that no other fix claims.
 class DartFixHandler implements QuickFixHandler {
   /// Creates the handler applying [_fix] through [_fixer].
   const DartFixHandler(this._fixer, this._fix);
@@ -12,13 +14,26 @@ class DartFixHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
-    final changed = await _fixer.apply(request.projectPath, _fix.dartCodes);
-    if (changed.isEmpty) return _nothingToDo('Nothing left to fix');
+    final codes = await _codesFor(request.projectPath);
+    // No code is every code to `dart fix`: never run it so
+    if (codes.isEmpty) return _nothingToDo(AppStrings.nothingLeftToFix);
+    final changed = await _fixer.apply(request.projectPath, codes);
+    if (changed.isEmpty) return _nothingToDo(AppStrings.nothingLeftToFix);
     request.onFilesDone?.call(changed, succeeded: true);
     return (
       summary:
           '${_fix.label}: fixed ${changed.length.count(AppStrings.fileNoun)}',
       changedFiles: changed,
     );
+  }
+
+  /// The codes the fix applies `dart fix` for in the project at
+  /// [projectPath]: its own, or, for [QuickFix.applyDartFixes], those a
+  /// dry run proposes fixes for that no other fix claims.
+  Future<Set<String>> _codesFor(String projectPath) async {
+    if (_fix != QuickFix.applyDartFixes) return _fix.dartCodes;
+    final fixable = await _fixer.fixableCodes(projectPath);
+    if (fixable == null) throw Exception('dart fix --dry-run failed');
+    return fixable.difference(QuickFix.claimedDartCodes);
   }
 }

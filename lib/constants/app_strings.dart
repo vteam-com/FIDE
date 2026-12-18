@@ -310,6 +310,13 @@ class AppStrings {
   static const String aiMakeConstant =
       'make it a constant of DataKeys, the class holding the project\'s string constants';
 
+  /// The `Nothing left to fix` text: a quick fix found nothing to change.
+  static const String nothingLeftToFix = 'Nothing left to fix';
+
+  /// The `applies the fixes dart fix has for the diagnostics dart analyze lists` text.
+  static const String applyDartFixesPurpose =
+      'applies the fixes dart fix has for the diagnostics dart analyze lists';
+
   /// The `makes each widget's public State private and moves every other public class but one of each file into its own file, updating imports across the project` text.
   static const String splitClassesPurpose =
       'makes each widget\'s public State private and moves every other public class but one of each file into its own file, updating imports across the project';
@@ -317,6 +324,10 @@ class AppStrings {
   /// The `makes the hardcoded strings the code compares or looks up, such as Firestore collection and field names, named constants` text.
   static const String makeConstantsPurpose =
       'makes the hardcoded strings the code compares or looks up, such as Firestore collection and field names, named constants';
+
+  /// The `makes each magic number a named constant of its file, typed and named after where it is written` text.
+  static const String makeNumberConstantsPurpose =
+      'makes each magic number a named constant of its file, typed and named after where it is written';
 
   /// The `Markdown` text.
   static const String markdown = 'Markdown';
@@ -952,6 +963,12 @@ class AppStrings {
 
   /// The `file` noun, as counted: `1 file`.
   static const String fileNoun = 'file';
+
+  /// The `number` noun, as counted: `1 number`.
+  static const String numberNoun = 'number';
+
+  /// The `constant` noun, as counted: `1 constant`.
+  static const String constantNoun = 'constant';
 
   /// The `caller` noun, as counted: `1 caller`.
   static const String callerNoun = 'caller';

@@ -67,6 +67,12 @@ abstract final class CodeTaxonomy {
   /// The root class of every Dart object.
   static const String objectClass = 'Object';
 
+  /// Dart's integer type.
+  static const String intType = 'int';
+
+  /// Dart's floating-point type.
+  static const String doubleType = 'double';
+
   /// Flutter's color class.
   static const String colorClass = 'Color';
 

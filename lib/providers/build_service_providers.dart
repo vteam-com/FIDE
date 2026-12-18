@@ -8,6 +8,7 @@ import 'package:fide/services/build_artifacts_inspector.dart';
 import 'package:fide/services/cocoa_pods_migrator.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_analyzer.dart';
+import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/project_command_service.dart';
@@ -116,5 +117,14 @@ final cocoaPodsMigratorProvider = Provider<CocoaPodsMigrator>(
     ref.watch(processRunnerProvider),
     ref.watch(projectConfigReaderProvider),
     ref.watch(projectFileWalkerProvider),
+  ),
+);
+
+/// Provides the [DartFixer] behind the quick fixes `dart fix` applies.
+final dartFixerProvider = Provider<DartFixer>(
+  (ref) => DartFixer(
+    ref.read(processRunnerProvider),
+    ref.read(codeFormatterProvider),
+    () => ref.read(bundledDartProvider.future),
   ),
 );

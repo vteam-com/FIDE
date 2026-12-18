@@ -162,6 +162,47 @@ void main() {
       expect(issues.single.fixRequest, isNull);
     });
 
+    test('offers Apply Dart Fixes for the codes dart fix fixes', () {
+      const finals =
+          "error - lib/a.dart:3:12 - Can't have modifier 'final' here. Try "
+          "removing 'final'. - extraneous_modifier";
+      const unused =
+          "warning - lib/main.dart:2:8 - Unused import: 'package:demo/a.dart'. "
+          'Try removing the import directive. - unused_import';
+      final analysis = DartAnalysis.parse(
+        '$finals\n$unused\n$_report',
+        rootPath: '/demo',
+      );
+
+      final unknown = analysis.issues.first;
+      final known = analysis.withFixableCodes({
+        'extraneous_modifier',
+        'unused_import',
+      }).issues;
+
+      // Before a dry run tells, the AI is offered as before
+      expect(unknown.quickFixes, isEmpty);
+      expect(known.first.quickFixes, [QuickFix.applyDartFixes]);
+      // The other error is no dart fix's: the AI still fixes it
+      expect(known.first.fixRequest, isNotNull);
+      // unused_import has a fix of its own, never offered twice
+      expect(known[1].quickFixes, [QuickFix.removeUnusedImports]);
+    });
+
+    test('offers no AI when dart fix clears every finding', () {
+      const finals =
+          "error - lib/a.dart:3:12 - Can't have modifier 'final' here. Try "
+          "removing 'final'. - extraneous_modifier";
+
+      final issues = DartAnalysis.parse(
+        finals,
+        rootPath: '/demo',
+      ).withFixableCodes({'extraneous_modifier'}).issues;
+
+      expect(issues.single.quickFixes, [QuickFix.applyDartFixes]);
+      expect(issues.single.fixRequest, isNull);
+    });
+
     test('a clean project has no issue', () {
       expect(
         DartAnalysis.parse(

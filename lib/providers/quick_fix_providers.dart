@@ -8,8 +8,8 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/color_contrast_fixer.dart';
-import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
+import 'package:fide/services/magic_number_fixer.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/services/source_writer.dart';
@@ -68,15 +68,6 @@ final stringConstantsExtractorProvider = Provider<StringConstantsExtractor>(
   ),
 );
 
-/// Provides the [DartFixer] behind the quick fixes `dart fix` applies.
-final dartFixerProvider = Provider<DartFixer>(
-  (ref) => DartFixer(
-    ref.read(processRunnerProvider),
-    ref.read(codeFormatterProvider),
-    () => ref.read(bundledDartProvider.future),
-  ),
-);
-
 /// Provides the [DeadCodeRemover] behind the Remove Dead Code quick fix,
 /// checking through the open project's resolved analysis; null while no
 /// project is open.
@@ -129,6 +120,13 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       () => ref.read(referenceFinderProvider),
       () => ref.read(sourceWriterProvider),
     ),
+    QuickFix.makeNumberConstants: MakeNumberConstantsHandler(
+      const MagicNumberFixer(),
+      // Read when they run: the finder and the writer are the open
+      // project's
+      () => ref.read(referenceFinderProvider),
+      () => ref.read(sourceWriterProvider),
+    ),
     QuickFix.sortMembers: SortMembersHandler(ref.read(codeReviewProvider)),
     QuickFix.sortDependencies: SortDependenciesHandler(
       ref.read(pubspecSorterProvider),
@@ -140,6 +138,10 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     QuickFix.removeUnusedImports: DartFixHandler(
       ref.read(dartFixerProvider),
       QuickFix.removeUnusedImports,
+    ),
+    QuickFix.applyDartFixes: DartFixHandler(
+      ref.read(dartFixerProvider),
+      QuickFix.applyDartFixes,
     ),
     QuickFix.fixContrast: FixContrastHandler(
       ref.read(colorContrastAnalyzerProvider),

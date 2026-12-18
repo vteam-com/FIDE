@@ -14,6 +14,7 @@ import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/services/dart_analyzer.dart';
+import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/project_diagnostics_source.dart';
 import 'package:fide/services/project_diagnostics_source.diagnostics_checkpoint.dart';
 import 'package:fide/services/server_dart_analysis.dart';
@@ -115,6 +116,28 @@ class _CountingAnalyzer implements DartAnalyzer {
       'Analyzing demo...\nNo issues found!',
       rootPath: projectPath,
     );
+  }
+}
+
+/// A `dart fix` whose dry runs, counted, propose fixes for [proposed].
+class _CountingFixer implements DartFixer {
+  /// The codes each dry run proposes fixes for.
+  Set<String> proposed = {'unused_import'};
+
+  /// How many dry runs ran.
+  int dryRuns = 0;
+
+  @override
+  Future<List<String>> apply(String projectPath, Set<String> codes) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Set<String>?> fixableCodes(
+    String projectPath, {
+    Future<void>? stop,
+  }) async {
+    dryRuns++;
+    return proposed;
   }
 }
 
@@ -254,6 +277,7 @@ void main() {
     late ProviderContainer container;
     late _CountingAnalyzer analyzer;
     late _FakeSource source;
+    late _CountingFixer fixer;
 
     /// Saves a file, then lets saves pause and the analysis run again.
     Future<DartAnalysis?> afterSave() async {
@@ -265,9 +289,11 @@ void main() {
     setUp(() async {
       analyzer = _CountingAnalyzer();
       source = _FakeSource();
+      fixer = _CountingFixer();
       container = ProviderContainer(
         overrides: [
           dartAnalyzerProvider.overrideWithValue(analyzer),
+          dartFixerProvider.overrideWithValue(fixer),
           projectDiagnosticsSourceProvider.overrideWithValue(source),
         ],
       );
@@ -300,6 +326,20 @@ void main() {
       expect(analyzer.runs, 2);
     });
 
+    test('tells what dart fix fixes, a dry run once per new code', () async {
+      // Nothing found: no dry run
+      expect(fixer.dryRuns, 0);
+
+      final first = await afterSave();
+      expect(fixer.dryRuns, 1);
+      expect(first?.fixableCodes, {'unused_import'});
+
+      // The same codes again: known, no other dry run
+      final second = await afterSave();
+      expect(fixer.dryRuns, 1);
+      expect(second?.fixableCodes, {'unused_import'});
+    });
+
     test('runs dart analyze once the quality is refreshed', () async {
       refreshProjectQuality(container.invalidate);
       await container.read(dartAnalysisProvider.future);
@@ -319,6 +359,7 @@ void main() {
     test('runs dart analyze without a server', () async {
       container.updateOverrides([
         dartAnalyzerProvider.overrideWithValue(analyzer),
+        dartFixerProvider.overrideWithValue(fixer),
         projectDiagnosticsSourceProvider.overrideWithValue(null),
       ]);
 

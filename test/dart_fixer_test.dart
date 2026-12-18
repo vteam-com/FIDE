@@ -2,6 +2,34 @@ import 'package:fide/services/dart_fixer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('DartFixer.fixableCodesIn', () {
+    test('reads the codes a dry run proposes fixes for', () {
+      const report = '''
+Computing fixes in demo (dry run)...
+
+4 proposed fixes in 2 files.
+
+lib/a.dart
+  extraneous_modifier - 3 fixes
+
+lib/b.dart
+  unused_import - 1 fix
+
+To fix an individual diagnostic, run one of:
+  dart fix --apply --code=extraneous_modifier
+''';
+
+      expect(DartFixer.fixableCodesIn(report), {
+        'extraneous_modifier',
+        'unused_import',
+      });
+    });
+
+    test('reads nothing when nothing is fixable', () {
+      expect(DartFixer.fixableCodesIn('Nothing to fix!'), isEmpty);
+    });
+  });
+
   group('DartFixer.withoutSelfImports', () {
     const project = '/demo';
     const path = '$project/lib/src/a.dart';

@@ -10,6 +10,7 @@ import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 /// Applies `dart fix` to a project for chosen diagnostic codes, then
@@ -27,6 +28,8 @@ class DartFixer {
 
   final ProcessRunner _runner;
 
+  static final Logger _logger = Logger('DartFixer');
+
   /// A file line of `dart fix --apply`'s report: a Dart path, unindented.
   static final RegExp _fixedFile = RegExp(
     r'^(\S.*\.dart)\s*$',
@@ -36,6 +39,39 @@ class DartFixer {
   /// The name `dart fix` gives the prefix of an import it adds, such as
   /// `prefix0` in `import 'package:app/a.dart' as prefix0;`.
   static final RegExp _generatedPrefix = RegExp(r'^prefix\d+$');
+
+  /// A code line of `dart fix --dry-run`'s report, under its file:
+  /// `  extraneous_modifier - 3 fixes`.
+  static final RegExp _fixableCode = RegExp(
+    r'^\s+(\w+) - \d+ fix(?:es)?\s*$',
+    multiLine: true,
+  );
+
+  /// The diagnostic codes `dart fix --dry-run` printed [report] proposes
+  /// fixes for, in any file.
+  static Set<String> fixableCodesIn(String report) => {
+    for (final match in _fixableCode.allMatches(report)) match.group(1)!,
+  };
+
+  /// The diagnostic codes `dart fix` can fix in the project at
+  /// [projectPath] now, read from a dry run changing nothing; null when
+  /// the dry run fails, or when [stop] completes first and stops it.
+  Future<Set<String>?> fixableCodes(
+    String projectPath, {
+    Future<void>? stop,
+  }) async {
+    final result = await _runner.runUntil(
+      await _dart(),
+      [DataKeys.fix, '--dry-run'],
+      workingDirectory: projectPath,
+      stop: stop,
+    );
+    if (result.exitCode != 0) {
+      _logger.info('dart fix --dry-run failed: ${'${result.stderr}'.trim()}');
+      return null;
+    }
+    return fixableCodesIn('${result.stdout}');
+  }
 
   /// The arguments of `dart fix` applying the fixes of [codes] to the
   /// file or folder [target], the working folder when not given.

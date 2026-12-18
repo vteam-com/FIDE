@@ -48,6 +48,15 @@ enum QuickFix {
     appliesTo: _hasConstantStrings,
   ),
 
+  /// Make each magic number fCheck finds a named constant of its file,
+  /// typed and named after where it is written.
+  makeNumberConstants(
+    'Make Number Constants',
+    AppStrings.makeNumberConstantsPurpose,
+    topics: {'magic number', 'number constant'},
+    domain: fcheck.AnalyzerDomain.magicNumbers,
+  ),
+
   /// Remove the ARB keys the code never uses from every ARB file.
   removeUnusedKeys(
     'Remove Unused Keys',
@@ -110,6 +119,15 @@ enum QuickFix {
     'removes the imports dart analyze finds unused, unnecessary or duplicated',
     topics: {'unused import', 'unnecessary import', 'duplicate import'},
     dartCodes: {'unused_import', 'unnecessary_import', 'duplicate_import'},
+  ),
+
+  /// Apply the fixes `dart fix` has for the diagnostics `dart analyze`
+  /// lists, such as a `final` modifier a newer language version refuses,
+  /// for the codes no other fix claims ([claimedDartCodes]).
+  applyDartFixes(
+    'Apply Dart Fixes',
+    AppStrings.applyDartFixesPurpose,
+    topics: {'dart fix', 'automatic fix'},
   ),
 
   /// Draw each text and icon below WCAG 2 level AA with a color that
@@ -231,6 +249,12 @@ enum QuickFix {
   /// `sort_pub_dependencies`: the Dart analyzer's issues offer it when
   /// they list one; none for fixes of fCheck's findings.
   final Set<String> dartCodes;
+
+  /// The `dart analyze` codes a fix of their own clears, such as
+  /// `unused_import`: [applyDartFixes] leaves them to it.
+  static Set<String> get claimedDartCodes => {
+    for (final fix in values) ...fix.dartCodes,
+  };
 
   /// fCheck's localization problems the fix solves, such as `missing`;
   /// none for fixes not working on ARB keys.

@@ -116,6 +116,15 @@ String greeting(String name) => 'Welcome to the app, \$name';
     expect(issue.aiActionLabel, isNull);
   });
 
+  test('magic numbers are named by code, not the AI', () {
+    final issue = analyzed({
+      'lib/main.dart': 'int twice(int value) => value * 42;\n',
+    }).issueFor(AnalyzerDomain.magicNumbers)!;
+
+    expect(issue.quickFixes, [QuickFix.makeNumberConstants]);
+    expect(issue.aiActionLabel, isNull);
+  });
+
   test('works its issues out once per analysis', () {
     final metrics = analyzed({
       'lib/home.dart': "const String greeting = 'Welcome to the app';\n",

@@ -23,6 +23,7 @@ class DartAnalysis {
     required this.rootPath,
     required this.diagnostics,
     required this.output,
+    this.fixableCodes = const {},
   });
 
   /// Reads the [output] of `dart analyze` run in [rootPath]: one
@@ -180,8 +181,8 @@ class DartAnalysis {
   static const String _guidance =
       '`dart analyze` reports what the Dart compiler and the lints of '
       '`analysis_options.yaml` find. Fix the errors first: the app does '
-      'not build with them. Many warnings and lints have an automatic '
-      'fix: run `dart fix --apply` in the terminal, then fix the rest.';
+      'not build with them. Many diagnostics have an automatic fix, which '
+      '`dart fix --apply` makes: apply it first, then fix the rest.';
 
   /// Every problem found, in the analyzer's order.
   final List<DartDiagnostic> diagnostics;
@@ -191,6 +192,23 @@ class DartAnalysis {
 
   /// The analyzed project folder.
   final String rootPath;
+
+  /// The codes of [diagnostics] `dart fix` can fix, read from its dry run;
+  /// none until one ran.
+  final Set<String> fixableCodes;
+
+  /// This analysis, knowing `dart fix` can fix the diagnostics of [codes].
+  DartAnalysis withFixableCodes(Set<String> codes) => DartAnalysis(
+    rootPath: rootPath,
+    diagnostics: diagnostics,
+    output: output,
+    fixableCodes: codes,
+  );
+
+  /// The codes of [diagnostics], each once.
+  Set<String> get codes => {
+    for (final diagnostic in diagnostics) diagnostic.code,
+  };
 
   /// Number of compile errors found.
   int get errorCount => _found(StatusTone.error).length;
@@ -227,23 +245,31 @@ class DartAnalysis {
   ];
 
   /// The fixes FIDE applies itself to some of [found], such as Sort
-  /// Dependencies for `sort_pub_dependencies`.
-  static List<QuickFix> _quickFixes(List<DartDiagnostic> found) => [
-    for (final fix in QuickFix.values)
-      if (found.any((diagnostic) => fix.dartCodes.contains(diagnostic.code)))
-        fix,
-  ];
+  /// Dependencies for `sort_pub_dependencies`, and Apply Dart Fixes for
+  /// the codes `dart fix` fixes that no other fix claims.
+  List<QuickFix> _quickFixes(List<DartDiagnostic> found) {
+    final claimed = QuickFix.claimedDartCodes;
+    return [
+      for (final fix in QuickFix.values)
+        if (found.any((diagnostic) => fix.dartCodes.contains(diagnostic.code)))
+          fix,
+      if (found.any(
+        (diagnostic) =>
+            fixableCodes.contains(diagnostic.code) &&
+            !claimed.contains(diagnostic.code),
+      ))
+        QuickFix.applyDartFixes,
+    ];
+  }
 
-  /// What the AI agent does to [found]: fix them, unless a quick fix
-  /// clears every one, as code does it faster and surely.
-  static String? _aiVerb(List<DartDiagnostic> found) =>
-      found.every(
-        (diagnostic) => QuickFix.values.any(
-          (fix) => fix.dartCodes.contains(diagnostic.code),
-        ),
-      )
-      ? null
-      : AppStrings.fix;
+  /// What the AI agent does to [found]: fix them, unless code clears
+  /// every one, a quick fix or `dart fix`, as it does it faster and surely.
+  String? _aiVerb(List<DartDiagnostic> found) {
+    final fixed = {...QuickFix.claimedDartCodes, ...fixableCodes};
+    return found.every((diagnostic) => fixed.contains(diagnostic.code))
+        ? null
+        : AppStrings.fix;
+  }
 
   /// Points the diagnostics of [tone] cost, capped.
   int _deductionOf(StatusTone tone) {
