@@ -175,6 +175,16 @@ enum QuickFix {
     topics: {'sdk constraint', 'minimum sdk', 'environment'},
   ),
 
+  /// Turn on the recommended lint rules: add `flutter_lints` (`lints`
+  /// for plain Dart) as a dev dependency, include its rules in
+  /// `analysis_options.yaml`, then apply what `dart fix` fixes of them.
+  addLintRules(
+    'Add Lint Rules',
+    'adds the recommended lint rules to analysis_options.yaml, then '
+        'applies the fixes dart fix offers',
+    topics: {'lint', 'analysis_options', 'analysis options'},
+  ),
+
   /// Remove the dependencies nothing of the project uses from its
   /// pubspec.yaml, plugins left to the user.
   removeDeadPackages(

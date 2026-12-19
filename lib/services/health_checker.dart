@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/large_file.dart';
+import 'package:fide/models/lint_setup.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/sdk_floor.dart';
 import 'package:fide/services/git_runner.dart';
@@ -11,8 +12,9 @@ import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 
 /// Runs a project's health checks: whether `pubspec.lock` exists, whether
-/// pubspec.yaml allows older SDKs than the locked packages need, and which
-/// files a clone carries are over the large-file threshold.
+/// pubspec.yaml allows older SDKs than the locked packages need, whether
+/// `analysis_options.yaml` turns on lint rules, and which files a clone
+/// carries are over the large-file threshold.
 class HealthChecker {
   /// Creates the checker listing the project's files with [_walker],
   /// asking [_git] which of them a clone carries, reading its pubspec and
@@ -41,10 +43,12 @@ class HealthChecker {
     final paths = ProjectPaths(projectPath);
     final lock = await _config.readIfExists(paths.pubspecLock);
     final pubspec = await _config.pubspec(projectPath);
+    final options = await _config.readIfExists(paths.analysisOptions);
     return HealthIndicators(
       hasPubspecLock: lock != null,
       largeFiles: await _largeFiles(projectPath),
       sdkGaps: pubspec == null ? const [] : SdkFloor.from(pubspec, lock).gaps,
+      hasLintRules: pubspec == null || LintSetup.of(pubspec, options).hasRules,
     );
   }
 

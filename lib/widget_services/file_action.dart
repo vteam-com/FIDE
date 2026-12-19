@@ -111,6 +111,30 @@ enum FileAction {
     label: labelIn(ref.read(desktopShellProvider)),
   );
 
+  /// The menu of the entry on disk at [path] that is neither text to open
+  /// nor shown in FIDE's trees, such as a built app or a folder measured:
+  /// Reveal in the file manager, selecting it in its folder (opening a
+  /// macOS app bundle would launch it), then its copies, its path from the
+  /// project only within [projectPath].
+  static List<PopupMenuEntry<VoidCallback>> onDiskMenu(
+    BuildContext context,
+    WidgetRef ref,
+    String path, {
+    required String? projectPath,
+  }) {
+    return [
+      for (final action in values)
+        if ((action == revealInFileManager || action.isCopy) &&
+            action.appliesTo(
+              path,
+              isDirectory: false,
+              projectPath: projectPath,
+              analyzerFiles: const [],
+            ))
+          action.menuItem(context, ref, path),
+    ];
+  }
+
   /// Runs the action on the entry at [path], a folder when [isDirectory];
   /// tells the user when it fails.
   Future<void> run(

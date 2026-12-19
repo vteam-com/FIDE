@@ -24,6 +24,7 @@ extension QuickFixIcon on QuickFix {
     QuickFix.fixStates: Icons.merge,
     QuickFix.upgradePackages: Icons.upgrade,
     QuickFix.raiseSdkConstraint: Icons.vertical_align_top,
+    QuickFix.addLintRules: Icons.rule,
     QuickFix.removeDeadPackages: AppIcon.delete,
     QuickFix.removeCocoaPods: AppIcon.delete,
     QuickFix.translateKeys: AppIcon.ai,

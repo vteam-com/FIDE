@@ -3,6 +3,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/health_check.dart';
 import 'package:fide/models/large_file.dart';
+import 'package:fide/models/lint_setup.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
@@ -12,7 +13,7 @@ import 'package:fide/models/source_location.dart';
 import 'package:path/path.dart' as p;
 
 /// Project health checks: the lock file, the SDK constraints against what
-/// the locked packages need, and large files. A failed check
+/// the locked packages need, whether lint rules are on, and large files. A failed check
 /// is one of the project's quality [issues]; none changes fCheck's quality
 /// score. Build errors are `dart analyze`'s and the build's own.
 class HealthIndicators {
@@ -27,11 +28,16 @@ class HealthIndicators {
   /// allows.
   final List<SdkGap> sdkGaps;
 
+  /// Whether `analysis_options.yaml` turns on lint rules ([LintSetup]);
+  /// true when that can't be told, without a pubspec.yaml.
+  final bool hasLintRules;
+
   /// Creates the indicators of one check.
   const HealthIndicators({
     this.hasPubspecLock = false,
     this.largeFiles = const [],
     this.sdkGaps = const [],
+    this.hasLintRules = true,
   });
 
   /// The failed checks as the issues the project's quality lists, the
@@ -58,6 +64,12 @@ class HealthIndicators {
                     '${gap.needed} or later',
               ),
         ],
+      ),
+    if (!hasLintRules)
+      HealthCheck.noLintRules.issue(
+        1,
+        rootPath,
+        quickFixes: const [QuickFix.addLintRules],
       ),
     if (largeFiles.length > AppMetric.maxAllowedLargeFiles)
       HealthCheck.largeFiles.issue(

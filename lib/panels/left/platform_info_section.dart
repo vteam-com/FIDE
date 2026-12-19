@@ -121,24 +121,22 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
                 ),
               ),
               MoreMenuButton(
-                onPressed: (position) =>
-                    showActionMenu(context, position, _menuOf(location)),
+                onPressed: (position) => showActionMenu(
+                  context,
+                  position,
+                  FileAction.onDiskMenu(
+                    context,
+                    ref,
+                    location,
+                    projectPath: widget.projectPath,
+                  ),
+                ),
               ),
             ],
           ),
       ],
     );
   }
-
-  /// The menu of the app built at [location]: Reveal in Finder, then its
-  /// copies. A built app is neither text to open in FIDE nor shown in its
-  /// trees, and it is revealed in its folder, never opened, as opening a
-  /// macOS app bundle launches the app.
-  List<PopupMenuEntry<VoidCallback>> _menuOf(String location) => [
-    for (final action in FileAction.values)
-      if (action == FileAction.revealInFileManager || action.isCopy)
-        action.menuItem(context, ref, location),
-  ];
 
   /// Why the platform can't build, as a warning: the project lacking its
   /// folder, with how to add it, or the computer unable to build it; null

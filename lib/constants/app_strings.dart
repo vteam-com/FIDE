@@ -313,6 +313,19 @@ class AppStrings {
   /// The `Nothing left to fix` text: a quick fix found nothing to change.
   static const String nothingLeftToFix = 'Nothing left to fix';
 
+  /// The `Adding the recommended lint rules…` text: Add Lint Rules' first
+  /// step.
+  static const String addingLintRules = 'Adding the recommended lint rules…';
+
+  /// The `Applying dart fix…` text: Add Lint Rules fixing what the rules
+  /// report.
+  static const String applyingDartFixes = 'Applying dart fix…';
+
+  /// The `The project already turns on lint rules` text: Add Lint Rules
+  /// found nothing to do.
+  static const String projectLintsAlready =
+      'The project already turns on lint rules';
+
   /// The `applies the fixes dart fix has for the diagnostics dart analyze lists` text.
   static const String applyDartFixesPurpose =
       'applies the fixes dart fix has for the diagnostics dart analyze lists';
@@ -969,6 +982,93 @@ class AppStrings {
   /// The `Splitting` text.
   static const String splitting = 'Splitting';
 
+  // The Packages tab's Disk Usage pane.
+
+  /// The Disk Usage pane's title.
+  static const String diskUsage = 'Disk Usage';
+
+  /// The group of the open project's folders.
+  static const String thisProject = 'This Project';
+
+  /// The group of the folders every project shares.
+  static const String sharedByEveryProject = 'Shared by Every Project';
+
+  /// Shown while a group's folders are measured.
+  static const String measuring = 'Measuring…';
+
+  /// What Disk Usage failed to do.
+  static const String measureDiskUsage = 'measure the disk usage';
+
+  /// The row of the files directly in the project folder.
+  static const String filesInProjectFolder = 'Files in the project folder';
+
+  /// Why a folder builds or `pub get` write can go.
+  static const String regeneratedFolderNote =
+      'Written by builds and pub get: Clean deletes it, the next build '
+      'writes it again';
+
+  /// The Dart SDK's row.
+  static const String dartSdk = 'Dart SDK';
+
+  /// Why the Dart SDK adds nothing to the total.
+  static const String dartSdkNote =
+      'Bundled in the Flutter SDK, so counted in its size';
+
+  /// The pub cache's row.
+  static const String pubCache = 'Pub cache';
+
+  /// What the pub cache holds.
+  static const String pubCacheNote =
+      'Every package version any project resolved, shared by every project';
+
+  /// The Dart analysis server's cache's row.
+  static const String analysisCache = 'Analysis cache';
+
+  /// What the analysis cache is, and why nothing cleans it.
+  static const String analysisCacheNote =
+      "The Dart analysis server's cache, shared by FIDE and your editors; "
+      'the server prunes it itself';
+
+  /// The button deleting what builds write.
+  static const String clean = 'Clean';
+
+  /// The tooltip of [clean] on a disk usage row.
+  static const String cleanTooltip =
+      'Delete build/ and .dart_tool/ (flutter clean); the next build '
+      'writes them again';
+
+  /// The button pruning the pub cache.
+  static const String removeUnused = 'Remove Unused';
+
+  /// The title of the task pruning the pub cache.
+  static const String removeUnusedPackages = 'Remove Unused Packages';
+
+  /// What [removeUnused] failed to do.
+  static const String removeTheUnusedPackages = 'remove the unused packages';
+
+  /// The tooltip of [removeUnused].
+  static const String removeUnusedTooltip =
+      'Delete the package versions no project uses (dart pub cache gc)';
+
+  /// The step pruning the pub cache.
+  static const String runningPubCacheGc = 'Running dart pub cache gc…';
+
+  /// The share of the pub cache no project uses, [size] as read.
+  static String unusedFact(String size) => '$size unused';
+
+  /// The confirmation of [removeUnused], freeing [size], keeping the
+  /// packages of [projects], as counted.
+  static String removeUnusedQuestion(String size, String projects) =>
+      'Free $size by deleting the package versions none of the $projects '
+      "pub knows of uses (dart pub cache gc)? A project pub doesn't know "
+      'of gets its packages again at its next pub get.';
+
+  /// The outcome of [removeUnused] when what it freed is unknown.
+  static const String unusedPackagesRemoved = 'Removed the unused packages';
+
+  /// The outcome of [removeUnused], having freed [size].
+  static String freed(String size) => 'Freed $size';
+
   // Nouns counted with `LocaleNumber.count`, which adds the plural `s`.
 
   /// The `call` noun, as counted: `1 call`.
@@ -1066,6 +1166,9 @@ class AppStrings {
 
   /// The `problem` noun, as counted: `1 problem`.
   static const String problemNoun = 'problem';
+
+  /// The `project` noun, as counted: `1 project`.
+  static const String projectNoun = 'project';
 
   /// The `string` noun, as counted: `1 string`.
   static const String stringNoun = 'string';

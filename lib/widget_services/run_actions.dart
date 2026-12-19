@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/bottom_view.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -42,6 +43,17 @@ abstract final class RunActions {
     (runs) => runs.isAnyBusy(ids),
   );
 
+  /// Whether Clean runs, from the Run & Debug tab or elsewhere.
+  static final cleaningProvider = commandRunnerProvider.select(
+    (runs) => runs.isRunning(_cleanId),
+  );
+
+  /// Cleans the project as the Run & Debug tab's Clean does, the same
+  /// action, into the log of the platform picked there; completes once
+  /// it ends.
+  static Future<void> clean(WidgetRef ref) =>
+      _clean(ref, ref.read(selectedPlatformProvider));
+
   /// Whether the Debug action of a platform is starting or running its
   /// app.
   static final debugRunningProvider = Provider.family<bool, FlutterPlatform>(
@@ -77,7 +89,7 @@ abstract final class RunActions {
   }) => [
     PanelAction(
       id: _cleanId,
-      icon: Icons.cleaning_services_rounded,
+      icon: AppIcon.clean,
       title: 'Clean',
       description: 'Remove build outputs and generated files',
       details: [

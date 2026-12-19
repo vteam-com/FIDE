@@ -32,8 +32,18 @@ class DartFixHandler implements QuickFixHandler {
   /// dry run proposes fixes for that no other fix claims.
   Future<Set<String>> _codesFor(String projectPath) async {
     if (_fix != QuickFix.applyDartFixes) return _fix.dartCodes;
-    final fixable = await _fixer.fixableCodes(projectPath);
-    if (fixable == null) throw Exception('dart fix --dry-run failed');
-    return fixable.difference(QuickFix.claimedDartCodes);
+    return _unclaimedFixableCodes(_fixer, projectPath);
   }
+}
+
+/// The codes `dart fix`, run by [fixer], can fix in the project at
+/// [projectPath] now, read from a dry run, less those a fix of their own
+/// claims ([QuickFix.claimedDartCodes]); throws when the dry run fails.
+Future<Set<String>> _unclaimedFixableCodes(
+  DartFixer fixer,
+  String projectPath,
+) async {
+  final fixable = await fixer.fixableCodes(projectPath);
+  if (fixable == null) throw Exception('dart fix --dry-run failed');
+  return fixable.difference(QuickFix.claimedDartCodes);
 }

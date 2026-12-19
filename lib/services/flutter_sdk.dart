@@ -57,6 +57,16 @@ class FlutterSdk {
     }
   }
 
+  /// The root of the Flutter SDK bundling the Dart SDK at [dartSdkPath],
+  /// as [dartSdkPath] finds it: the folder holding its [_sdkBinFolder].
+  static String flutterRootOf(String dartSdkPath) {
+    var root = dartSdkPath;
+    for (var level = 0; level <= _bundledDartSdk.length; level++) {
+      root = p.dirname(root);
+    }
+    return root;
+  }
+
   /// The Dart tool of the Dart SDK at [sdkPath], as [dartSdkPath] finds
   /// it; [dartExecutable] on the `PATH` without one.
   static Future<String> dartIn(String? sdkPath) async {

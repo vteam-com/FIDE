@@ -40,6 +40,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 import 'disk_services.dart';
+import 'disk_usage_test_support.dart';
 
 /// A changelog listing releases newest first, as most packages do.
 const String _changelog = '''
@@ -710,6 +711,7 @@ void main() {
       ProviderScope(
         overrides: [
           currentProjectPathProvider.overrideWith((_) => '/demo'),
+          ...fakeDiskUsageOverrides(),
           projectMaintenanceServiceProvider.overrideWithValue(
             _Maintenance(report),
           ),
@@ -857,6 +859,7 @@ void main() {
       ProviderScope(
         overrides: [
           currentProjectPathProvider.overrideWith((_) => '/demo'),
+          ...fakeDiskUsageOverrides(),
           projectMaintenanceServiceProvider.overrideWithValue(maintenance),
           packageHealthProvider.overrideWith((ref) async => null),
           deadPackagesProvider.overrideWith((ref) async => _dead('path')),

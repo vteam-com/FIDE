@@ -103,4 +103,8 @@ class AppIcon {
   /// Turning on the app's select mode, where a tap picks the widget
   /// under it (the widget inspector's Select Widget Mode).
   static const IconData selectWidget = Icons.ads_click;
+
+  /// Clean, deleting what builds write (`flutter clean`): the Run & Debug
+  /// tab's and the Packages tab's disk usage rows alike.
+  static const IconData clean = Icons.cleaning_services_rounded;
 }

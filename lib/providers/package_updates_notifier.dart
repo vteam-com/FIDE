@@ -14,6 +14,7 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/providers/disk_usage_providers.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/project_analysis_provider.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
@@ -139,12 +140,14 @@ final packageUsageProvider = FutureProvider.autoDispose
       return Isolate.run(() => analyzer.analyze(projectPath, name));
     });
 
-/// Whether the packages' check or the read of their health runs, as the
-/// Packages tab rings its icon whichever tab is selected: followed, so the
-/// tab never starts either.
+/// Whether the packages' check, the read of their health or the
+/// measure of the disk usage runs, as the Packages tab rings its icon
+/// whichever tab is selected: followed, so the tab never starts any.
 final packagesBusyProvider = followAnyLoading([
   packageUpdatesProvider,
   packageHealthProvider,
+  projectDiskUsageProvider,
+  sharedDiskUsageProvider,
 ]);
 
 /// The changelog of a pub.dev package at a version, listing its releases

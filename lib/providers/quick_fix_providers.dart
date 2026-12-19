@@ -165,6 +165,10 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     QuickFix.raiseSdkConstraint: RaiseSdkConstraintHandler(
       ref.read(projectMaintenanceServiceProvider).raiseSdkConstraints,
     ),
+    QuickFix.addLintRules: AddLintRulesHandler(
+      ref.read(projectMaintenanceServiceProvider).addLintRules,
+      ref.read(dartFixerProvider),
+    ),
     QuickFix.removeDeadPackages: RemoveDeadPackagesHandler(
       // Read when it runs: the notifier works on the open project
       () => ref.read(packageUpdatesProvider.notifier).remove(),

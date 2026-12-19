@@ -1,0 +1,47 @@
+part of 'quick_fix_handler.dart';
+
+/// Runs [QuickFix.addLintRules]: turns on the recommended lint rules, as
+/// the maintenance service does, then applies what `dart fix` fixes of
+/// what they report, as [QuickFix.applyDartFixes] does.
+class AddLintRulesHandler implements QuickFixHandler {
+  /// Creates the handler turning the rules on with [_add], then fixing
+  /// with [_fixer].
+  const AddLintRulesHandler(this._add, this._fixer);
+
+  /// Turns on the rules of the project at a path, returning the package
+  /// whose rules it included, null when the project lints already.
+  final Future<String?> Function(String projectPath) _add;
+
+  final DartFixer _fixer;
+
+  @override
+  Future<QuickFixOutcome> run(QuickFixRequest request) async {
+    final projectPath = request.projectPath;
+    request.onProgress?.call(AppStrings.addingLintRules);
+    final package = await _add(projectPath);
+    if (package == null) {
+      return _nothingToDo(AppStrings.projectLintsAlready);
+    }
+    request.onProgress?.call(AppStrings.applyingDartFixes);
+    final codes = await _unclaimedFixableCodes(_fixer, projectPath);
+    // No code is every code to `dart fix`: never run it so
+    final fixed = codes.isEmpty
+        ? const <String>[]
+        : await _fixer.apply(projectPath, codes);
+    if (fixed.isNotEmpty) request.onFilesDone?.call(fixed, succeeded: true);
+    final paths = ProjectPaths(projectPath);
+    return (
+      summary: [
+        'Added $package',
+        if (fixed.isNotEmpty)
+          'dart fix fixed ${fixed.length.count(AppStrings.fileNoun)}',
+      ].join(AppStrings.factSeparator),
+      changedFiles: [
+        paths.analysisOptions,
+        paths.pubspec,
+        paths.pubspecLock,
+        ...fixed,
+      ],
+    );
+  }
+}

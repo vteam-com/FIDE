@@ -10,10 +10,12 @@ import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/providers/disk_usage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_inline_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/services/blocking_task.dart';
+import 'package:fide/widget_services/disk_usage_view.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
 import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -26,6 +28,8 @@ import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
+import 'package:fide/widgets/split_pane.dart';
+import 'package:fide/widgets/split_panes.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/titled_group.dart';
@@ -44,7 +48,10 @@ import 'package:material_ui/material_ui.dart';
 /// reviewed; then, closed, those whose newer version may not be
 /// compatible with the other dependencies; then the packages up to date;
 /// each list split into the dependencies and the dev dependencies, each
-/// package showing its score and opening its review.
+/// package showing its score and opening its review. Below, in a pane of
+/// its own, folding to its header, the disk the project and the folders
+/// every project shares take ([DiskUsageView]), measured again by the
+/// panel's refresh.
 ///
 /// The check belongs to `packageUpdatesProvider` and the health to
 /// `packageHealthProvider`, both kept, so the tab's ring shows them
@@ -62,6 +69,12 @@ class PackagesPanel extends ConsumerStatefulWidget {
 }
 
 class _PackagesPanelState extends ConsumerState<PackagesPanel> {
+  /// Names the tab's split, keeping its shares and folds.
+  static const String _splitId = 'packages';
+
+  /// The pane of the packages, above the disk usage.
+  static const String _packagesPaneId = 'packages';
+
   /// The packages whose review is open, by name.
   final Set<String> _open = {};
 
@@ -102,30 +115,50 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
                         ),
                 ),
               // The tab's ring shows the check: only disabled meanwhile
-              RefreshButton(
-                onPressed: checking
-                    ? null
-                    : ref.read(packageUpdatesProvider.notifier).check,
-              ),
+              RefreshButton(onPressed: checking ? null : _refresh),
             ],
           ),
         ),
         Expanded(
-          child: ProjectAnalysisView(
-            analysis: updates,
-            isRinged: true,
-            loadingMessage: 'Checking pub.dev for newer versions…',
-            failedAction: 'check the packages',
-            builder: (_) => PanelScrollView(
-              children: [
-                const PackagesCard(),
-                if (lists != null) _packages(lists),
-              ],
-            ),
+          child: SplitPanes(
+            id: _splitId,
+            panes: [
+              SplitPane(
+                _packagesPaneId,
+                ProjectAnalysisView(
+                  analysis: updates,
+                  isRinged: true,
+                  loadingMessage: 'Checking pub.dev for newer versions…',
+                  failedAction: 'check the packages',
+                  builder: (_) => PanelScrollView(
+                    children: [
+                      const PackagesCard(),
+                      if (lists != null) _packages(lists),
+                    ],
+                  ),
+                ),
+              ),
+              // Apart from the check, so it shows offline too
+              const SplitPane.section(
+                AppStrings.diskUsage,
+                SectionPanel(
+                  title: AppStrings.diskUsage,
+                  icon: Icons.storage,
+                  isScrollable: true,
+                  child: DiskUsageView(),
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
+  }
+
+  /// Checks the packages and measures the disk usage again.
+  void _refresh() {
+    ref.read(packageUpdatesProvider.notifier).check();
+    measureDiskUsage(ref);
   }
 
   /// The packages [lists] sorts: the dead ones, those to review, then

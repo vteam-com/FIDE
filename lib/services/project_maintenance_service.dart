@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/lint_setup.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/sdk_floor.dart';
@@ -10,8 +13,9 @@ import 'package:fide/services/pubspec_upgrader.dart';
 part 'project_maintenance_service.maintenance_exception.dart';
 part 'project_maintenance_service.version_conflict_exception.dart';
 
-/// Dependency chores for a Flutter project: `pub outdated` and upgrading
-/// pubspec constraints, all of them or the packages the user picks.
+/// Dependency chores for a Flutter project: `pub outdated`, upgrading
+/// pubspec constraints, all of them or the packages the user picks, and
+/// turning on the recommended lint rules.
 ///
 /// Chores that can't finish throw a [MaintenanceException]; an upgrade pub
 /// can't resolve throws its [VersionConflictException].
@@ -95,6 +99,36 @@ class ProjectMaintenanceService {
     return raised;
   }
 
+  /// Turns on the recommended lint rules ([LintSetup]) of the project at
+  /// [projectPath] when its `analysis_options.yaml` turns on none: adds
+  /// their package as a dev dependency with `flutter pub add`, which
+  /// changes nothing when pub fails, unless pubspec.yaml declares it, then
+  /// includes its rules in `analysis_options.yaml`, writing the file when
+  /// there is none.
+  ///
+  /// Returns the package whose rules were included; null when the project
+  /// lints already. Throws as [upgrade] does.
+  Future<String?> addLintRules(String projectPath) async {
+    final pubspec = await _config.pubspec(projectPath);
+    if (pubspec == null) {
+      throw const MaintenanceException('pubspec.yaml not found');
+    }
+    final path = ProjectPaths(projectPath).analysisOptions;
+    final options = await _config.readIfExists(path);
+    final setup = LintSetup.of(pubspec, options);
+    if (setup.hasRules) return null;
+    if (!setup.isDeclaredIn(pubspec)) {
+      await _runChecked(FlutterSdk.executable, [
+        DataKeys.pub,
+        DataKeys.add,
+        _devFlag,
+        setup.package,
+      ], workingDirectory: projectPath);
+    }
+    await File(path).writeAsString(setup.withInclude(options));
+    return setup.package;
+  }
+
   /// Removes the dependencies [names] from the pubspec.yaml of the project
   /// at [projectPath], direct and dev ones alike, then runs `flutter pub
   /// get`; pubspec.yaml is put back as it was when pub fails.
@@ -148,6 +182,9 @@ class ProjectMaintenanceService {
       rethrow;
     }
   }
+
+  /// The flag of `pub add` adding a dev dependency.
+  static const String _devFlag = '--dev';
 
   /// Runs a command to completion.
   ///

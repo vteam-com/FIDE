@@ -26,6 +26,20 @@ enum HealthCheck {
         'report lints of the newer language version.',
   ),
 
+  /// `analysis_options.yaml` turns on no lint rules, so `dart analyze`
+  /// reports only errors and warnings.
+  noLintRules(
+    tone: StatusTone.warning,
+    guidance:
+        'Without lint rules, `dart analyze` reports only errors and '
+        'warnings: none of the best practices the Dart and Flutter teams '
+        'recommend is checked, and the quality score misses them. Add '
+        '`flutter_lints` (or `lints` for plain Dart) as a dev dependency '
+        'and include its rules in `analysis_options.yaml`, as '
+        '`flutter create` does; `dart fix` then fixes most of what they '
+        'report.',
+  ),
+
   /// Files are over the large-file threshold.
   largeFiles(
     tone: StatusTone.info,
@@ -47,6 +61,7 @@ enum HealthCheck {
   String issueLabel(int count) => switch (this) {
     missingLock => 'Missing pubspec.lock',
     sdkBelowPackages => 'SDK constraint below what the packages need',
+    noLintRules => 'No lint rules',
     largeFiles => '$count large files',
   };
 

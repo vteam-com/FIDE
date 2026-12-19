@@ -35,6 +35,7 @@ import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_fixer.dart';
 import 'package:path/path.dart' as p;
 
+part 'quick_fix_handler.add_lint_rules_handler.dart';
 part 'quick_fix_handler.dart_fix_handler.dart';
 part 'quick_fix_handler.fix_contrast_handler.dart';
 part 'quick_fix_handler.fix_states_handler.dart';

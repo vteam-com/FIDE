@@ -105,15 +105,20 @@ void main() {
       expect(metrics.directoryStructure, {'lib': 1});
     });
 
-    test('HealthChecker reports a missing pubspec.lock', () async {
-      final health = await const HealthChecker(
-        diskWalker,
-        GitRunner(ProcessRunner()),
-      ).check(project.path);
+    test('HealthChecker reports a missing lock and lint rules', () async {
+      const checker = HealthChecker(diskWalker, GitRunner(ProcessRunner()));
+      final health = await checker.check(project.path);
 
       expect(health.hasPubspecLock, false);
       expect(health.largeFiles, isEmpty);
-      expect(health.issues(project.path).single.label, 'Missing pubspec.lock');
+      expect(health.issues(project.path).map((issue) => issue.label), [
+        'Missing pubspec.lock',
+        'No lint rules',
+      ]);
+
+      File('${project.path}/analysis_options.yaml')
+          .writeAsStringSync('include: package:lints/recommended.yaml\n');
+      expect((await checker.check(project.path)).hasLintRules, isTrue);
     });
   });
 
@@ -497,6 +502,79 @@ sdks:
       expect(
         File('${project.path}/pubspec.yaml').readAsStringSync(),
         contains('sdk: ^3.4.0'),
+      );
+    });
+  });
+
+  group('ProjectMaintenanceService.addLintRules', () {
+    const flutterApp =
+        'name: demo\ndependencies:\n  flutter:\n    sdk: flutter\n';
+    String options() =>
+        File('${project.path}/analysis_options.yaml').readAsStringSync();
+
+    test('adds flutter_lints, then writes the include', () async {
+      File('${project.path}/pubspec.yaml').writeAsStringSync(flutterApp);
+      final runner = FakeRunRunner({});
+
+      final added = await ProjectMaintenanceService(
+        runner,
+        config: ProjectConfigReader(),
+      ).addLintRules(project.path);
+
+      expect(added, 'flutter_lints');
+      expect(runner.commands.single, endsWith('pub add --dev flutter_lints'));
+      expect(options(), 'include: package:flutter_lints/flutter.yaml\n');
+    });
+
+    test('only includes the rules of a package declared already', () async {
+      File(
+        '${project.path}/pubspec.yaml',
+      ).writeAsStringSync('name: tool\ndev_dependencies:\n  lints: ^6.0.0\n');
+      File('${project.path}/analysis_options.yaml')
+          .writeAsStringSync('analyzer:\n  exclude:\n    - build/**\n');
+      final runner = FakeRunRunner({});
+
+      await ProjectMaintenanceService(
+        runner,
+        config: ProjectConfigReader(),
+      ).addLintRules(project.path);
+
+      expect(runner.commands, isEmpty);
+      expect(
+        options(),
+        'include: package:lints/recommended.yaml\n\n'
+        'analyzer:\n  exclude:\n    - build/**\n',
+      );
+    });
+
+    test('changes nothing when the project lints already', () async {
+      const linting = 'include: package:lints/recommended.yaml\n';
+      File('${project.path}/analysis_options.yaml').writeAsStringSync(linting);
+      final runner = FakeRunRunner({});
+
+      final added = await ProjectMaintenanceService(
+        runner,
+        config: ProjectConfigReader(),
+      ).addLintRules(project.path);
+
+      expect(added, isNull);
+      expect(runner.commands, isEmpty);
+      expect(options(), linting);
+    });
+
+    test('writes no options when pub fails', () async {
+      File('${project.path}/pubspec.yaml').writeAsStringSync(flutterApp);
+
+      await expectLater(
+        ProjectMaintenanceService(
+          _FailingRunner(),
+          config: ProjectConfigReader(),
+        ).addLintRules(project.path),
+        throwsA(isA<MaintenanceException>()),
+      );
+      expect(
+        File('${project.path}/analysis_options.yaml').existsSync(),
+        isFalse,
       );
     });
   });

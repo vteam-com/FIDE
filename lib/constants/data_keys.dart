@@ -52,6 +52,9 @@ class DataKeys {
   /// The `build` command of flutter.
   static const String build = 'build';
 
+  /// The `cache` command of pub.
+  static const String cache = 'cache';
+
   /// The `commit` command of git.
   static const String commit = 'commit';
 
@@ -63,6 +66,9 @@ class DataKeys {
 
   /// The `fix` command of dart.
   static const String fix = 'fix';
+
+  /// The `gc` command of `pub cache`, pruning the pub cache.
+  static const String gc = 'gc';
 
   /// The `gen-l10n` command of flutter, generating the localizations.
   static const String genL10n = 'gen-l10n';
