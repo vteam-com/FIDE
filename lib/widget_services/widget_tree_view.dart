@@ -171,7 +171,7 @@ class _WidgetRow extends ConsumerWidget {
     final text = node.text;
     return TreeRow(
       icon: node.children.isEmpty
-          ? const SizedBox.square(dimension: AppIconSize.medium)
+          ? TreeRow.blankIcon
           : Clickable(
               onTap: () => inspector.toggle(node.id),
               child: ExpansionChevron(isExpanded: isOpen),

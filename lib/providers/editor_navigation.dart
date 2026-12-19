@@ -1,6 +1,7 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/search_result.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
@@ -48,6 +49,10 @@ Future<void> openFileAtLine(
   await Future.delayed(AppDuration.editorScroll);
   editor.navigateToLine(line, column: column);
 }
+
+/// Opens the file of [location] with the caret at its line and column.
+Future<void> openLocation(ProviderRead read, SourceLocation location) =>
+    openFileAtLine(read, location.path, location.line, column: location.column);
 
 /// Opens the file of [place] (a search match, a caller, a callee, a
 /// definition) with the caret on the name it marks.

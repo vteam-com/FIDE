@@ -62,6 +62,12 @@ class TreeRow extends StatelessWidget {
   /// first.
   final List<Widget> actions;
 
+  /// The glyph of an entry without one, such as a leaf among branches:
+  /// as wide as a branch's chevron, so their names line up.
+  static const Widget blankIcon = SizedBox.square(
+    dimension: AppIconSize.medium,
+  );
+
   /// Nesting level below the row's [TreeDepth]; each level indents the
   /// row's content by one step, inside its fill.
   final int depth;
@@ -111,7 +117,6 @@ class TreeRow extends StatelessWidget {
 
   /// Indicators after the name, such as counts, badges or status icons.
   final List<Widget> trailing;
-
   @override
   Widget build(BuildContext context) {
     final path = this.path;

@@ -11,6 +11,7 @@ import 'package:fide/models/debug_variable.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/debug_session.dart';
 import 'package:fide/services/debug_values.dart';
+import 'package:fide/services/vm_guard.dart';
 import 'package:logging/logging.dart';
 import 'package:vm_service/vm_service.dart' as vm;
 import 'package:vm_service/vm_service_io.dart';
@@ -73,7 +74,7 @@ class VmDebugSession implements DebugSession {
   /// Throws an [IOException] when the app can't be reached.
   static Future<VmDebugSession> connect(String uri) async {
     final session = VmDebugSession._(await vmServiceConnectUri(uri));
-    await _guarded(session._start, null);
+    await vmGuarded(_logger, session._start, null);
     return session;
   }
 
@@ -84,7 +85,7 @@ class VmDebugSession implements DebugSession {
   Future<List<DebugVariable>> children(String objectId) async {
     final isolate = _paused;
     if (isolate == null) return const [];
-    return _guarded(() async {
+    return vmGuarded(_logger, () async {
       final object = await _service.getObject(
         isolate,
         objectId,
@@ -126,7 +127,7 @@ class VmDebugSession implements DebugSession {
   Future<List<DebugFrame>> frames() async {
     final isolate = _paused;
     if (isolate == null) return const [];
-    return _guarded(() async {
+    return vmGuarded(_logger, () async {
       final stack = _stack = await _service.getStack(
         isolate,
         limit: AppMetric.debugStackFramesMax,
@@ -140,14 +141,17 @@ class VmDebugSession implements DebugSession {
   @override
   Future<void> pause() async {
     final isolate = _isolates.firstOrNull;
-    if (isolate != null) await _guarded(() => _service.pause(isolate), null);
+    if (isolate != null) {
+      await vmGuarded(_logger, () => _service.pause(isolate), null);
+    }
   }
 
   @override
   Future<void> resume(DebugStep step) async {
     final isolate = _paused;
     if (isolate == null) return;
-    await _guarded(
+    await vmGuarded(
+      _logger,
       () => _service.resume(
         isolate,
         step: switch (step) {
@@ -178,19 +182,6 @@ class VmDebugSession implements DebugSession {
       for (final variable in frame?.vars ?? const <vm.BoundVariable>[])
         DebugValues.variable(variable.name ?? '', variable.value),
     ];
-  }
-
-  /// What [call] returns, or [fallback] when the VM refuses it, as it
-  /// does once the isolate resumed or exited meanwhile.
-  static Future<T> _guarded<T>(Future<T> Function() call, T fallback) async {
-    try {
-      return await call();
-    } on vm.RPCError catch (e) {
-      _logger.fine('VM service refused: ${e.message}');
-    } on vm.SentinelException catch (e) {
-      _logger.fine('Isolate gone: $e');
-    }
-    return fallback;
   }
 
   /// Gives isolate [id] the breakpoints and the exceptions to pause on,

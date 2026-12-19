@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:fide/models/bottom_view.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/folder_view.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/active_editor.dart';
@@ -10,6 +13,7 @@ import 'package:fide/providers/folder_view_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/providers/selected_platform_notifier.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/test_view_notifier.dart';
@@ -66,6 +70,13 @@ void nextRightPanelTab(ProviderRead read) => _nextTab(
 void showLeftPanelTab(ProviderRead read, LeftPanelTab tab) {
   _show(read, SidePanel.left);
   read(activeLeftPanelTabProvider.notifier).set(tab);
+}
+
+/// Shows the Run & Debug tab on [platform], from whichever tab and
+/// platform show, as a pause or a widget tapped in [platform]'s app asks.
+void showRunTabOn(ProviderRead read, FlutterPlatform platform) {
+  showLeftPanelTab(read, LeftPanelTab.run);
+  unawaited(read(selectedPlatformProvider.notifier).select(platform));
 }
 
 /// Shows the left panel on [tab], as its View menu item does; the Search

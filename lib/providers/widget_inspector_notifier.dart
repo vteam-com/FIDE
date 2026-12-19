@@ -8,10 +8,8 @@ import 'package:fide/models/inspector_tree.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/editor_navigation.dart';
-import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
-import 'package:fide/providers/selected_platform_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/generations.dart';
 import 'package:fide/services/vm_widget_inspector.dart';
@@ -232,12 +230,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
       if (tree.byId(id)?.location case final location?) {
         _showingSource = true;
         try {
-          await openFileAtLine(
-            ref.read,
-            location.path,
-            location.line,
-            column: location.column,
-          );
+          await openLocation(ref.read, location);
         } finally {
           _showingSource = false;
         }
@@ -253,8 +246,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
   /// show.
   Future<void> _pickedInApp(String id) async {
     if (id == state.selectedId || state.tree?.byId(id) == null) return;
-    showLeftPanelTab(ref.read, LeftPanelTab.run);
-    unawaited(ref.read(selectedPlatformProvider.notifier).select(platform));
+    showRunTabOn(ref.read, platform);
     // Already marked there, by the tap
     await _pick(id, showSource: true, markInApp: false);
   }

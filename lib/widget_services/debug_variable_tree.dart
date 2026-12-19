@@ -1,10 +1,9 @@
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/debug_variable.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/widgets/tree_branch.dart';
-import 'package:fide/widgets/tree_row.dart';
+import 'package:fide/widgets/value_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,11 +70,9 @@ class _DebugVariableTreeState extends ConsumerState<DebugVariableTree> {
     final label = '${variable.name}: ${variable.value}';
     final childrenId = variable.childrenId;
     if (childrenId == null) {
-      return TreeRow(
-        icon: const SizedBox.square(dimension: AppIconSize.small),
-        name: label,
-        nameStyle: AppTextStyle.code,
-        note: variable.value,
+      return ValueRow(
+        name: variable.name,
+        value: variable.value,
         actions: actions,
       );
     }

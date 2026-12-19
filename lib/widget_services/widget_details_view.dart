@@ -10,6 +10,7 @@ import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/tree_row.dart';
+import 'package:fide/widgets/value_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,12 +46,7 @@ class WidgetDetailsView extends ConsumerWidget {
             path: location.path,
             line: location.line,
             rootPath: ref.watch(currentProjectPathProvider),
-            onTap: () => openFileAtLine(
-              ref.read,
-              location.path,
-              location.line,
-              column: location.column,
-            ),
+            onTap: () => openLocation(ref.read, location),
           ),
           for (final issue in ref.watch(
             qualityIssueIndexProvider.select(
@@ -69,12 +65,7 @@ class WidgetDetailsView extends ConsumerWidget {
               note: layout.join('\n'),
             ),
           for (final property in details.properties)
-            TreeRow(
-              icon: const SizedBox.square(dimension: AppIconSize.medium),
-              name: '${property.name}: ${property.value}',
-              nameStyle: AppTextStyle.code,
-              note: property.value,
-            ),
+            ValueRow(name: property.name, value: property.value),
         ],
       ],
     );

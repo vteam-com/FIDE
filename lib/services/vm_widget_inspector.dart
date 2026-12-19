@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fide/models/inspector_node.dart';
 import 'package:fide/models/widget_details.dart';
 import 'package:fide/services/inspector_json.dart';
+import 'package:fide/services/vm_guard.dart';
 import 'package:fide/services/widget_inspector.dart';
 import 'package:flutter/widgets.dart' show WidgetInspectorServiceExtensions;
 import 'package:logging/logging.dart';
@@ -100,7 +101,7 @@ class VmWidgetInspector implements WidgetInspector {
       await vmServiceConnectUri(uri),
       projectRoot,
     );
-    await _guarded(inspector._start, null);
+    await vmGuarded(_logger, inspector._start, null);
     return inspector;
   }
 
@@ -190,7 +191,8 @@ class VmWidgetInspector implements WidgetInspector {
   Future<Object?> _call(String name, Map<String, String> args) async {
     final isolate = _isolate;
     if (isolate == null) return null;
-    final response = await _guarded(
+    final response = await vmGuarded(
+      _logger,
       () => _service.callServiceExtension(
         '$_prefix$name',
         isolateId: isolate,
@@ -199,18 +201,6 @@ class VmWidgetInspector implements WidgetInspector {
       null,
     );
     return response?.json?[_resultKey];
-  }
-
-  /// What [call] returns, or [fallback] when the VM refuses it.
-  static Future<T> _guarded<T>(Future<T> Function() call, T fallback) async {
-    try {
-      return await call();
-    } on vm.RPCError catch (e) {
-      _logger.fine('Inspector refused: ${e.message}');
-    } on vm.SentinelException catch (e) {
-      _logger.fine('Isolate gone: $e');
-    }
-    return fallback;
   }
 
   /// Whether the extension [name] is the inspector's tree, the last one

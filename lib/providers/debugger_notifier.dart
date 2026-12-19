@@ -11,7 +11,6 @@ import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/follow_busy.dart';
-import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/selected_platform_notifier.dart';
@@ -243,10 +242,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
     final frames = await session.frames();
     if (!_isCurrent(session, pause)) return;
     final withFile = frames.indexWhere((frame) => frame.location != null);
-    // The Run & Debug tab shows the pause on its platform, from whichever
-    // tab and platform show
-    showLeftPanelTab(ref.read, LeftPanelTab.run);
-    unawaited(ref.read(selectedPlatformProvider.notifier).select(platform));
+    showRunTabOn(ref.read, platform);
     state = DebugState(
       status: DebugStatus.paused,
       runId: state.runId,
@@ -269,7 +265,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
     await _showWatches();
     if (_isCurrent(session, pause) && state.shownLocation != null) {
       final location = state.shownLocation!;
-      await openFileAtLine(ref.read, location.path, location.line);
+      await openLocation(ref.read, location);
     }
   }
 

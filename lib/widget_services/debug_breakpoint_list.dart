@@ -36,7 +36,7 @@ class DebugBreakpointList extends ConsumerWidget {
               size: AppIconSize.small,
               color: mark,
             ),
-            onTap: () => openFileAtLine(ref.read, location.path, location.line),
+            onTap: () => openLocation(ref.read, location),
             actions: [
               CompactIconButton(
                 icon: AppIcon.remove,
