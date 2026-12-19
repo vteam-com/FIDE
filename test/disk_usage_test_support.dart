@@ -26,7 +26,11 @@ const int sharedFolderBytes = 2 * megabyte;
 /// [sharedBytes], and the pub cache holding [unused] packages no project
 /// uses.
 List<Override> fakeDiskUsageOverrides({
-  ProjectDiskUsage project = const ProjectDiskUsage(folders: [], filesBytes: 0),
+  ProjectDiskUsage project = const ProjectDiskUsage(
+    root: '/demo',
+    folders: [],
+    filesBytes: 0,
+  ),
   int sharedBytes = sharedFolderBytes,
   PubCacheGcReport? unused,
   FakePubCache? pubCache,

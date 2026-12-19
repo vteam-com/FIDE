@@ -29,24 +29,28 @@ class DiskUsageView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.large,
-      children: [
-        DiskUsageGroup<ProjectDiskUsage?>(
-          title: AppStrings.thisProject,
-          usage: ref.watch(projectDiskUsageProvider),
-          totalOf: (usage) => usage?.totalBytes ?? 0,
-          rowsOf: (usage) =>
-              usage == null ? const [] : _projectRows(context, ref, usage),
-        ),
-        DiskUsageGroup<SharedDiskUsage>(
-          title: AppStrings.sharedByEveryProject,
-          usage: ref.watch(sharedDiskUsageProvider),
-          totalOf: (usage) => usage.totalBytes,
-          rowsOf: (usage) => _sharedRows(context, ref, usage),
-        ),
-      ],
+    // Inset as the packages above it are, the titles off the pane's edge
+    return Padding(
+      padding: AppPadding.panelSections,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sectionGap,
+        children: [
+          DiskUsageGroup<ProjectDiskUsage?>(
+            title: AppStrings.thisProject,
+            usage: ref.watch(projectDiskUsageProvider),
+            totalOf: (usage) => usage?.totalBytes ?? 0,
+            rowsOf: (usage) =>
+                usage == null ? const [] : _projectRows(context, ref, usage),
+          ),
+          DiskUsageGroup<SharedDiskUsage>(
+            title: AppStrings.sharedByEveryProject,
+            usage: ref.watch(sharedDiskUsageProvider),
+            totalOf: (usage) => usage.totalBytes,
+            rowsOf: (usage) => _sharedRows(context, ref, usage),
+          ),
+        ],
+      ),
     );
   }
 
@@ -66,6 +70,8 @@ class DiskUsageView extends ConsumerWidget {
         DiskUsageRow(
           name: AppStrings.filesInProjectFolder,
           bytes: usage.filesBytes,
+          path: usage.root,
+          icon: Icons.insert_drive_file_outlined,
           wholeBytes: total,
         ),
     ];

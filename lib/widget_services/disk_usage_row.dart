@@ -11,14 +11,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// A row of the Packages tab's Disk Usage: a folder, or files summed, its
 /// size, then its share of [wholeBytes] and its other [facts], dimmed;
-/// a folder's menu reveals it in the file manager and copies its path.
+/// its menu reveals [path] in the file manager and copies it, every row
+/// offering one, so their sizes line up.
 class DiskUsageRow extends ConsumerWidget {
   /// Creates the row [name] of [bytes].
   const DiskUsageRow({
     super.key,
     required this.name,
     required this.bytes,
-    this.path,
+    required this.path,
+    this.icon = Icons.folder,
     this.wholeBytes,
     this.facts = const [],
     this.note,
@@ -32,9 +34,12 @@ class DiskUsageRow extends ConsumerWidget {
   /// The bytes it takes.
   final int bytes;
 
-  /// The folder measured, as an absolute path: its tooltip and menu; null
-  /// for files summed, which have neither.
-  final String? path;
+  /// The folder measured, or the one holding the files summed, as an
+  /// absolute path: its tooltip and menu.
+  final String path;
+
+  /// Its glyph: a folder's, unless it sums files.
+  final IconData icon;
 
   /// The bytes of the whole the row is part of, telling its share; none
   /// when null.
@@ -54,12 +59,9 @@ class DiskUsageRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final path = this.path;
     final whole = wholeBytes;
     return TreeRow(
-      icon: Icon(
-        path == null ? Icons.insert_drive_file_outlined : Icons.folder,
-      ),
+      icon: Icon(icon),
       name: name,
       path: path,
       note: note,
@@ -75,19 +77,17 @@ class DiskUsageRow extends ConsumerWidget {
         ),
       ],
       actions: actions,
-      showMenuButton: path != null,
-      onContextMenu: path == null
-          ? null
-          : (position) => showActionMenu(
-              context,
-              position,
-              FileAction.onDiskMenu(
-                context,
-                ref,
-                path,
-                projectPath: ref.read(currentProjectPathProvider),
-              ),
-            ),
+      showMenuButton: true,
+      onContextMenu: (position) => showActionMenu(
+        context,
+        position,
+        FileAction.onDiskMenu(
+          context,
+          ref,
+          path,
+          projectPath: ref.read(currentProjectPathProvider),
+        ),
+      ),
     );
   }
 }

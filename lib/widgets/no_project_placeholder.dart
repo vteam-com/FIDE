@@ -15,9 +15,7 @@ class NoProjectPlaceholder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loadingPath = ref.watch(loadingProjectPathProvider);
     if (loadingPath != null) {
-      return LoadingPlaceholder(
-        message: 'Loading ${p.basename(loadingPath)}…',
-      );
+      return LoadingPlaceholder(message: 'Loading ${p.basename(loadingPath)}…');
     }
     return const EmptyState(
       message: 'No project loaded',

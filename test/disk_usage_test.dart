@@ -87,6 +87,7 @@ void main() {
           currentProjectPathProvider.overrideWith((_) => '/demo'),
           ...fakeDiskUsageOverrides(
             project: const ProjectDiskUsage(
+              root: '/demo',
               folders: [
                 FolderSize('/demo/build', 300 * megabyte),
                 FolderSize('/demo/lib', 100 * megabyte),

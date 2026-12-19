@@ -78,7 +78,11 @@ class DiskUsageReader {
       }
     }
     folders.sort((a, b) => b.bytes.compareTo(a.bytes));
-    return ProjectDiskUsage(folders: folders, filesBytes: filesBytes);
+    return ProjectDiskUsage(
+      root: root,
+      folders: folders,
+      filesBytes: filesBytes,
+    );
   }
 
   /// Whether something is at [path], a link counted as itself.

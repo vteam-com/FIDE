@@ -7,8 +7,13 @@ import 'package:flutter/foundation.dart';
 /// hidden ones and those a build writes included, as they take the disk
 /// too.
 class ProjectDiskUsage {
-  /// Creates the disk usage of a project of [folders] and [filesBytes].
-  const ProjectDiskUsage({required this.folders, required this.filesBytes});
+  /// Creates the disk usage of the project at [root] of [folders] and
+  /// [filesBytes].
+  const ProjectDiskUsage({
+    required this.root,
+    required this.folders,
+    required this.filesBytes,
+  });
 
   /// The folders a build or `pub get` writes, which `flutter clean`
   /// deletes and the next build writes again.
@@ -16,6 +21,9 @@ class ProjectDiskUsage {
     ProjectPaths.buildFolder,
     ProjectPaths.dartToolFolder,
   };
+
+  /// The project folder, as an absolute path.
+  final String root;
 
   /// The project folder's top folders, the largest first.
   final List<FolderSize> folders;
@@ -30,9 +38,10 @@ class ProjectDiskUsage {
   @override
   bool operator ==(Object other) =>
       other is ProjectDiskUsage &&
+      other.root == root &&
       other.filesBytes == filesBytes &&
       listEquals(other.folders, folders);
 
   @override
-  int get hashCode => Object.hash(filesBytes, Object.hashAll(folders));
+  int get hashCode => Object.hash(root, filesBytes, Object.hashAll(folders));
 }
