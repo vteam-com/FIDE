@@ -113,9 +113,218 @@ const String _packageConfig = '''
 {
   "configVersion": 2,
   "packages": [
-    {"name": "demo", "rootUri": "../", "packageUri": "lib/"}
+    {
+      "name": "demo",
+      "rootUri": "../",
+      "packageUri": "lib/",
+      "languageVersion": "3.10"
+    }
   ]
 }
+''';
+
+/// Flags never passed, so their defaults decide each condition reading
+/// them: an `if` in a block or alone, with or without `else`.
+const String _ifs = r'''
+void ifs(String a, {bool wide = false, bool tall = true}) {
+  if (wide) {
+    print(a.toUpperCase());
+  }
+  if (tall) {
+    print(a);
+  } else {
+    print('short');
+  }
+  if (a.isEmpty) if (wide) print(a);
+  if (a.isNotEmpty) if (tall) print(a); else print('');
+}
+''';
+
+/// Flags read by `?:`, `!`, `&&` and `||`, one fold holding another's.
+const String _logic = r'''
+String conditional(String a, {bool loud = false}) =>
+    loud ? a.toUpperCase() : a;
+
+bool logic(bool a, {bool on = true, bool off = false}) =>
+    (on && a) || (off || a) || !on;
+
+bool both(bool a, {bool off = false}) => off && a;
+''';
+
+/// Flags read by collection `if`s: first, middle, last and alone in
+/// their collection, one with an `else`.
+const String _collections = r'''
+List<String> items(String a, {bool extra = false, bool first = true}) => [
+  if (first) a,
+  if (extra) 'extra',
+  'b',
+];
+
+List<String> single(String a, {bool extra = false}) => [if (extra) a];
+
+List<String> last(String a, {bool extra = false}) => [a, if (extra) a];
+
+Set<String> elsed(String a, {bool extra = false}) => {if (extra) a else 'y'};
+''';
+
+/// Nullable parameters never passed, read by `??`, `== null`, `!= null`
+/// and as an argument.
+const String _nulls = r'''
+String nulls(String a, {String? suffix, int? count, int? size}) {
+  final b = a + (suffix ?? '');
+  if (null == size) print(b);
+  return count != null ? '$b $count' : b;
+}
+
+String described(String a, {int? count}) => '$a ${describe(count)}';
+
+String describe(int? n) => '$n';
+
+final int described1 = describe(null).length;
+final int described2 = describe(null).length;
+''';
+
+/// Reads code can't fold: a null-aware access, an assignment, a collection
+/// `if` inside a `for`, a `??` reading `null` first, and two folds of one
+/// expression.
+const String _unsettled = r'''
+int? sized({String? tail}) => tail?.length;
+
+int bump(int a, {int step = 1}) {
+  step = step * 2;
+  return a + step;
+}
+
+List<String> nested(List<String> xs, {bool extra = false}) => [
+  for (final x in xs)
+    if (extra) x,
+];
+
+int? backwards({int? size}) => null ?? size;
+
+bool meet({bool on = true, bool off = false}) => on && off;
+''';
+
+/// The enum and class the values below name.
+const String _tone = '''
+enum Tone { info, warning }
+
+class Point {
+  const Point(this.x, this.y);
+
+  final int x;
+  final int y;
+}
+''';
+
+/// Constants a caller names that the functions' files don't import.
+const String _consts = '''
+import 'tone.dart';
+
+const String separator = ' - ';
+const Point origin = Point(0, 0);
+''';
+
+/// Functions given values in several forms, by default or by every call.
+const String _values = r'''
+import 'tone.dart';
+
+String tag(String t, {Tone tone = Tone.info}) => '$t $tone';
+String join(List<String> parts, {String by = ', '}) => parts.join(by);
+int count(List<String> tags) => tags.length;
+int sizes({Map<String, int> map = const {}}) => map.length;
+int lists({List<String> tags = []}) => tags.length;
+double scaled(double v, {double scale = 1}) => v * scale;
+String at({Point p = Point(1, 2)}) => '${p.y}';
+int padded(int base, {int pad = 2 + 2}) => base * pad + pad.bitLength;
+''';
+
+/// The calls of [_values], each giving one value, and a read of the
+/// constant they pass, which keeps its import used once they no longer do.
+const String _valueCalls = '''
+import 'consts.dart';
+import 'values.dart';
+
+const String shown = separator;
+
+final a1 = tag('a', tone: .warning);
+final a2 = tag('b', tone: .warning);
+final b1 = join(['a'], by: separator);
+final b2 = join(['b'], by: separator);
+final c1 = count(const []);
+final c2 = count(const []);
+final d1 = sizes();
+final d2 = sizes();
+final e1 = lists();
+final e2 = lists();
+final f1 = scaled(1, scale: 2);
+final f2 = scaled(2, scale: 2);
+final g1 = at();
+final g2 = at();
+final h1 = padded(1);
+final h2 = padded(2);
+''';
+
+/// Functions in a file importing nothing, given values it can't all name.
+const String _loose = '''
+int prefixed(Object items) => items.hashCode;
+int prefixedType(Object items) => items.hashCode;
+int shorthand(Object items) => items.hashCode;
+int shorthandNew(Object items) => items.hashCode;
+int unscoped(Object items) => items.hashCode;
+int twoLibraries(Object items) => items.hashCode;
+int unseen(Object items) => items.hashCode;
+int imported(Object items) => items.hashCode;
+void mix(String a, {bool flag = true, String by = ', ', Object tone = 0}) {
+  if (flag) {
+    print([a, by, tone].join());
+  }
+}
+''';
+
+/// The calls of [_loose].
+const String _looseCalls = '''
+import 'consts.dart';
+import 'consts.dart' as c;
+import 'loose.dart';
+import 'tone.dart';
+import 'tone.dart' as t;
+
+final a1 = prefixed(const [c.origin]);
+final a2 = prefixed(const [c.origin]);
+final b1 = prefixedType(const t.Point(1, 2));
+final b2 = prefixedType(const t.Point(1, 2));
+final c1 = shorthand(const <Tone>[.info]);
+final c2 = shorthand(const <Tone>[.info]);
+final c3 = shorthandNew(const <Point>[.new(1, 2)]);
+final c4 = shorthandNew(const <Point>[.new(1, 2)]);
+final d1 = unscoped(const [origin]);
+final d2 = unscoped(const [origin]);
+final e1 = twoLibraries(const [separator, Tone.info]);
+final e2 = twoLibraries(const [separator, Tone.info]);
+final f1 = unseen(const [origin, Point(1, 2)]);
+final f2 = unseen(const [origin, Point(1, 2)]);
+final g1 = imported(const [Tone.info]);
+final g2 = imported(const [Tone.info]);
+void h1() => mix('a', by: separator, tone: Tone.info);
+void h2() => mix('b', by: separator, tone: Tone.info);
+''';
+
+/// A value written in a string's `$name`, naming a constant its function's
+/// file doesn't import.
+const String _interpolated = r'''
+String quote(String text, {required String mark}) => '$mark$text';
+''';
+
+/// The calls of [_interpolated]; `c` keeps `consts.dart` in use once the
+/// arguments go, as the fix leaves a caller's import it no longer needs.
+const String _interpolatedCalls = '''
+import 'consts.dart';
+import 'quote.dart';
+
+final a = quote('a', mark: separator);
+final b = quote('b', mark: separator);
+final c = separator;
 ''';
 
 void main() {
@@ -139,6 +348,25 @@ void main() {
 
   Future<DeadParameterReport> analyze() =>
       const DeadParameterAnalyzer().analyze(project, runner);
+
+  /// The files every dead parameter's fix rewrites, as the fix of the
+  /// whole report writes them, checked to leave no error nor warning.
+  Future<Map<String, String>> fixAll() async {
+    final fix = (await analyze()).batch.fix;
+    final applied = fix.applyTo({
+      for (final path in fix.paths)
+        path: File(p.join(project, path)).readAsStringSync(),
+    }).contents;
+    applied.forEach(write);
+    expect(await _problemsIn(project, testDartSdkPath), isEmpty);
+    return applied;
+  }
+
+  /// Why each parameter of [report] has no fix, by `function parameter`.
+  Map<String, String?> refusals(DeadParameterReport report) => {
+    for (final dead in report.parameters)
+      '${dead.function} ${dead.name}': dead.noFix,
+  };
 
   test('a later run sees the files changed since, and the declarations '
       'they moved', () async {
@@ -337,6 +565,241 @@ int b2() => scaled(2, by: _twice);
     expect(dead.kind, DeadParameterKind.sameValue);
     expect(dead.noFix, contains('_twice'));
   });
+
+  test('true and false pick the branch each `if` takes, unwrapped in a '
+      'block, removed when there is none', () async {
+    write('lib/ifs.dart', _ifs);
+    write(
+      'lib/calls.dart',
+      "import 'ifs.dart';\n\nvoid a() => ifs('a');\nvoid b() => ifs('b');\n",
+    );
+
+    final fixed = await fixAll();
+
+    // The removed `if` leaves its indent, which formatting drops
+    expect(
+      fixed['lib/ifs.dart'],
+      'void ifs(String a) {\n'
+      '  \n'
+      '  print(a);\n'
+      '  if (a.isEmpty) {}\n'
+      '  if (a.isNotEmpty) print(a);\n'
+      '}\n',
+    );
+  });
+
+  test('true and false fold `?:`, `!`, `&&` and `||`, the folds inside '
+      'the code kept applied to it', () async {
+    write('lib/logic.dart', _logic);
+    write('lib/calls.dart', '''
+import 'logic.dart';
+
+final a1 = conditional('a');
+final a2 = conditional('b');
+final b1 = logic(true);
+final b2 = logic(false);
+final c1 = both(true);
+final c2 = both(false);
+''');
+
+    final fixed = await fixAll();
+
+    expect(fixed['lib/logic.dart'], '''
+String conditional(String a) =>
+    a;
+
+bool logic(bool a) =>
+    (a) || (a);
+
+bool both(bool a) => false;
+''');
+  });
+
+  test('a collection `if` adds its branch, or leaves its collection with '
+      'its separator', () async {
+    write('lib/collections.dart', _collections);
+    write('lib/calls.dart', '''
+import 'collections.dart';
+
+final a1 = items('a');
+final a2 = items('b');
+final b1 = single('a');
+final b2 = single('b');
+final c1 = last('a');
+final c2 = last('b');
+final d1 = elsed('a');
+final d2 = elsed('b');
+''');
+
+    final fixed = await fixAll();
+
+    expect(fixed['lib/collections.dart'], '''
+List<String> items(String a) => [
+  a,
+  'b',
+];
+
+List<String> single(String a) => [];
+
+List<String> last(String a) => [a];
+
+Set<String> elsed(String a) => {'y'};
+''');
+  });
+
+  test('null settles `??`, `== null` and `!= null`, the reads in the '
+      'branch it removes dropped', () async {
+    write('lib/nulls.dart', _nulls);
+    write('lib/calls.dart', '''
+import 'nulls.dart';
+
+final a1 = nulls('a');
+final a2 = nulls('b');
+final b1 = described('a');
+final b2 = described('b');
+''');
+
+    final fixed = await fixAll();
+
+    expect(
+      fixed['lib/nulls.dart'],
+      startsWith(r'''
+String nulls(String a) {
+  final b = a + ('');
+  print(b);
+  return b;
+}
+
+String described(String a) => '$a ${describe(null)}';
+'''),
+    );
+  });
+
+  test("a read code can't settle keeps its parameter, saying why", () async {
+    write('lib/unsettled.dart', _unsettled);
+    write('lib/calls.dart', '''
+import 'unsettled.dart';
+
+final a1 = sized();
+final a2 = sized();
+final b1 = bump(1);
+final b2 = bump(2);
+final c1 = nested(['a']);
+final c2 = nested(['b']);
+final d1 = backwards();
+final d2 = backwards();
+final e1 = meet();
+final e2 = meet();
+''');
+
+    final report = await analyze();
+
+    expect(refusals(report), {
+      'sized() tail': "code can't settle `tail?.length` with null",
+      'bump() step': 'its function assigns `step`',
+      'nested() extra': "a collection `if` code can't remove",
+      'backwards() size': "code can't settle `null ?? size`",
+      'meet() on': null,
+      'meet() off': null,
+    });
+  });
+
+  test('two folds of one expression are fixed one at a time', () async {
+    write('lib/unsettled.dart', _unsettled);
+    write(
+      'lib/calls.dart',
+      "import 'unsettled.dart';\n\nfinal a = meet();\nfinal b = meet();\n",
+    );
+
+    final report = await analyze();
+    final on = report.parameters.singleWhere((dead) => dead.name == 'on');
+    final applied = on.fix!.applyTo({
+      for (final path in on.fix!.paths)
+        path: File(p.join(project, path)).readAsStringSync(),
+    }).contents;
+
+    expect(report.fixes, isEmpty);
+    expect(
+      applied['lib/unsettled.dart'],
+      contains('bool meet({bool off = false}) => off;'),
+    );
+  });
+
+  test("a value is written as its function's file reads it: const and "
+      "its type arguments, a double, a shorthand's type, in parentheses "
+      'under an operator, its import added', () async {
+    write('lib/tone.dart', _tone);
+    write('lib/consts.dart', _consts);
+    write('lib/values.dart', _values);
+    write('lib/calls.dart', _valueCalls);
+
+    final fixed = await fixAll();
+
+    expect(fixed['lib/values.dart'], r'''
+import 'package:demo/consts.dart';
+import 'tone.dart';
+
+String tag(String t) => '$t ${Tone.warning}';
+String join(List<String> parts) => parts.join(separator);
+int count() => const <String>[].length;
+int sizes() => const <String, int>{}.length;
+int lists() => const <String>[].length;
+double scaled(double v) => v * 2.0;
+String at() => '${const Point(1, 2).y}';
+int padded(int base) => base * (2 + 2) + (2 + 2).bitLength;
+''');
+  });
+
+  test("a value naming what its function's file can't is refused, saying "
+      'why', () async {
+    write('lib/tone.dart', _tone);
+    write('lib/consts.dart', _consts);
+    write('lib/loose.dart', _loose);
+    write('lib/calls.dart', _looseCalls);
+
+    final report = await analyze();
+
+    expect(refusals(report), {
+      'prefixed() items': 'its value names c through an import prefix',
+      'prefixedType() items':
+          'its value names t.Point through an import prefix',
+      'shorthand() items': 'its value holds a dot shorthand',
+      'shorthandNew() items': 'its value holds a dot shorthand',
+      'unscoped() items': 'its type is not in scope',
+      'twoLibraries() items': "its value names Tone, which its file can't",
+      'unseen() items': "its value names Point, which its file can't",
+      'imported() items': null,
+      'mix() flag': null,
+      'mix() by': null,
+      'mix() tone': null,
+    });
+    final fixed = await fixAll();
+    expect(
+      fixed['lib/loose.dart'],
+      allOf(
+        startsWith("import 'package:demo/tone.dart';\n"),
+        contains('int imported() => const <Tone>[Tone.info].hashCode;'),
+        contains('if (flag) {'),
+      ),
+    );
+  });
+
+  test(
+    r"a value written in a string's `$name` imports what it names",
+    () async {
+      write('lib/tone.dart', _tone);
+      write('lib/consts.dart', _consts);
+      write('lib/quote.dart', _interpolated);
+      write('lib/calls.dart', _interpolatedCalls);
+
+      final fixed = await fixAll();
+
+      expect(
+        fixed['lib/quote.dart'],
+        startsWith("import 'package:demo/consts.dart';\n"),
+      );
+    },
+  );
 }
 
 /// [dead] as the tests compare it: its function, name, kind and value.

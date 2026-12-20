@@ -265,7 +265,7 @@ class _UseInliner {
   SourceEdit _write(SimpleIdentifier use, _ValueCode value) {
     final parent = use.parent;
     if (parent is InterpolationExpression && parent.rightBracket == null) {
-      return _replace(parent, '\${${value.code}}');
+      return _replace(parent, '\${${value.code}}', importUri: value.importUri);
     }
     final bindsTighter =
         parent is BinaryExpression ||

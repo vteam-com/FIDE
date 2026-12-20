@@ -1,10 +1,54 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
+import 'package:fide/services/code_review.dart';
+import 'package:fide/services/hardcoded_string_finder.dart';
+import 'package:fide/services/l10n_generator.dart';
+import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/string_localizer.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+import 'disk_services.dart';
+import 'fake_code_formatter.dart';
+import 'fake_source_writer.dart';
+
+/// A screen with a string to localize, one with braces, and one shown
+/// where no `BuildContext` is.
+const String _home = '''
+import 'package:flutter/material.dart';
+
+class Home extends StatelessWidget {
+  const Home({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    children: [Text('Good morning'), Text('Use {braces} here')],
+  );
+}
+
+final banner = Text('Outside any build');
+''';
+
+/// The template ARB file of the project, before any string is localized.
+const String _templateArb = '{"@@locale": "en"}\n';
+
+/// `flutter gen-l10n` doing nothing, counting its runs.
+class _CountingGenerator extends L10nGenerator {
+  _CountingGenerator() : super(const ProcessRunner(), arb: diskArb);
+
+  /// How many times the classes were generated.
+  int runs = 0;
+
+  @override
+  Future<void> generateClasses(String projectPath) async => runs++;
+}
 
 /// The site of [literal] in [content], as fCheck reports it.
 fcheck.HardcodedStringSite _siteOf(
@@ -155,6 +199,164 @@ Widget build(BuildContext context) => Center(child: Text(AppLocalizations.of(con
       expect(
         const L10nConfig(nullableGetter: false).lookup('ctx'),
         'AppLocalizations.of(ctx)',
+      );
+    });
+  });
+
+  group('StringLocalizer on a project', () {
+    late Directory project;
+    late String homePath;
+    late _CountingGenerator generator;
+
+    String fileAt(String relative) => p.join(project.path, relative);
+
+    void write(String relative, String content) => File(fileAt(relative))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(content);
+
+    StringLocalizer localizer({bool isOpen = true}) => StringLocalizer(
+      diskConfig,
+      generator,
+      () => isOpen ? FakeSourceWriter(const FakeCodeFormatter()) : null,
+      arb: diskArb,
+    );
+
+    Future<fcheck.ProjectMetrics> analyze() =>
+        const CodeReview().analyze(project.path);
+
+    Map<String, dynamic> template() =>
+        jsonDecode(File(fileAt('lib/l10n/app_en.arb')).readAsStringSync())
+            as Map<String, dynamic>;
+
+    setUp(() {
+      project = Directory.systemTemp.createTempSync('fide_localizer_');
+      homePath = fileAt('lib/home.dart');
+      generator = _CountingGenerator();
+      write(
+        'pubspec.yaml',
+        'name: sample\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      );
+      write('lib/l10n/app_en.arb', _templateArb);
+      write('lib/home.dart', _home);
+    });
+    tearDown(() => project.deleteSync(recursive: true));
+
+    test('plans the strings a BuildContext can look up', () async {
+      final plan = await localizer().plan(project.path, await analyze());
+
+      expect(plan.importUri, 'package:sample/l10n/app_localizations.dart');
+      expect(plan.candidates.map((string) => string.message.text), [
+        'Good morning',
+      ]);
+      expect(
+        {
+          for (final MapEntry(:key, :value) in plan.rejected.entries)
+            key.message.text: value,
+        },
+        {
+          'Use {braces} here': StringLocalizer.braces,
+          'Outside any build': StringLocalizer.noContext,
+        },
+      );
+    });
+
+    test('plan asks to set up localization without a template', () async {
+      File(fileAt('lib/l10n/app_en.arb')).deleteSync();
+
+      await expectLater(
+        localizer().plan(project.path, await analyze()),
+        throwsA(
+          isA<Exception>().having(
+            (e) => '$e',
+            'message',
+            allOf(contains('lib/l10n/app_en.arb'), contains('set up')),
+          ),
+        ),
+      );
+    });
+
+    test('plan asks to migrate translations written in Dart first', () async {
+      write('lib/l10n/app_localizations.dart', '''
+abstract class AppLocalizations {
+  String get onlyInDart;
+}
+''');
+
+      await expectLater(
+        localizer().plan(project.path, await analyze()),
+        throwsA(
+          isA<Exception>().having(
+            (e) => '$e',
+            'message',
+            contains('migrate them to ARB first'),
+          ),
+        ),
+      );
+    });
+
+    test('apply replaces the picked string and adds its key', () async {
+      final plan = await localizer().plan(project.path, await analyze());
+
+      final rewrite = await localizer().apply(plan, plan.candidates);
+
+      expect(rewrite.action, AppStrings.localized);
+      expect(rewrite.rewritten, 1);
+      expect(rewrite.changedFiles, [homePath]);
+      expect(generator.runs, 1);
+      expect(template()['goodMorning'], 'Good morning');
+      final content = File(homePath).readAsStringSync();
+      expect(
+        content,
+        contains("import 'package:sample/l10n/app_localizations.dart';"),
+      );
+      expect(
+        content,
+        contains('Text(AppLocalizations.of(context)!.goodMorning)'),
+      );
+      expect(content, isNot(contains('const Column')));
+    });
+
+    test('apply reuses a key the template holds, generating nothing', () async {
+      write('lib/l10n/app_en.arb', '{"greeting": "Good morning"}\n');
+      final plan = await localizer().plan(project.path, await analyze());
+
+      final rewrite = await localizer().apply(plan, plan.candidates);
+
+      expect(rewrite.rewritten, 1);
+      expect(generator.runs, 0);
+      expect(
+        File(homePath).readAsStringSync(),
+        contains('AppLocalizations.of(context)!.greeting'),
+      );
+    });
+
+    test('apply leaves files changed since the plan and counts them', () async {
+      final plan = await localizer().plan(project.path, await analyze());
+      write('lib/home.dart', '// Rewritten since.\n');
+
+      final rewrite = await localizer().apply(plan, plan.candidates);
+
+      expect(rewrite.rewritten, 0);
+      expect(rewrite.changedFiles, isEmpty);
+      expect(rewrite.skipped[HardcodedStringFinder.changedFile], 1);
+      expect(template(), jsonDecode(_templateArb));
+    });
+
+    test('apply counts the strings left unchecked', () async {
+      final plan = await localizer().plan(project.path, await analyze());
+
+      final rewrite = await localizer().apply(plan, const []);
+
+      expect(rewrite.rewritten, 0);
+      expect(rewrite.skipped[HardcodedStringFinder.unchecked], 1);
+    });
+
+    test('apply needs an open project', () async {
+      final plan = await localizer().plan(project.path, await analyze());
+
+      await expectLater(
+        localizer(isOpen: false).apply(plan, plan.candidates),
+        throwsA(isA<StateError>()),
       );
     });
   });

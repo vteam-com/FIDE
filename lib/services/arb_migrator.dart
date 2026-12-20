@@ -108,7 +108,12 @@ class ArbMigrator {
     final snapshot = await _snapshotOf(
       config.arbDirIn(projectPath),
       outputDir,
-      [...callers.keys, movedPath],
+      [
+        for (final locale in translations.keys)
+          config.arbPathFor(projectPath, locale),
+        ...callers.keys,
+        movedPath,
+      ],
     );
     final errorsBefore = await _analyzerErrors(projectPath);
     try {
@@ -292,7 +297,8 @@ class ArbMigrator {
   }
 
   /// [FileSnapshot] of the ARB files in [arbDir], the Dart files in
-  /// [outputDir] and [others], every file the migration may write.
+  /// [outputDir] and [others], every file the migration may write, those
+  /// it may create included, so an undo deletes them.
   Future<FileSnapshot> _snapshotOf(
     String arbDir,
     String outputDir,
