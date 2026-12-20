@@ -35,15 +35,6 @@ const Duration _renderTime = Duration(seconds: 2);
 /// Wraps the app so its pixels can be read back.
 final GlobalKey _appKey = GlobalKey();
 
-/// Pumps frames for [duration] of real time, letting async work finish.
-Future<void> _settleFor(WidgetTester tester, Duration duration) async {
-  const frame = Duration(milliseconds: 100);
-  final end = DateTime.now().add(duration);
-  while (DateTime.now().isBefore(end)) {
-    await tester.pump(frame);
-  }
-}
-
 /// Saves the app as it is drawn to docs/screenshots/[name].png.
 Future<void> _capture(WidgetTester tester, String name) async {
   final boundary =
@@ -62,14 +53,14 @@ Future<void> _capture(WidgetTester tester, String name) async {
 /// Taps the tab or button keyed [key] and lets it render.
 Future<void> _tapKey(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(Key(key)));
-  await _settleFor(tester, _renderTime);
+  await settleFor(tester, _renderTime);
 }
 
 /// Shows the Explorer tab's Organized view and lets it render.
 Future<void> _showOrganized(WidgetTester tester) async {
   await _tapKey(tester, 'keyTabFolder');
   await tester.tap(find.widgetWithText(Tab, FolderView.organized.label));
-  await _settleFor(tester, _renderTime);
+  await settleFor(tester, _renderTime);
 }
 
 void main() {
@@ -80,7 +71,6 @@ void main() {
   });
 
   testWidgets('README screenshots', (WidgetTester tester) async {
-    expect(_projectPath, isNotEmpty, reason: 'Pass --dart-define=FIDE_ROOT');
     final container = ProviderContainer(
       overrides: [
         projectTreeLoaderProvider.overrideWithValue(loadProjectTreeInline),
@@ -98,7 +88,7 @@ void main() {
         ),
       ),
     );
-    await _settleFor(tester, _analysisTime);
+    await settleFor(tester, _analysisTime);
     stepStop();
 
     stepStart('Project overview');
@@ -115,7 +105,7 @@ void main() {
             path.join(_projectPath, 'lib', 'panels', 'right', 'ai_panel.dart'),
           ),
         );
-    await _settleFor(tester, _renderTime);
+    await settleFor(tester, _renderTime);
     // The Explorer shows the file's outline under it, Info its details
     await _tapKey(tester, 'keyTabFolder');
     await _tapKey(tester, 'keyTabInfo');
@@ -149,7 +139,7 @@ void main() {
     await _showOrganized(tester);
     await _tapKey(tester, 'keyTabAnalyzer');
     // The review runs once its tab opens
-    await _settleFor(tester, _analysisTime);
+    await settleFor(tester, _analysisTime);
     await _capture(tester, 'analyzer');
     stepStop();
 
@@ -165,8 +155,9 @@ void main() {
     // The README's diff against HEAD, in place of the open file
     await _tapKey(tester, 'keyEditorClose');
     await tester.tap(find.text('README.md').first);
-    await _settleFor(tester, _renderTime);
+    await settleFor(tester, _renderTime);
     await _capture(tester, 'git');
     stepStop();
-  });
+    // Only tool/screenshots.sh passes the project to show
+  }, skip: _projectPath.isEmpty);
 }

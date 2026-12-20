@@ -59,13 +59,12 @@ void main() {
       // Ensure Ollama is running
       stepStart('Ollama');
       {
-        final ollamaRunning = await startOllamaIfNeeded();
-        if (ollamaRunning) {
-          print('Ollama is running');
-        } else {
-          print('⚠️  Cannot start Ollama - skipping this test');
+        final missing = await startOllamaIfNeeded();
+        if (missing != null) {
+          markTestSkipped(missing);
           return;
         }
+        substep('Ollama is running');
       }
       stepStop();
 
@@ -224,26 +223,26 @@ Future<ProcessResult> runCommand(
   return Process.run(command, args, workingDirectory: workingDir);
 }
 
-/// Completes the local Ollama setup as the AI panel's Setup button does,
-/// one step at a time (install, start, download the model), through the
-/// app's own [OllamaStatusNotifier]; true once ready. Each step runs at
-/// most once, so a step that never completes can't loop.
-Future<bool> startOllamaIfNeeded() async {
+/// Starts Ollama through the app's own [OllamaStatusNotifier] when it is
+/// installed but not running; null once it is ready, else why the test
+/// can't run. Installing Ollama or downloading a model is the user's
+/// choice, done in FIDE's AI panel, never by a test: neither fits its
+/// timeout.
+Future<String?> startOllamaIfNeeded() async {
   final container = ProviderContainer();
   try {
-    for (var attempt = 0; attempt < OllamaStep.values.length; attempt++) {
-      final step = await container.read(ollamaStatusProvider.future);
-      if (step == OllamaStep.ready) return true;
+    var step = await container.read(ollamaStatusProvider.future);
+    if (step == OllamaStep.notRunning) {
       substep(step.message);
       final done = await container.read(ollamaStatusProvider.notifier).fix();
-      if (done == null) return false;
-      substep(done);
+      if (done != null) substep(done);
+      step = await container.read(ollamaStatusProvider.future);
     }
-    return await container.read(ollamaStatusProvider.future) ==
-        OllamaStep.ready;
-  } catch (e) {
-    substep('⚠️ $e');
-    return false;
+    return step == OllamaStep.ready
+        ? null
+        : '${step.message} Set it up in FIDE\'s AI panel to run this test.';
+  } on Exception catch (e) {
+    return 'Cannot start Ollama: $e';
   } finally {
     container.dispose();
   }

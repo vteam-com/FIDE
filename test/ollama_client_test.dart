@@ -323,6 +323,47 @@ void main() {
     expect(client.supportsTools, isFalse);
   });
 
+  test('leaves out cloud models, never asking Ollama about them', () async {
+    const cloud = 'deepseek-v4.1-flash:1214-cloud';
+    const local = 'qwen3:8b';
+    final shown = <String>[];
+    final client = OllamaClient(
+      MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'models': [
+                {'name': cloud, 'remote_host': 'https://ollama.com'},
+                {'name': local},
+              ],
+            }),
+            HttpStatus.ok,
+          );
+        }
+        final model = jsonDecode(request.body)['model'] as String;
+        shown.add(model);
+        // As Ollama answers for a cloud model while its cloud is disabled
+        if (model == cloud) {
+          return http.Response(
+            'ollama cloud is disabled',
+            HttpStatus.forbidden,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'capabilities': ['tools'],
+          }),
+          HttpStatus.ok,
+        );
+      }),
+      preferred: 'flint-1.1',
+    );
+
+    expect(await client.models.resolveModel(), local);
+    expect(shown, [local]);
+    expect(client.models.downloaded, {local});
+  });
+
   test('thinking models think only when asked', () async {
     final bodies = <Map<String, dynamic>>[];
     final client = clientWithModels(

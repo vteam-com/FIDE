@@ -3,12 +3,16 @@
 import 'dart:io';
 
 import 'package:fide/models/folder_view.dart';
+import 'package:fide/models/test_view.dart';
+import 'package:fide/providers/side_panel.dart';
+import 'package:fide/screens/create_project_step3.dart';
 import 'package:fide/app_bootstrap.dart';
 import 'package:fide/main.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_system_watcher.dart';
 import 'package:fide/services/project_service.dart';
+import 'package:fide/widget_services/app_command.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,21 +90,24 @@ Future<void> _cleanupExistingHelloWorldDirectories() async {
   }
 }
 
-Future<void> _testPanelToggle(
-  WidgetTester tester,
-  String key,
-  String reason,
-) async {
-  final Finder toggle = find.byKey(Key(key));
-  expect(toggle, findsOneWidget, reason: '$reason toggle button should exist');
+/// Time for the UI to respond to a tap once the project is open; its
+/// analyses keep rings turning, so `pumpAndSettle` would never return.
+const Duration _uiSettle = Duration(milliseconds: 500);
+
+Future<void> _testPanelToggle(WidgetTester tester, SidePanel panel) async {
+  final Finder toggle = find.byKey(panel.toggleKey);
+  expect(
+    toggle,
+    findsOneWidget,
+    reason: '${panel.label} panel toggle button should exist',
+  );
 
   // Hide
   await tester.tap(toggle);
-  await tester.pumpAndSettle();
-  await Future.delayed(const Duration(milliseconds: 300));
+  await settleFor(tester, _uiSettle);
   // Show
   await tester.tap(toggle);
-  await tester.pumpAndSettle();
+  await settleFor(tester, _uiSettle);
 }
 
 /// Helper function to wait for a widget to appear
@@ -190,8 +197,8 @@ void main() {
       substep('Expected project path: $expectedProjectPath');
       substep('Project parent directory: $projectParentDir');
 
-      // Click the "Create New Project" button (simulates user creating new project)
-      await tester.tap(find.text('Create New Project'));
+      // Click the "Create New Project…" button (simulates user creating new project)
+      await tester.tap(find.text(AppCommand.createProject.label));
       await tester.pumpAndSettle();
 
       // Fill Step 1: Project Details - project name
@@ -209,20 +216,11 @@ void main() {
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
 
-      // Step 3: Should show the LoadingStepWidget instead of going straight to creating state
-      // Verify we're still in the create project screen with step 3 visible
-      final step3Content = find.textContaining('Creating project:');
+      // Step 3: the wizard shows the creation's progress
       expect(
-        step3Content,
+        find.byType(CreateProjectStep3),
         findsOneWidget,
         reason: 'Step 3 project creation display should be visible',
-      );
-
-      // Verify Step 3 is displaying and showing "Creating project:" text
-      expect(
-        find.textContaining('Creating project:'),
-        findsOneWidget,
-        reason: 'LoadingStep3 should be visible with creating progress',
       );
 
       // Verify that the button is disabled (indicating the "Creating..." state)
@@ -253,19 +251,10 @@ void main() {
 
       // Click the "Open" button to load the newly created project
       await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+      await settleFor(tester, _uiSettle);
 
-      // Wait for loading screen to appear
-      final loadingTextFinder = find.textContaining('Loading project');
-      await waitForWidget(
-        tester,
-        loadingTextFinder,
-        const Duration(seconds: 5),
-        'Loading project screen after tapping Open',
-      );
-
-      // Wait for loading to complete and main UI to appear (indicated by toggle panel buttons)
-      final toggleButton = find.byKey(Key('togglePanelLeft'));
+      // The main window shows at once, its panels loading in place
+      final toggleButton = find.byKey(SidePanel.left.toggleKey);
       await waitForWidget(
         tester,
         toggleButton,
@@ -279,9 +268,9 @@ void main() {
     stepStart('Toggle buttons are working');
     {
       // Test panel toggle buttons
-      await _testPanelToggle(tester, 'togglePanelLeft', 'Left panel');
-      await _testPanelToggle(tester, 'togglePanelBottom', 'Bottom panel');
-      await _testPanelToggle(tester, 'togglePanelRight', 'Right panel');
+      for (final panel in SidePanel.values) {
+        await _testPanelToggle(tester, panel);
+      }
     }
     stepStop();
 
@@ -289,22 +278,26 @@ void main() {
     {
       substep('✓ Organized view');
       await tester.tap(find.byKey(const Key('keyTabFolder')));
-      await tester.pumpAndSettle();
+      await settleFor(tester, _uiSettle);
       await tester.tap(find.widgetWithText(Tab, FolderView.organized.label));
-      await tester.pumpAndSettle();
+      await settleFor(tester, _uiSettle);
     }
 
     // Switch to Folder tab via actual UI tab interaction
     stepStart('✓ Folder tab');
     {
       await tester.tap(find.byKey(const Key('keyTabFolder')));
-      await tester.pumpAndSettle();
+      await settleFor(tester, _uiSettle);
+      // The Explorer kept the Organized view picked above
+      await tester.tap(find.widgetWithText(Tab, FolderView.tree.label));
+      await settleFor(tester, _uiSettle);
 
       // 4. Verify folder tree loads correctly in UI
       substep('Verifying folder tree loads correctly in UI');
 
-      // Verify that helloworld project folder exists in the UI
-      expect(find.text('helloworld'), findsOneWidget);
+      // The tree lists the project's folders (its name heads the title bar
+      // and the overview, not the tree)
+      expect(find.text('lib'), findsOneWidget);
       substep('✓ helloworld project visible in file tree');
 
       // The folders are successfully loaded and displayable - the core UI workflow is validated
@@ -317,7 +310,7 @@ void main() {
       // Check if lib folder is visible and clickable before tapping
 
       await tester.tap(find.text('lib'));
-      await tester.pumpAndSettle();
+      await settleFor(tester, _uiSettle);
 
       // Check if main.dart is visible and clickable in the test viewport
       final bool mainDartVisible = find.text('main.dart').evaluate().isNotEmpty;
@@ -336,8 +329,12 @@ void main() {
 
     // Check if file opening succeeded by looking for the filename in the editor PopupMenuButton (document dropdown)
     final mruFile = find.byKey(const Key('keyMruForFiles'));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(mruFile, findsOneWidget);
+    await waitForWidget(
+      tester,
+      mruFile,
+      const Duration(seconds: 10),
+      'editor header once main.dart opens',
+    );
     substep('✓ keyMruForFiles found');
 
     expect(
@@ -364,7 +361,7 @@ void main() {
     substep('Close the editor');
     await tester.tap(find.byKey(const Key('keyEditorClose')));
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.pumpAndSettle();
+    await settleFor(tester, _uiSettle);
 
     stepStop();
 
@@ -382,19 +379,11 @@ void main() {
     {
       substep('✓ Switched to Test panel');
       await tester.tap(find.byKey(const Key('keyTabTest')));
-      await tester.pumpAndSettle();
+      await settleFor(tester, _uiSettle);
 
-      // Verify the test panel loads correctly
-      expect(
-        find.text('Test Suite'),
-        findsOneWidget,
-        reason: 'Test panel title should be visible',
-      );
-      expect(
-        find.text('Run and manage Flutter tests'),
-        findsOneWidget,
-        reason: 'Test panel subtitle should be visible',
-      );
+      // The tab opens on Quality; its Tests view lists the test actions
+      await tester.tap(find.widgetWithText(Tab, TestView.tests.label));
+      await settleFor(tester, _uiSettle);
       expect(
         find.text('Run All Tests'),
         findsOneWidget,

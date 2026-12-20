@@ -18,6 +18,10 @@ class OllamaModelCatalog {
   /// Path of Ollama's endpoint listing downloaded models.
   static const String _tagsPath = '/api/tags';
 
+  /// Key of a listed model that runs on a remote host (Ollama's cloud
+  /// models), which FIDE never uses: its AI runs on this computer alone.
+  static const String _remoteHostKey = 'remote_host';
+
   /// Capability Ollama reports for models that can call tools.
   static const String _toolsCapability = 'tools';
 
@@ -105,7 +109,10 @@ class OllamaModelCatalog {
     final names = [
       if (listed is List)
         for (final entry in listed)
-          if (entry is Map && entry['name'] is String) entry['name'] as String,
+          if (entry is Map &&
+              entry['name'] is String &&
+              !entry.containsKey(_remoteHostKey))
+            entry['name'] as String,
     ];
     _downloaded = names.toSet();
     if (names.isEmpty) return null;
