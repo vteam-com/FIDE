@@ -199,7 +199,7 @@ packages:
       path: "../fcheck"
       relative: true
     source: path
-    version: "1.6.9"
+    version: "1.7.0"
   ffi:
     dependency: transitive
     description:
@@ -1153,5 +1153,5 @@ packages:
     source: hosted
     version: "0.0.6"
 sdks:
-  dart: ">=3.14.2 <4.0.0"
+  dart: ">=3.14.3 <4.0.0"
   flutter: ">=3.50.2"
