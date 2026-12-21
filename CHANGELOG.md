@@ -2,6 +2,12 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.9.3 - 2026-12-21
+
+- fcheck.env 1.7.0
+- Use fcheck 1.7.0, which exports the package dependency graph the Package Dependencies view reads, fixing CI's build against pub.dev
+- Ollama starts only when AI is asked for, and when FIDE is opened from Finder: the setup check asks its server over HTTP instead of running ollama list, which opens the Ollama app on macOS; ProcessRunner finds bare commands on the login shell's PATH (ExecutablePath.resolve); AGENTS.md updated
+
 ## 1.9.2 - 2026-12-21
 
 - Architecture: a file picked in the graph shows its layer, findings and imports in the Info tab (ArchitectureInfoSection, architectureSelectionProvider) instead of a pane beside the graph; picking a related file there glides the graph to it; AGENTS.md updated
