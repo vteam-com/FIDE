@@ -493,6 +493,26 @@ void main() {
                 to,
                 isDirectory: FileSystemEntity.isDirectorySync(from),
               )).keys,
+              // The outline's rename, its files written as planned
+              renameSymbol:
+                  (
+                    path, {
+                    required line,
+                    required column,
+                    required newName,
+                  }) async {
+                    final files = await finder.rename(
+                      filePath: p.join(projectRoot, path),
+                      line: line,
+                      column: column,
+                      newName: newName,
+                    );
+                    for (final MapEntry(key: file, value: text)
+                        in files.entries) {
+                      File(file).writeAsStringSync(text);
+                    }
+                    return files.keys;
+                  },
               // As the AI panel's agents read them
               insights: AgentInsights(
                 findReferences: (path, line, column) => finder.find(

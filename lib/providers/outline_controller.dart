@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/models/outline_kind.dart';
@@ -12,6 +11,7 @@ import 'package:fide/models/text_offsets.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_providers.dart';
 import 'package:fide/providers/project_editor.dart';
+import 'package:fide/providers/project_rename.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
@@ -120,20 +120,15 @@ class OutlineController extends Notifier<OutlineState> {
   /// saving the open files, and returns the files rewritten; throws when
   /// no project is open or the rename fails.
   Future<Map<String, String>> rename(OutlineNode node, String newName) async {
-    final finder = ref.read(referenceFinderProvider);
-    if (finder == null) throw StateError(AppStrings.noProjectIsOpen);
     state = state.copyWith(isRenaming: true);
     try {
-      return await ref
-          .read(projectEditorProvider)
-          .applyEdits(
-            () => finder.rename(
-              filePath: filePath,
-              line: node.line,
-              column: node.column,
-              newName: newName,
-            ),
-          );
+      return await renameDeclarationInProject(
+        ref.read,
+        filePath,
+        line: node.line,
+        column: node.column,
+        newName: newName,
+      );
     } finally {
       if (ref.mounted) {
         state = state.copyWith(isRenaming: false);

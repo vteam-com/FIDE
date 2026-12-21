@@ -95,7 +95,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining(_readFileTool), findsOneWidget);
-    expect(find.textContaining('rename_file'), findsOneWidget);
+    // Each tool by its name, which another's description may name
+    for (final tool in ['rename_file', 'rename_symbol']) {
+      expect(find.textContaining(RegExp('^.+ $tool\$')), findsOneWidget);
+    }
     expect(find.textContaining('run_quick_fix'), findsOneWidget);
     expect(
       find.text('Start a conversation with the AI assistant'),

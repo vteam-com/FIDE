@@ -43,6 +43,15 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
       to,
       isDirectory: ref.read(fileEntryServiceProvider).folderExists(from),
     )).keys,
+    renameSymbol:
+        (filePath, {required line, required column, required newName}) async =>
+            (await renameDeclarationInProject(
+              ref.read,
+              filePath,
+              line: line,
+              column: column,
+              newName: newName,
+            )).keys,
     platform: () => ref.read(selectedPlatformProvider),
     navigator: () => ref.read(referenceFinderProvider),
     git: ref.watch(gitDiffsProvider),
@@ -61,8 +70,9 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
 /// says changed.
 class CodeEditAgentFactory {
   /// Creates a factory of agents asking [_model], reading, searching and
-  /// listing a project's files through [_files], reloading the ones they write in [_documents], renaming
-  /// files with [_rename], running [_quickFixes] and the commands they ask
+  /// listing a project's files through [_files], reloading the ones they
+  /// write in [_documents], renaming files with [_rename] and declarations
+  /// with [_renameSymbol], running [_quickFixes] and the commands they ask
   /// for with [_commands], and checking their work with [_checker], a
   /// build being for the [_platform] selected, its errors reported to
   /// [_onBuildErrors]; they find uses through the project's [_navigator],
@@ -75,6 +85,7 @@ class CodeEditAgentFactory {
     required this._files,
     required this._documents,
     required this._rename,
+    required this._renameSymbol,
     required this._platform,
     required this._onBuildErrors,
     required this._navigator,
@@ -98,6 +109,17 @@ class CodeEditAgentFactory {
   /// Renames the file or folder at the first absolute path to the second,
   /// imports following it, and lists the files it wrote.
   final Future<Iterable<String>> Function(String from, String to) _rename;
+
+  /// Renames the declaration at a line and column of the Dart file at an
+  /// absolute path, and its uses, to a new name, and lists the files it
+  /// wrote.
+  final Future<Iterable<String>> Function(
+    String filePath, {
+    required int line,
+    required int column,
+    required String newName,
+  })
+  _renameSymbol;
 
   final FlutterPlatform Function() _platform;
 
@@ -197,6 +219,19 @@ class CodeEditAgentFactory {
       },
       // The project tree's rename, which reloads what it writes
       renameFile: _rename,
+      // The outline's rename, which reloads what it writes; its refusal,
+      // such as a name taken, told to the model
+      renameSymbol:
+          (path, {required line, required column, required newName}) =>
+              _readable(
+                () => _renameSymbol(
+                  p.join(projectPath, path),
+                  line: line,
+                  column: column,
+                  newName: newName,
+                ),
+                cancel,
+              ),
       checkBuild: () => _checker.compileErrors(
         projectPath,
         platform,

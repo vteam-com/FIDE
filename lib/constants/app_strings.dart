@@ -935,6 +935,10 @@ class AppStrings {
   static const String renameFileTool =
       'Renames or moves a project file or folder, and points every import, export and part naming a Dart file it moves at its new path, in lib and test alike. Use it to rename a file: never write a copy, and never edit those imports yourself.';
 
+  /// The `Renames a class, function, method, field or variable …` text.
+  static const String renameSymbolTool =
+      'Renames a class, enum, function, method, field or variable and every use of it across lib and test, resolved by the Dart analyzer, checked to compile: one call does the whole rename, so never use replace_in_file for it, nor read the files first. Not for files: use rename_file.';
+
   /// The `Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.` text.
   static const String replaceInFileTool =
       'Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.';

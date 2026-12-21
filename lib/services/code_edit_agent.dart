@@ -31,6 +31,7 @@ import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/declaration_finder.dart';
+import 'package:fide/services/declaration_rename.dart';
 import 'package:fide/services/declaration_uses.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_file_store.dart';
@@ -56,6 +57,8 @@ part 'code_edit_agent.skill_result.dart';
 /// the project. The conversation stays within the model's
 /// [ChatModel.contextBudget], which a local model needs to stay fast.
 class CodeEditAgent {
+  static final Logger _logger = Logger('CodeEditAgent');
+
   final ChatModel _model;
 
   /// Whether a skill that changes the project succeeded since [edit]
@@ -169,9 +172,36 @@ class CodeEditAgent {
   /// an [AiCancelledException] after [cancel].
   Future<String> edit(String request, List<ChatMessage> history) async {
     _wroteFiles = false;
+    if (await _renamedByCode(request) case final renamed?) return renamed;
     final reply = await _run(_editTask(request, history));
     // The model's summary can claim changes it never made: say so
     return _wroteFiles ? reply : '$reply\n\n$noFileChangedNote';
+  }
+
+  /// What renaming the declaration [request] names did, when it asks
+  /// only for that ([PromptIntent.plainRename]) and code made the rename,
+  /// with no model round: the rename_symbol step the model would call,
+  /// seconds sooner. Null, the model taking over, for any other request,
+  /// or a rename code can't make, such as a name declared in several
+  /// files or none.
+  Future<String?> _renamedByCode(String request) async {
+    final rename = PromptIntent.plainRename(request);
+    if (rename == null || hooks.renameSymbol == null) return null;
+    final outcome = await _runSkill(
+      skills.of(edits: true, request: request),
+      AgentSkills.renameSymbolName,
+      {
+        DataKeys.name: rename.name,
+        'new_name': rename.newName,
+        DataKeys.path: ?rename.path,
+      },
+    );
+    if (outcome.failed) {
+      _logger.info('Left the rename $rename to the model: ${outcome.text}');
+      return null;
+    }
+    _wroteFiles = true;
+    return outcome.text;
   }
 
   /// The task carrying out [request] after [history], editing the files.
@@ -186,8 +216,9 @@ class CodeEditAgent {
       system:
           'You are a Flutter/Dart developer working on this project with the '
           'tools you are given. Make the change the user asks for in the '
-          'files yourself: never reply with code for the user to apply. '
-          'Use search to find code, read each file before you change it, '
+          'files yourself: never reply with code for the user to apply.'
+          '${offers(AgentSkills.renameSymbolName) ? ' To rename a class, method, field or variable, call ${AgentSkills.renameSymbolName} at once, with no search nor read: it renames every use and checks the build. Never rename with replace_in_file.' : ''}'
+          ' Use search to find code, read each file before you change it, '
           'prefer replace_in_file, keep to the code style around it, '
           'change nothing the request doesn\'t ask for, then call '
           'check_build and fix any errors you caused. Reply with a short '
@@ -409,12 +440,12 @@ class CodeEditAgent {
         skills.where((skill) => skill.name == name).firstOrNull?.icon ??
         AiSkill.unknownIcon;
     final subject =
+        arguments['name'] ??
         arguments['path'] ??
         arguments['text'] ??
-        arguments['name'] ??
         arguments['changes'] ??
         arguments['command'];
-    final to = arguments['new_path'];
+    final to = arguments['new_path'] ?? arguments['new_name'];
     hooks.onStep(
       subject == null
           ? '$icon $name'

@@ -1,9 +1,14 @@
 import 'dart:isolate';
 
+import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/code_declaration.dart';
+import 'package:fide/models/code_declaration_kind.dart';
 import 'package:fide/models/source_declaration.dart';
 import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/project_file_store.dart';
+import 'package:path/path.dart' as p;
+
+part 'declaration_finder.unresolved_name_exception.dart';
 
 /// Finds where the project's hand-written Dart code declares a name, by
 /// its AST: the one way the AI agent and the links of its replies find a
@@ -21,6 +26,49 @@ class DeclarationFinder {
   /// isolate.
   Future<List<SourceDeclaration>> find(String name) =>
       _find(name, inOneFile: false);
+
+  /// The one declaration of [written], a name or `Type.member`, as [find]
+  /// reads it, in the file at [path] (relative to the project root) when
+  /// given, its constructors left out: a type named finds the type, whose
+  /// uses and renames hold its constructors'.
+  ///
+  /// Throws an [UnresolvedNameException] when the project declares no
+  /// such name, only constructors of it, or several, listing them so the
+  /// model asks again for one.
+  Future<SourceDeclaration> single(String written, {String? path}) async {
+    final name = written.trim();
+    final declared = [
+      for (final entry in await find(name))
+        if (path == null || p.equals(entry.path, path)) entry,
+    ];
+    final found = [
+      for (final entry in declared)
+        if (entry.declaration.kind != CodeDeclarationKind.constructor) entry,
+    ];
+    return switch (found) {
+      [final one] => one,
+      [] when declared.isNotEmpty => throw UnresolvedNameException(
+        '$name is a constructor: name its type instead.',
+      ),
+      [] => throw UnresolvedNameException(
+        'No declaration of $name in ${path ?? 'the project\'s Dart code'}: it may '
+        'come from a package or the SDK, or be spelled otherwise.',
+      ),
+      _ => throw UnresolvedNameException(_ambiguous(name, found)),
+    };
+  }
+
+  /// What [single] says when [found], the declarations of [name], are
+  /// several.
+  static String _ambiguous(String name, List<SourceDeclaration> found) => [
+    '$name is declared ${found.length} times; call again with one of:',
+    for (final SourceDeclaration(:path, :declaration) in found.take(
+      AppMetric.aiDeclarationsListed,
+    ))
+      '${declaration.qualifiedName} ($path:${declaration.line})',
+    if (found.length > AppMetric.aiDeclarationsListed)
+      '… and ${found.length - AppMetric.aiDeclarationsListed} more.',
+  ].join('\n');
 
   /// The declarations of [name], as [find] reads them, when one file alone
   /// declares it; none when no file or several do, such as `build`, the

@@ -715,6 +715,99 @@ void main() {
     expect(results[2], 'Error: lib/app.dart already exists');
   });
 
+  test('renames a declaration and its uses through rename_symbol', () async {
+    const root = _MemoryFileStore.rootPath;
+    store.files
+      ..['lib/cart.dart'] = 'class Cart {\n  void add() {}\n}'
+      ..['lib/list.dart'] = 'class Items {\n  void add() {}\n}';
+    final renamed = <(String, int, int, String)>[];
+    final steps = <String>[];
+    final model = FakeChatModel(
+      chatReplies: [
+        toolCall('rename_symbol', {'name': 'Cart.add', 'new_name': 'addItem'}),
+        toolCall('rename_symbol', {'name': 'add', 'new_name': 'put'}),
+        toolCall('rename_symbol', {'name': 'Missing', 'new_name': 'Found'}),
+        answer('Renamed Cart.add to addItem.'),
+      ],
+    );
+    final agent = CodeEditAgent(
+      model,
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: steps.add,
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        renameSymbol:
+            (path, {required line, required column, required newName}) async {
+              renamed.add((path, line, column, newName));
+              return ['$root/test/cart_test.dart', '$root/lib/cart.dart'];
+            },
+      ),
+    );
+
+    // Saying more than the rename, the request is the model's
+    final summary = await agent.edit(
+      'Rename Cart.add to addItem, as it adds an item',
+      const [],
+    );
+
+    expect(summary, 'Renamed Cart.add to addItem.');
+    // Where the declaration starts, which the analysis finds it at
+    expect(renamed, [('lib/cart.dart', 2, 3, 'addItem')]);
+    expect(steps.first, '🏷️ rename_symbol Cart.add → addItem');
+    final results = [
+      for (final result in toolResults(model)) result['content'] as String,
+    ];
+    expect(
+      results[0],
+      'Renamed Cart.add (lib/cart.dart:2) to addItem in 2 files, checked '
+      'to compile:\nlib/cart.dart\ntest/cart_test.dart',
+    );
+    // A name declared twice or nowhere renames nothing, and says why
+    expect(results[1], startsWith('Error: add is declared 2 times'));
+    expect(results[2], startsWith('Error: No declaration of Missing'));
+  });
+
+  test('a request that is only a rename is made by code, no model', () async {
+    const root = _MemoryFileStore.rootPath;
+    store.files
+      ..['lib/cart.dart'] = 'class Cart {\n  void add() {}\n}'
+      ..['lib/list.dart'] = 'class Items {\n  void add() {}\n}';
+    final renamed = <String>[];
+    final model = FakeChatModel(chatReplies: [answer('Renamed it.')]);
+    final agent = CodeEditAgent(
+      model,
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: (_) {},
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        renameSymbol:
+            (path, {required line, required column, required newName}) async {
+              renamed.add(path);
+              return ['$root/$path'];
+            },
+      ),
+    );
+
+    // The file named picks one of the declarations
+    final reply = await agent.edit(
+      'Rename add to put in lib/list.dart',
+      const [],
+    );
+
+    expect(reply, startsWith('Renamed Items.add (lib/list.dart:2) to put'));
+    expect(renamed, ['lib/list.dart']);
+    expect(model.chats, isEmpty);
+
+    // A rename code can't make, here of a name declared twice, is the
+    // model's
+    final left = await agent.edit('Rename add to put', const []);
+
+    expect(left, 'Renamed it.\n\n${CodeEditAgent.noFileChangedNote}');
+    expect(renamed, hasLength(1));
+  });
+
   test('offers a whole-project fix only when the request names it', () async {
     final model = FakeChatModel(
       chatReplies: [answer('Done.'), answer('Done.')],
@@ -1276,6 +1369,42 @@ void main() {
     expect(
       offered('Why do the cart tests fail?', edits: false),
       isNot(contains('run_tests')),
+    );
+    // Only an edit asking to rename gets rename_symbol, when FIDE renames
+    final renaming = CodeEditAgent(
+      FakeChatModel(),
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: (_) {},
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        renameSymbol: (
+          _, {
+          required line,
+          required column,
+          required newName,
+        }) async => const [],
+      ),
+    );
+    List<String> renamingOffers(String request, {required bool edits}) => [
+      for (final skill in renaming.skills.of(edits: edits, request: request))
+        skill.name,
+    ];
+    expect(
+      renamingOffers('Rename Cart.add to addItem', edits: true),
+      contains('rename_symbol'),
+    );
+    expect(
+      renamingOffers('Add a reset button', edits: true),
+      isNot(contains('rename_symbol')),
+    );
+    expect(
+      renamingOffers('Why was Cart.add renamed?', edits: false),
+      isNot(contains('rename_symbol')),
+    );
+    expect(
+      offered('Rename Cart.add', edits: true),
+      isNot(contains('rename_symbol')),
     );
     // The settings list every tool, whatever the request
     final catalog = agent.skills.catalog;

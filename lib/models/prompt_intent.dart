@@ -1,3 +1,5 @@
+import 'package:fide/models/name_rename.dart';
+
 /// What a prompt to the AI panel asks for, read from its words by code,
 /// not left to the model: a local model given tools to edit files with
 /// edits them even for "2+2=".
@@ -222,4 +224,46 @@ class PromptIntent {
   /// them pass, a failure from a test run), so an edit is offered
   /// `run_tests`.
   static bool asksAboutTests(String prompt) => _testsTopic.hasMatch(prompt);
+
+  /// Words asking to rename something.
+  static final RegExp _renameTopic = RegExp(
+    r'\b(renam(e|es|ed|ing)|call(ed)? it)\b',
+    caseSensitive: false,
+  );
+
+  /// Whether the request [prompt] asks to rename something, so an edit is
+  /// offered `rename_symbol`.
+  static bool asksToRename(String prompt) => _renameTopic.hasMatch(prompt);
+
+  /// A request that is only a rename: "rename [the method] A to B [in
+  /// path.dart]", one line, a polite opening allowed.
+  static final RegExp _plainRename = RegExp(
+    r'^rename\s+(?:the\s+)?(?:(?:class|enum|mixin|extension|type|method|'
+    r'function|getter|setter|field|property|variable|constant|member)\s+)?'
+    r'`?(?<name>[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)`?'
+    r'\s+to\s+`?(?<newName>[A-Za-z_$][\w$]*)`?'
+    r'(?:\s+in\s+`?(?<path>[\w./-]+\.dart)`?)?\s*\.?$',
+    caseSensitive: false,
+  );
+
+  /// The rename [prompt] asks for and nothing else, so code makes it at
+  /// once instead of the model; null for any other request, a file's
+  /// rename included, as its new name holds a dot. Asked "Rename the
+  /// method _addSample to _addSampleProduct", qwen3-coder offered
+  /// rename_symbol still searched, replaced twice and built, 4 steps.
+  static NameRename? plainRename(String prompt) {
+    final text = prompt.trim();
+    if (text.contains('\n')) return null;
+    // The opening is matched in lowercase; the names keep their case
+    final request = text.substring(
+      text.length - _withoutOpening(text.toLowerCase()).length,
+    );
+    final match = _plainRename.firstMatch(request);
+    if (match == null) return null;
+    return NameRename(
+      match.namedGroup('name')!,
+      match.namedGroup('newName')!,
+      path: match.namedGroup('path'),
+    );
+  }
 }

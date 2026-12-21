@@ -1,3 +1,4 @@
+import 'package:fide/models/name_rename.dart';
 import 'package:fide/models/prompt_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -86,5 +87,42 @@ void main() {
     expect(PromptIntent.asksAboutTests(plain), isFalse);
     expect(PromptIntent.asksAboutTests('Make the cart tests pass'), isTrue);
     expect(PromptIntent.asksAboutTests('Fix the errors of a test run'), isTrue);
+  });
+
+  test('a request to rename something is told apart', () {
+    expect(PromptIntent.asksToRename('Rename Cart.add to addItem'), isTrue);
+    expect(PromptIntent.asksToRename('_addSample should be called it'), isTrue);
+    expect(PromptIntent.asksToRename('Add a reset button'), isFalse);
+    // A name holding the word is no request to rename
+    expect(PromptIntent.asksToRename('Fix renamer_test.dart'), isFalse);
+  });
+
+  test('a request that is only a rename is read for code to make', () {
+    expect(
+      PromptIntent.plainRename(
+        'Rename the method _addSample to _addSampleProduct in '
+        'lib/screens/home_screen.dart',
+      ),
+      const NameRename(
+        '_addSample',
+        '_addSampleProduct',
+        path: 'lib/screens/home_screen.dart',
+      ),
+    );
+    expect(
+      PromptIntent.plainRename('Please rename `Cart.add` to `addItem`.'),
+      const NameRename('Cart.add', 'addItem'),
+    );
+    // A file's rename, a request saying more, or several lines are the
+    // model's
+    for (final prompt in [
+      'Rename home_screen.dart to main_screen.dart',
+      'Rename lib/a.dart to lib/b.dart',
+      'Rename Cart.add to addItem and document it',
+      'Rename Cart.add to addItem\nthen add a test',
+      'Why was Cart.add renamed to addItem?',
+    ]) {
+      expect(PromptIntent.plainRename(prompt), isNull, reason: prompt);
+    }
   });
 }

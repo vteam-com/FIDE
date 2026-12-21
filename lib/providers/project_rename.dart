@@ -3,6 +3,7 @@ import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_editor.dart';
+import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:path/path.dart' as p;
@@ -59,5 +60,34 @@ Future<Map<String, String>> renameInProject(
     edit: () async => moves.isEmpty
         ? const {}
         : await mover.plan(projectPath, moves, packageName: packageName),
+  );
+}
+
+/// Renames the declaration starting at [line] and [column] (from 1) of
+/// [filePath], absolute, in the open project, and every use of it, to
+/// [newName], reading providers with [read] (a `ref.read`): the one way
+/// the outline and the AI agent rename code, through the project's
+/// resolved analysis, checked to add no compile error. Open files are
+/// saved first, and the files rewritten reload in the editor; completes
+/// with them, text by absolute path.
+///
+/// Throws a [StateError] when no project is open, and as
+/// `SymbolRenamer.rename` does, writing nothing.
+Future<Map<String, String>> renameDeclarationInProject(
+  ProviderRead read,
+  String filePath, {
+  required int line,
+  required int column,
+  required String newName,
+}) {
+  final finder = read(referenceFinderProvider);
+  if (finder == null) throw StateError(AppStrings.noProjectIsOpen);
+  return read(projectEditorProvider).applyEdits(
+    () => finder.rename(
+      filePath: filePath,
+      line: line,
+      column: column,
+      newName: newName,
+    ),
   );
 }

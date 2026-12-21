@@ -36,6 +36,14 @@ class CodeEditHooks {
   /// caller renames none.
   final Future<Iterable<String>> Function(String from, String to)? renameFile;
 
+  /// Renames the declaration starting at a line and column (from 1) of a
+  /// Dart file, by path relative to the project root, and every use of
+  /// it, to a new name, through the project's resolved analysis, checked
+  /// to compile. Completes with the absolute paths of the files it wrote;
+  /// throws a [StateError] or [FormatException] saying why it can't. Null
+  /// when the caller renames none.
+  final SymbolRename? renameSymbol;
+
   /// What the agent reads of the project beyond its files: uses,
   /// diagnostics, Git changes and test runs. Null when the caller reads
   /// none of them.
@@ -49,6 +57,7 @@ class CodeEditHooks {
     this.runQuickFix,
     this.runCommand,
     this.renameFile,
+    this.renameSymbol,
     this.onText,
     this.insights,
   });

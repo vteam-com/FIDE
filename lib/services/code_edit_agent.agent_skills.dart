@@ -26,6 +26,9 @@ class AgentSkills {
   /// Name of the tool renaming and moving files, imports following them.
   static const String renameName = 'rename_file';
 
+  /// Name of the tool renaming a declaration and its uses.
+  static const String renameSymbolName = 'rename_symbol';
+
   /// What the tools do to the project's files.
   final AgentFileTools _tools;
 
@@ -37,8 +40,9 @@ class AgentSkills {
 
   /// The tools the model may call: reading the project always, and those
   /// reading a topic (uses, problems, changes) when the [request] names
-  /// it; finding declarations and editing it when [edits], running the
-  /// tests when it also names them, running the commands FIDE allows and
+  /// it; finding declarations and editing it when [edits], renaming a
+  /// declaration when it also asks to rename, running the tests when it
+  /// also names them, running the commands FIDE allows and
   /// FIDE's own whole-project [fixes], only those the request names, when
   /// the caller runs them.
   List<AiSkill> of({
@@ -87,6 +91,7 @@ class AgentSkills {
       ..._readSkills,
       ...topical(editsOnly: false),
       if (edits) ...[
+        if (_renameTopic case final topic? when names(topic)) topic.skill,
         ..._lookupSkills,
         ..._editSkills,
         ...topical(editsOnly: true),
@@ -191,6 +196,19 @@ class AgentSkills {
         asks: PromptIntent.asksAboutTests,
       ),
     ],
+  };
+
+  /// The rename_symbol tool, offered to an edit asking to rename, ahead of
+  /// the edit tools: listed after them, qwen3-coder used it in no run of
+  /// 3, renaming with replace_in_file; first, in 2. Null when the caller
+  /// renames none.
+  late final _TopicSkill? _renameTopic = switch (_renameSymbolSkill()) {
+    null => null,
+    final skill => (
+      skill: skill,
+      editsOnly: true,
+      asks: PromptIntent.asksToRename,
+    ),
   };
 
   /// The tools reading the project that only a change gets, its request
@@ -349,6 +367,37 @@ class AgentSkills {
             '${p.relative(to, from: files.root)}'
             '${others == 0 ? '; no other file imports it.' : ', and pointed the imports of $others other files at it.'}';
       },
+    );
+  }
+
+  /// The tool renaming a declaration and every use of it, checked to
+  /// compile; null when the caller renames none.
+  AiSkill? _renameSymbolSkill() {
+    final renameSymbol = _hooks.renameSymbol;
+    if (renameSymbol == null) return null;
+    return AiSkill(
+      name: renameSymbolName,
+      icon: '🏷️',
+      description: AppStrings.renameSymbolTool,
+      parameters: {
+        'name': 'Name of a class, function, method or field, or Type.member',
+        'new_name': 'Its new name',
+      },
+      optionalParameters: {
+        'path': 'Dart file declaring it, when several files declare the name',
+      },
+      changesProject: true,
+      run: (args) => DeclarationRename(_tools.files, renameSymbol).rename(
+        _argument(args, DataKeys.name),
+        _argument(args, 'new_name'),
+        path: switch (args[DataKeys.path]) {
+          null => null,
+          final path => p.relative(
+            _tools.files.resolve('$path'),
+            from: _tools.files.root,
+          ),
+        },
+      ),
     );
   }
 

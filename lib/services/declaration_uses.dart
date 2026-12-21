@@ -1,7 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/code_declaration.dart';
-import 'package:fide/models/code_declaration_kind.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_declaration.dart';
@@ -41,31 +40,17 @@ class DeclarationUses {
   /// `path:line (in Type.member): code`, at most
   /// [AppMetric.aiReferencesListed] of them, headed by where it is
   /// declared and how many uses in how many files; when several
-  /// declarations bear the name, their qualified names instead, so the
-  /// model asks again for one.
-  ///
-  /// Throws a [FormatException] when it names only constructors, whose
-  /// uses are the type's.
+  /// declarations bear the name, or none, what [DeclarationFinder.single]
+  /// says of it.
   Future<String> describe(String written) async {
-    final name = written.trim();
-    final declared = await DeclarationFinder(_files).find(name);
-    // A constructor named as its type is found with it: the type's uses
-    // hold its calls
-    final found = [
-      for (final entry in declared)
-        if (entry.declaration.kind != CodeDeclarationKind.constructor) entry,
-    ];
-    if (found.isEmpty) {
-      if (declared.isNotEmpty) {
-        throw FormatException(
-          '$name is a constructor: ask for the uses of its type.',
-        );
-      }
-      return 'No declaration of $name in the project\'s Dart code: it may '
-          'come from a package or the SDK, or be spelled otherwise.';
+    final SourceDeclaration found;
+    try {
+      found = await DeclarationFinder(_files).single(written);
+    } on UnresolvedNameException catch (e) {
+      // Nothing to list is an answer, not a failed call
+      return e.message;
     }
-    if (found.length > 1) return _ambiguous(name, found);
-    final SourceDeclaration(:path, :declaration) = found.single;
+    final SourceDeclaration(:path, :declaration) = found;
     final uses = await _uses(
       path,
       declaration.start.line,
@@ -84,17 +69,6 @@ class DeclarationUses {
         '… and ${uses.length - listed.length} more.',
     ].join('\n');
   }
-
-  /// The reply when [found], the declarations of [name], are several.
-  static String _ambiguous(String name, List<SourceDeclaration> found) => [
-    '$name is declared ${found.length} times; call again with one of:',
-    for (final SourceDeclaration(:path, :declaration) in found.take(
-      AppMetric.aiDeclarationsListed,
-    ))
-      '${declaration.qualifiedName} ($path:${declaration.line})',
-    if (found.length > AppMetric.aiDeclarationsListed)
-      '… and ${found.length - AppMetric.aiDeclarationsListed} more.',
-  ].join('\n');
 
   /// The declaration holding each of [uses], the innermost, by use; none
   /// for a use outside every declaration, such as in an import.
