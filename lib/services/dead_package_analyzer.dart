@@ -10,6 +10,7 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/yaml_map.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/plugin_native_libraries.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
@@ -24,7 +25,12 @@ import 'package:yaml/yaml.dart';
 /// plugin; or when it works without being imported, so only the user can
 /// tell: it declares commands (`executables`, a `bin` folder) or
 /// build_runner builders (`build.yaml`), implements a federated plugin
-/// for a platform, or bundles assets or fonts. `flutter` is always used,
+/// for a platform, bundles assets or fonts, or, as a plugin, bundles a
+/// third-party native library other native code or a package loading it
+/// through `dart:ffi` may use ([PluginNativeLibraries]: the reCAPTCHA
+/// Enterprise SDK Firebase Auth picks up, the SQLite drift loads). A
+/// plugin bundling none, its native code only answering its own Dart API,
+/// is dead when nothing imports it, and removed by code as any package. `flutter` is always used,
 /// and `flutter_localizations` and `intl` are when gen-l10n generates the
 /// localizations. A package `pub get` has not resolved is never judged.
 ///
@@ -178,7 +184,8 @@ class DeadPackageAnalyzer {
 
   /// Whether the package [name], declared by [pubspec], does its job
   /// without being imported: it declares commands or builders,
-  /// implements a federated plugin, or bundles files.
+  /// implements a federated plugin, bundles files, or is a plugin
+  /// bundling a native library.
   static bool _worksUnimported(
     Pubspec pubspec,
     DartPackageConfig config,
@@ -190,7 +197,12 @@ class DeadPackageAnalyzer {
       return true;
     }
     final root = _rootOf(config, name)!;
-    return _hasCommands(root) || _hasBuilders(root);
+    return _hasCommands(root) ||
+        _hasBuilders(root) ||
+        (pubspec.isPlugin &&
+            const PluginNativeLibraries()
+                .of(root, dartPackages: config.libFolders.keys.toSet())
+                .isNotEmpty);
   }
 
   /// The folder of the package [name], holding its pubspec.yaml; null

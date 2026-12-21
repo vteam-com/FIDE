@@ -7,6 +7,7 @@ import 'package:fide/models/dead_package.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/package_declaration.dart';
 import 'package:fide/models/package_lists.dart';
+import 'package:fide/models/packages_findings.dart';
 import 'package:fide/models/package_name_use.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/package_usage.dart';
@@ -36,6 +37,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_branch.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pub_semver/pub_semver.dart';
 
@@ -220,6 +222,42 @@ void main() {
       expect(Changelog.parse('# Changelog\n\nNothing yet').isEmpty, isTrue);
       expect(changelog.between('any', '1.2.0'), isNull);
     });
+  });
+
+  test('PackagesFindings tells each list holding some, as text', () {
+    final outdated = PubOutdated([
+      _package('1.0.0', '2.0.0', '2.0.0', advisory: true),
+      _package('1.0.0', '1.0.0', '2.0.0', name: 'yaml'),
+      _package('3.0.0', '3.0.0', '3.0.0', name: 'path'),
+    ]);
+    final lists = PackageLists.of(
+      outdated,
+      isHosted: (_) => true,
+      isDead: (name) => name == 'path',
+    );
+
+    expect(
+      PackagesFindings(lists: lists, dead: _dead('path')).shareText('Demo'),
+      'Demo\n\n'
+      'Dead packages (1):\n'
+      '- path 3.0.0: No file of the project imports it, and no tool runs it'
+      '\n\n'
+      'To review (1):\n'
+      '- http 1.0.0 → 2.0.0: breaking release · '
+      'A security advisory affects http 1.0.0\n\n'
+      'Not yet compatible (1):\n'
+      '- yaml 1.0.0 → 2.0.0: may not be mutually compatible',
+    );
+    expect(
+      PackagesFindings(
+        lists: PackageLists.of(
+          PubOutdated(const []),
+          isHosted: (_) => true,
+          isDead: (_) => false,
+        ),
+      ).shareText('Demo'),
+      'Demo\n\nAll up to date',
+    );
   });
 
   group('PubOutdatedPackage', () {
@@ -879,6 +917,31 @@ void main() {
     await tester.tap(find.text('path'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No file of the project imports it'), findsOne);
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.tap(find.byTooltip('Copy Findings'));
+    await tester.pumpAndSettle();
+    expect(
+      copied,
+      'Packages of demo\n\n'
+      'Dead packages (1):\n'
+      '- path 3.0.0: No file of the project imports it, and no tool runs it',
+    );
 
     await tester.tap(find.text('Remove').first);
     await tester.pumpAndSettle();

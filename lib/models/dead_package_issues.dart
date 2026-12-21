@@ -21,10 +21,12 @@ extension DeadPackageIssues on DeadPackageReport {
       'its dependencies, it narrows the versions pub can pick for the '
       'others, and its advisories and discontinuation are the app\'s to '
       'review. Remove it from pubspec.yaml.\n\n'
-      'A plugin may be there for its native code alone, as '
-      '`sqlite3_flutter_libs` bundles SQLite: Remove Dead Packages leaves '
-      'plugins alone, so remove one by hand when the app doesn\'t need '
-      'it.\n\n'
+      'A plugin bundling a native library is never listed, even when '
+      'nothing imports it: other native code may use that library, as '
+      'Firebase Auth picks up the reCAPTCHA Enterprise SDK, or a package '
+      'may load it through `dart:ffi`, as drift loads SQLite. A plugin '
+      'listed bundles none: its native code only answers its own Dart '
+      'API.\n\n'
       'End a dependency\'s line of pubspec.yaml with '
       '`# ignore: fcheck_dead_package` to keep it.';
 
@@ -40,9 +42,8 @@ extension DeadPackageIssues on DeadPackageReport {
           tone: StatusTone.warning,
           guidance: _guidance,
           rootPath: rootPath,
-          quickFixes: [if (removable.isNotEmpty) QuickFix.removeDeadPackages],
-          // Removing a dependency is code's job; keeping a plugin the
-          // user's call
+          quickFixes: const [QuickFix.removeDeadPackages],
+          // Removing a dependency is code's job
           aiVerb: null,
           findings: [
             for (final package in packages)
@@ -51,7 +52,7 @@ extension DeadPackageIssues on DeadPackageReport {
                 text: [
                   package.name,
                   if (package.isDev) 'dev dependency',
-                  if (package.isPlugin) 'plugin: may be needed natively',
+                  if (package.isPlugin) 'plugin bundling no native library',
                 ].join(AppStrings.factSeparator),
               ),
           ],

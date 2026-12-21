@@ -1,6 +1,6 @@
 /// A package an app's pubspec.yaml declares that nothing of the project
-/// uses: no Dart file imports or exports it, no tool runs it, and it
-/// bundles no files the app loads by path.
+/// uses: no Dart file imports or exports it, no tool runs it, it bundles
+/// no files the app loads by path and, as a plugin, no native library.
 class DeadPackage {
   /// Creates the dead package [name], declared at [line] of pubspec.yaml.
   const DeadPackage({
@@ -19,11 +19,13 @@ class DeadPackage {
   /// Whether it is a dev dependency.
   final bool isDev;
 
-  /// Whether it is a Flutter plugin, whose native code may be what the
-  /// app needs of it, as `sqlite3_flutter_libs` bundles SQLite: only the
-  /// user can tell, so it is never removed by code.
+  /// Whether it is a Flutter plugin, one bundling no native library, its
+  /// native code only answering its own Dart API, which nothing calls.
   final bool isPlugin;
 
-  /// Whether code may remove it: a plugin is the user's call.
-  bool get canRemove => !isPlugin;
+  /// Why it is dead, in a sentence.
+  String get reason => isPlugin
+      ? 'No file of the project imports it, and its native code bundles '
+            'no library: it only answers its own Dart API'
+      : 'No file of the project imports it, and no tool runs it';
 }

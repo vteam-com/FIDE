@@ -20,6 +20,10 @@ dependencies:
   conditional: ^1.0.0
   native: ^1.0.0
   native_android: ^1.0.0
+  sqlite3_flutter_libs: ^0.5.0
+  recaptcha: ^18.0.0
+  maven_sdk: ^1.0.0
+  apple_only: ^1.0.0
   icons: ^1.0.0
   kept: ^1.0.0 # ignore: fcheck_dead_package
 dev_dependencies:
@@ -31,6 +35,9 @@ dev_dependencies:
   unused_dev: ^1.0.0
 ''';
 
+/// The pubspec.yaml of a stub plugin.
+const String _plugin = 'name: plugin\nflutter:\n  plugin: {}\n';
+
 /// Each stub package's files, by package name: path to content.
 const Map<String, Map<String, String>> _packages = {
   'used': {},
@@ -40,6 +47,33 @@ const Map<String, Map<String, String>> _packages = {
   'native_android': {
     'pubspec.yaml':
         'name: native_android\nflutter:\n  plugin:\n    implements: native\n',
+  },
+  'sqlite3_flutter_libs': {
+    'pubspec.yaml': _plugin,
+    'darwin/sqlite3_flutter_libs.podspec':
+        "  s.ios.dependency 'Flutter'\n  s.dependency 'sqlite3/fts5'\n",
+  },
+  'recaptcha': {
+    'pubspec.yaml': _plugin,
+    'ios/recaptcha/Package.swift':
+        '.package(\n  url: "https://github.com/g/recaptcha-sdk.git",\n)\n',
+  },
+  'maven_sdk': {
+    'pubspec.yaml': _plugin,
+    'android/build.gradle.kts':
+        'dependencies {\n  implementation("com.example:sdk:1.0")\n}\n',
+  },
+  'apple_only': {
+    'pubspec.yaml': _plugin,
+    'darwin/apple_only.podspec':
+        "  s.ios.dependency 'Flutter'\n  s.dependency 'native'\n",
+    'darwin/apple_only/Package.swift':
+        '.package(name: "FlutterFramework", path: "../FlutterFramework")\n',
+    'android/build.gradle':
+        'dependencies {\n'
+        '  implementation "androidx.browser:browser:1.8.0"\n'
+        '  testImplementation "junit:junit:4.13"\n'
+        '}\n',
   },
   'icons': {'pubspec.yaml': 'name: icons\nflutter:\n  fonts: []\n'},
   'kept': {},
@@ -104,6 +138,9 @@ export 'stub.dart' if (dart.library.io) 'package:conditional/io.dart';
   tearDown(() => root.deleteSync(recursive: true));
 
   group('DeadPackageAnalyzer', () {
+    // A plugin bundling a native library (a pod, a fetched Swift package,
+    // a Maven artifact) is kept, as other native code may use it; one
+    // bundling none only answers its own Dart API
     test('finds the packages nothing imports, runs or loads', () {
       final report = const DeadPackageAnalyzer().analyze(project);
 
@@ -115,11 +152,12 @@ export 'stub.dart' if (dart.library.io) 'package:conditional/io.dart';
         [
           ('avatar', false, false),
           ('native', false, true),
+          ('apple_only', false, true),
           ('unused_dev', true, false),
         ],
       );
       expect(report.packages.first.line, 7);
-      expect(report.removable, ['avatar', 'unused_dev']);
+      expect(report.names, ['avatar', 'native', 'apple_only', 'unused_dev']);
     });
 
     test('judges nothing before pub get', () {
@@ -155,7 +193,8 @@ export 'stub.dart' if (dart.library.io) 'package:conditional/io.dart';
       expect(issue.aiVerb, isNull);
       expect(issue.findings.map((finding) => finding.text), [
         'avatar',
-        'native · plugin: may be needed natively',
+        'native · plugin bundling no native library',
+        'apple_only · plugin bundling no native library',
         'unused_dev · dev dependency',
       ]);
     });

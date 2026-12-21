@@ -23,9 +23,6 @@ class DeadPackageReport {
   DeadPackage? of(String name) =>
       packages.where((package) => package.name == name).firstOrNull;
 
-  /// The names of the dead packages code may remove.
-  List<String> get removable => [
-    for (final package in packages)
-      if (package.canRemove) package.name,
-  ];
+  /// The names of the dead packages, which code removes.
+  List<String> get names => [for (final package in packages) package.name];
 }

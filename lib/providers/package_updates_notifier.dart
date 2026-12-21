@@ -224,8 +224,7 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
           .removeDependencies(
             projectPath,
             names ??
-                (await Isolate.run(() => analyzer.analyze(projectPath)))
-                    .removable,
+                (await Isolate.run(() => analyzer.analyze(projectPath))).names,
           );
       return switch (removed) {
         [] => const ActionOutcome.info('No package to remove'),

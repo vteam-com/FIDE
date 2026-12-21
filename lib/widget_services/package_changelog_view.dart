@@ -45,13 +45,7 @@ class PackageChangelogView extends ConsumerWidget {
           for (final warning in package.warnings)
             StatusIndicator.tone(StatusTone.error, label: warning),
           if (dead != null)
-            StatusIndicator.tone(
-              StatusTone.warning,
-              label: dead.isPlugin
-                  ? 'No file of the project imports it, but as a plugin its '
-                        'native code may be what the app needs'
-                  : 'No file of the project imports it, and no tool runs it',
-            ),
+            StatusIndicator.tone(StatusTone.warning, label: dead.reason),
           // In brief, a line per tone
           if (health != null)
             for (final (tone, lines) in [

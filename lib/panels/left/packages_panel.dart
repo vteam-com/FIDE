@@ -5,6 +5,7 @@ import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/package_lists.dart';
+import 'package:fide/models/packages_findings.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
@@ -21,6 +22,7 @@ import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/header_bar.dart';
+import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/open_in_fide_button.dart';
 import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
@@ -37,9 +39,10 @@ import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_indent.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
-/// The left panel's Packages tab: described by the [PackagesCard]'s
-/// lines, as the overview's card shows them, then the dead packages,
+/// The left panel's Packages tab, its findings copied from its header to
+/// share ([PackagesFindings]): described by the [PackagesCard]'s lines, as the overview's card shows them, then the dead packages,
 /// nothing of the project using them, each removed by its Remove once its
 /// review is open, then the packages to review (a newer version
 /// published, or a security advisory, retraction or discontinuation),
@@ -74,6 +77,12 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
 
   /// The pane of the packages, above the disk usage.
   static const String _packagesPaneId = 'packages';
+
+  /// The tooltip of the button copying the findings.
+  static const String _copyTooltip = 'Copy Findings';
+
+  /// The confirmation once the findings are copied.
+  static const String _copiedConfirmation = 'Package findings copied';
 
   /// The packages whose review is open, by name.
   final Set<String> _open = {};
@@ -113,6 +122,13 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
                           ref,
                           QuickFix.upgradePackages,
                         ),
+                ),
+              // The findings to hand another developer, once checked
+              if (lists != null)
+                CopyButton(
+                  text: () => _findings(lists),
+                  tooltip: _copyTooltip,
+                  confirmation: _copiedConfirmation,
                 ),
               // The tab's ring shows the check: only disabled meanwhile
               RefreshButton(onPressed: checking ? null : _refresh),
@@ -154,6 +170,14 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       ],
     );
   }
+
+  /// The findings [lists] holds, as text to share, headed by the project's
+  /// name.
+  String _findings(PackageLists lists) => PackagesFindings(
+    lists: lists,
+    health: ref.read(packageHealthProvider).value,
+    dead: ref.read(deadPackagesProvider).value,
+  ).shareText('Packages of ${p.basename(widget.projectPath)}');
 
   /// Checks the packages and measures the disk usage again.
   void _refresh() {
@@ -220,15 +244,15 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       (
         'Dependencies',
         [
-          for (final p in packages)
-            if (!p.isDev) p,
+          for (final package in packages)
+            if (!package.isDev) package,
         ],
       ),
       (
         'Dev Dependencies',
         [
-          for (final p in packages)
-            if (p.isDev) p,
+          for (final package in packages)
+            if (package.isDev) package,
         ],
       ),
     ];
