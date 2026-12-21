@@ -1,4 +1,7 @@
 import 'package:fide/models/git_status.dart';
+import 'package:fide/models/source_location.dart';
+import 'package:fide/models/spelling_finding.dart';
+import 'package:fide/models/spelling_report.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/providers/panel_tab_badges.dart';
@@ -54,6 +57,36 @@ void main() {
     expect(container.read(stringsTabCountProvider), 0);
     expect(container.read(spellingProvider.exists), isFalse);
     expect(container.read(projectOverviewProvider.exists), isFalse);
+  });
+
+  test('the Strings badge counts the app\'s unknown words, as the '
+      'overview does, not those only the tests hold', () async {
+    const report = SpellingReport(
+      rootPath: projectPath,
+      wordsChecked: 10,
+      distinctWords: 5,
+      appDistinctWords: 4,
+      findings: [
+        SpellingFinding(
+          location: SourceLocation('$projectPath/lib/a.dart', 1),
+          word: 'landsacpe',
+        ),
+        SpellingFinding(
+          location: SourceLocation('$projectPath/test/a_test.dart', 1),
+          word: 'fakeid',
+        ),
+      ],
+    );
+    final scoped = ProviderContainer(
+      overrides: [spellingProvider.overrideWith((_) async => report)],
+    );
+    addTearDown(scoped.dispose);
+    scoped.listen(stringsTabCountProvider, (_, _) {});
+
+    await scoped.read(spellingProvider.future);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(scoped.read(stringsTabCountProvider), 1);
   });
 
   test('the Info ring never starts an analysis of the quality', () async {

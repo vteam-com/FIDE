@@ -42,6 +42,23 @@ final _dialogPathsProvider = follow(
   none: const <String>[],
 );
 
+/// How many files the File Layout review can move, as its list counts
+/// them, without starting it: none until it has run.
+final _layoutMovableProvider = follow(
+  fileLayoutReviewProvider,
+  (review) => [...?review.value?.moves].where((move) => move.canMove).length,
+  none: 0,
+);
+
+/// How many dialogs the Dialogs in Views review can extract, as its list
+/// counts them, without starting it: none until it has run.
+final _dialogsExtractableProvider = follow(
+  viewDialogReviewProvider,
+  (review) =>
+      [...?review.value?.dialogs].where((dialog) => dialog.canExtract).length,
+  none: 0,
+);
+
 /// Whether any of the Analyzer tab's reviews runs. The tab rings its
 /// icon meanwhile, so it shows from the other tabs, never starting a
 /// review itself.
@@ -51,14 +68,16 @@ final analyzerBusyProvider = followAnyLoading([
   viewDialogReviewProvider,
 ]);
 
-/// How many changes each of the Analyzer tab's reviews found, as its
-/// header counts them, badging its button in the tab's review picker;
-/// zero for a review not run yet, never starting one.
+/// How many changes each of the Analyzer tab's reviews offers, as its
+/// list counts them, badging its button in the tab's review picker: the
+/// findings it can't change, folded in its list, aren't counted, as
+/// nothing there waits on the user; zero for a review not run yet,
+/// never starting one.
 final analyzerReviewCountsProvider = Provider<Map<AnalyzerReview, int>>(
   (ref) => {
-    AnalyzerReview.layout: ref.watch(_layoutPathsProvider).length,
+    AnalyzerReview.layout: ref.watch(_layoutMovableProvider),
     AnalyzerReview.repeated: ref.watch(_repeatedPathsProvider).length,
-    AnalyzerReview.dialogs: ref.watch(_dialogPathsProvider).length,
+    AnalyzerReview.dialogs: ref.watch(_dialogsExtractableProvider),
   },
 );
 

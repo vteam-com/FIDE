@@ -14,16 +14,20 @@ import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'analyzer_findings_list.findings_view.dart';
+part 'analyzer_findings_list.shelved_findings.dart';
 
 /// A review of the Analyzer tab for the project at [projectPath], listed
 /// as a section per kind of finding that has any: its title, the kind's
-/// [labelOf] with how many findings it has and its [sectionAction], what
-/// the kind is about, then each finding's [card]; [emptyMessage] when
-/// there are none.
+/// [labelOf] with how many findings it can change and its
+/// [sectionAction], what the kind is about, then the [card] of each
+/// finding it can change; those it can't ([isActionable]) fold last
+/// under one closed row, [shelvedLabel], as nothing there waits on the
+/// user; [emptyMessage] when there are none.
 ///
 /// Its changes run through [analyzerFixControllerProvider], one at a
 /// time: the builders get the key of the one running, null while none
@@ -59,11 +63,16 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
     final rows = <WidgetBuilder>[];
     int? revealRow;
     for (final (kind, findings) in sections) {
+      final actionable = findings.where(isActionable).toList();
+      final shelved = [
+        for (final finding in findings)
+          if (!isActionable(finding)) finding,
+      ];
       rows
         ..add(
           (_ /*context*/) => SectionTitle(
             labelOf(kind),
-            count: findings.length,
+            count: actionable.length,
             action: sectionAction(
               context,
               ref,
@@ -77,19 +86,44 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
           (context) =>
               Text(describe(kind), style: AppTextStyle.secondary(context)),
         );
-      for (final finding in findings) {
-        if (revealRow == null &&
-            revealedPath != null &&
-            pathsOf(finding).contains(revealedPath)) {
+      for (final finding in actionable) {
+        if (revealRow == null && _isIn(finding, revealedPath)) {
           revealRow = rows.length;
         }
         rows.add(
           (_ /*context*/) => card(context, ref, finding, running: running),
         );
       }
+      if (shelved.isEmpty) continue;
+      if (revealRow == null && shelved.any((f) => _isIn(f, revealedPath))) {
+        revealRow = rows.length;
+      }
+      rows.add(
+        (_ /*context*/) => _ShelvedFindings(
+          label: shelvedLabel(shelved.length),
+          cards: () => [
+            for (final finding in shelved)
+              card(context, ref, finding, running: running),
+          ],
+        ),
+      );
     }
     return _FindingsView(rows: rows, revealed: revealed, revealRow: revealRow);
   }
+
+  /// Whether [finding] is in the file at [path], project-relative; false
+  /// without one.
+  bool _isIn(T finding, String? path) =>
+      path != null && pathsOf(finding).contains(path);
+
+  /// Whether the user can act on [finding] here, a change being offered;
+  /// those it can't are neither counted nor listed among the others.
+  bool isActionable(T _ /*finding*/) => true;
+
+  /// The name of the row folding the [count] findings of a section that
+  /// aren't [isActionable].
+  String shelvedLabel(int count) =>
+      '${count.count(AppStrings.findingNoun)} with no change offered';
 
   /// The card of [finding], with its changes, disabled while one is
   /// [running].

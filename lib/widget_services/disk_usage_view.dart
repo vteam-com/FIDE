@@ -12,6 +12,7 @@ import 'package:fide/widget_services/disk_usage_group.dart';
 import 'package:fide/widget_services/disk_usage_row.dart';
 import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widgets/compact_text_button.dart';
+import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,28 +30,24 @@ class DiskUsageView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Inset as the packages above it are, the titles off the pane's edge
-    return Padding(
-      padding: AppPadding.panelSections,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sectionGap,
-        children: [
-          DiskUsageGroup<ProjectDiskUsage?>(
-            title: AppStrings.thisProject,
-            usage: ref.watch(projectDiskUsageProvider),
-            totalOf: (usage) => usage?.totalBytes ?? 0,
-            rowsOf: (usage) =>
-                usage == null ? const [] : _projectRows(context, ref, usage),
-          ),
-          DiskUsageGroup<SharedDiskUsage>(
-            title: AppStrings.sharedByEveryProject,
-            usage: ref.watch(sharedDiskUsageProvider),
-            totalOf: (usage) => usage.totalBytes,
-            rowsOf: (usage) => _sharedRows(context, ref, usage),
-          ),
-        ],
-      ),
+    // Inset as the packages above it are, the titles off the pane's edge,
+    // scrolling within its pane, which leaves the scrolling to it
+    return PanelScrollView(
+      children: [
+        DiskUsageGroup<ProjectDiskUsage?>(
+          title: AppStrings.thisProject,
+          usage: ref.watch(projectDiskUsageProvider),
+          totalOf: (usage) => usage?.totalBytes ?? 0,
+          rowsOf: (usage) =>
+              usage == null ? const [] : _projectRows(context, ref, usage),
+        ),
+        DiskUsageGroup<SharedDiskUsage>(
+          title: AppStrings.sharedByEveryProject,
+          usage: ref.watch(sharedDiskUsageProvider),
+          totalOf: (usage) => usage.totalBytes,
+          rowsOf: (usage) => _sharedRows(context, ref, usage),
+        ),
+      ],
     );
   }
 

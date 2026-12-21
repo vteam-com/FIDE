@@ -401,9 +401,13 @@ void main() {
     );
 
     expect(find.text(AnalyzerReview.layout.label), findsOneWidget);
-    // The review's tab counts its files to move
-    expect(find.text('2'), findsOneWidget);
+    // The review's tab counts the files FIDE can move, as the Widgets
+    // section does; the model that can't move is neither counted nor
+    // shown until its fold opens
+    expect(find.text('1'), findsNWidgets(2));
     expect(_sectionTitled('Widgets', count: 1), findsOneWidget);
+    expect(find.text("1 file FIDE can't move"), findsOneWidget);
+    expect(find.text('score.dart'), findsNothing);
     expect(
       find.text(FileLayoutReview.describe(CodeCategory.widgets)),
       findsOneWidget,
@@ -448,13 +452,17 @@ void main() {
     expect(container.read(analyzerRevealPathProvider), isNull);
   });
 
-  testWidgets('a file that cannot move says why, without Move', (tester) async {
+  testWidgets('a file that cannot move says why, without Move, once its '
+      'fold opens', (tester) async {
     await pumpPanel(
       tester,
       null,
       layout: _layoutReview,
       shown: AnalyzerReview.layout,
     );
+
+    await tester.tap(find.text("1 file FIDE can't move"));
+    await tester.pumpAndSettle();
 
     expect(find.text('lib/models/score.dart already exists'), findsOneWidget);
     // Only the widget can move

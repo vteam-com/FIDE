@@ -35,6 +35,7 @@ class TreeRow extends StatelessWidget {
     this.actions = const [],
     this.onTap,
     this.onContextMenu,
+    this.wraps = false,
   });
 
   /// The row of the file at [path], with its icon, shown as its path
@@ -117,6 +118,11 @@ class TreeRow extends StatelessWidget {
 
   /// Indicators after the name, such as counts, badges or status icons.
   final List<Widget> trailing;
+
+  /// Whether [name] wraps onto more lines when the row is too narrow for
+  /// it, rather than ending in an ellipsis: for a row whose name is the
+  /// whole message, such as a quality issue.
+  final bool wraps;
   @override
   Widget build(BuildContext context) {
     final path = this.path;
@@ -132,8 +138,8 @@ class TreeRow extends StatelessWidget {
         : Text.rich(
             _highlighted(context, match),
             style: style,
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
+            overflow: wraps ? null : TextOverflow.ellipsis,
+            maxLines: wraps ? null : 1,
           );
     final buttons = [
       ...actions,

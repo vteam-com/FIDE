@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/analyzer_review.dart';
 import 'package:fide/models/code_category.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/panels/right/analyzer_findings_list.dart';
@@ -69,6 +70,13 @@ class ViewDialogList extends AnalyzerFindingsList<CodeCategory, ViewDialog> {
       ],
     );
   }
+
+  @override
+  bool isActionable(ViewDialog finding) => finding.canExtract;
+
+  @override
+  String shelvedLabel(int count) =>
+      "${count.count(AppStrings.dialogNoun)} FIDE can't extract";
 
   @override
   String describe(CodeCategory kind) => ViewDialogReview.description;

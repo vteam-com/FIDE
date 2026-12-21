@@ -34,8 +34,8 @@ class OverviewMeasureRow extends ConsumerWidget {
       icon: StatusIndicator.tone(tone),
       name: measure.label,
       nameStyle: measure.isGood ? null : tone.toned(context, AppTextStyle.body),
-      // The whole line, should the row be too narrow for it
-      note: measure.label,
+      // The line is the whole message, read in full however narrow
+      wraps: true,
       onTap: review,
       actions: [
         CompactIconButton(

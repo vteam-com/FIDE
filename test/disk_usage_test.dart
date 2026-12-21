@@ -97,9 +97,7 @@ void main() {
             pubCache: pubCache,
           ),
         ],
-        child: const MaterialApp(
-          home: Scaffold(body: SingleChildScrollView(child: DiskUsageView())),
-        ),
+        child: const MaterialApp(home: Scaffold(body: DiskUsageView())),
       ),
     );
     await tester.pumpAndSettle();
@@ -137,5 +135,45 @@ void main() {
     await tester.pumpAndSettle();
     // Measured again: nothing left to remove
     expect(find.text('Remove Unused'), findsNothing);
+  });
+
+  testWidgets('scrolls within a pane too short for its folders', (
+    tester,
+  ) async {
+    const folderCount = 25;
+    const paneHeight = 300.0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentProjectPathProvider.overrideWith((_) => '/demo'),
+          ...fakeDiskUsageOverrides(
+            project: ProjectDiskUsage(
+              root: '/demo',
+              folders: [
+                for (var i = 0; i < folderCount; i++)
+                  FolderSize('/demo/folder$i', megabyte),
+              ],
+              filesBytes: 0,
+            ),
+            pubCache: FakePubCache(null),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(height: paneHeight, child: DiskUsageView()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final shared = find.text('Shared by Every Project · 6.0 MB');
+    expect(shared.hitTestable(), findsNothing);
+    await tester.scrollUntilVisible(shared, paneHeight / 2);
+    expect(shared.hitTestable(), findsOneWidget);
   });
 }

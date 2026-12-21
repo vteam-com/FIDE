@@ -100,6 +100,13 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
   }
 
   @override
+  bool isActionable(FileMove finding) => finding.canMove;
+
+  @override
+  String shelvedLabel(int count) =>
+      "${count.count(AppStrings.fileNoun)} FIDE can't move";
+
+  @override
   String describe(CodeCategory kind) => FileLayoutReview.describe(kind);
 
   @override

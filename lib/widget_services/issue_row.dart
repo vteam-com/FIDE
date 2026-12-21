@@ -27,8 +27,8 @@ class IssueRow extends StatelessWidget {
       icon: StatusIndicator.tone(issue.tone),
       name: issue.label,
       nameStyle: issue.tone.toned(context, AppTextStyle.body),
-      // The whole label, should the row be too narrow for it
-      note: issue.label,
+      // The label is the whole message, read in full however narrow
+      wraps: true,
       onTap: onDetails,
       actions: [
         if (onDetails != null)

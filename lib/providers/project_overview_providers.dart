@@ -291,9 +291,33 @@ final spellingCountProvider = follow(
   none: 0,
 );
 
-/// The Strings tab's badge: the counts of its Localization and Spelling
-/// sub tabs summed, as the Analyzer tab sums its reviews'.
+/// The findings of the string issues needing attention, those the
+/// overview's Worth a look lists; 0 until analyzed, never starting it.
+final _stringAttentionCountProvider = follow(
+  projectOverviewProvider,
+  (AsyncValue<ProjectOverview?> overview) =>
+      (overview.value?.code.stringIssues ?? const <QualityIssue>[])
+          .where((issue) => issue.tone.needsAttention)
+          .fold(0, (sum, issue) => sum + math.max(issue.findings.length, 1)),
+  none: 0,
+);
+
+/// The distinct unknown words written in the app, what the overview's
+/// Spelling row counts, those only the tests hold left out; 0 until
+/// checked, never starting the check.
+final _appSpellingCountProvider = follow(
+  spellingProvider,
+  (AsyncValue<SpellingReport?> spelling) =>
+      spelling.value?.appMisspelled.length ?? 0,
+  none: 0,
+);
+
+/// The Strings tab's badge: what the overview's Worth a look counts of
+/// it, the string issues needing attention and the app's unknown words,
+/// so the badge and the overview tell the same number; its sub tabs
+/// count everything they list.
 final stringsTabCountProvider = Provider<int>(
   (ref) =>
-      ref.watch(stringIssueCountProvider) + ref.watch(spellingCountProvider),
+      ref.watch(_stringAttentionCountProvider) +
+      ref.watch(_appSpellingCountProvider),
 );

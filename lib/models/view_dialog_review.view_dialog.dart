@@ -26,6 +26,9 @@ class ViewDialog {
   /// Why code can't extract the dialog; null when [fix] does.
   final String? noFix;
 
+  /// Whether code can extract the dialog, through [fix].
+  bool get canExtract => fix != null;
+
   /// Where the call opening the dialog is: the view's project-relative
   /// path, with `/` separators, and the call's line.
   final SourceLocation location;
