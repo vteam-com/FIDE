@@ -2,6 +2,15 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.9.1 - 2026-12-21
+
+- UX: overview verdict counts things worth a look by tone instead of score bars (no 100% under Needs attention); rows end in a chevron opening their review, the name in its tone with details dimmed, a measure's score as a tag; At a glance as stats; ScoreGauge removed; AGENTS.md updated
+- FIDE's dead-package check now gives the same answer as the other session's review on all four anapay packages, and the Packages tab has a Copy button for sharing its findings.
+- AI: rename_symbol renames a declaration and its uses in one step through the resolved analysis; a plain "rename A to B" request is done by code with no model round (rename benchmark 4 steps ~6 s → 1 step ~3 s); DeclarationFinder.single shared with find_references; AGENTS.md updated
+- UX: Run & Debug opens on a platform the project runs, unsaved; the Analyzer and Strings badges count only what the user can act on, as the overview does, findings with no change offered folded last; the verdict card stacks and issue rows wrap when narrow (TreeRow.wraps); Disk Usage scrolls within its pane instead of overflowing; AGENTS.md updated
+- Integration tests: main test follows the current UI (AppCommand label, wizard step 3, no loading screen, Folders sub tab, Tests view, waits for the editor, settleFor shared in steps.dart); AI test starts Ollama but never installs it, skipping when missing, test_ai.sh runs it; screenshots test skips without FIDE_ROOT; Ollama's cloud models left out of the local catalog, which failed the setup check as "not installed"
+- Tests: coverage 82.1% → 85.1% (ARB migration, string lookups and localizer, package inliner, coverage fixes, dart fix, verdict builder, dead parameter folds and values, five untested widgets); fix ARB migration undo leaving new locale ARBs and dead parameter values in string interpolation losing their import
+
 ## 1.9.0 - 2026-12-20
 
 - Packages tab: Disk Usage pane, the project by top folder with Clean on build output, the shared Flutter SDK, Dart SDK, pub cache (Remove Unused via dart pub cache gc) and analysis cache; Add Lint Rules health check and quick fix; FileAction.onDiskMenu and AppIcon.clean shared; AGENTS.md updated
