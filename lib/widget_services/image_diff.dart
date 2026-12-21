@@ -1,9 +1,8 @@
-import 'package:fide/constants/app_strings.dart';
-
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/image_diff_mode.dart';

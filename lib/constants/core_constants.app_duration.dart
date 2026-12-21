@@ -31,6 +31,10 @@ class AppDuration {
   /// How long a started Ollama server is given to answer.
   static const Duration ollamaStartupTimeout = Duration(seconds: 20);
 
+  /// How long Ollama's server is given to answer whether it runs, as it
+  /// answers at once on this computer when it does.
+  static const Duration ollamaProbeTimeout = Duration(seconds: 2);
+
   /// How often a starting Ollama server is asked whether it answers.
   static const Duration ollamaStartupPoll = Duration(milliseconds: 500);
   static const Duration projectCreateTimeout = Duration(seconds: 60);

@@ -5,6 +5,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/loaded_arb_files.dart';
 import 'package:fide/models/localization_data.dart';
@@ -15,7 +16,6 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/json_map.dart';
 
 /// Reads, writes and compares ARB files: decoding and encoding their JSON,
 /// loading a folder of them into [ArbFile] models and comparing the

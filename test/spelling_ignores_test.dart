@@ -1,4 +1,3 @@
-
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/spelling_analyzer.dart';

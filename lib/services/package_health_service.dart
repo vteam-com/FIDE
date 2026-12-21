@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/package_health.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/services/pub_dev.dart';
 import 'package:http/http.dart' as http;
-import 'package:fide/models/json_map.dart';
 
 /// Reads how sound the pub.dev packages of a project are: their release
 /// dates and SDK constraints from the version listing pub keeps in its

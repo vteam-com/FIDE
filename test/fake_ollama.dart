@@ -2,6 +2,7 @@ import 'package:fide/models/ollama_step.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/services/ollama_installer.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:http/testing.dart';
 
 /// An Ollama setup found ready, without checking the machine, recording
 /// the models picked instead of downloading them.
@@ -30,7 +31,10 @@ class FakeOllamaInstaller extends OllamaInstaller {
     this.running = false,
     Set<String>? downloaded,
   }) : downloaded = downloaded ?? {},
-       super(const ProcessRunner());
+       super(
+         const ProcessRunner(),
+         MockClient((_) => throw UnsupportedError('no Ollama server')),
+       );
 
   /// Whether Ollama is installed.
   bool installed;

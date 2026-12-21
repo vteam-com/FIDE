@@ -1,8 +1,8 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/language_catalog.dart';
-import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/button_wrap.dart';
+import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/locale_badge.dart';

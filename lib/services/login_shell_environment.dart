@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/services/executable_path.dart';
 import 'package:logging/logging.dart';
 
 /// Reads the environment variables to set on launched processes, as
@@ -27,7 +28,7 @@ typedef EnvironmentLoader = Future<Map<String, String>> Function();
 /// Each instance keeps its own read, so a test makes a fresh one.
 class LoginShellEnvironment {
   static final Logger _logger = Logger('LoginShellEnvironment');
-  static const String _pathKey = 'PATH';
+  static const String _pathKey = ExecutablePath.pathKey;
   static const String _marker = '__FIDE_PATH__';
 
   /// Environment variable naming the locale of whatever no `LC_*`

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/services/executable_path.dart';
 import 'package:fide/services/login_shell_environment.dart';
 import 'package:logging/logging.dart';
 
@@ -50,6 +51,15 @@ class ProcessRunner {
   static bool _inShell(String executable, bool runInShell) =>
       runInShell || executable == flutterExecutable;
 
+  /// [executable] found on [variables]' `PATH` ([ExecutablePath.resolve]),
+  /// as `Process` looks a bare name up on FIDE's own `PATH`; left as named
+  /// when launched [inShell], as the shell reads the `PATH` it is given.
+  static String _located(
+    String executable,
+    Map<String, String> variables, {
+    required bool inShell,
+  }) => inShell ? executable : ExecutablePath.resolve(executable, variables);
+
   /// Runs [executable] to completion and returns its collected output;
   /// [environment] sets variables on top of those it inherits, such as
   /// `GIT_INDEX_FILE` pointing git at another index.
@@ -60,12 +70,14 @@ class ProcessRunner {
     bool runInShell = false,
     Map<String, String> environment = const {},
   }) async {
+    final variables = {...await _environment(), ...environment};
+    final inShell = _inShell(executable, runInShell);
     return Process.run(
-      executable,
+      _located(executable, variables, inShell: inShell),
       arguments,
       workingDirectory: workingDirectory,
-      environment: {...await _environment(), ...environment},
-      runInShell: _inShell(executable, runInShell),
+      environment: variables,
+      runInShell: inShell,
     );
   }
 
@@ -170,11 +182,12 @@ class ProcessRunner {
     String? workingDirectory,
   }) async {
     try {
+      final variables = await _environment();
       final result = await Process.run(
-        executable,
+        ExecutablePath.resolve(executable, variables),
         arguments,
         workingDirectory: workingDirectory,
-        environment: await _environment(),
+        environment: variables,
         stdoutEncoding: null,
       );
       if (result.exitCode != 0) return null;
@@ -232,12 +245,14 @@ class ProcessRunner {
     bool runInShell = false,
     ProcessStartMode mode = ProcessStartMode.normal,
   }) async {
+    final variables = await _environment();
+    final inShell = _inShell(executable, runInShell);
     return Process.start(
-      executable,
+      _located(executable, variables, inShell: inShell),
       arguments,
       workingDirectory: workingDirectory,
-      environment: await _environment(),
-      runInShell: _inShell(executable, runInShell),
+      environment: variables,
+      runInShell: inShell,
       mode: mode,
     );
   }

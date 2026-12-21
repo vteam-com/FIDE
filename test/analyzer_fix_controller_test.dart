@@ -1,4 +1,3 @@
-
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/action_guard.dart';
 import 'package:fide/models/class_split_result.dart';

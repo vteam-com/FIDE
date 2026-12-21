@@ -1,4 +1,3 @@
-
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/code_reference_resolver.dart';
 import 'package:fide/services/project_file_store.dart';

@@ -1,7 +1,7 @@
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/json_map.dart';
 
 /// The packages a Dart project resolves, as `pub get` writes them in its
 /// `.dart_tool/package_config.json`: the `lib` folder of each, so a

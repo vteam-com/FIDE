@@ -1,4 +1,3 @@
-
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_state.dart';

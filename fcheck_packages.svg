@@ -347,7 +347,7 @@
     font-weight: 900;
   }
 </style>
-<text x="720.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.9.0+31</text>
+<text x="720.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.9.2+33</text>
 <g class="packageMetadataPill"><title>Dart ^3.14.2</title><rect x="647.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="678.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.2</text></g>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.2</title><rect x="714.8" y="36.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="753.5999999999999" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.2</text></g>
 <text x="400.0" y="70.0" class="packageLabelSection">dependencies (31 items)</text>

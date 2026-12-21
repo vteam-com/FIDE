@@ -68,6 +68,7 @@ final projectTemplateProvider = Provider<ProjectTemplate>(
 final ollamaInstallerProvider = Provider<OllamaInstaller>(
   (ref) => OllamaInstaller(
     ref.watch(processRunnerProvider),
+    ref.watch(httpClientProvider),
     operatingSystem: ref.watch(hostOperatingSystemProvider),
   ),
 );

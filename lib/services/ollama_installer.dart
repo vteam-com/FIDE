@@ -4,7 +4,11 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/services/chat_model.dart';
+import 'package:fide/services/model_http.dart';
+import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:http/http.dart' as http;
 
 /// Detects, installs and starts the local Ollama server, and downloads
 /// its models.
@@ -12,7 +16,14 @@ import 'package:fide/services/process_runner.dart';
 /// Kept apart from `OllamaClient` so talking to the model and managing the
 /// Ollama installation can change independently.
 class OllamaInstaller {
+  /// Ollama's endpoint answering its version, the lightest request telling
+  /// whether its server runs.
+  static const String _versionPath = '/api/version';
+
   final ProcessRunner _runner;
+
+  /// Ollama's HTTP API, asked whether its server runs.
+  final ModelHttp _http;
 
   /// The operating system installed on, as `Platform.operatingSystem`
   /// names it: macOS and Linux install with Ollama's script, Windows by
@@ -20,10 +31,12 @@ class OllamaInstaller {
   final String operatingSystem;
 
   /// Creates an installer that launches commands through [_runner] on
-  /// [operatingSystem] (the one FIDE runs on by default). Which steps run
-  /// is the AI panel's `OllamaStatusNotifier`'s call.
-  OllamaInstaller(this._runner, {String? operatingSystem})
-    : operatingSystem = operatingSystem ?? Platform.operatingSystem;
+  /// [operatingSystem] (the one FIDE runs on by default) and asks Ollama's
+  /// server through [client]. Which steps run is the AI panel's
+  /// `OllamaStatusNotifier`'s call.
+  OllamaInstaller(this._runner, http.Client client, {String? operatingSystem})
+    : _http = OllamaModelCatalog.httpOf(client),
+      operatingSystem = operatingSystem ?? Platform.operatingSystem;
 
   /// Downloads the model tagged [model], such as `mimo-v2.6:9b`.
   Future<void> downloadModel(String model) async {
@@ -58,9 +71,21 @@ class OllamaInstaller {
     return _runner.succeeds('which', [DataKeys.ollama]);
   }
 
-  /// Whether the Ollama server answers.
-  Future<bool> isRunning() {
-    return _runner.succeeds(DataKeys.ollama, ['list']);
+  /// Whether the Ollama server answers, asked over HTTP: never through the
+  /// `ollama` command, which on macOS opens the Ollama app when its server
+  /// doesn't answer, so checking the setup would start Ollama before any
+  /// AI feature is asked for. A server answering with an error status
+  /// runs.
+  Future<bool> isRunning() async {
+    try {
+      await _http.json(
+        Uri.http(OllamaModelCatalog.ollamaHost, _versionPath),
+        AppDuration.ollamaProbeTimeout,
+      );
+      return true;
+    } on AiServiceException catch (e) {
+      return !e.isUnreachable;
+    }
   }
 
   /// Starts the Ollama server detached and waits until it answers, at

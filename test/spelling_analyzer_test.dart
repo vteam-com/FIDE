@@ -1,4 +1,3 @@
-
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/services/spelling_analyzer.dart';

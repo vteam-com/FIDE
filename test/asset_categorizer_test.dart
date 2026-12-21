@@ -1,4 +1,3 @@
-
 import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/project_node.dart';

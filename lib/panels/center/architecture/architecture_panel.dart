@@ -11,8 +11,8 @@ import 'package:fide/panels/center/architecture/architecture_edge_style_buttons.
 import 'package:fide/panels/center/architecture/architecture_hover.dart';
 import 'package:fide/panels/center/architecture/architecture_viewport.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
-import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_navigation.dart';
+import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/architecture_selection_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';

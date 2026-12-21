@@ -1,4 +1,3 @@
-
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issues.dart';

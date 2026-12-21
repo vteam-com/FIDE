@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/json_map.dart';
 
 part 'flutter_sdk.flutter_sdk_not_found_exception.dart';
 
