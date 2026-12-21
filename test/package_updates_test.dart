@@ -2,42 +2,44 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dead_package.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/package_declaration.dart';
+import 'package:fide/models/package_freshness.dart';
+import 'package:fide/models/package_health.dart';
 import 'package:fide/models/package_lists.dart';
-import 'package:fide/models/packages_findings.dart';
 import 'package:fide/models/package_name_use.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/package_usage.dart';
-import 'package:fide/models/source_location.dart';
-import 'package:fide/services/package_health_service.dart';
+import 'package:fide/models/packages_findings.dart';
 import 'package:fide/models/packages_health.dart';
-import 'package:fide/models/package_health.dart';
-import 'package:fide/models/package_freshness.dart';
+import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/semantic_version.dart';
-import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/left_panel_tabs.dart';
 import 'package:fide/panels/left/packages_panel.dart';
-import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_inline_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/package_changelog_service.dart';
+import 'package:fide/services/package_health_service.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:fide/services/tar_archive.dart';
+import 'package:fide/widgets/status_tone_style.dart';
+import 'package:fide/widgets/tree_branch.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:fide/widgets/status_tone_style.dart';
-import 'package:fide/widgets/tree_branch.dart';
-import 'package:flutter/services.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 import 'disk_services.dart';
@@ -740,7 +742,7 @@ void main() {
       ),
       _package('7.0.1', '7.0.1', '7.2.0', name: 'xml'),
     ]);
-    await pumpApp(
+    final container = await pumpApp(
       tester,
       const PackagesPanel(projectPath: '/demo'),
       overrides: [
@@ -798,6 +800,12 @@ void main() {
     expect(find.text('Packages'), findsOneWidget);
     expect(find.text('Upgrade All'), findsOneWidget);
     expect(find.text('0 dependencies, 0 dev'), findsOneWidget);
+
+    // The graph of the packages opens in the center panel
+    await tester.tap(
+      find.byTooltip(AppStrings.showView(PackageStrings.packageDependencies)),
+    );
+    expect(container.read(centerViewProvider), CenterView.packageDependencies);
     expect(find.text('2 packages to review'), findsOneWidget);
     expect(find.textContaining('1 newer version may not be'), findsOneWidget);
     expect(find.text('1.0.0 → 1.2.0'), findsOneWidget);

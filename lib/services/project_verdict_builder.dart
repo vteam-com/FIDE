@@ -67,6 +67,11 @@ class ProjectVerdictBuilder {
           plural: AppStrings.classesNoun,
         ),
         OverviewFact.counted(code.totalFunctionCount, AppStrings.functionNoun),
+        OverviewFact.counted(
+          code.layersCount,
+          AppStrings.layerNoun,
+          review: OverviewMeasureKind.architecture,
+        ),
         OverviewFact(
           '${(code.commentRatio * AppMetric.percent).round()}%',
           RunStrings.commentLines,

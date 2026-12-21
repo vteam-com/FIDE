@@ -12,6 +12,7 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
 import 'package:fide/providers/ai_request.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/quality_baseline_reader.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
@@ -21,6 +22,7 @@ import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/app_dialog.dart';
 import 'package:fide/widgets/blocking_task_progress.dart';
+import 'package:fide/widgets/center_view_button.dart';
 import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/listenable_selector.dart';
 import 'package:fide/widgets/location_row.dart';
@@ -240,7 +242,8 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
 
   /// Cancel while a fix runs, Close once it ended, else Close, Copy Findings
   /// (the issue as text to share with a developer or an AI agent), the
-  /// quick fixes and the AI action.
+  /// center view picturing the issue (Show Architecture), the quick fixes
+  /// and the AI action.
   List<Widget> _actions(BlockingTask? task) {
     if (task != null && _running) {
       return [
@@ -267,6 +270,8 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
       close,
       if (issue.findings.isNotEmpty)
         CopyButton.findings(text: () => issue.shareText, isLabeled: true),
+      if (CenterView.picturing(issue) case final view?)
+        CenterViewButton(view, isLabeled: true),
       // The string fixes are picked per string, grouped by role
       if (StringFix.anyIn(quickFixes))
         PrimaryButton(

@@ -8,11 +8,13 @@ import 'package:fide/panels/left/organized_panel.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
 import 'package:fide/panels/left/tree_filter.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/folder_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/file_tree_row.dart';
 import 'package:fide/widget_services/movable_tree_row.dart';
 import 'package:fide/widget_services/project_drop_target.dart';
+import 'package:fide/widgets/center_view_button.dart';
 import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/folder_node.dart';
 import 'package:fide/widgets/lazy_row_reveal.dart';
@@ -174,7 +176,10 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
           selected: view,
           onSelected: ref.read(folderViewProvider.notifier).select,
           actions: [
-            if (view == FolderView.layers) const ArchitectureEdgeStyleButtons(),
+            if (view == FolderView.layers) ...const [
+              ArchitectureEdgeStyleButtons(),
+              CenterViewButton(CenterView.architecture),
+            ],
           ],
         ),
         Expanded(

@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/package_dependency_graph.dart';
 import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/status_tone.dart';
@@ -79,10 +80,7 @@ class PackagesCard extends ConsumerWidget {
           ),
       ],
       details: [
-        PackageStrings.dependenciesLocalizedDev(
-          direct.count('dependency', plural: 'dependencies'),
-          dev.localized,
-        ),
+        PackageDependencyGraph.countsOf(direct: direct, dev: dev),
         ..._sdks(health),
         // Told, not counted: nothing to do until the others move
         if (incompatible > 0)

@@ -11,6 +11,7 @@ import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/disk_usage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_inline_controller.dart';
@@ -20,6 +21,7 @@ import 'package:fide/widget_services/disk_usage_view.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
 import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widgets/center_view_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -100,6 +102,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             children: [
               Text(LeftPanelTab.packages.label, style: AppTextStyle.title),
               OpenInFideButton(path: ProjectPaths(projectPath).pubspec),
+              const CenterViewButton(CenterView.packageDependencies),
               const Spacer(),
               // Every upgradable package at once, as the issues offer it,
               // confirmed alike; only while one can be

@@ -305,6 +305,26 @@ class PackageStrings {
   /// The `dev dependency` text.
   static const String devDependency = 'dev dependency';
 
+  /// A regular dependency, counted.
+  static const String dependencyNoun = 'dependency';
+
+  /// [dependencyNoun]'s plural.
+  static const String dependenciesNoun = 'dependencies';
+
+  /// The center view drawing the project's package dependency graph.
+  static const String packageDependencies = 'Package Dependencies';
+
+  /// Shown when the project declares no package to draw.
+  static const String noDependencies = 'No dependencies';
+
+  /// Shown while the package dependency graph is drawn.
+  static const String drawingPackageDependencies =
+      'Drawing the package dependencies…';
+
+  /// What failed when the package dependency graph can't be drawn.
+  static const String drawThePackageDependencies =
+      'draw the package dependencies';
+
   /// The `plugin bundling no native library` text.
   static const String pluginBundlingNoNativeLibrary =
       'plugin bundling no native library';

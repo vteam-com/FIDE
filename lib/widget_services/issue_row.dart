@@ -2,6 +2,8 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/dialogs/issue_details_dialog.dart';
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/providers/center_view.dart';
+import 'package:fide/widgets/center_view_button.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -10,7 +12,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// A [QualityIssue] as one [TreeRow], the same in every panel: its tone's
 /// icon, its heading in its tone's color, what it found dimmed after it,
-/// and a How to Fix chevron opening the best practice, the findings, the
+/// the center view picturing it, if any (the architecture graph for
+/// layers), and a How to Fix chevron opening the best practice, the findings, the
 /// issue's quick fixes and its AI action, such as Localize with AI.
 class IssueRow extends StatelessWidget {
   /// Creates the row for [issue].
@@ -32,6 +35,8 @@ class IssueRow extends StatelessWidget {
       wraps: true,
       onTap: onDetails,
       actions: [
+        if (CenterView.picturing(issue) case final view?)
+          CenterViewButton(view),
         if (onDetails != null)
           CompactIconButton(
             icon: AppIcon.review,

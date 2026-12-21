@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/project_node.dart';
@@ -7,6 +8,7 @@ import 'package:fide/panels/left/folder_panel.dart';
 import 'package:fide/panels/left/folder_layers_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/architecture_providers.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/git_file_status_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/project_drop_target.dart';
@@ -200,6 +202,20 @@ void main() {
         .set('/p/dir0/file0_0.dart');
     await tester.pumpAndSettle();
     expect(find.byType(FolderLayersPanel), findsNothing);
+  });
+
+  testWidgets('the Layers sub tab shows the file layers in the Architecture '
+      'view', (tester) async {
+    final container = await _pumpExplorer(tester);
+    await tester.tap(find.text('Layers'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byTooltip(AppStrings.showView(AppStrings.architecture)),
+    );
+    await tester.pump();
+
+    expect(container.read(centerViewProvider), CenterView.architecture);
   });
 
   testWidgets('the Layers view glides to each file opened in the editor', (

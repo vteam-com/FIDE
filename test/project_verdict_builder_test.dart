@@ -238,6 +238,13 @@ void main() {
     expect(tested, isNot(contains('0 tests')));
   });
 
+  test('tells the layers at a glance, opening the architecture graph', () {
+    final layers = _verdict().facts.singleWhere(
+      (fact) => fact.label.startsWith('layer'),
+    );
+    expect(layers.review, OverviewMeasureKind.architecture);
+  });
+
   test('lists the issues needing attention once each, then what is left of '
       'CocoaPods on an Apple app, whose platforms it leaves unsaid', () {
     const warning = QualityIssue(label: 'Magic numbers');

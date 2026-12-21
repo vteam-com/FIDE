@@ -1,3 +1,4 @@
+import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
@@ -26,12 +27,17 @@ class QualityIssue {
     this.rootPath,
     this.quickFixes = const [],
     this.aiVerb = AppStrings.fix,
+    this.domain,
   });
 
   /// What the AI agent does to the findings, such as `Localize`; it starts
   /// the AI action's label ([aiActionLabel]) and its request
   /// ([fixRequest]); null when the issue offers no agent request.
   final String? aiVerb;
+
+  /// The fCheck analyzer that found the issue, such as its layers check;
+  /// null for an issue found by FIDE or another tool.
+  final fcheck.AnalyzerDomain? domain;
 
   /// Where the issue was found, in order.
   final List<QualityFinding> findings;
@@ -89,6 +95,7 @@ class QualityIssue {
     guidance,
     rootPath,
     aiVerb,
+    domain,
     Object.hashAll(quickFixes),
     findings.length,
   );
@@ -103,6 +110,7 @@ class QualityIssue {
           other.guidance == guidance &&
           other.rootPath == rootPath &&
           other.aiVerb == aiVerb &&
+          other.domain == domain &&
           listEquals(other.quickFixes, quickFixes) &&
           listEquals(other.findings, findings);
 

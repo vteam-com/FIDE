@@ -194,6 +194,10 @@ class AppStrings {
   /// The command opening the caret's menu of actions.
   static const String showActions = 'Show Actions';
 
+  /// The button showing a center [view] by its name, such as
+  /// `Show Architecture`.
+  static String showView(String view) => 'Show $view';
+
   /// The command showing a canvas or the UI at its actual size.
   static const String actualSize = 'Actual Size';
 

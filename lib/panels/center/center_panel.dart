@@ -4,6 +4,7 @@ import 'package:fide/panels/center/app_icons_panel.dart';
 import 'package:fide/panels/center/architecture/architecture_panel.dart';
 import 'package:fide/panels/center/bottom_panel.dart';
 import 'package:fide/panels/center/editor/editor_screen.dart';
+import 'package:fide/panels/center/package_dependencies_panel.dart';
 import 'package:fide/panels/center/project_overview_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
@@ -146,6 +147,7 @@ class _CenterContent extends ConsumerWidget {
         (path) => AppIconsPanel(projectPath: path),
       ),
       CenterView.architecture => const ArchitecturePanel(),
+      CenterView.packageDependencies => const PackageDependenciesPanel(),
       CenterView.accessibility => ProjectScoped(
         (path) => AccessibilityPanel(projectPath: path),
       ),

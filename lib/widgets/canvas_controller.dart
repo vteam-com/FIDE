@@ -24,10 +24,14 @@ class CanvasController extends TransformationController {
     final offset = Offset(translation.x, translation.y);
     final center = viewSize.center(Offset.zero);
     final moved = center - (center - offset) * (scale / current);
-    return Matrix4.identity()
-      ..translateByDouble(moved.dx, moved.dy, 0, 1)
-      ..scaleByDouble(scale, scale, scale, 1);
+    return placed(moved, scale);
   }
+
+  /// The canvas [scale] times its size, its top left corner at [offset]
+  /// in the view.
+  static Matrix4 placed(Offset offset, double scale) => Matrix4.identity()
+    ..translateByDouble(offset.dx, offset.dy, 0, 1)
+    ..scaleByDouble(scale, scale, scale, 1);
 
   /// Zooms in by one canvas step, within [minScale] and [maxScale].
   void zoomIn({required double minScale, required double maxScale}) => value =

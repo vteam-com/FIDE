@@ -1,9 +1,12 @@
+import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/dialogs/issue_details_dialog.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/source_location.dart';
+import 'package:fide/providers/center_view.dart';
+import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:flutter/services.dart';
@@ -56,6 +59,61 @@ void main() {
 
     expect(copied, issue.shareText);
     expect(copied, contains('- lib/a.dart:3: 42'));
+  });
+
+  group('a layers issue shows the architecture graph', () {
+    const layers = QualityIssue(
+      label: 'Layers',
+      findings: [
+        QualityFinding(
+          location: SourceLocation('/project/lib/a.dart', 1),
+          text: 'cycle',
+        ),
+      ],
+      rootPath: '/project',
+      domain: fcheck.AnalyzerDomain.layers,
+    );
+    final showLabel = AppStrings.showView(AppStrings.architecture);
+
+    test('pictured by the Architecture view alone', () {
+      expect(CenterView.picturing(layers), CenterView.architecture);
+      expect(CenterView.picturing(issue), isNull);
+    });
+
+    testWidgets('from its details, closing them', (tester) async {
+      final container = await pumpApp(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => IssueRow.showDetails(context, layers),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(showLabel));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IssueDetailsDialog), findsNothing);
+      expect(container.read(centerViewProvider), CenterView.architecture);
+    });
+
+    testWidgets('from its row', (tester) async {
+      final container = await pumpApp(tester, const IssueRow(layers));
+
+      await tester.tap(find.byTooltip(showLabel));
+      await tester.pump();
+
+      expect(container.read(centerViewProvider), CenterView.architecture);
+    });
+
+    testWidgets('never for another issue', (tester) async {
+      await pumpApp(tester, const IssueRow(issue));
+
+      expect(find.byTooltip(showLabel), findsNothing);
+    });
   });
 
   testWidgets('a finding code can fix alone offers its own fix', (

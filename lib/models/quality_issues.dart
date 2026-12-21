@@ -219,6 +219,7 @@ extension QualityIssues on fcheck.ProjectMetrics {
       findings: findings,
       rootPath: analysisRootPath,
       quickFixes: quickFixes,
+      domain: domain,
     );
   }
 

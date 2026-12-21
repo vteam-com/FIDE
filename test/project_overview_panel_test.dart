@@ -159,6 +159,25 @@ void main() {
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
   });
 
+  testWidgets('At a glance opens the architecture graph from its layers', (
+    tester,
+  ) async {
+    await _pump(tester, platforms: {FlutterPlatform.android});
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ProjectOverviewPanel)),
+    );
+    final show = find
+        .byTooltip(AppStrings.showView(AppStrings.architecture))
+        .hitTestable();
+    await tester.ensureVisible(show);
+    await tester.pumpAndSettle();
+
+    await tester.tap(show);
+    await tester.pumpAndSettle();
+
+    expect(container.read(centerViewProvider), CenterView.architecture);
+  });
+
   testWidgets('copies the facts at a glance', (tester) async {
     await _pump(tester, platforms: {FlutterPlatform.android});
     expect(tester.takeException(), isNull);
