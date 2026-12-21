@@ -9,9 +9,9 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A [QualityIssue] as one [TreeRow], the same in every panel: its tone's
-/// icon, its label in its tone's color and a How to Fix button opening the best practice, the
-/// findings, the issue's quick fixes and its AI action, such as Localize
-/// with AI.
+/// icon, its heading in its tone's color, what it found dimmed after it,
+/// and a How to Fix chevron opening the best practice, the findings, the
+/// issue's quick fixes and its AI action, such as Localize with AI.
 class IssueRow extends StatelessWidget {
   /// Creates the row for [issue].
   const IssueRow(this.issue, {super.key});
@@ -25,7 +25,8 @@ class IssueRow extends StatelessWidget {
         : null;
     return TreeRow(
       icon: StatusIndicator.tone(issue.tone),
-      name: issue.label,
+      name: issue.heading,
+      detail: issue.detail,
       nameStyle: issue.tone.toned(context, AppTextStyle.body),
       // The label is the whole message, read in full however narrow
       wraps: true,
@@ -33,7 +34,7 @@ class IssueRow extends StatelessWidget {
       actions: [
         if (onDetails != null)
           CompactIconButton(
-            icon: AppIcon.lightBulb,
+            icon: AppIcon.review,
             tooltip: AppStrings.howToFix,
             onPressed: onDetails,
           ),

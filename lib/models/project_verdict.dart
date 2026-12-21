@@ -1,10 +1,12 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/overview_fact.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/status_tone.dart';
 
 /// The project overview's answer to "what should I do next?": the quality
-/// score with the gauges beside it, the issues and measures worth a look,
+/// score with how many things of each tone are worth a look, the issues and measures worth a look,
 /// the most pressing first, the measures all good, and the plain facts
 /// about the code.
 class ProjectVerdict {
@@ -17,8 +19,8 @@ class ProjectVerdict {
     required this.facts,
   });
 
-  /// The code's size and tests, each on its own, joined on one line.
-  final List<String> facts;
+  /// The code's size and tests, each a figure and what it counts.
+  final List<OverviewFact> facts;
 
   /// The issues asking the user to act, the most pressing first: the
   /// quality's, then those of the measures outside it.
@@ -36,11 +38,24 @@ class ProjectVerdict {
       if (measure.isGood) measure,
   ];
 
-  /// The measures shown as gauges beside the quality score.
-  List<OverviewMeasure> get gauges => [
-    for (final measure in measures)
-      if (measure.isGauge) measure,
-  ];
+  /// The code's facts on one line, as copied.
+  String get factsText =>
+      facts.map((fact) => fact.text).join(AppStrings.factSeparator);
+
+  /// How many things worth a look each tone has, the most pressing first,
+  /// a tone without any left out.
+  Map<StatusTone, int> get toLookByTone {
+    final counts = <StatusTone, int>{};
+    for (final tone in [
+      for (final issue in issues) issue.tone,
+      for (final measure in toLook) measure.tone,
+    ]) {
+      counts[tone] = (counts[tone] ?? 0) + 1;
+    }
+    final tones = counts.keys.toList()
+      ..sort((a, b) => _urgency(a).compareTo(_urgency(b)));
+    return {for (final tone in tones) tone: counts[tone]!};
+  }
 
   /// The measures worth a look that no issue of [issues] tells already,
   /// errors first, then warnings, then the rest.

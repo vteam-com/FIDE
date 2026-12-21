@@ -32,9 +32,13 @@ class AppIcon {
   /// recent project.
   static const IconData remove = Icons.remove_circle_outline;
 
-  /// Help on what needs fixing and how, such as the caret's actions, an
-  /// issue's How to Fix or the quality score's alert: the light bulb.
+  /// Help on what needs fixing and how, such as the caret's actions or the
+  /// quality score's alert: the light bulb.
   static const IconData lightBulb = Icons.lightbulb;
+
+  /// Opening what reviews or fixes a row in full, such as an issue's How
+  /// to Fix or a measure's view: the chevron at the row's end.
+  static const IconData review = Icons.chevron_right;
 
   /// Removing what is on disk, such as a file, dead code or CocoaPods.
   static const IconData delete = Icons.delete_outline;

@@ -225,14 +225,17 @@ void main() {
 
   test('tells the code at a glance, how far tests reach once there are '
       'some', () {
-    final untested = _verdict().facts;
+    final untested = [for (final fact in _verdict().facts) fact.text];
     expect(untested, contains('1 Dart file'));
-    expect(untested.last, 'No tests yet');
+    expect(untested.last, '0 tests');
 
-    final tested = _verdict(overview: _overview(code: _tested)).facts;
+    final tested = [
+      for (final fact in _verdict(overview: _overview(code: _tested)).facts)
+        fact.text,
+    ];
     expect(tested, contains('1 test in 1 file'));
     expect(tested.last, endsWith('% reachable from tests'));
-    expect(tested, isNot(contains('No tests yet')));
+    expect(tested, isNot(contains('0 tests')));
   });
 
   test('lists the issues needing attention once each, then what is left of '

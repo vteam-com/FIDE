@@ -1102,6 +1102,12 @@ class AppStrings {
   /// The `error` noun, as counted: `1 error`.
   static const String errorNoun = 'error';
 
+  /// A thing to look at that asks nothing, counted.
+  static const String noteNoun = 'note';
+
+  /// A thing asking to be looked at, counted.
+  static const String warningNoun = 'warning';
+
   /// The `file` noun, as counted: `1 file`.
   static const String fileNoun = 'file';
 

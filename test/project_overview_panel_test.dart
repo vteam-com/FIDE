@@ -129,28 +129,33 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ProjectOverviewPanel)),
     );
-    Finder reviewOf(String label) => find.descendant(
-      of: find.ancestor(
-        of: find.textContaining(label),
-        matching: find.byType(OverviewMeasureRow),
-      ),
-      matching: find.byTooltip(AppStrings.review),
+    Finder rowOf(String label) => find.ancestor(
+      of: find.textContaining(label),
+      matching: find.byType(OverviewMeasureRow),
     );
+    // The row lays out its Review once, beside its score or alone
+    Future<void> review(String label) async {
+      await tester.ensureVisible(rowOf(label));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: rowOf(label),
+              matching: find.byTooltip(AppStrings.review),
+            )
+            .hitTestable(),
+      );
+      await tester.pumpAndSettle();
+    }
 
-    await tester.ensureVisible(reviewOf(AppStrings.architecture));
-    await tester.tap(reviewOf(AppStrings.architecture));
-    await tester.pumpAndSettle();
+    await review(AppStrings.architecture);
     expect(container.read(centerViewProvider), CenterView.architecture);
 
-    await tester.ensureVisible(reviewOf(AppStrings.quality));
-    await tester.tap(reviewOf(AppStrings.quality));
-    await tester.pumpAndSettle();
+    await review(AppStrings.quality);
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.test);
     expect(container.read(testViewProvider), TestView.quality);
 
-    await tester.ensureVisible(reviewOf(AppStrings.platforms));
-    await tester.tap(reviewOf(AppStrings.platforms));
-    await tester.pumpAndSettle();
+    await review(AppStrings.platforms);
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
   });
 

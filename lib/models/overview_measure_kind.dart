@@ -8,17 +8,17 @@ enum OverviewMeasureKind {
   quality(AppStrings.quality, isQualitySource: true),
 
   /// The code coverage of the last full test run.
-  coverage(AppStrings.codeCoverage, isGauge: true),
+  coverage(AppStrings.codeCoverage),
 
   /// The spelling of the project's text.
-  spelling(AppStrings.spelling, isGauge: true),
+  spelling(AppStrings.spelling),
 
   /// The texts and colors reading at WCAG 2 level AA, a source of the
   /// quality, whose issue tells what fails.
-  accessibility(AppStrings.accessibility, isGauge: true, isQualitySource: true),
+  accessibility(AppStrings.accessibility, isQualitySource: true),
 
   /// The translations of the project's texts.
-  localization(AppStrings.localization, isGauge: true),
+  localization(AppStrings.localization),
 
   /// The packages pub.dev has newer versions of.
   packages(AppStrings.packages),
@@ -35,13 +35,8 @@ enum OverviewMeasureKind {
 
   const OverviewMeasureKind(
     this.label, {
-    this.isGauge = false,
     this.isQualitySource = false,
   });
-
-  /// Whether a measure of this kind with a score shows as a gauge beside
-  /// the quality score.
-  final bool isGauge;
 
   /// Whether what fails here is a quality issue already, listed with the
   /// others, so the measure itself is never listed as worth a look.

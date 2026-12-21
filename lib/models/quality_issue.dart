@@ -59,7 +59,23 @@ class QualityIssue {
   /// score, then what [found] says was found, such as
   /// `Dart analyzer: -4% (2 warnings)`.
   static String deductionLabel(String title, num deduction, String found) =>
-      '$title: -${deduction.localized}% ($found)';
+      '$title$_titleEnd-${deduction.localized}% ($found)';
+
+  /// What ends [title] in a [label] going on after it.
+  static const String _titleEnd = ': ';
+
+  /// What [label] tells after [title], such as `-4% (2 warnings)`; null
+  /// when the label tells nothing more.
+  String? get detail {
+    final title = this.title;
+    if (title == null) return null;
+    final start = '$title$_titleEnd';
+    return label.startsWith(start) ? label.substring(start.length) : null;
+  }
+
+  /// The issue's name before its [detail]: [title] when the label goes on
+  /// after it, else the whole [label].
+  String get heading => detail == null ? label : title ?? label;
 
   /// Score points [count] findings cost at [points] each, at most [max].
   static int deductionOf(int count, {required int points, required int max}) =>

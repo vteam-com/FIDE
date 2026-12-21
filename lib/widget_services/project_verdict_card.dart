@@ -2,20 +2,21 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_verdict.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/outlined_surface.dart';
-import 'package:fide/widgets/score_gauge.dart';
 import 'package:fide/widgets/score_ring.dart';
+import 'package:fide/widgets/status_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The headline of the project overview: the quality score as a ring,
-/// the verdict it gives with how many things are worth a look, and the
-/// other scores as gauges beside it; above them when the card is too
-/// narrow for a gauge beside the ring, so no word breaks.
+/// and beside it the verdict it gives, with how many things of each tone
+/// are worth a look and how many are all good; under the ring when the
+/// card is too narrow for the verdict beside it, so no word breaks.
 class ProjectVerdictCard extends StatelessWidget {
   /// Creates the headline of [verdict].
   const ProjectVerdictCard(this.verdict, {super.key});
 
-  /// The narrowest width with room for a gauge beside the ring.
+  /// The narrowest width with room for the verdict beside the ring.
   static const double _sideBySideWidth =
       AppSize.heroLogoHeight + AppSpacing.huge + AppSize.cardWidth;
 
@@ -46,8 +47,8 @@ class ProjectVerdictCard extends StatelessWidget {
   }
 }
 
-/// The verdict of [verdict] with how many things are worth a look, then
-/// the other scores as gauges.
+/// The verdict of [verdict], then how many things of each tone are worth
+/// a look and how many are all good, each in its tone.
 class _VerdictText extends StatelessWidget {
   const _VerdictText(this.verdict);
 
@@ -56,45 +57,47 @@ class _VerdictText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final toLook = verdict.toLookCount;
+    final allGood = verdict.allGood.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.large,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpacing.tiny,
-          children: [
-            Text(
-              verdict.quality.needsAttention
-                  ? AppStrings.needsAttention
-                  : AppStrings.allChecksPass,
-              style: AppTextStyle.headline,
-            ),
-            Text(
-              toLook == 0
-                  ? AppStrings.nothingWorthALook
-                  : '${toLook.count('thing')} '
-                        '${AppStrings.worthALook.toLowerCase()}',
-              style: AppTextStyle.secondary(context),
-            ),
-          ],
+        Text(
+          verdict.quality.needsAttention
+              ? AppStrings.needsAttention
+              : AppStrings.allChecksPass,
+          style: AppTextStyle.headline,
         ),
         Wrap(
           spacing: AppSpacing.xxLarge,
-          runSpacing: AppSpacing.large,
+          runSpacing: AppSpacing.medium,
           children: [
-            for (final gauge in verdict.gauges)
-              SizedBox(
-                width: AppSize.cardWidth,
-                child: ScoreGauge(
-                  label: gauge.kind.label,
-                  score: gauge.score ?? AppMetric.maxScore,
-                ),
+            for (final MapEntry(key: tone, value: count)
+                in verdict.toLookByTone.entries)
+              StatusIndicator.tone(tone, label: _countOf(tone, count)),
+            if (verdict.toLookCount == 0)
+              Text(
+                AppStrings.nothingWorthALook,
+                style: AppTextStyle.secondary(context),
+              ),
+            if (allGood > 0)
+              StatusIndicator.tone(
+                StatusTone.success,
+                label:
+                    '${allGood.localized} ${AppStrings.allGood.toLowerCase()}',
               ),
           ],
         ),
       ],
     );
   }
+
+  /// [count] things of [tone], such as `9 warnings`.
+  static String _countOf(StatusTone tone, int count) => count.count(
+    switch (tone) {
+      StatusTone.error => AppStrings.errorNoun,
+      StatusTone.warning => AppStrings.warningNoun,
+      _ => AppStrings.noteNoun,
+    },
+  );
 }

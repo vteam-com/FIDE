@@ -6,6 +6,7 @@ import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/overview_fact.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/models/overview_measure_kind.dart';
 import 'package:fide/models/package_lists.dart';
@@ -57,20 +58,27 @@ class ProjectVerdictBuilder {
         ?_appIcons(appIcons),
       ],
       facts: [
-        code.totalLinesOfCode.count(AppStrings.lineNoun),
-        code.totalDartFiles.count('Dart file'),
-        code.codeSizeClassArtifacts.length.count(
+        OverviewFact.counted(code.totalLinesOfCode, AppStrings.lineNoun),
+        OverviewFact.counted(code.totalDartFiles, 'Dart file'),
+        OverviewFact.counted(
+          code.codeSizeClassArtifacts.length,
           AppStrings.classNoun,
           plural: AppStrings.classesNoun,
         ),
-        code.totalFunctionCount.count('function'),
-        '${(code.commentRatio * AppMetric.percent).round()}% comment lines',
+        OverviewFact.counted(code.totalFunctionCount, AppStrings.functionNoun),
+        OverviewFact(
+          '${(code.commentRatio * AppMetric.percent).round()}%',
+          'comment lines',
+        ),
         if (code.hasTests) ...[
-          '${code.testCaseCount.count('test')} in '
-              '${code.testDartFilesCount.count(AppStrings.fileNoun)}',
-          '${overview.testReachPercent}% reachable from tests',
+          OverviewFact(
+            code.testCaseCount.localized,
+            '${code.testCaseCount.choose('test', 'tests')} in '
+                '${code.testDartFilesCount.count(AppStrings.fileNoun)}',
+          ),
+          OverviewFact('${overview.testReachPercent}%', 'reachable from tests'),
         ] else
-          'No tests yet',
+          OverviewFact.counted(0, 'test'),
       ],
     );
   }

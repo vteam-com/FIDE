@@ -16,7 +16,7 @@ import 'package:path/path.dart' as p;
 /// ([HoverFill]) while the pointer is over it, actions included, so the user sees which entry a
 /// button at the far end acts on.
 class TreeRow extends StatelessWidget {
-  /// Creates the row for [name].
+/// Creates the row for [name].
   const TreeRow({
     super.key,
     required this.icon,
@@ -26,6 +26,7 @@ class TreeRow extends StatelessWidget {
     this.depth = 0,
     this.rootPath,
     this.note,
+    this.detail,
     this.nameStyle,
     this.highlighted = false,
     this.match,
@@ -37,8 +38,7 @@ class TreeRow extends StatelessWidget {
     this.onContextMenu,
     this.wraps = false,
   });
-
-  /// The row of the file at [path], with its icon, shown as its path
+/// The row of the file at [path], with its icon, shown as its path
   /// relative to [rootPath]: folders dimmed and the file name bold, as
   /// [PathText] shows every path.
   TreeRow.filePath(
@@ -57,73 +57,59 @@ class TreeRow extends StatelessWidget {
          showPath: true,
          onTap: onTap,
        );
-
-  /// Buttons acting on the entry, at the row's end: kept within reach
+/// Buttons acting on the entry, at the row's end: kept within reach
   /// when the row narrows, [trailing] hiding and the name ellipsizing
   /// first.
   final List<Widget> actions;
-
-  /// The glyph of an entry without one, such as a leaf among branches:
+/// The glyph of an entry without one, such as a leaf among branches:
   /// as wide as a branch's chevron, so their names line up.
   static const Widget blankIcon = SizedBox.square(
     dimension: AppIconSize.medium,
   );
-
-  /// Nesting level below the row's [TreeDepth]; each level indents the
+/// Nesting level below the row's [TreeDepth]; each level indents the
   /// row's content by one step, inside its fill.
   final int depth;
-
-  /// Whether the row is filled and its name bold, marking the current or
+/// Facts after [name], dimmed and joined to it by
+  /// [AppStrings.factSeparator], such as `-4% (2 warnings)`; none when
+  /// null.
+  final String? detail;
+/// Whether the row is filled and its name bold, marking the current or
   /// matching entry.
   final bool highlighted;
-
-  /// The entry's glyph.
+/// The entry's glyph.
   final Widget icon;
-
-  /// The part of [name] matching a search, highlighted; none when null.
+/// The part of [name] matching a search, highlighted; none when null.
   final TextRange? match;
-
-  /// Where the entry moved from, as an absolute path: shown after [path]
+/// Where the entry moved from, as an absolute path: shown after [path]
   /// when the row shows it, and in the tooltip; null when it didn't move.
   final String? movedFrom;
-
-  /// The entry's name.
+/// The entry's name.
   final String name;
-
-  /// Style of [name] (color, strike-through…), on top of the row's font.
+/// Style of [name] (color, strike-through…), on top of the row's font.
   final TextStyle? nameStyle;
-
-  /// Extra line shown in the tooltip (under the path, when given), such as
+/// Extra line shown in the tooltip (under the path, when given), such as
   /// a warning or a date.
   final String? note;
-
-  /// Opens the context menu at the given global position.
+/// Opens the context menu at the given global position.
   final ValueChanged<Offset>? onContextMenu;
-
-  /// Called when the row is tapped.
+/// Called when the row is tapped.
   final VoidCallback? onTap;
-
-  /// Full path of the entry, shown as the tooltip; no tooltip when null.
+/// Full path of the entry, shown as the tooltip; no tooltip when null.
   final String? path;
-
-  /// Project root; the tooltip shows [path] relative to it when given.
+/// Project root; the tooltip shows [path] relative to it when given.
   final String? rootPath;
-
-  /// Whether to show the "more" button that opens the context menu.
+/// Whether to show the "more" button that opens the context menu.
   final bool showMenuButton;
-
-  /// Whether the row shows [path], relative to [rootPath], instead of
+/// Whether the row shows [path], relative to [rootPath], instead of
   /// [name].
   final bool showPath;
-
-  /// Indicators after the name, such as counts, badges or status icons.
+/// Indicators after the name, such as counts, badges or status icons.
   final List<Widget> trailing;
-
-  /// Whether [name] wraps onto more lines when the row is too narrow for
+/// Whether [name] wraps onto more lines when the row is too narrow for
   /// it, rather than ending in an ellipsis: for a row whose name is the
   /// whole message, such as a quality issue.
   final bool wraps;
-  @override
+@override
   Widget build(BuildContext context) {
     final path = this.path;
     final onContextMenu = this.onContextMenu;
@@ -176,12 +162,21 @@ class TreeRow extends StatelessWidget {
       ),
     );
   }
-
-  /// [name] with the part in [match] highlighted as a search match.
+/// [detail] after the name, dimmed; null without one.
+  TextSpan? _detailSpan(BuildContext context) {
+    final detail = this.detail;
+    return detail == null
+        ? null
+        : TextSpan(
+            text: '${AppStrings.factSeparator}$detail',
+            style: AppTextStyle.secondary(context),
+          );
+  }
+/// [name] with the part in [match] highlighted as a search match.
   TextSpan _highlighted(BuildContext context, TextRange? match) {
     final name = this.name;
     if (match == null || !match.isValid || match.end > name.length) {
-      return TextSpan(text: name);
+      return TextSpan(children: [TextSpan(text: name), ?_detailSpan(context)]);
     }
     return TextSpan(
       children: [
@@ -191,11 +186,11 @@ class TreeRow extends StatelessWidget {
           style: AppTextStyle.match(context),
         ),
         TextSpan(text: match.textAfter(name)),
+        ?_detailSpan(context),
       ],
     );
   }
-
-  /// [children] side by side, null when there are none.
+/// [children] side by side, null when there are none.
   static Widget? _inRow(List<Widget> children) => children.isEmpty
       ? null
       : Row(
@@ -203,8 +198,7 @@ class TreeRow extends StatelessWidget {
           spacing: AppSpacing.tiny,
           children: children,
         );
-
-  /// Where the entry at [path] moved from, said for the tooltip: renamed
+/// Where the entry at [path] moved from, said for the tooltip: renamed
   /// in its folder, or moved from another; null when it didn't move.
   String? _movedNote(String? path) {
     final movedFrom = this.movedFrom;

@@ -28,9 +28,6 @@ class OverviewMeasure {
   /// Whether the measure is all good, or worth a look.
   final StatusTone tone;
 
-  /// Whether the measure shows as a gauge beside the quality score.
-  bool get isGauge => kind.isGauge && score != null;
-
   /// Whether the measure is all good.
   bool get isGood => tone == StatusTone.success;
 
