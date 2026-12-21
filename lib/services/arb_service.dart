@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -16,6 +15,7 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/json_map.dart';
 
 /// Reads, writes and compares ARB files: decoding and encoding their JSON,
 /// loading a folder of them into [ArbFile] models and comparing the
@@ -53,12 +53,7 @@ class ArbService {
     final clean = content.startsWith(_byteOrderMark)
         ? content.substring(_byteOrderMark.length)
         : content;
-    try {
-      final decoded = jsonDecode(clean);
-      return decoded is Map<String, dynamic> ? decoded : null;
-    } on FormatException {
-      return null;
-    }
+    return jsonMapOf(clean);
   }
 
   /// [json] as ARB file content, indented like the editor's Format.

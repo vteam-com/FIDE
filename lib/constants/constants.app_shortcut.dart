@@ -9,6 +9,17 @@ class AppShortcut {
     LogicalKeyboardKey.escape,
   );
 
+  /// Return in a text field: run what it is typed for, such as the AI
+  /// prompt's Send or the replace field's Replace.
+  static const SingleActivator submit = SingleActivator(
+    LogicalKeyboardKey.enter,
+  );
+
+  /// `/` typed alone in the AI prompt: show its tools.
+  static const SingleActivator aiTools = SingleActivator(
+    LogicalKeyboardKey.slash,
+  );
+
   /// Go to File: fuzzy-find a project file by name (as in VS Code).
   static const SingleActivator quickOpen = SingleActivator(
     LogicalKeyboardKey.keyP,
@@ -147,7 +158,7 @@ class AppShortcut {
     shift: true,
   );
 
-  /// Refresh Status: reload the open project's Git state.
+  /// Refresh Git Status: reload the open project's Git state.
   static const SingleActivator refreshGitStatus = SingleActivator(
     LogicalKeyboardKey.keyR,
     meta: true,

@@ -4,25 +4,16 @@ import 'dart:io';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Answers every command with [exitCode] and `oops` on stderr.
-class _ExitRunner extends ProcessRunner {
-  const _ExitRunner(this.exitCode);
+import 'fake_process_runner.dart';
 
-  final int exitCode;
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async => ProcessResult(0, exitCode, 'out', 'oops');
-}
+/// Answers every command with [exitCode], `out` on stdout and `oops` on
+/// stderr.
+ScriptedProcessRunner _exitRunner(int exitCode) =>
+    ScriptedProcessRunner(exitCode: exitCode, stdout: 'out', stderr: 'oops');
 
 void main() {
   test('runChecked returns the result of the expected exit code', () async {
-    final result = await const _ExitRunner(1)
+    final result = await _exitRunner(1)
         .runChecked('git', ['diff'], expectedExitCode: 1);
 
     expect(result.stdout, 'out');
@@ -30,7 +21,7 @@ void main() {
 
   test('runChecked throws the command and its stderr by default', () {
     expect(
-      const _ExitRunner(1).runChecked('flutter', ['gen-l10n']),
+      _exitRunner(1).runChecked('flutter', ['gen-l10n']),
       throwsA(
         isA<Exception>().having(
           (e) => '$e',
@@ -41,9 +32,23 @@ void main() {
     );
   });
 
+  test('runChecked words a failed action as every failure shown', () {
+    expect(
+      _exitRunner(1)
+          .runChecked('ollama', ['pull'], failedAction: 'download the model'),
+      throwsA(
+        isA<Exception>().having(
+          (e) => '$e',
+          'message',
+          contains('Failed to download the model: oops'),
+        ),
+      ),
+    );
+  });
+
   test('runChecked throws what the error builder makes', () {
     expect(
-      const _ExitRunner(2).runChecked('pod', [
+      _exitRunner(2).runChecked('pod', [
         'deintegrate',
       ], error: (result) => StateError('exit ${result.exitCode}')),
       throwsA(isA<StateError>().having((e) => e.message, 'message', 'exit 2')),

@@ -62,7 +62,7 @@ class _SameEverywhereFinder {
   static String _defaultOf(_WidgetCall use, _WidgetCall? helper) {
     if (helper != null) return _CloneFinder.useHelper(helper);
     return RepeatedSettingsAnalyzer.themedWidgets.contains(use.element.name)
-        ? 'Set it once in the app theme'
-        : 'Extract a shared widget setting it, as ${use.widget} has no theme';
+        ? AnalyzerStrings.setItOnceInThe
+        : AnalyzerStrings.extractASharedWidgetSettingIt(use.widget);
   }
 }

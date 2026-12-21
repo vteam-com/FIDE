@@ -31,30 +31,31 @@ class PackagesFindings {
       for (final package in [...lists.dead, ...lists.toReview]) package.name,
     };
     final sections = [
-      _section('Dead packages', [
+      _section(PackageStrings.deadPackagesHeading, [
         for (final package in lists.dead)
           _line(package, [?dead?.of(package.name)?.reason]),
       ]),
-      _section('To review', [
+      _section(PackageStrings.toReviewHeading, [
         for (final package in lists.toReview)
           _line(package, [
-            if (package.canUpgrade && package.isBreaking) 'breaking release',
+            if (package.canUpgrade && package.isBreaking)
+              PackageStrings.breakingRelease,
             ...package.warnings,
             ...?health?.of(package.name)?.weaknesses,
           ]),
       ]),
-      _section('Weak packages', [
+      _section(PackageStrings.weakPackages, [
         for (final weak in health?.weak ?? const [])
           if (!listed.contains(weak.name)) _line(weak.package, weak.weaknesses),
       ]),
-      _section('Not yet compatible', [
+      _section(PackageStrings.notYetCompatibleHeading, [
         for (final package in lists.incompatible)
-          _line(package, [AppStrings.mayNotBeMutuallyCompatible]),
+          _line(package, [PackageStrings.mayNotBeMutuallyCompatible]),
       ]),
     ].nonNulls;
     return [
       title,
-      if (sections.isEmpty) 'All up to date' else ...sections,
+      if (sections.isEmpty) AppStrings.allUpToDate else ...sections,
     ].join('\n\n');
   }
 

@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_project_search.dart';
+import 'test_files.dart';
 
 /// The project searched by the fake searches.
 const String _project = '/project';
@@ -108,25 +109,24 @@ void main() {
   });
 
   group('Replace All', () {
-    late Directory project;
+    final project = useTempDir('fide_project_search_');
     late File file;
 
     setUp(() {
-      project = Directory.systemTemp.createTempSync('fide_project_search_');
-      file = File(p.join(project.path, 'lib', 'a.dart'))
-        ..createSync(recursive: true)
-        ..writeAsStringSync('// foo and foo\n');
+      file = writeFile(
+        p.join(project().path, 'lib', 'a.dart'),
+        '// foo and foo\n',
+      );
     });
-    tearDown(() => project.deleteSync(recursive: true));
 
     test('replaces every match and counts them', () async {
       final container = _container(diskSearch);
       final controller = container.read(
         projectSearchControllerProvider.notifier,
       );
-      await controller.search(project.path, 'foo');
+      await controller.search(project().path, 'foo');
 
-      final outcome = await controller.replaceAll(project.path, 'bar');
+      final outcome = await controller.replaceAll(project().path, 'bar');
 
       expect(outcome.tone, StatusTone.success);
       expect(file.readAsStringSync(), '// bar and bar\n');
@@ -137,10 +137,10 @@ void main() {
       final controller = container.read(
         projectSearchControllerProvider.notifier,
       );
-      await controller.search(project.path, 'foo');
+      await controller.search(project().path, 'foo');
 
       final outcome = await controller.replaceAll(
-        project.path,
+        project().path,
         'bar',
         task: BlockingTask('Replacing')..cancel(),
       );

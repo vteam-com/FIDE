@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -26,12 +27,10 @@ class OllamaInstaller {
 
   /// Downloads the model tagged [model], such as `mimo-v2.6:9b`.
   Future<void> downloadModel(String model) async {
-    await _runner.runChecked(
-      DataKeys.ollama,
-      [DataKeys.pull, model],
-      error: (result) =>
-          Exception('Failed to download $model model: ${result.stderr}'),
-    );
+    await _runner.runChecked(DataKeys.ollama, [
+      DataKeys.pull,
+      model,
+    ], failedAction: AiStrings.downloadModelModel(model));
   }
 
   /// Installs Ollama with the official script, then downloads the model
@@ -41,22 +40,16 @@ class OllamaInstaller {
   Future<void> install(String model) async {
     switch (FlutterPlatform.fromId(operatingSystem)) {
       case FlutterPlatform.macos || FlutterPlatform.linux:
-        await _runner.runChecked(
-          DataKeys.sh,
-          ['-c', 'curl -fsSL https://ollama.ai/install.sh | sh'],
-          error: (result) =>
-              Exception('Failed to install Ollama: ${result.stderr}'),
-        );
+        await _runner.runChecked(DataKeys.sh, [
+          '-c',
+          'curl -fsSL https://ollama.ai/install.sh | sh',
+        ], failedAction: AiStrings.installOllamaAction);
 
         await downloadModel(model);
       case FlutterPlatform.windows:
-        throw Exception(
-          'Please install Ollama manually from https://ollama.ai/download for Windows.',
-        );
+        throw Exception(AiStrings.pleaseInstallOllamaManuallyFrom);
       default:
-        throw Exception(
-          'Unsupported platform. Please install Ollama manually.',
-        );
+        throw Exception(AiStrings.unsupportedPlatformPleaseInstallOllama);
     }
   }
 

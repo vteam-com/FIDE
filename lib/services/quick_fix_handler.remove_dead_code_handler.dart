@@ -19,17 +19,19 @@ class RemoveDeadCodeHandler implements QuickFixHandler {
     if (plan.isEmpty) {
       return _nothingToDo(
         plan.kept.isEmpty
-            ? 'No dead code'
-            : 'No dead code can go: ${plan.kept.join('; ')}',
+            ? QualityStrings.noDeadCode
+            : QualityStrings.noDeadCodeCanGoKept(plan.kept.join('; ')),
       );
     }
     final relative = ProjectPaths(request.projectPath).relativeOf;
     if (!await request.confirm(
       [
         if (plan.deleted.isNotEmpty)
-          'Deletes ${plan.deleted.map(relative).join(', ')}.',
-        if (plan.removed.isNotEmpty) 'Removes ${plan.removed.join(', ')}.',
-        if (plan.kept.isNotEmpty) 'Keeps ${plan.kept.join('; ')}.',
+          QualityStrings.deletesDeleted(plan.deleted.map(relative).join(', ')),
+        if (plan.removed.isNotEmpty)
+          QualityStrings.removesRemoved(plan.removed.join(', ')),
+        if (plan.kept.isNotEmpty)
+          QualityStrings.keepsKept(plan.kept.join('; ')),
       ].join('\n\n'),
     )) {
       return null;

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 /// One byte over the large-file threshold.
 const int _largeBytes =
@@ -26,25 +27,22 @@ class _CarriedGit extends GitRunner {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_health_');
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_health_');
     for (final path in ['assets/model.onnx', 'voice/model.onnx', 'big.mp4']) {
-      File(p.join(project.path, path))
+      File(p.join(project().path, path))
         ..createSync(recursive: true)
         ..writeAsBytesSync(Uint8List(_largeBytes));
     }
   });
-
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('large files .gitignore leaves out never count, as no clone '
       'carries them', () async {
     final health = await HealthChecker(
       diskWalker,
       _CarriedGit({'big.mp4', 'voice/model.onnx', 'pubspec.yaml'}),
-    ).check(project.path);
+    ).check(project().path);
 
     expect(
       health.largeFiles.map((file) => file.path),
@@ -57,7 +55,7 @@ void main() {
     final health = await HealthChecker(
       diskWalker,
       _CarriedGit(null),
-    ).check(project.path);
+    ).check(project().path);
 
     expect(health.largeFiles, hasLength(3));
   });

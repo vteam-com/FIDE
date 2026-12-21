@@ -17,6 +17,8 @@ import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 
+import 'test_files.dart';
+
 // Runs git in [dir], failing the test on a non-zero exit
 void _git(String dir, List<String> args) {
   final result = Process.runSync('git', args, workingDirectory: dir);
@@ -145,7 +147,7 @@ void main() {
           isA<GitException>().having(
             (e) => e.details,
             'details',
-            AppStrings.resolveConflictsBeforeCommit,
+            GitStrings.resolveConflictsBeforeCommit,
           ),
         ),
       );
@@ -363,9 +365,7 @@ void main() {
     final fresh = path.join(repo.path, 'lib', 'feature', 'new.dart');
     final ignored = path.join(repo.path, 'out', 'gen.dart');
     for (final file in [fresh, ignored]) {
-      File(file)
-        ..createSync(recursive: true)
-        ..writeAsStringSync('a\nb');
+      writeFile(file, 'a\nb');
     }
 
     for (final file in [fresh, ignored]) {
@@ -404,9 +404,7 @@ void main() {
     () async {
       File(path.join(repo.path, '.gitignore')).writeAsStringSync('build/\n');
       for (final file in ['pkg/lib/a.dart', 'pkg/.metadata', 'pkg/build/x.o']) {
-        File(path.join(repo.path, file))
-          ..createSync(recursive: true)
-          ..writeAsStringSync('x\n');
+        writeFile(path.join(repo.path, file), 'x\n');
       }
 
       final status = await statusReader.status(repo.path);

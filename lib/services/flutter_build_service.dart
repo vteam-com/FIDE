@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/flutter_app_session.dart';

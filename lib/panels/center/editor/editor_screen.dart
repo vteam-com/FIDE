@@ -1,4 +1,5 @@
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/document_state.dart';
 import 'package:fide/models/editor_search.dart';
 import 'package:fide/panels/center/editor/editor_code_pane.dart';
@@ -289,7 +290,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     if (!opened && mounted) {
       MessageBox.showError(
         context,
-        '${p.basename(_currentFile)} is not a text file the editor can open',
+        EditorStrings.currentFileIsNotATextFile(p.basename(_currentFile)),
       );
     }
   }

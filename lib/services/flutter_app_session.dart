@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/flutter_daemon_message.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
@@ -27,10 +28,10 @@ class FlutterAppSession {
   });
 
   /// Why a reload fails before the app runs.
-  static const String notRunning = 'The app is not running';
+  static const String notRunning = RunStrings.theAppIsNotRunning;
 
   /// How the compiler starts an error, after its `file:line:column`.
-  static const String _compileError = ': Error: ';
+  static const String _compileError = RunStrings.error;
 
   /// Most lines of output kept for the error a failed start or reload
   /// returns.
@@ -207,7 +208,9 @@ class FlutterAppSession {
     _vmServiceUri = null;
     _supportsRestart = false;
     for (final request in _requests.values) {
-      request.complete(FlutterDaemonMessage(error: 'Exited with $exitCode'));
+      request.complete(
+        FlutterDaemonMessage(error: RunStrings.exitedWithExitCode(exitCode)),
+      );
     }
     _requests.clear();
     final output = _output.join('\n');

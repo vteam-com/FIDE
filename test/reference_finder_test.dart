@@ -10,6 +10,8 @@ import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// The Dart SDK the tests run on, found without launching flutter.
 Future<String> _testSdkPath() async =>
     p.join(Platform.environment['FLUTTER_ROOT']!, 'bin', 'cache', 'dart-sdk');
@@ -31,9 +33,7 @@ void main() {
 
   String write(String relativePath, String content) {
     final path = p.join(project, relativePath);
-    File(path)
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    writeFile(path, content);
     return path;
   }
 

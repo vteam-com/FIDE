@@ -224,7 +224,7 @@ void main() {
     final run = NativeMenuBuilder(
       context: context,
       ref: ref,
-    ).buildMenus().singleWhere((menu) => menu.label == AppStrings.run);
+    ).buildMenus().singleWhere((menu) => menu.label == RunStrings.run);
     final stepOver = run.menus
         .whereType<PlatformMenuItemGroup>()
         .expand((group) => group.members)

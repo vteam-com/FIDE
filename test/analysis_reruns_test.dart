@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_file_content_reader.dart';
 import 'open_project_helper.dart';
+import 'test_files.dart';
 
 /// A DRY review counting its runs, and recording the resolution each ran
 /// over.
@@ -81,7 +82,7 @@ class _HeldOverviewService implements ProjectOverviewService {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_reruns_');
 
   /// Longer than a pause between saves.
   final pause = AppDuration.saveBurstPause * 2;
@@ -90,19 +91,15 @@ void main() {
   const burst = 5;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_reruns_');
-    File('${project.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
-    File('${project.path}/lib/main.dart')
-      ..createSync(recursive: true)
-      ..writeAsStringSync('/// Main.\nvoid main() {}\n');
+    File('${project().path}/pubspec.yaml').writeAsStringSync('name: sample\n');
+    writeFile('${project().path}/lib/main.dart', '/// Main.\nvoid main() {}\n');
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   /// A container with [project] open.
   ProviderContainer open(List<Override> overrides) {
     final container = ProviderContainer(overrides: overrides);
     addTearDown(container.dispose);
-    openProjectAt(container, project.path);
+    openProjectAt(container, project().path);
     return container;
   }
 
@@ -165,12 +162,12 @@ void main() {
     final documents = container.read(openDocumentsProvider.notifier);
 
     for (var i = 0; i < burst; i++) {
-      await documents.save('${project.path}/lib/main.dart', 'void main() {}');
+      await documents.save('${project().path}/lib/main.dart', 'void main() {}');
     }
     await Future<void>.delayed(pause);
     expect(inspector.runs, 1);
 
-    await documents.save('${project.path}/pubspec.yaml', 'name: sample\n');
+    await documents.save('${project().path}/pubspec.yaml', 'name: sample\n');
     await Future<void>.delayed(pause);
     expect(inspector.runs, 2);
   });
@@ -181,7 +178,7 @@ void main() {
     setUp(() async {
       analyzed = await ProviderContainer()
           .read(projectOverviewServiceProvider)
-          .load(project.path);
+          .load(project().path);
     });
 
     test('runs one overview analysis at a time, the latest landing', () async {
@@ -219,12 +216,12 @@ void main() {
       service.holds.single.complete();
       final latest = container.read(savedCodeMetricsProvider);
 
-      expect(await latest(project.path), same(analyzed.code));
+      expect(await latest(project().path), same(analyzed.code));
       expect(await latest('/elsewhere'), isNull);
 
       // Changed on disk, unknown to the editor
-      File('${project.path}/lib/main.dart').writeAsStringSync('void x() {}');
-      expect(await latest(project.path), isNull);
+      File('${project().path}/lib/main.dart').writeAsStringSync('void x() {}');
+      expect(await latest(project().path), isNull);
     });
 
     test('changing the orientation lays out the same graph again', () async {

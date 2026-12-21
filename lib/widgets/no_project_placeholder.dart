@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
@@ -15,10 +16,12 @@ class NoProjectPlaceholder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loadingPath = ref.watch(loadingProjectPathProvider);
     if (loadingPath != null) {
-      return LoadingPlaceholder(message: 'Loading ${p.basename(loadingPath)}…');
+      return LoadingPlaceholder(
+        message: AppStrings.loadingLoadingPath(p.basename(loadingPath)),
+      );
     }
     return const EmptyState(
-      message: 'No project loaded',
+      message: AppStrings.noProjectLoaded,
       icon: Icons.folder_open,
     );
   }

@@ -20,6 +20,7 @@ import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/filter_field.dart';
+import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/open_in_fide_button.dart';
 import 'package:fide/widgets/section_list.dart';
@@ -75,9 +76,10 @@ class SpellingCard extends ConsumerStatefulWidget {
         .read(plannedEditsProvider)
         .apply(
           () async => ref.read(cspellWordsProvider).added(rootPath, words),
-          done: (_) =>
-              'Accepted ${words.length.count(AppStrings.wordNoun)} in '
-              '${p.relative(file, from: rootPath)}',
+          done: (_) => LocalizationStrings.acceptedWordsIn(
+            words.length.count(AppStrings.wordNoun),
+            p.relative(file, from: rootPath),
+          ),
         );
     ref.invalidate(spellingProvider);
     return outcome;
@@ -137,9 +139,9 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   Future<void> _fix(String word, String? suggestion) async {
     final correct = await MessageBox.promptForText(
       context,
-      title: AppStrings.fixWord,
-      labelText: 'Correct spelling',
-      hintText: 'Correct spelling of $word',
+      title: LocalizationStrings.fixWord,
+      labelText: LocalizationStrings.correctSpelling,
+      hintText: LocalizationStrings.correctSpellingOf(word),
       confirmLabel: AppStrings.fix,
       initialText: suggestion ?? word,
     );
@@ -149,16 +151,18 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     await PlannedEditTask.run(
       context,
       ref,
-      title: AppStrings.fixWord,
-      step: 'Fixing "$word"…',
+      title: LocalizationStrings.fixWord,
+      step: LocalizationStrings.fixingWord(word),
       refreshed: spellingProvider,
       run: (task) => ref
           .read(plannedEditsProvider)
           .apply(
             task: task,
             () => ref.read(spellingFixerProvider).plan(root, word, replacement),
-            done: (written) =>
-                'Fixed "$word" in ${written.length.count(AppStrings.fileNoun)}',
+            done: (written) => LocalizationStrings.fixedWordIn(
+              word,
+              written.length.count(AppStrings.fileNoun),
+            ),
           ),
     );
   }
@@ -184,22 +188,27 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   }) => PlannedEditTask.run(
     context,
     ref,
-    title: AppStrings.ignoreInCode,
+    title: LocalizationStrings.ignoreInCode,
     refreshed: spellingProvider,
     run: (task) async {
       if (question != null &&
-          !await task.confirm(question, confirmLabel: AppStrings.ignore)) {
+          !await task.confirm(
+            question,
+            confirmLabel: LocalizationStrings.ignore,
+          )) {
         return null;
       }
       if (task.isCancelled) return null;
-      task.report('Ignoring $what…');
+      task.report(LocalizationStrings.ignoring(what));
       return ref
           .read(plannedEditsProvider)
           .apply(
             task: task,
             plan,
-            done: (written) =>
-                'Ignored $what in ${written.length.count(AppStrings.fileNoun)}',
+            done: (written) => LocalizationStrings.ignoredIn(
+              what,
+              written.length.count(AppStrings.fileNoun),
+            ),
           );
     },
   );
@@ -221,11 +230,11 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     return _ignoreWith(
       words,
       () => ref.read(spellingIgnorerProvider).planFiles(places),
-      question:
-          'Writes `${SpellingIgnores.comment}` atop the '
-          '${files.count('Dart ${AppStrings.fileNoun}')} holding the $words '
-          'shown, so the check skips their every word, and removes the '
-          'comments there skipping a single line.',
+      question: LocalizationStrings.ignoreFilesQuestion(
+        SpellingIgnores.comment,
+        files.count(AppStrings.dartFileNoun),
+        words,
+      ),
     );
   }
 
@@ -253,7 +262,10 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           _summary(wordList.path, words),
           style: AppTextStyle.secondary(context),
         ),
-        FilterField(controller: _filter, hintText: 'Filter words…'),
+        FilterField(
+          controller: _filter,
+          hintText: LocalizationStrings.filterWords,
+        ),
         ..._grouped(places, words.inApp),
       ],
     );
@@ -274,18 +286,20 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           icon: (sort) => Icon(
             sort == SpellingSort.mostUsed
                 ? Icons.format_list_numbered
-                : Icons.sort_by_alpha,
+                : AppIcon.sort,
           ),
-          label: (sort) =>
-              sort == SpellingSort.mostUsed ? 'Most Used' : 'A to Z',
+          label: (sort) => sort == SpellingSort.mostUsed
+              ? LocalizationStrings.mostUsed
+              : LocalizationStrings.aToZ,
           onSelected: (sort) => setState(() => _sort = sort),
         ),
         OpenInFideButton(
           path: wordList.line == null ? null : wordList.path,
           line: wordList.line,
           tooltip: wordList.line == null
-              ? 'No word list yet: Accept creates '
-                    '${p.relative(wordList.path, from: spelling.rootPath)}'
+              ? LocalizationStrings.noWordListYet(
+                  p.relative(wordList.path, from: spelling.rootPath),
+                )
               : null,
         ),
       ],
@@ -296,16 +310,13 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   /// with the word list at [wordListPath].
   String _summary(String wordListPath, _WordPlaces words) {
     final spelling = widget.spelling;
-    return '${words.places.length.count('unknown ${AppStrings.wordNoun}')} '
-        'in ${words.files.count(AppStrings.fileNoun)}, '
-        '${spelling.findings.length.count(AppStrings.placeNoun)}, of '
-        '${spelling.distinctWords.count('distinct ${AppStrings.wordNoun}')} '
-        'checked; the score counts the app\'s, what users read, apart from '
-        'the tests\'. Tap a word to list its places; Fix Word '
-        'replaces it everywhere, Accept lists a right word in '
-        '${p.relative(wordListPath, from: spelling.rootPath)}, which VS '
-        "Code's spell checker reads too, and Ignore in Code leaves its "
-        'places alone, such as dummy data in a test.';
+    return LocalizationStrings.spellingSummary(
+      unknown: words.places.length.count(AppStrings.unknownWordNoun),
+      files: words.files.count(AppStrings.fileNoun),
+      places: spelling.findings.length.count(AppStrings.placeNoun),
+      distinct: spelling.distinctWords.count(AppStrings.distinctWordNoun),
+      wordList: p.relative(wordListPath, from: spelling.rootPath),
+    );
   }
 
   /// Lists [words], the unknown words shown, as right in the project's
@@ -319,16 +330,18 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     await PlannedEditTask.run(
       context,
       ref,
-      title: AppStrings.acceptAll,
+      title: LocalizationStrings.acceptAll,
       refreshed: spellingProvider,
       run: (task) async {
         final confirmed = await task.confirm(
-          'Adds the ${words.length.count(AppStrings.wordNoun)} shown to the word list '
-          "in $file, shared with VS Code's spell checker.",
-          confirmLabel: AppStrings.acceptAll,
+          LocalizationStrings.acceptWordsQuestion(
+            words.length.count(AppStrings.wordNoun),
+            file,
+          ),
+          confirmLabel: LocalizationStrings.acceptAll,
         );
         if (!confirmed || task.isCancelled) return null;
-        task.report('Writing $file…');
+        task.report(LocalizationStrings.writing(file));
         return SpellingCard.acceptWords(ref, root, words);
       },
     );
@@ -347,7 +360,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   ) {
     final groups = [
       (
-        AppStrings.app,
+        LocalizationStrings.app,
         [
           for (final entry in places)
             if (inApp.contains(entry.key)) entry,
@@ -380,21 +393,19 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   /// Accept All and Ignore of the words [entries] lists, those a box
   /// shows; Ignore only while one of them is in a Dart file.
   Widget _groupActions(List<MapEntry<String, List<SpellingFinding>>> entries) =>
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tiny,
+      HeaderActions(
         children: [
           CompactTextButton(
             icon: AppIcon.accept,
-            label: AppStrings.acceptAll,
-            tooltip: 'Lists the words shown here as right',
+            label: LocalizationStrings.acceptAll,
+            tooltip: LocalizationStrings.acceptWordsShown,
             onPressed: () =>
                 _acceptAll([for (final entry in entries) entry.key]),
           ),
           CompactTextButton(
             icon: AppIcon.ignore,
-            label: AppStrings.ignore,
-            tooltip: 'Skips whole the Dart files holding the words shown here',
+            label: LocalizationStrings.ignore,
+            tooltip: LocalizationStrings.ignoreFilesOfWordsShown,
             onPressed: entries.any((entry) => entry.value.any(_isIgnorable))
                 ? () => _ignoreAll(entries)
                 : null,
@@ -416,7 +427,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       actions: [
         CompactIconButton(
           icon: AppIcon.fix,
-          tooltip: AppStrings.fixWord,
+          tooltip: LocalizationStrings.fixWord,
           onPressed: () => _fix(word, places.first.suggestion),
         ),
         CompactIconButton(
@@ -447,13 +458,13 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   /// The Ignore in Code button, running [onPressed].
   static Widget _ignoreButton(VoidCallback onPressed) => CompactIconButton(
     icon: AppIcon.ignore,
-    tooltip: AppStrings.ignoreInCode,
+    tooltip: LocalizationStrings.ignoreInCode,
     onPressed: onPressed,
   );
 
   /// Whether [place] is in a Dart file, where a comment can skip it.
   static bool _isIgnorable(SpellingFinding place) =>
-      fileExtensionOf(place.location.path) == FileExtension.dart;
+      isDartPath(place.location.path);
 
   /// [_words], worked out again when the report or the sort changed.
   _WordPlaces _wordPlaces() {

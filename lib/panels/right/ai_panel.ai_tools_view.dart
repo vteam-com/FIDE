@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/services/code_edit_agent.dart';
@@ -23,24 +24,30 @@ class AiToolsView extends StatelessWidget {
       child: PanelScrollView(
         children: [
           Text(
-            'FIDE gives the local model these tools, run by FIDE inside the '
-            'project. FIDE runs no MCP server: nothing leaves the computer.',
+            AiStrings.fideGivesTheLocalModel,
             style: AppTextStyle.secondary(context),
           ),
           _section(
-            'Questions and Changes',
+            AiStrings.questionsAndChanges,
             Icons.visibility_outlined,
             catalog.reading,
           ),
-          _section('Changes Only', Icons.edit_outlined, catalog.changing),
+          _section(
+            AiStrings.changesOnly,
+            Icons.edit_outlined,
+            catalog.changing,
+          ),
           SectionPanel(
-            title: 'Quick Fixes',
+            title: AiStrings.quickFixes,
             icon: AppIcon.fix,
             count: QuickFix.values.length,
             child: BulletList([
               for (final fix in QuickFix.values)
-                '${fix.label} (${fix.name}): when the request says '
-                    '${fix.topics.join(', ')}',
+                AiStrings.fixLabelFixNameWhenTheRequestSays(
+                  fix.label,
+                  fix.name,
+                  fix.topics.join(', '),
+                ),
             ]),
           ),
         ],
@@ -61,7 +68,7 @@ class AiToolsView extends StatelessWidget {
           '$name: $about',
         for (final MapEntry(key: name, value: about)
             in skill.optionalParameters.entries)
-          '$name (optional): $about',
+          AiStrings.nameOptionalAbout(name, about),
       ]),
     ],
   );

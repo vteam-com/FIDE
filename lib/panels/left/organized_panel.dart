@@ -85,7 +85,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
     ref.read(organizedRevealPathProvider.notifier).set(null);
     final keys = _expansionKeysTo(path);
     if (keys == null) {
-      MessageBox.showInfo(context, 'The Organized tab doesn\'t list this file');
+      MessageBox.showInfo(context, EditorStrings.theOrganizedTabDoesntList);
       return;
     }
     setState(() {
@@ -200,9 +200,10 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
         : ContainerCounter.warning(
             icon: Icons.description,
             count: sourceFileCount,
-            tooltip:
-                '$sourceFileCount files define $publicClassCount public '
-                'classes; expected one public class per file',
+            tooltip: EditorStrings.filesDefinePublicClasses(
+              sourceFileCount,
+              publicClassCount,
+            ),
           );
 
     return SectionPanel(
@@ -224,7 +225,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
     const expansionKey = 'category_assets';
     final isExpanded = expandedState[expansionKey] ?? false;
     return SectionPanel(
-      title: 'Assets',
+      title: EditorStrings.assets,
       isExpanded: isExpanded,
       count: assets.values.fold<int>(0, (sum, files) => sum + files.length),
       // Built only while the section is open
@@ -267,7 +268,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
               ContainerCounter.warning(
                 icon: CenterView.appIcons.icon,
                 count: issueCount,
-                tooltip: issueCount.count('app icon problem'),
+                tooltip: issueCount.count(EditorStrings.appIconProblem),
               ),
           ],
         );
@@ -310,10 +311,9 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
             : ContainerCounter.warning(
                 icon: Icons.description,
                 count: multiClassFileCount,
-                tooltip:
-                    '$multiClassFileCount files in this folder define more '
-                    'than one public class; expected one public class '
-                    'per file',
+                tooltip: EditorStrings.folderFilesDefineSeveralClasses(
+                  multiClassFileCount,
+                ),
               ),
         onTap: () => toggleOrOpenNode(node, isExpanded),
         onShowContextMenu: (position) => showNodeContextMenu(node, position),
@@ -337,9 +337,12 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
             : ContainerCounter.warning(
                 icon: Icons.data_object,
                 count: classCount,
-                tooltip:
-                    'Defines ${classCount.count('public ${AppStrings.classNoun}', plural: 'public ${AppStrings.classesNoun}')}; expected one per '
-                    'file, a widget\'s State private beside it',
+                tooltip: EditorStrings.definesItemsExpectedOnePerFile(
+                  classCount.count(
+                    'public ${AppStrings.classNoun}',
+                    plural: 'public ${AppStrings.classesNoun}',
+                  ),
+                ),
               ),
         actions: [
           if (classCount != null)
@@ -361,16 +364,19 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
   Future<void> _splitClasses(ProjectNode node, int classCount) async {
     await BlockingTaskDialog.runToOutcome(
       context,
-      title: 'Split ${node.name}',
-      step: 'Planning the split of ${node.name}…',
+      title: EditorStrings.splitNodeName(node.name),
+      step: EditorStrings.planningTheSplitOfNodeName(node.name),
       run: (task) async {
         // Confirmed in the blocking dialog, which then shows the steps
         final confirmed = await task.confirm(
-          'Split ${node.name}? It declares ${classCount.count('public ${AppStrings.classNoun}', plural: 'public ${AppStrings.classesNoun}')}: '
-          'each widget\'s State becomes private, every other public '
-          'class but one moves into its own file, and imports are '
-          'updated across the project.',
-          confirmLabel: 'Split',
+          EditorStrings.splitNodeNameItDeclaresItemsEach(
+            node.name,
+            classCount.count(
+              AppStrings.publicClassNoun(AppStrings.classNoun),
+              plural: AppStrings.publicClassNoun(AppStrings.classesNoun),
+            ),
+          ),
+          confirmLabel: EditorStrings.split,
         );
         if (!confirmed) return null;
         return ref

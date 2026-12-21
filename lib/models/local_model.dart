@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 
 /// The local Ollama models FIDE recommends, lightest first, offered in the
@@ -11,20 +12,20 @@ enum LocalModel {
   /// memory of Qwen3 Coder 30B and about as fast on FIDE's agent
   /// benchmark, a little less reliable on multi-file edits (9 of 11
   /// features and 10 of 11 Fix Builds passed, against all of them).
-  mimo('mimo-v2.6:9b', 'MiMo 9B', AppMetric.aiSmallModelMinMemoryGb),
+  mimo('mimo-v2.6:9b', AiStrings.miMo9b, AppMetric.aiSmallModelMinMemoryGb),
 
   /// Qwen3 Coder 30B, a mixture of experts running about 3B of its 30B
   /// parameters per token: the most reliable of the three on the agent
   /// benchmark's edits, and the fastest writer.
   qwenCoder(
     'qwen3-coder:30b',
-    'Qwen3 Coder 30B',
+    AiStrings.qwen3Coder30b,
     AppMetric.aiLargeModelMinMemoryGb,
   ),
 
   /// Qwen 3.8 27B, a dense model: the only one of the three answering
   /// questions about a large project right, slower to read and write.
-  qwen38('qwen3.8:27b', 'Qwen 3.8 27B', AppMetric.aiLargeModelMinMemoryGb);
+  qwen38('qwen3.8:27b', AiStrings.qwen3827b, AppMetric.aiLargeModelMinMemoryGb);
 
   const LocalModel(this.tag, this.label, this.minMemoryGb);
 

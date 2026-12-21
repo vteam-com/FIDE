@@ -98,7 +98,7 @@ class _PlayButton extends ConsumerWidget {
     return CompactIconButton(
       key: const Key('keyStartDebugging'),
       icon: readiness.canStart ? AppIcon.play : AppIcon.playBlocked,
-      tooltip: starting ? AppStrings.debugStarting : readiness.tooltip,
+      tooltip: starting ? RunStrings.debugStarting : readiness.tooltip,
       fill: tone.glyphOnWorkspace(Theme.of(context).colorScheme),
       onPressed: starting ? null : () => RunActions.startDebugging(ref),
     );

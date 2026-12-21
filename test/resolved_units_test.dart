@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'resolved_code_helper.dart';
+import 'test_files.dart';
 
 /// What a run sees of a file: its resolved result, told apart by
 /// identity, and how many compile errors it has.
@@ -49,9 +50,8 @@ void main() {
   });
   tearDown(() => Directory(project).deleteSync(recursive: true));
 
-  void write(String path, String content) => File(p.join(project, path))
-    ..createSync(recursive: true)
-    ..writeAsStringSync(content);
+  void write(String path, String content) =>
+      writeFile(p.join(project, path), content);
 
   Future<Map<String, _Seen>> run() => runner.runResolved(_seeing(lib));
 

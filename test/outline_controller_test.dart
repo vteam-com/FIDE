@@ -6,7 +6,6 @@ import 'package:fide/models/outline_kind.dart';
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/outline_scopes.dart';
 import 'package:fide/models/search_result.dart';
-import 'package:fide/models/source_location.dart';
 import 'package:fide/models/widget_wrapper.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_controller.dart';
@@ -14,68 +13,28 @@ import 'package:fide/providers/outline_providers.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
-import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/outline_parser.dart';
-import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'fake_code_formatter.dart';
-
-/// Finds one consumer of everything and renames by rewriting the file.
-class _FakeFinder extends ReferenceFinder {
-  _FakeFinder()
-    : super(
-        projectPath: '',
-        dartSdkPath: () async => throw const FlutterSdkNotFoundException(),
-      );
-
-  int finds = 0;
-
-  bool fail = false;
-
-  @override
-  Future<List<SearchResult>> find({
-    required String filePath,
-    required int line,
-    required int column,
-  }) async {
-    finds++;
-    if (fail) throw Exception('cannot analyze');
-    return [
-      SearchResult(
-        location: SourceLocation(filePath, line),
-        lineContent: 'use',
-        matchStart: 0,
-        matchEnd: 1,
-      ),
-    ];
-  }
-
-  @override
-  Future<Map<String, String>> rename({
-    required String filePath,
-    required int line,
-    required int column,
-    required String newName,
-  }) async => {filePath: 'class $newName {}\n'};
-}
+import 'fake_reference_finder.dart';
+import 'test_files.dart';
 
 /// Past the outline's debounce.
 Future<void> _settle() => Future<void>.delayed(AppDuration.updateDebounce * 2);
 
 void main() {
-  late Directory folder;
+  final folder = useTempDir('outline_controller_');
   late String path;
-  late _FakeFinder finder;
+  late FakeReferenceFinder finder;
   late ProviderContainer container;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('outline_controller_');
-    path = p.join(folder.path, 'a.dart');
+    path = p.join(folder().path, 'a.dart');
     File(path).writeAsStringSync('class A {\n  void run() {}\n}\n');
-    finder = _FakeFinder();
+    finder = FakeReferenceFinder();
     container = ProviderContainer(
       overrides: [
         referenceFinderProvider.overrideWithValue(finder),
@@ -88,7 +47,6 @@ void main() {
 
   tearDown(() {
     container.dispose();
-    folder.deleteSync(recursive: true);
   });
 
   OutlineState outline() => container.read(outlineControllerProvider(path));
@@ -113,7 +71,7 @@ void main() {
   });
 
   test('a file type without an outline has no entries', () async {
-    final json = p.join(folder.path, 'a.json');
+    final json = p.join(folder().path, 'a.json');
     container.listen(outlineControllerProvider(json), (_, _) {});
     await _settle();
 
@@ -123,7 +81,7 @@ void main() {
   });
 
   test('reports a parse error and parses again on demand', () async {
-    final yaml = p.join(folder.path, 'a.yaml');
+    final yaml = p.join(folder().path, 'a.yaml');
     File(yaml).writeAsStringSync('a: [\n');
     container.listen(outlineControllerProvider(yaml), (_, _) {});
     await _settle();
@@ -193,7 +151,7 @@ void main() {
   );
 
   test('only the caret in this file\'s editor moves its outline', () async {
-    final other = p.join(folder.path, 'b.dart');
+    final other = p.join(folder().path, 'b.dart');
     File(other).writeAsStringSync('class B {}\n');
     await container.read(openDocumentsProvider.notifier).open(other);
     await _settle();

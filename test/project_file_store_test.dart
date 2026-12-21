@@ -9,27 +9,22 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_project_search.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_store_');
   late ProjectFileStore store;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_store_');
-    File(p.join(project.path, 'lib', 'main.dart'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('void main() {}');
-    File(p.join(project.path, 'build', 'out.txt'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('');
+    writeFile(p.join(project().path, 'lib', 'main.dart'), 'void main() {}');
+    writeFile(p.join(project().path, 'build', 'out.txt'), '');
     store = ProjectFileStore(
-      project.path,
+      project().path,
       reader: diskReader,
       searcher: diskSearch,
       walker: diskWalker,
     );
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('lists project files without build output, up to a limit', () async {
     await store.write('lib/b.dart', '');
@@ -49,21 +44,24 @@ void main() {
     expect((await store.list('.', limit: 10)).last, p.join('macos', 'b.swift'));
   });
 
-  test('reads and writes files inside the project, creating folders', () async {
-    expect(await store.read('lib/main.dart'), 'void main() {}');
+  test(
+    'reads and writes files inside the project(), creating folders',
+    () async {
+      expect(await store.read('lib/main.dart'), 'void main() {}');
 
-    await store.write('lib/src/a.dart', 'class A {}');
+      await store.write('lib/src/a.dart', 'class A {}');
 
-    expect(
-      File(p.join(project.path, 'lib', 'src', 'a.dart')).readAsStringSync(),
-      'class A {}',
-    );
-    expect(
-      store.resolve('lib/main.dart'),
-      p.join(project.path, 'lib', 'main.dart'),
-    );
-    expect(store.resolve('.'), p.normalize(project.path));
-  });
+      expect(
+        File(p.join(project().path, 'lib', 'src', 'a.dart')).readAsStringSync(),
+        'class A {}',
+      );
+      expect(
+        store.resolve('lib/main.dart'),
+        p.join(project().path, 'lib', 'main.dart'),
+      );
+      expect(store.resolve('.'), p.normalize(project().path));
+    },
+  );
 
   test('searches hand-written Dart first, each line once, cut short', () async {
     await store.write('coverage/report.html', 'language');
@@ -94,7 +92,7 @@ void main() {
     }
     await store.write(
       'lib/services/dart_analyzer.dart',
-      '/// Runs `dart analyze` on a project.',
+      '/// Runs `dart analyze` on a project().',
     );
 
     final found = await store.search('dart analyze', limit: 3);
@@ -112,9 +110,9 @@ void main() {
   });
 
   test('ranks a Dart file gone since the search as hand-written', () async {
-    final gone = p.join(project.path, 'lib', 'gone.dart');
+    final gone = p.join(project().path, 'lib', 'gone.dart');
     final searching = ProjectFileStore(
-      project.path,
+      project().path,
       searcher: FakeProjectSearch(
         (query) async => ProjectSearchHits(
           results: [

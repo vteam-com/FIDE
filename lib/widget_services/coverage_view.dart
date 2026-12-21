@@ -53,7 +53,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
   Widget build(BuildContext context) {
     return ProjectAnalysisView<CoverageReport?>(
       analysis: ref.watch(coverageProvider),
-      loadingMessage: 'Reading the coverage report…',
+      loadingMessage: TestStrings.readingTheCoverageReport,
       // The tab's ring shows it meanwhile
       isRinged: true,
       builder: (report) => report == null
@@ -74,7 +74,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
   /// The steps to complete coverage, each opening its gaps.
   Widget _path(CoverageReport report, List<CoverageStep> steps) {
     return SectionPanel(
-      title: 'Path to 100%',
+      title: TestStrings.pathToFullCoverage,
       icon: Icons.flag_outlined,
       isExpanded: true,
       count: steps.length,
@@ -83,8 +83,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
         spacing: AppSpacing.tiny,
         children: [
           Text(
-            'Each step closes a kind of gap, the cheapest first, leading to '
-            'the coverage beside it. Tap a step to list its gaps.',
+            TestStrings.eachStepClosesAKind,
             style: AppTextStyle.secondary(context),
           ),
           SectionList([
@@ -136,7 +135,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
     final stale = report.stale;
     final notMeasured = report.notMeasured;
     return SectionPanel(
-      title: 'Files',
+      title: TestStrings.files,
       icon: Icons.description_outlined,
       isExpanded: true,
       count: incomplete.length + stale.length + notMeasured.length,
@@ -150,9 +149,9 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
             children: () => [for (final gap in file.gaps) _gapRow(report, gap)],
           ),
         if (stale.isNotEmpty)
-          _fileList(report, 'Changed since measured', stale),
+          _fileList(report, TestStrings.changedSinceMeasured, stale),
         if (notMeasured.isNotEmpty)
-          _fileList(report, 'Not loaded by any test run', notMeasured),
+          _fileList(report, TestStrings.notLoadedByAnyTest, notMeasured),
       ]),
     );
   }
@@ -206,7 +205,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
     line: gap.location.line,
     rootPath: report.rootPath,
     icon: TestView.coverage.icon,
-    note: 'Never run: lines ${gap.ranges}',
+    note: TestStrings.neverRunLinesRanges(gap.ranges),
     actions: [
       if (!gap.kind.closesAtOnce)
         CompactIconButton(

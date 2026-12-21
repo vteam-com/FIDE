@@ -21,11 +21,11 @@ class _DialogCall {
       fix: draft == null
           ? null
           : SourceFix(
-              AppStrings.extractDialog,
+              AnalyzerStrings.extractDialog,
               draft.edits,
               created: draft.created,
               nameHint: uniqueName(draft.nameBase, taken.contains),
-              done: 'Extracted ${SourceFix.widgetName}',
+              done: AnalyzerStrings.extractedWidgetName(SourceFix.widgetName),
             ),
     );
   }

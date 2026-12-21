@@ -12,12 +12,10 @@ import 'package:path/path.dart' as p;
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
 import 'localization_setup_test.dart' show FakeFlutterRunner;
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
-
-  setUp(() => project = Directory.systemTemp.createTempSync('fide_translate_'));
-  tearDown(() => project.deleteSync(recursive: true));
+  final project = useTempDir('fide_translate_');
 
   test('translates a batch in one request, keeping placeholders', () async {
     final ai = FakeChatModel(
@@ -27,7 +25,7 @@ void main() {
     );
     final requests = ai.prompts;
     final runner = FakeFlutterRunner();
-    final arbPath = p.join(project.path, 'app_fr.arb');
+    final arbPath = p.join(project().path, 'app_fr.arb');
     File(arbPath).writeAsStringSync('{"@@locale": "fr"}');
 
     final result =
@@ -36,7 +34,7 @@ void main() {
           const ProjectConfigReader(),
           L10nGenerator(runner, arb: diskArb),
           arb: diskArb,
-        ).apply(project.path, [
+        ).apply(project().path, [
           ArbTranslation(
             key: 'deleteMessage',
             source: 'Delete {name}?',
@@ -87,7 +85,7 @@ void main() {
           '{"key":"reports.other","text":"{count}} relatórios"}]',
     );
     final requests = ai.prompts;
-    final arbPath = p.join(project.path, 'app_pt.arb');
+    final arbPath = p.join(project().path, 'app_pt.arb');
     File(arbPath).writeAsStringSync('{"@@locale": "pt"}');
 
     final result =
@@ -96,7 +94,7 @@ void main() {
           const ProjectConfigReader(),
           L10nGenerator(FakeFlutterRunner(), arb: diskArb),
           arb: diskArb,
-        ).apply(project.path, [
+        ).apply(project().path, [
           for (final (key, noun) in [
             ('artworks', 'artwork'),
             ('reports', 'report'),
@@ -137,7 +135,7 @@ void main() {
           '[{"key":"stop","text":"Detener"},'
           '{"key":"speaking","text":"El tutor está hablando…"}]',
     );
-    final arbPath = p.join(project.path, 'app_es.arb');
+    final arbPath = p.join(project().path, 'app_es.arb');
     File(arbPath).writeAsStringSync('{"@@locale": "es"}');
 
     final result =
@@ -146,7 +144,7 @@ void main() {
           const ProjectConfigReader(),
           L10nGenerator(FakeFlutterRunner(), arb: diskArb),
           arb: diskArb,
-        ).apply(project.path, [
+        ).apply(project().path, [
           for (final (key, source) in [
             ('speaking', 'The tutor is speaking…'),
             ('stop', 'Stop'),
@@ -170,7 +168,7 @@ void main() {
 
   test('marks a translation the same as the template reviewed', () async {
     final ai = FakeChatModel(answer: (_) => '["Photos"]');
-    final arbPath = p.join(project.path, 'app_fr.arb');
+    final arbPath = p.join(project().path, 'app_fr.arb');
     File(arbPath).writeAsStringSync(
       '{"@@locale": "fr", "photos": "Photos", "@photos": {"type": "text"}}',
     );
@@ -181,7 +179,7 @@ void main() {
           const ProjectConfigReader(),
           L10nGenerator(FakeFlutterRunner(), arb: diskArb),
           arb: diskArb,
-        ).apply(project.path, [
+        ).apply(project().path, [
           ArbTranslation(
             key: 'photos',
             source: 'Photos',
@@ -204,7 +202,7 @@ void main() {
 
   test('stops at the batch its token cancels', () async {
     final ai = FakeChatModel(answer: (_) => '["Bonjour"]');
-    final arbPath = p.join(project.path, 'app_fr.arb');
+    final arbPath = p.join(project().path, 'app_fr.arb');
     File(arbPath).writeAsStringSync('{"@@locale": "fr"}');
 
     await expectLater(
@@ -213,7 +211,7 @@ void main() {
         const ProjectConfigReader(),
         L10nGenerator(FakeFlutterRunner(), arb: diskArb),
         arb: diskArb,
-      ).apply(project.path, [
+      ).apply(project().path, [
         ArbTranslation(
           key: 'hello',
           source: 'Hello',

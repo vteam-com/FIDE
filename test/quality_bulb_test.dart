@@ -8,12 +8,13 @@ import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
-import 'package:fide/widget_services/app_title_bar.dart';
 import 'package:fide/widget_services/quality_score_button.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'title_bar_test_support.dart';
 
 /// The light bulb before the score while something needs fixing.
 const Key _bulb = Key('keyQualityBulb');
@@ -24,27 +25,14 @@ final Finder _score = find.byType(QualityScoreButton);
 /// A container with a project open whose quality is [quality].
 ProviderContainer _container(ProjectQuality quality) => ProviderContainer(
   overrides: [
-    projectLoadedProvider.overrideWith((_) => true),
-    currentProjectPathProvider.overrideWith((_) => '/demo'),
+    ...demoProjectOverrides,
     projectQualityProvider.overrideWithValue(quality),
   ],
 );
 
 /// Pumps the title bar under [container].
-Future<void> _pumpTitleBar(
-  WidgetTester tester,
-  ProviderContainer container,
-) async {
-  addTearDown(container.dispose);
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: const MaterialApp(
-        home: Scaffold(body: AppTitleBar(menus: [])),
-      ),
-    ),
-  );
-}
+Future<void> _pumpTitleBar(WidgetTester tester, ProviderContainer container) =>
+    pumpTitleBar(tester, container: container);
 
 void main() {
   testWidgets('the score opens the overview and the Info tab', (tester) async {

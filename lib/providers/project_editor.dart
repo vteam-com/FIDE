@@ -126,7 +126,7 @@ class ProjectEditor {
     final files = await edit();
     if (_documents.unsavedAmong(files.keys) case final editedMeanwhile?) {
       throw FileChangedException(
-        AppStrings.editedMeanwhile(p.basename(editedMeanwhile)),
+        EditorStrings.editedMeanwhile(p.basename(editedMeanwhile)),
       );
     }
     return files;

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'fake_code_formatter.dart';
+import 'fake_process_runner.dart';
+import 'test_files.dart';
 
 /// The Dart tool the fixer is given.
 const String _dart = '/sdk/bin/dart';
@@ -14,61 +16,9 @@ const String _dart = '/sdk/bin/dart';
 /// The exit code of a failed run.
 const int _failed = 65;
 
-/// Answers each run with [stdout] and [exitCode], recording each command
-/// and the folder it ran in, and each stop it was given.
-class _ScriptedRunner extends ProcessRunner {
-  _ScriptedRunner({this.stdout = '', this.stderr = '', this.exitCode = 0});
-
-  final String stdout;
-
-  final String stderr;
-
-  final int exitCode;
-
-  /// Each command run, with its folder.
-  final List<(String, String?)> ran = [];
-
-  /// The stop of each `runUntil`.
-  final List<Future<void>?> stops = [];
-
-  ProcessResult _answer(
-    String executable,
-    List<String> arguments,
-    String? workingDirectory,
-  ) {
-    ran.add(([executable, ...arguments].join(' '), workingDirectory));
-    return ProcessResult(0, exitCode, stdout, stderr);
-  }
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async => _answer(executable, arguments, workingDirectory);
-
-  @override
-  Future<ProcessResult> runUntil(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    Future<void>? stop,
-  }) async {
-    stops.add(stop);
-    return _answer(executable, arguments, workingDirectory);
-  }
-}
-
 /// The fixer running `dart` through [runner].
 DartFixer _fixer(ProcessRunner runner) =>
     DartFixer(runner, const FakeCodeFormatter(), () async => _dart);
-
-/// Writes [content] at [path], making its folders.
-void _write(String path, String content) => File(path)
-  ..createSync(recursive: true)
-  ..writeAsStringSync(content);
 
 void main() {
   group('DartFixer.applyArguments', () {
@@ -88,7 +38,7 @@ void main() {
     test(
       'reads the codes of a dry run in the project, until stopped',
       () async {
-        final runner = _ScriptedRunner(
+        final runner = ScriptedProcessRunner(
           stdout: 'lib/a.dart\n  unused_import - 2 fixes\n',
         );
         final stop = Completer<void>().future;
@@ -102,7 +52,7 @@ void main() {
     );
 
     test('is null when the dry run fails', () async {
-      final runner = _ScriptedRunner(
+      final runner = ScriptedProcessRunner(
         stdout: 'lib/a.dart\n  unused_import - 2 fixes\n',
         stderr: 'Could not resolve',
         exitCode: _failed,
@@ -113,36 +63,33 @@ void main() {
   });
 
   group('DartFixer.apply', () {
-    late Directory project;
+    final project = useTempDir('fide_dart_fixer_');
 
     setUp(() {
-      project = Directory.systemTemp.createTempSync('fide_dart_fixer_');
-      _write(p.join(project.path, 'pubspec.yaml'), 'name: demo\n');
+      writeFile(p.join(project().path, 'pubspec.yaml'), 'name: demo\n');
     });
-
-    tearDown(() => project.deleteSync(recursive: true));
 
     test('returns the files changed, without their self-imports, '
         'each read in its own package, and formatted', () async {
-      final app = p.join(project.path, 'lib', 'a.dart');
-      final core = p.join(project.path, 'packages', 'core', 'lib', 'b.dart');
-      _write(
-        p.join(project.path, 'packages', 'core', 'pubspec.yaml'),
+      final app = p.join(project().path, 'lib', 'a.dart');
+      final core = p.join(project().path, 'packages', 'core', 'lib', 'b.dart');
+      writeFile(
+        p.join(project().path, 'packages', 'core', 'pubspec.yaml'),
         'name: core\n',
       );
-      _write(
+      writeFile(
         app,
         "import 'package:demo/a.dart' as prefix0;\n"
         'class A {}\n'
         'final prefix0.A a = A();\n\n\n',
       );
-      _write(
+      writeFile(
         core,
         "import 'package:core/b.dart' as prefix0;\n"
         'class B {}\n'
         'final prefix0.B b = B();\n',
       );
-      final runner = _ScriptedRunner(
+      final runner = ScriptedProcessRunner(
         stdout:
             'Computing fixes in demo...\n'
             'Applying fixes...\n\n'
@@ -154,24 +101,24 @@ void main() {
       );
 
       final changed = await _fixer(runner)
-          .apply(project.path, {'always_specify_types'});
+          .apply(project().path, {'always_specify_types'});
 
       expect(changed, [app, core]);
       expect(runner.ran, [
-        ('$_dart fix --apply --code=always_specify_types', project.path),
+        ('$_dart fix --apply --code=always_specify_types', project().path),
       ]);
       expect(File(app).readAsStringSync(), 'class A {}\nfinal A a = A();\n');
       expect(File(core).readAsStringSync(), 'class B {}\nfinal B b = B();\n');
     });
 
     test('throws with the tool\'s message when dart fix fails', () async {
-      final runner = _ScriptedRunner(
+      final runner = ScriptedProcessRunner(
         stderr: 'No pubspec.yaml found\n',
         exitCode: _failed,
       );
 
       await expectLater(
-        _fixer(runner).apply(project.path, {'unused_import'}),
+        _fixer(runner).apply(project().path, {'unused_import'}),
         throwsA(
           isA<Exception>().having(
             (error) => '$error',

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/app_view_notifier.dart';
@@ -40,7 +41,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             children: [
               // Fixed content at top (centered)
               PageHeader(
-                title: 'Welcome to ${AppName.short}',
+                title: ProjectStrings.welcomeTo(AppName.short),
                 badge: appVersion.isEmpty ? null : 'v$appVersion',
                 subTitle: AppName.full,
               ),
@@ -86,7 +87,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (folders.isEmpty) return null;
     final accessibleFolders = ref.watch(accessibleMruFoldersProvider);
     return SectionPanel(
-      title: 'Recent Projects',
+      title: ProjectStrings.recentProjects,
       icon: Icons.history,
       isExpanded: true,
       count: folders.length,
@@ -106,7 +107,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             actions: [
               CompactIconButton(
                 icon: AppIcon.remove,
-                tooltip: 'Remove from Recent Projects',
+                tooltip: ProjectStrings.removeFromRecentProjects,
                 onPressed: () =>
                     ref.read(mruFoldersProvider.notifier).remove(path),
               ),

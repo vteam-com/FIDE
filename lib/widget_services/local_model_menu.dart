@@ -45,7 +45,7 @@ class LocalModelMenu extends ConsumerWidget {
     PopupMenuEntry<VoidCallback> entry(String tag, IconData? icon) =>
         _entry(context, ref, tag, icon, enabled: !isSettingUp);
     return DropdownMenuButton<VoidCallback>(
-      tooltip: 'Model',
+      tooltip: AiStrings.model,
       itemBuilder: (_) => [
         entry(active, DropdownMenuButton.markOf(isPicked: true)),
         for (final tag in others) entry(tag, null),
@@ -57,19 +57,19 @@ class LocalModelMenu extends ConsumerWidget {
         IconMenuItem(
           value: () => openUrl(context, LocalModel.searchUrl),
           icon: AppIcon.openOnSite,
-          label: 'Search Models…',
+          label: AiStrings.searchModels,
         ),
         IconMenuItem(
           value: () => _download(context, ref),
           enabled: !isSettingUp,
           icon: AppIcon.download,
-          label: '${AppStrings.downloadModel}…',
+          label: '${AiStrings.downloadModel}…',
         ),
       ],
       onSelected: (action) => action(),
       label: TruncatedText(
         isSettingUp
-            ? 'Setting up ${LocalModel.labelOf(picked)}…'
+            ? AiStrings.settingUpModel(LocalModel.labelOf(picked))
             : isReady
             ? model.label
             : LocalModel.labelOf(picked),
@@ -82,15 +82,15 @@ class LocalModelMenu extends ConsumerWidget {
   static Future<void> _download(BuildContext context, WidgetRef ref) async {
     final input = await MessageBox.promptForText(
       context,
-      title: AppStrings.downloadModel,
-      labelText: 'Model name',
-      hintText: 'As ollama.com shows it, such as qwen3-coder:30b',
-      confirmLabel: 'Download',
+      title: AiStrings.downloadModel,
+      labelText: AiStrings.modelName,
+      hintText: AiStrings.asOllamaComShowsIt,
+      confirmLabel: AiStrings.download,
     );
     if (!context.mounted || input == null || input.trim().isEmpty) return;
     final tag = LocalModel.tagFrom(input);
     if (tag == null) {
-      MessageBox.showError(context, '"$input" is not an Ollama model name');
+      MessageBox.showError(context, AiStrings.inputIsNotAnOllamaModel(input));
       return;
     }
     await _pick(context, ref, tag);
@@ -114,7 +114,10 @@ class LocalModelMenu extends ConsumerWidget {
       label: LocalModel.labelOf(tag),
       trailing: memory == null
           ? null
-          : Text('$memory GB+ RAM', style: AppTextStyle.secondary(context)),
+          : Text(
+              AiStrings.memoryGbRam(memory),
+              style: AppTextStyle.secondary(context),
+            ),
     );
   }
 

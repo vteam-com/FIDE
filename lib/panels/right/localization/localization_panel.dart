@@ -58,21 +58,6 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   /// Names the pane of the sections above the keys.
   static const String _sectionsPaneId = 'sections';
 
-  /// Title of the ARB keys, naming their pane too.
-  static const String _keysTitle = 'Keys';
-
-  /// Title of the keys' pane while localization isn't fully set up.
-  static const String _setupTitle = 'Setup';
-
-  /// What the panel says while the project's setup is checked.
-  static const String _checkingMessage = 'Checking localization…';
-
-  /// The Generate task's title, as its card's.
-  static const String _generateTitle = 'Generate Localization Classes';
-
-  /// The Wire App task's button label and title.
-  static const String _wireAppLabel = 'Wire App';
-
   final TextEditingController _filterController = TextEditingController();
   String _filterQuery = '';
 
@@ -113,19 +98,22 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
 
   /// Sets localization up, showing each step as it starts.
   void _initializeLocalization() => _run(
-    AppStrings.initializeLocalization,
+    LocalizationStrings.initializeLocalization,
     AppStrings.settingUpLocalization,
     (task) => _controller.initialize(onStep: task.report),
   );
 
   /// Wires the generated localizations into the app widget.
-  void _wireApp() =>
-      _run(_wireAppLabel, AppStrings.wiringApp, (_) => _controller.wireApp());
+  void _wireApp() => _run(
+    LocalizationStrings.wireApp,
+    LocalizationStrings.wiringApp,
+    (_) => _controller.wireApp(),
+  );
 
   /// Runs `flutter gen-l10n`.
   void _generateLocalizationClasses() => _run(
-    _generateTitle,
-    'Running flutter gen-l10n…',
+    LocalizationStrings.generateLocalizationClasses,
+    LocalizationStrings.runningGenL10n,
     (_) => _controller.generateClasses(),
   );
 
@@ -135,8 +123,8 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   Future<void> _addLocale(String locale) async {
     final name = LanguageCatalog.nameOf(locale);
     final outcome = await _run(
-      'Add $name',
-      'Adding $name…',
+      LocalizationStrings.addNamed(name),
+      LocalizationStrings.addingLocale(name),
       (_) => _controller.addLocale(locale),
     );
     // Translate with AI, which fCheck's fresh analysis tells the keys to
@@ -152,17 +140,22 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     final file = ref.read(localizationControllerProvider).arbFileOf(locale);
     if (file == null) return;
     final name = LanguageCatalog.nameOf(locale);
-    await _run('Remove $name', 'Removing $name…', (task) async {
-      final confirmed = await task.confirm(
-        'Deletes ${p.basename(file.path)} and its '
-        '${file.entries.length.count('translation')}, then generates the '
-        'localization classes again: the app no longer supports $name. '
-        'This cannot be undone.',
-        confirmLabel: AppStrings.remove,
-      );
-      if (!confirmed || task.isCancelled) return null;
-      return _controller.removeLocale(locale);
-    });
+    await _run(
+      LocalizationStrings.removeNamed(name),
+      LocalizationStrings.removingLocale(name),
+      (task) async {
+        final confirmed = await task.confirm(
+          LocalizationStrings.removeLocaleConfirmation(
+            p.basename(file.path),
+            file.entries.length.count(AppStrings.translationNoun),
+            name,
+          ),
+          confirmLabel: AppStrings.remove,
+        );
+        if (!confirmed || task.isCancelled) return null;
+        return _controller.removeLocale(locale);
+      },
+    );
   }
 
   @override
@@ -189,11 +182,11 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       if (issues != null &&
           (issues.isNotEmpty || (metrics?.usesLocalization ?? false)))
         IssueSection(
-          title: 'Unlocalized Strings',
+          title: LocalizationStrings.unlocalizedStrings,
           icon: StringsView.localization.icon,
           count: ref.watch(stringIssueCountProvider),
           issues: issues,
-          emptyLabel: 'Every string is localized',
+          emptyLabel: LocalizationStrings.everyStringLocalized,
         ),
       if (metrics != null)
         RepeatedStringsSection(
@@ -211,9 +204,9 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       panes: [
         SplitPane(_sectionsPaneId, PanelScrollView(children: sections)),
         SplitPane.section(
-          _keysTitle,
+          LocalizationStrings.keys,
           SectionPanel(
-            title: isComplete ? _keysTitle : _setupTitle,
+            title: isComplete ? LocalizationStrings.keys : AppStrings.setup,
             count: isComplete ? state.comparisons.length : null,
             isScrollable: true,
             child: statusView,
@@ -228,7 +221,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   Widget _localesSection(LocalizationState state) {
     final locales = state.locales;
     return SectionPanel(
-      title: 'Locales',
+      title: LocalizationStrings.locales,
       isExpanded: true,
       count: locales.length,
       child: LocaleBadges(
@@ -245,15 +238,16 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     switch (state.status) {
       case LocalizationStatus.checking:
         // The ring around the tab header's RefreshButton shows the check
-        return const EmptyState(message: _checkingMessage);
+        return const EmptyState(
+          message: LocalizationStrings.checkingLocalization,
+        );
       case LocalizationStatus.noProject:
         return const NoProjectPlaceholder();
       case LocalizationStatus.notFlutterProject:
         return const EmptyState(
           icon: Icons.flutter_dash,
-          title: 'Not a Flutter Project',
-          message:
-              'The loaded project does not appear to be a Flutter project.',
+          title: LocalizationStrings.notAFlutterProjectTitle,
+          message: LocalizationStrings.notAFlutterProjectMessage,
         );
       case LocalizationStatus.notStarted:
         return LocalizationSetupWidget(
@@ -266,7 +260,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       case LocalizationStatus.error:
         // The tab header's RefreshButton checks again
         return const EmptyState.error(
-          message: 'An error occurred while checking localization status.',
+          message: LocalizationStrings.localizationCheckFailed,
         );
     }
   }
@@ -274,7 +268,11 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   /// The checklist and next step for a partly set up project.
   Widget _buildPartialView(LocalizationState state) {
     final checks = state.checks;
-    if (checks == null) return const EmptyState(message: _checkingMessage);
+    if (checks == null) {
+      return const EmptyState(
+        message: LocalizationStrings.checkingLocalization,
+      );
+    }
     final hasArbFiles = checks.hasArbFiles;
     final hasValidArbFiles = state.arbFiles.isNotEmpty;
     final hasGeneratedClasses = checks.hasGeneratedClasses;
@@ -286,41 +284,43 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       hasEntries ? state.comparisons : const [],
       entry: entry,
       header: [
-        const SectionTitle('Localization Partially Set Up'),
+        const SectionTitle(LocalizationStrings.localizationPartiallySetUp),
         Text(
-          'Your Flutter project has some localization components set up, but others are missing. Localization requires three main components:',
+          LocalizationStrings.localizationPartialIntro,
           style: AppTextStyle.body,
         ),
-        const BulletList([
-          'ARB files (translation files in lib/l10n/)',
-          'Generated AppLocalizations class',
-          'Integration in the app widget',
-        ]),
-        Text('Here\'s the current status:', style: AppTextStyle.body),
+        const BulletList(AppStrings.localizationComponents),
+        Text(LocalizationStrings.currentStatus, style: AppTextStyle.body),
 
         // Status checks
         _buildStatusCheck(
-          'Localization dependencies configured',
+          LocalizationStrings.localizationDependenciesConfigured,
           checks.hasDependencies,
         ),
         _buildStatusCheck(
-          'Flutter generate flag configured',
+          LocalizationStrings.generateFlagConfigured,
           checks.hasGenerateFlag,
         ),
-        _buildStatusCheck('ARB files exist', hasArbFiles),
+        _buildStatusCheck(LocalizationStrings.arbFilesExist, hasArbFiles),
         if (hasArbFiles) ...[
           hasValidArbFiles
-              ? _buildStatusCheck(AppStrings.arbValid, true)
+              ? _buildStatusCheck(LocalizationStrings.arbValid, true)
               : _buildStatusCheckWithMalformedFiles(
-                  AppStrings.arbValid,
+                  LocalizationStrings.arbValid,
                   state.malformedArbFiles,
                 ),
         ],
-        _buildStatusCheck('Generated classes exist', hasGeneratedClasses),
-        _buildStatusCheck('App integration complete', hasAppIntegration),
+        _buildStatusCheck(
+          LocalizationStrings.generatedClassesExist,
+          hasGeneratedClasses,
+        ),
+        _buildStatusCheck(
+          LocalizationStrings.appIntegrationComplete,
+          hasAppIntegration,
+        ),
 
         // Next Steps section
-        const SectionTitle(AppStrings.nextSteps),
+        const SectionTitle(LocalizationStrings.nextSteps),
 
         // Show specific actions based on what's missing
         if (!hasArbFiles) ...[
@@ -328,61 +328,49 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
         ] else if (!hasValidArbFiles) ...[
           // Only the user can tell what the files should hold
           ActionCard(
-            title: 'Malformed ARB Files',
+            title: LocalizationStrings.malformedArbFiles,
             icon: StatusTone.warning.icon,
-            description: 'ARB files exist but contain invalid JSON. Check and repair the files in lib/l10n/, or recreate them with Initialize Localization.',
+            description: LocalizationStrings.malformedArbFilesDescription,
           ),
         ] else if (!hasGeneratedClasses) ...[
           ActionCard.fix(
-            title: _generateTitle,
-            description:
-                'Run flutter gen-l10n to create AppLocalizations class',
-            label: 'Generate',
+            title: LocalizationStrings.generateLocalizationClasses,
+            description: LocalizationStrings.generateLocalizationDescription,
+            label: LocalizationStrings.generate,
             onPressed: _generateLocalizationClasses,
           ),
         ] else if (!hasAppIntegration) ...[
           ActionCard.fix(
-            title: 'Wire the App',
-            description: 'Add localization delegates and supported locales to the app widget, such as MaterialApp',
-            label: _wireAppLabel,
+            title: LocalizationStrings.wireTheApp,
+            description: LocalizationStrings.wireTheAppDescription,
+            label: LocalizationStrings.wireApp,
             onPressed: _wireApp,
           ),
         ],
 
         // ARB file management, its entries following, if files are loaded
-        if (hasEntries) const SectionTitle('ARB File Management'),
+        if (hasEntries)
+          const SectionTitle(LocalizationStrings.arbFileManagement),
       ],
     );
   }
 
-  /// [comparisons] as entries built by [entry], one divider apart and
+  /// [comparisons] as entries built by [entry], one section gap apart and
   /// built as they scroll into view, however many keys the project has.
   /// With a [header], its sections come first and the whole list is laid
-  /// out as [PanelScrollView] lays out a panel's sections: inset, one
-  /// section gap apart, entries included.
+  /// out as a panel's sections, inset; without, it fills its pane with no
+  /// inset, as a pane's content.
   Widget _entryList(
     List<ArbComparison> comparisons, {
     required Widget Function(ArbComparison comparison) entry,
     List<Widget>? header,
-  }) {
-    final sections = header ?? const <Widget>[];
-    final gap = header == null ? 0.0 : AppSpacing.sectionGap;
-    return ListView.separated(
-      padding: header == null ? null : AppPadding.panelSections,
-      itemCount: sections.length + comparisons.length,
-      itemBuilder: (_ /*context*/, index) => index < sections.length
-          ? sections[index]
-          : entry(comparisons[index - sections.length]),
-      // Gaps between the sections and before the first entry, dividers
-      // between the entries
-      separatorBuilder: (_ /*context*/, index) => index < sections.length
-          ? SizedBox(height: gap)
-          : Padding(
-              padding: EdgeInsets.symmetric(vertical: gap),
-              child: const Divider(),
-            ),
-    );
-  }
+  }) => PanelScrollView.builder(
+    inDialog: header == null,
+    sections: [
+      for (final section in header ?? const <Widget>[]) [(_) => section],
+      for (final comparison in comparisons) [(_) => entry(comparison)],
+    ],
+  );
 
   /// The filterable list of every ARB key, flagging duplicated English
   /// values.
@@ -398,13 +386,13 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
       children: [
         Expanded(
           child: state.arbFiles.isEmpty
-              ? const EmptyState(message: 'No ARB files found')
+              ? const EmptyState(message: LocalizationStrings.noArbFilesFound)
               : _entryList(filteredComparisons, entry: entry),
         ),
         // Filter bar
         FilterField(
           controller: _filterController,
-          hintText: 'Filter localization keys…',
+          hintText: LocalizationStrings.filterLocalizationKeys,
         ),
       ],
     );
@@ -461,7 +449,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'The following ARB files contain invalid JSON:',
+                LocalizationStrings.arbFilesWithInvalidJson,
                 style: StatusTone.error.toned(context),
               ),
               const SizedBox(height: AppSpacing.tiny),

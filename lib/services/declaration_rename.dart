@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/source_declaration.dart';
+import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/declaration_finder.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:path/path.dart' as p;
@@ -52,15 +53,15 @@ class DeclarationRename {
       ))
         p.relative(file, from: _files.root),
     ]..sort();
-    final listed = changed.take(AppMetric.aiReferencesListed);
     return [
-      'Renamed ${declaration.qualifiedName} ($declaredIn:${declaration.line}) '
-          'to '
-          '$name in ${changed.length.count(AppStrings.fileNoun)}, checked to '
-          'compile:',
-      ...listed,
-      if (changed.length > listed.length)
-        '… and ${changed.length - listed.length} more.',
+      EditorStrings.renamedDeclaration(
+        declaration.qualifiedName,
+        declaredIn,
+        declaration.line,
+        name,
+        changed.length.count(AppStrings.fileNoun),
+      ),
+      ...AgentReports.listed(changed, AppMetric.aiReferencesListed),
     ].join('\n');
   }
 }

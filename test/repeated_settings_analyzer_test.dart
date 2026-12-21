@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'resolved_code_helper.dart';
+import 'test_files.dart';
 
 /// A stand-in for the Flutter classes the analyzer recognizes by name.
 const String _framework = '''
@@ -107,16 +108,15 @@ void main() {
         .resolveSymbolicLinksSync();
     // A package, so the project's libraries have `package:` URIs
     File(p.join(project, 'pubspec.yaml')).writeAsStringSync('name: demo\n');
-    File(p.join(project, '.dart_tool', 'package_config.json'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(_packageConfig);
+    writeFile(
+      p.join(project, '.dart_tool', 'package_config.json'),
+      _packageConfig,
+    );
   });
   tearDown(() => Directory(project).deleteSync(recursive: true));
 
   void write(String path, String content) {
-    File(p.join(project, 'lib', path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    writeFile(p.join(project, 'lib', path), content);
   }
 
   Future<RepeatedSettingsReview> review() =>

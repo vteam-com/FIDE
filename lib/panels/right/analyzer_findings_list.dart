@@ -122,8 +122,9 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
 
   /// The name of the row folding the [count] findings of a section that
   /// aren't [isActionable].
-  String shelvedLabel(int count) =>
-      '${count.count(AppStrings.findingNoun)} with no change offered';
+  String shelvedLabel(int count) => AnalyzerStrings.findingsWithNoChangeOffered(
+    count.count(AppStrings.findingNoun),
+  );
 
   /// The card of [finding], with its changes, disabled while one is
   /// [running].
@@ -159,7 +160,7 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
         labelText: nameLabel,
         hintText: hint,
         initialText: hint,
-        confirmLabel: 'Extract',
+        confirmLabel: AnalyzerStrings.extract,
       );
       if (name == null || name.isEmpty || !context.mounted) return;
       if (SourceFix.nameError(name, takenNames) case final error?) {
@@ -171,7 +172,9 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
     await BlockingTaskDialog.runToOutcome(
       context,
       title: fix.label,
-      step: 'Rewriting ${fix.paths.length.count(AppStrings.fileNoun)}…',
+      step: AnalyzerStrings.rewritingFiles(
+        fix.paths.length.count(AppStrings.fileNoun),
+      ),
       run: (task) => ref
           .read(analyzerFixControllerProvider.notifier)
           .fix(

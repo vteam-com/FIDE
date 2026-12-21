@@ -5,17 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
-
-  setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_ignorer_');
-  });
-  tearDown(() => project.deleteSync(recursive: true));
+  final project = useTempDir('fide_ignorer_');
 
   test('wraps each declaration with its doc comment, once', () async {
-    final path = p.join(project.path, 'main.dart');
+    final path = p.join(project().path, 'main.dart');
     File(path).writeAsStringSync('''
 /// Starts the app.
 void main() {

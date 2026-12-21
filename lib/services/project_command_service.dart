@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/project_command.dart';
 import 'package:fide/models/text_truncation.dart';
+import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_file_walker.dart';
@@ -85,12 +86,9 @@ class ProjectCommandService {
       '${result.stdout}'.trim(),
       '${result.stderr}'.trim(),
     ].where((text) => text.isNotEmpty).join('\n');
-    final listed = [
-      for (final path in changed.take(AppMetric.aiMaxChangedFilesListed))
-        p.relative(path, from: projectPath),
-      if (changed.length > AppMetric.aiMaxChangedFilesListed)
-        'and ${changed.length - AppMetric.aiMaxChangedFilesListed} more',
-    ];
+    final listed = AgentReports.listed([
+      for (final path in changed) p.relative(path, from: projectPath),
+    ], AppMetric.aiMaxChangedFilesListed);
     return [
       result.exitCode == 0
           ? '${command.line} succeeded.'

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/providers/settable.dart';
@@ -30,14 +31,18 @@ final islandWindowRectProvider = settableFamily<Rect?, SidePanel?>(
 /// or hides from its title-bar button, its View menu item and its
 /// [shortcut], and shows large from an ⌥-click on its title-bar button.
 enum SidePanel {
-  left('Left', 'assets/toggle_panel_left.svg', AppShortcut.panelLeft),
+  left(AppStrings.left, 'assets/toggle_panel_left.svg', AppShortcut.panelLeft),
   bottom(
-    'Bottom',
+    AppStrings.bottom,
     'assets/toggle_panel_bottom.svg',
     AppShortcut.panelBottom,
     shownAtStart: false,
   ),
-  right('Right', 'assets/toggle_panel_right.svg', AppShortcut.panelRight);
+  right(
+    AppStrings.right,
+    'assets/toggle_panel_right.svg',
+    AppShortcut.panelRight,
+  );
 
   /// Where the panel sits, such as `Left`.
   final String label;
@@ -59,7 +64,7 @@ enum SidePanel {
   });
 
   /// The command showing or hiding the panel, as its View menu item reads.
-  String get commandLabel => '$label Panel: Show, Hide';
+  String get commandLabel => AppStrings.labelPanelShowHide(label);
 
   /// Whether the panel is expanded to its largest size; restoring it
   /// brings back the size it had.
@@ -71,9 +76,10 @@ enum SidePanel {
 
   /// The title-bar button's tooltip: its [commandLabel] and [shortcut],
   /// then the ⌥-click showing the panel large.
-  String get tooltip =>
-      '${ShortcutHelpEntry.tooltip(commandLabel, shortcut)}\n'
-      '${ShortcutHelpEntry.alt}-click: Large';
+  String get tooltip => AppStrings.oltipAltClickLarge(
+    ShortcutHelpEntry.tooltip(commandLabel, shortcut),
+    ShortcutHelpEntry.alt,
+  );
 
   /// Whether the panel is shown.
   SettableProvider<bool> get visibleProvider => sidePanelVisibleProvider(this);

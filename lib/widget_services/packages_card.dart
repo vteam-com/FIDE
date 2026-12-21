@@ -45,45 +45,49 @@ class PackagesCard extends ConsumerWidget {
               when toReview.isNotEmpty =>
             StatusIndicator.tone(
               isUrgent ? StatusTone.error : StatusTone.warning,
-              label:
-                  '${toReview.length.count(AppStrings.packageNoun)} to review',
+              label: AppStrings.packagesToReview(
+                toReview.length.count(AppStrings.packageNoun),
+              ),
             ),
           _? => StatusIndicator.tone(
             StatusTone.success,
-            label: 'All up to date',
+            label: AppStrings.allUpToDate,
           ),
           _ when updates.hasError => StatusIndicator.tone(
             StatusTone.info,
-            label: 'Could not check for updates',
+            label: PackageStrings.couldNotCheckForUpdates,
           ),
           _ => StatusIndicator.tone(
             StatusTone.info,
-            label: 'Checking for updates…',
+            label: PackageStrings.checkingForUpdates,
           ),
         },
         if (dead > 0)
           StatusIndicator.tone(
             StatusTone.warning,
-            label:
-                '${dead.count('dead package')}: nothing uses '
-                '${dead.choose('it', 'them')}',
+            label: PackageStrings.deadPackagesNothingUsesDead(
+              dead.count(PackageStrings.deadPackage),
+              dead.choose('it', 'them'),
+            ),
           ),
         if (weak > 0)
           StatusIndicator.tone(
             StatusTone.warning,
-            label:
-                '${weak.count('weak package')}: stale or short of pub '
-                'points',
+            label: PackageStrings.weakPackagesStaleOrShortOfPub(
+              weak.count(PackageStrings.weakPackage),
+            ),
           ),
       ],
       details: [
-        '${direct.count('dependency', plural: 'dependencies')}, '
-            '${dev.localized} dev',
+        PackageStrings.dependenciesLocalizedDev(
+          direct.count('dependency', plural: 'dependencies'),
+          dev.localized,
+        ),
         ..._sdks(health),
         // Told, not counted: nothing to do until the others move
         if (incompatible > 0)
           '${incompatible.count('newer version')} '
-              '${AppStrings.mayNotBeMutuallyCompatible}',
+              '${PackageStrings.mayNotBeMutuallyCompatible}',
       ],
       isDescription: true,
     );
@@ -115,10 +119,13 @@ class PackagesCard extends ConsumerWidget {
             : '$name ${needed.version}+ (${needed.package})',
     ];
     return [
-      if (required.isNotEmpty) 'pubspec.yaml requires ${required.join(', ')}',
+      if (required.isNotEmpty)
+        PackageStrings.pubspecRequires(required.join(', ')),
       if (accepted.isNotEmpty)
-        'Packages accept ${accepted.join(', ')}'
-            '${byOne ? ' (${needed.first.needed.package})' : ''}',
+        PackageStrings.packagesAcceptAcceptedValue(
+          accepted.join(', '),
+          byOne ? ' (${needed.first.needed.package})' : '',
+        ),
     ];
   }
 }

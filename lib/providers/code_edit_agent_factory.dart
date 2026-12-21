@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/readable_error.dart';
@@ -249,7 +250,7 @@ class CodeEditAgentFactory {
       AgentInsights(
         findReferences: (path, line, column) => _readable(() async {
           final navigator = _navigator();
-          if (navigator == null) throw StateError('No project is open.');
+          if (navigator == null) throw StateError(AppStrings.noProjectIsOpen);
           return navigator.find(
             filePath: p.join(projectPath, path),
             line: line,

@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/providers/action_guard.dart';
@@ -70,7 +71,7 @@ class PackageInlineController {
     );
     try {
       return await ActionGuard.run(
-        'inline $name',
+        PackageStrings.inlineName(name),
         () => inliner.inline(projectPath, name, task),
       );
     } finally {

@@ -68,13 +68,22 @@ class ColorContrastCheck {
     final noun = element.noun;
     final what = switch (failure) {
       _ when noun.isEmpty => '',
-      ColorContrastKind.translucent => ' $noun, faded by its opacity,',
+      ColorContrastKind.translucent => QualityStrings.nounFadedByItsOpacity(
+        noun,
+      ),
       _ => ' $noun',
     };
-    final where = theme == null ? '' : ' in the $theme theme';
-    return '$foreground$what (${foregroundColor.hex}) on $background '
-        '(${backgroundColor.hex}): ${_ratio(ratio)}:1, needs '
-        '${_ratio(minimum)}:1$where';
+    final where = theme == null ? '' : QualityStrings.inTheThemeTheme(theme);
+    return QualityStrings.foregroundOnBackgroundContrast(
+      foreground,
+      what,
+      foregroundColor.hex,
+      background,
+      backgroundColor.hex,
+      _ratio(ratio),
+      _ratio(minimum),
+      where,
+    );
   }
 
   /// Least contrast the element needs.

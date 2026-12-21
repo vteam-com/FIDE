@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/active_terminal.dart';
@@ -28,7 +29,7 @@ class _TerminalPanelState extends ConsumerState<TerminalPanel> {
   /// The terminal's focus, taken when the panel opens so the user types
   /// at the prompt at once: `autofocus` alone yields to the editor, which
   /// usually holds the focus.
-  final FocusNode _focusNode = FocusNode(debugLabel: 'Terminal');
+  final FocusNode _focusNode = FocusNode(debugLabel: AppStrings.terminal);
 
   /// Routes the menus' terminal commands, such as Clear Terminal, to
   /// [terminal] while the panel shows.
@@ -134,8 +135,9 @@ class _TerminalPanelState extends ConsumerState<TerminalPanel> {
       // The panel was disposed, or the shell restarted, while spawning
       if (!mounted || !started) return;
       terminal.write(
-        'Terminal started (macOS zsh) in project: '
-        '${_session.workingDirectory}\r\n',
+        EditorStrings.terminalStartedMacOSZshInProject(
+          _session.workingDirectory,
+        ),
       );
       setState(() {});
     } catch (e) {
@@ -154,7 +156,7 @@ class _TerminalPanelState extends ConsumerState<TerminalPanel> {
   void _closeTerminal() {
     _session.stop();
     terminal.write(_clearScreen);
-    terminal.write('Project closed. Terminal stopped.\r\n');
-    terminal.write('Load a project to start the terminal.\r\n');
+    terminal.write(EditorStrings.projectClosedTerminalStopped);
+    terminal.write(EditorStrings.loadAProjectToStart);
   }
 }

@@ -9,11 +9,11 @@ class OutlineParsers {
 
   /// The parsers FIDE outlines files with.
   static const OutlineParsers standard = OutlineParsers({
-    'dart': DartOutlineParser(),
-    'md': MarkdownOutlineParser(),
-    'markdown': MarkdownOutlineParser(),
-    'yaml': YamlOutlineParser(),
-    'yml': YamlOutlineParser(),
+    FileExtension.dart: DartOutlineParser(),
+    FileExtension.md: MarkdownOutlineParser(),
+    FileExtension.markdown: MarkdownOutlineParser(),
+    FileExtension.yaml: YamlOutlineParser(),
+    FileExtension.yml: YamlOutlineParser(),
   });
 
   /// Parsers by file extension.
@@ -21,5 +21,5 @@ class OutlineParsers {
 
   /// The parser for [filePath]'s type, or null when it has no outline.
   OutlineParser? forFile(String filePath) =>
-      _byExtension[FileTypeUtils.extensionOf(filePath)];
+      _byExtension[fileExtensionOf(filePath)];
 }

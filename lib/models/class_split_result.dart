@@ -51,14 +51,27 @@ class ClassSplitResult {
   /// Made BarState private; Moved into baz.dart".
   String get summary => [
     if (gatheredStates.isNotEmpty)
-      'Moved ${gatheredStates.join(', ')} beside ${gatheredStates.length.choose('its widget', 'their widgets')}',
+      QualityStrings.movedStatesBeside(
+        gatheredStates.join(', '),
+        gatheredStates.length.choose(
+          QualityStrings.itsWidget,
+          QualityStrings.theirWidgets,
+        ),
+      ),
     for (final MapEntry(key: state, value: methods) in movedOutOfStates.entries)
-      'Moved ${methods.join(', ')} out of $state, for tests to call',
+      QualityStrings.movedMethodsOutOfStateFor(methods.join(', '), state),
     if (cleanedTests.isNotEmpty)
-      'Removed ${cleanedTests.values.fold(0, (sum, count) => sum + count).count(AppStrings.testStatementNoun)} reaching into them from ${cleanedTests.keys.map(p.basename).join(', ')}',
+      QualityStrings.removedTestStatementsReachingIntoThemFrom(
+        cleanedTests.values
+            .fold(0, (sum, count) => sum + count)
+            .count(AppStrings.testStatementNoun),
+        cleanedTests.keys.map(p.basename).join(', '),
+      ),
     if (privatizedStates.isNotEmpty)
-      'Made ${privatizedStates.join(', ')} private',
+      QualityStrings.madePrivatizedStatesPrivate(privatizedStates.join(', ')),
     if (createdFiles.isNotEmpty)
-      'Moved into ${createdFiles.map(p.basename).join(', ')}',
+      QualityStrings.movedIntoCreatedFiles(
+        createdFiles.map(p.basename).join(', '),
+      ),
   ].join('; ');
 }

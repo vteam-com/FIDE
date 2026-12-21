@@ -30,17 +30,17 @@ class MakeNumberConstantsHandler implements QuickFixHandler {
           issue.value,
         ),
     ];
-    if (sites.isEmpty) return _nothingToDo('No magic number');
-    request.onProgress?.call('Naming the magic numbers');
+    if (sites.isEmpty) return _nothingToDo(QualityStrings.noMagicNumber);
+    request.onProgress?.call(QualityStrings.namingTheMagicNumbers);
     final plan = await _fixer.plan(request.projectPath, sites, runner);
     if (plan.replaced == 0) {
-      return _nothingToDo('No magic number code can name');
+      return _nothingToDo(QualityStrings.noMagicNumberCodeCan);
     }
-    request.onProgress?.call('Writing the constants');
+    request.onProgress?.call(QualityStrings.writingTheConstants);
     final changed = await writer.writeFix(
       request.projectPath,
       plan.fix,
-      'Making number constants',
+      QualityStrings.makingNumberConstants,
     );
     // A number's name lengthens its line: the project's lints may then
     // ask for what the formatter left, such as a trailing comma
@@ -48,9 +48,11 @@ class MakeNumberConstantsHandler implements QuickFixHandler {
     request.onFilesDone?.call(changed, succeeded: true);
     return (
       summary: [
-        'Named ${plan.replaced.count(AppStrings.numberNoun)} as '
-            '${plan.constants.count(AppStrings.constantNoun)} in '
-            '${changed.length.count(AppStrings.fileNoun)}',
+        QualityStrings.namedNumbersAsConstantsInFiles(
+          plan.replaced.count(AppStrings.numberNoun),
+          plan.constants.count(AppStrings.constantNoun),
+          changed.length.count(AppStrings.fileNoun),
+        ),
         for (final MapEntry(key: reason, value: count) in plan.skipped.entries)
           '${count.count(AppStrings.numberNoun)} $reason',
       ].join(AppStrings.factSeparator),

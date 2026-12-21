@@ -31,7 +31,6 @@ class AppSize {
   static const double rowHeight = compactControl + AppSpacing.tiny;
   static const double terminalDefaultHeight = 200;
   static const double terminalMinHeight = 100;
-  static const double terminalMaxHeight = 400;
 
   /// Tallest the bottom panel can be dragged.
   static const double bottomPanelMaxHeight = 800;
@@ -42,7 +41,6 @@ class AppSize {
 
   /// Width expanded side panels always leave the editor between them.
   static const double editorMinWidth = 320;
-  static const double folderPanelFallbackHeight = 400;
   static const double detailLabelWidth = 90;
   static const double diffLineNumberWidth = 40;
 
@@ -57,6 +55,8 @@ class AppSize {
   /// panel's work runs.
   static const double panelTabRing =
       AppIconSize.panelHeader + AppSpacing.medium;
+
+  /// Height a panel's list takes where nothing bounds it.
   static const double panelFallbackHeight = 600;
   static const double macWindowControlsSpacing = 80;
   static const double desktopWindowControlsSpacing = 120;
@@ -69,7 +69,8 @@ class AppSize {
   static const double diffHeaderDividerHeight = 16;
 
   /// Height of one diff row while lines don't wrap, the least a wrapped
-  /// row takes.
+  /// row takes: a line of code (`AppTextStyle.code`) with room around it,
+  /// denser than [rowHeight], as a diff reads as code, not as a list.
   static const double diffRowHeight = 20;
 
   /// Width of the gutter between a diff's sides holding each change's
@@ -121,8 +122,15 @@ class AppSize {
 
   /// Widest the left and right panels can be dragged.
   static const double maxSidePanelWidth = 900;
-  static const double statusLogMaxHeight = 300;
-  static const double wizardMaxWidth = 600;
+
+  /// Width of a column of content read at a glance: the New Flutter
+  /// Project wizard, the Go to File palette, the narrowest dialog and a
+  /// message bar.
+  static const double contentWidth = 600;
+
+  /// Width of the welcome and settings screens' content, wider than
+  /// [contentWidth] for the recent projects' paths and the settings'
+  /// rows.
   static const double welcomeContentWidth = 700;
 
   /// Widest a rendered document gets, such as a Markdown file in the
@@ -133,42 +141,33 @@ class AppSize {
   /// files; longer paths shorten their folders.
   static const double fileMenuWidth = 400;
 
-  /// Width of the Go to File palette.
-  static const double quickOpenWidth = 600;
-
-  /// Tallest the Go to File palette's result list grows.
-  static const double quickOpenMaxListHeight = 400;
-
-  /// Most height of a long list inside a side panel's section, which
-  /// scrolls past it, so the section never pushes the panel's other
-  /// content out of view.
+  /// Most height of a long list, such as one inside a side panel's
+  /// section, the Go to File palette's results or a console in a section,
+  /// which scrolls past it, so the list never pushes the content around
+  /// it out of view.
   static const double sectionListMaxHeight = 400;
-
-  /// Narrowest an issue's best practice and findings dialog gets, and the
-  /// dialogs sharing its width ([dialogWidth]).
-  static const double dialogMinWidth = 600;
 
   /// Widest those dialogs grow, so their lines stay easy to read on a
   /// large screen.
   static const double dialogMaxWidth = 1000;
 
   /// Share of the window's width those dialogs take between
-  /// [dialogMinWidth] and [dialogMaxWidth].
+  /// [contentWidth] and [dialogMaxWidth].
   static const double dialogWidthFactor = 0.6;
 
   /// Width of an issue's best practice and findings dialog, and of the
   /// dialogs following it (a blocking task, a string review): a share of
-  /// the window, from [dialogMinWidth] to [dialogMaxWidth], so a large
+  /// the window, from [contentWidth] to [dialogMaxWidth], so a large
   /// screen shows the findings' lines whole.
   static double dialogWidth(BuildContext context) =>
       (MediaQuery.sizeOf(context).width * dialogWidthFactor).clamp(
-        dialogMinWidth,
+        contentWidth,
         dialogMaxWidth,
       );
 
   /// Widest a message bar grows, centered at the bottom of the window:
   /// as wide as the narrowest dialog, never across the whole screen.
-  static const double messageMaxWidth = dialogMinWidth;
+  static const double messageMaxWidth = contentWidth;
 
   /// Width of a slider in a toolbar, such as an image diff's Swipe
   /// divider or the audio editor's speed.

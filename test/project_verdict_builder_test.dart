@@ -28,6 +28,8 @@ import 'package:fide/services/project_verdict_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// The project the reports below describe.
 const String _root = '/demo';
 
@@ -67,9 +69,7 @@ late ProjectMetrics _localized;
 ProjectMetrics _metricsOf(Map<String, String> files) {
   final project = Directory.systemTemp.createTempSync('verdict_');
   files.forEach(
-    (path, content) => File(p.join(project.path, path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content),
+    (path, content) => writeFile(p.join(project.path, path), content),
   );
   final metrics = AnalyzeFolder(project).analyze();
   project.deleteSync(recursive: true);

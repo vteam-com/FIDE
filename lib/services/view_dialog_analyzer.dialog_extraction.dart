@@ -32,16 +32,13 @@ class _DialogExtraction {
   static const String _dialogSuffix = 'Dialog';
 
   /// Why a builder passed by name can't move.
-  static const String _byName =
-      'No automatic fix: its builder is not written in place.';
+  static const String _byName = AnalyzerStrings.noFixBuilderNotInPlace;
 
   /// Why a builder running code before returning its dialog can't move.
-  static const String _runsCode =
-      'No automatic fix: its builder runs code before returning the dialog.';
+  static const String _runsCode = AnalyzerStrings.noFixBuilderRunsCode;
 
   /// Why a project without a package name can't import the new file.
-  static const String _noPackage =
-      'No automatic fix: the project has no package name.';
+  static const String _noPackage = AnalyzerStrings.noAutomaticFixTheProject;
 
   /// What the dialog reads from the view, and why it can't move.
   final _DialogCapture _capture;
@@ -80,9 +77,7 @@ class _DialogExtraction {
     final unit = _finder.unit;
     final framework = WidgetExtraction.frameworkIn(unit.libraryFragment.scope);
     if (framework.contains(null)) {
-      _capture.refuse(
-        'No automatic fix: the view doesn\'t see Flutter\'s widgets.',
-      );
+      _capture.refuse(AnalyzerStrings.noAutomaticFixTheView);
     }
     final dialogsFolder = CodeCategory.dialogs.directories.first;
     final newPath = p.join(
@@ -114,8 +109,7 @@ class _DialogExtraction {
       final provider = ImportScope.providing(library, reference);
       if (provider == null) {
         _capture.refuse(
-          'No automatic fix: no import of the view names '
-          '${reference.top.name} as the dialog does.',
+          AnalyzerStrings.noAutomaticFixNoImportOf(reference.top.name),
         );
       } else if (!needed.contains(provider)) {
         needed.add(provider);

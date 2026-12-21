@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_imports.dart';
-import 'package:fide/models/dart_package_config.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/package_declaration.dart';
 import 'package:fide/models/package_name_use.dart';
@@ -40,10 +40,8 @@ class PackageUsageAnalyzer {
   /// package config, which `pub get` writes, doesn't resolve the package,
   /// or it is one of the SDK's. Synchronous, so run it off the UI thread.
   PackageUsage? analyze(String projectPath, String package) {
-    final configPath = p.join(projectPath, DartPackageConfig.file);
-    final json = ProjectConfigReader.readIfExistsSync(configPath);
-    if (json == null) return null;
-    final config = DartPackageConfig.parse(json, configPath: configPath);
+    final config = ProjectConfigReader.packageConfigIn(projectPath);
+    if (config == null) return null;
     final lib = config.libFolders[package];
     if (lib == null || config.isSdk('$packageScheme$package/')) return null;
     final libraries = _PackageLibraries(package, lib);
@@ -87,14 +85,10 @@ class PackageUsageAnalyzer {
   /// The file at [path] parsed; null when it can't be read, or when
   /// [naming] is given and its text doesn't hold it.
   static ParseStringResult? _parse(String path, {String? naming}) {
-    try {
-      final content = File(path).readAsStringSync();
-      if (naming != null && !content.contains(naming)) return null;
-      return parseDart(content);
-    } on FileSystemException catch (e) {
-      _logger.fine('Could not read $path', e);
-      return null;
-    }
+    final content = ProjectConfigReader.readOrNullSync(path);
+    if (content == null) return null;
+    if (naming != null && !content.contains(naming)) return null;
+    return parseDart(content);
   }
 }
 
@@ -107,7 +101,7 @@ class _Declaration {
     : names = namesOf(node),
       label = switch (node) {
         ExtensionDeclaration(name: null, :final onClause?) =>
-          'extension on ${onClause.extendedType}',
+          PackageStrings.extensionOnExtendedType(onClause.extendedType),
         _ => nameOf(node) ?? '',
       },
       members = node is ExtensionDeclaration
@@ -189,10 +183,7 @@ class _PackageLibraries {
   Map<String, String>? visibleIn(CompilationUnit unit) {
     Map<String, String>? visible;
     for (final directive in unit.directives.whereType<NamespaceDirective>()) {
-      for (final uri in [
-        directive.uri,
-        for (final configuration in directive.configurations) configuration.uri,
-      ]) {
+      for (final uri in uriLiteralsOf(directive)) {
         final inLib = libPathOfUri(uri.stringValue ?? '', package);
         if (inLib == null) continue;
         final exported = _exportsOf(p.joinAll([lib, ...p.posix.split(inLib)]));

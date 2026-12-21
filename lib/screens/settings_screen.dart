@@ -91,16 +91,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: AppName.short,
                     subTitle: AppName.full,
                   ),
-                  _buildSection('Appearance', Icons.palette_outlined, [
-                    _buildSettingRow(
-                      'Display Mode',
-                      _buildDisplayModeButtons(),
-                    ),
-                    _buildSettingRow('Zoom', _buildZoomButtons()),
-                  ]),
-                  _buildSection('Updates', Icons.system_update_alt, [
-                    _buildUpdateRow(),
-                  ]),
+                  _buildSection(
+                    ProjectStrings.appearance,
+                    Icons.palette_outlined,
+                    [
+                      _buildSettingRow(
+                        ProjectStrings.displayMode,
+                        _buildDisplayModeButtons(),
+                      ),
+                      _buildSettingRow(
+                        ProjectStrings.zoom,
+                        _buildZoomButtons(),
+                      ),
+                    ],
+                  ),
+                  _buildSection(
+                    ProjectStrings.updates,
+                    Icons.system_update_alt,
+                    [_buildUpdateRow()],
+                  ),
                 ],
               ),
             ),
@@ -111,7 +120,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: AppSpacing.xLarge,
                 children: [
-                  const SectionTitle('Keyboard Shortcuts'),
+                  const SectionTitle(ProjectStrings.keyboardShortcuts),
                   CardGrid(
                     children: [
                       for (final MapEntry(key: menu, value: entries)
@@ -218,14 +227,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         '${AppName.short} ${ref.watch(appVersionProvider).value ?? ''}';
     final release = update.value;
     return switch (update) {
-      _ when !canUpdate =>
-        '$running runs from its source code, which Git updates',
+      _ when !canUpdate => ProjectStrings.runningRunsFromItsSourceCode(running),
       AsyncError(:final error) =>
         '$running: '
             '${ReadableError.failed('check for a newer version', error)}',
-      _ when release != null =>
-        '$running: version ${release.version} is available',
-      AsyncValue(hasValue: true) => '$running is up to date',
+      _ when release != null => ProjectStrings.runningVersionVersionIsAvailable(
+        running,
+        release.version,
+      ),
+      AsyncValue(hasValue: true) => ProjectStrings.runningIsUpToDate(running),
       _ => running,
     };
   }
@@ -252,7 +262,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       for (final (index, keys) in entry.keys.indexed) ...[
                         if (index > 0)
                           TextSpan(
-                            text: ' or ',
+                            text: AppStrings.or,
                             style: AppTextStyle.secondary(context),
                           ),
                         TextSpan(text: keys, style: keysStyle),

@@ -42,7 +42,7 @@ class AiRequests {
   /// [source] (a test run, the app running), as an Ask AI request to fix
   /// their cause, so the agent edits the project files.
   void fixErrors(String errors, String source) => ask(
-    '${AppStrings.aiFixErrorsRequest(source)}\n\n```\n'
+    '${AiStrings.aiFixErrorsRequest(source)}\n\n```\n'
     '${errors.trim().truncated(AppMetric.aiBuildErrorChars)}\n```',
   );
 

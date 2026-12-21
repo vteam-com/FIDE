@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 
+import 'test_files.dart';
+
 // Runs git in [dir], failing the test on a non-zero exit
 void _git(String dir, List<String> args) {
   final result = Process.runSync('git', args, workingDirectory: dir);
@@ -17,20 +19,18 @@ void _git(String dir, List<String> args) {
 }
 
 void main() {
-  late Directory repo;
+  final repo = useTempDir('fide_git_status_');
   late ProviderContainer container;
 
   setUp(() {
-    repo = Directory.systemTemp.createTempSync('fide_git_status_');
-    _git(repo.path, ['init', '-q']);
-    _git(repo.path, ['config', 'user.email', 'test@example.com']);
-    _git(repo.path, ['config', 'user.name', 'Test']);
+    _git(repo().path, ['init', '-q']);
+    _git(repo().path, ['config', 'user.email', 'test@example.com']);
+    _git(repo().path, ['config', 'user.name', 'Test']);
     container = ProviderContainer();
   });
 
   tearDown(() {
     container.dispose();
-    repo.deleteSync(recursive: true);
   });
 
   /// The status of [file] in the project at [project], once its
@@ -46,26 +46,22 @@ void main() {
   }
 
   test('finds a changed file of a project at the repository root', () async {
-    final file = path.join(repo.path, 'lib', 'main.dart');
-    File(file)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('one\n');
-    _git(repo.path, ['add', '.']);
-    _git(repo.path, ['commit', '-q', '-m', 'init']);
+    final file = path.join(repo().path, 'lib', 'main.dart');
+    writeFile(file, 'one\n');
+    _git(repo().path, ['add', '.']);
+    _git(repo().path, ['commit', '-q', '-m', 'init']);
     File(file).writeAsStringSync('two\n');
 
-    expect(await statusOf(repo.path, file), isNot(GitFileStatus.clean));
+    expect(await statusOf(repo().path, file), isNot(GitFileStatus.clean));
   });
 
   test('finds a changed file of a project below the repository root, '
       'as in a monorepo', () async {
-    final project = path.join(repo.path, 'apps', 'mobile');
+    final project = path.join(repo().path, 'apps', 'mobile');
     final file = path.join(project, 'lib', 'main.dart');
-    File(file)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('one\n');
-    _git(repo.path, ['add', '.']);
-    _git(repo.path, ['commit', '-q', '-m', 'init']);
+    writeFile(file, 'one\n');
+    _git(repo().path, ['add', '.']);
+    _git(repo().path, ['commit', '-q', '-m', 'init']);
     File(file).writeAsStringSync('two\n');
 
     expect(await statusOf(project, file), isNot(GitFileStatus.clean));

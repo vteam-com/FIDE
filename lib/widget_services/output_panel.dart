@@ -204,7 +204,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
           CompactIconButton(
             icon: AppIcon.clear,
             onPressed: widget.onClear,
-            tooltip: 'Clear Output',
+            tooltip: RunStrings.clearOutput,
           ),
         ],
       ),
@@ -212,7 +212,9 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
       // Inset as every section's content, so the output lines up with
       // the text in the sections around it
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: AppSize.terminalMaxHeight),
+        constraints: const BoxConstraints(
+          maxHeight: AppSize.sectionListMaxHeight,
+        ),
         child: SelectionArea(
           child: SingleChildScrollView(
             child: _wrapText
@@ -341,7 +343,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
           if (_wrapText) Expanded(child: text) else text,
           CompactIconButton(
             icon: Icons.unfold_more,
-            tooltip: 'Show in Context',
+            tooltip: RunStrings.showInContext,
             onPressed: () => setState(() {
               _filter = OutputFilter.all;
               _reveal = start;

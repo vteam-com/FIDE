@@ -10,43 +10,8 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 
-/// Records the commands run and started instead of running them; a run
-/// command calls [onRun], as unpacking would create the build's files.
-class _RecordingRunner extends ProcessRunner {
-  _RecordingRunner({this.onRun});
-
-  final void Function(List<String> command)? onRun;
-  final List<List<String>> ran = [];
-  final List<List<String>> started = [];
-  final List<ProcessStartMode> modes = [];
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async {
-    final command = [executable, ...arguments];
-    ran.add(command);
-    onRun?.call(command);
-    return ProcessResult(0, 0, '', '');
-  }
-
-  @override
-  Future<Process> start(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    ProcessStartMode mode = ProcessStartMode.normal,
-  }) async {
-    started.add([executable, ...arguments]);
-    modes.add(mode);
-    return Process.start('true', const []);
-  }
-}
+import 'fake_process_runner.dart';
+import 'test_files.dart';
 
 /// The release 2.0.0 whose build downloads from [_downloadUrl].
 final AppRelease _release = AppRelease(
@@ -78,7 +43,7 @@ Future<int> _endedProcessId() async {
   return process.pid;
 }
 
-/// Runs, for real, the shell replacer [command] that [_RecordingRunner]
+/// Runs, for real, the shell replacer [command] that [ScriptedProcessRunner]
 /// recorded, its relaunch replaced by touching [marker].
 Future<void> _runReplacer(List<String> command, String marker) async {
   // sh -c script sh pid newApp installPath staging relaunch...
@@ -92,28 +57,24 @@ Future<void> _runReplacer(List<String> command, String marker) async {
 }
 
 void main() {
-  late Directory temp;
-
-  setUp(() async => temp = await Directory.systemTemp.createTemp('updater'));
-  tearDown(() => temp.delete(recursive: true));
+  final temp = useTempDir('updater');
 
   /// Writes [content] to [path] under [temp], creating its folders.
   String write(String path, String content) {
-    final file = File(p.join(temp.path, path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    final file = writeFile(p.join(temp().path, path), content);
     return file.path;
   }
 
   /// The text of [path] under [temp].
-  String read(String path) => File(p.join(temp.path, path)).readAsStringSync();
+  String read(String path) =>
+      File(p.join(temp().path, path)).readAsStringSync();
 
   group('per operating system', () {
     AppUpdater updater(String operatingSystem, String executable) =>
         AppUpdater.forOperatingSystem(
           operatingSystem,
           _buildServer,
-          _RecordingRunner(),
+          ScriptedProcessRunner(),
           executable: executable,
           processId: 1,
         );
@@ -157,7 +118,7 @@ void main() {
     AppUpdater updater(http.Client client) => AppUpdater.forOperatingSystem(
       'linux',
       client,
-      _RecordingRunner(),
+      ScriptedProcessRunner(),
       executable: '/opt/fide/bundle/fide',
       processId: 1,
     );
@@ -209,12 +170,12 @@ void main() {
 
   group('stage', () {
     late String executable;
-    late _RecordingRunner runner;
+    late ScriptedProcessRunner runner;
 
     setUp(() {
       executable = write('install/bundle/fide', 'old');
       // Unpacking creates the bundle folder the Linux build holds
-      runner = _RecordingRunner(
+      runner = ScriptedProcessRunner(
         onRun: (command) =>
             Directory(p.join(command.last, 'bundle')).createSync(),
       );
@@ -231,7 +192,7 @@ void main() {
     test('downloads and unpacks the build, then starts the replacer', () async {
       await updater().stage(_release);
 
-      final unpack = runner.ran.single;
+      final unpack = runner.runs.single;
       final staging = p.dirname(unpack.last);
       // Deletes only the staging folder the replacer would have deleted
       expect(p.basename(staging), startsWith('fide_update_'));
@@ -268,7 +229,7 @@ void main() {
         throwsA(isA<HttpException>()),
       );
 
-      expect(runner.ran, isEmpty);
+      expect(runner.runs, isEmpty);
       expect(runner.started, isEmpty);
       expect(_stagingFolders(), before);
     });
@@ -277,7 +238,7 @@ void main() {
       final before = _stagingFolders();
 
       await expectLater(
-        updater(using: _RecordingRunner()).stage(_release),
+        updater(using: ScriptedProcessRunner()).stage(_release),
         throwsA(isA<StateError>()),
       );
 
@@ -312,31 +273,31 @@ void main() {
   group('the shell replacer, run', () {
     late String marker;
 
-    setUp(() => marker = p.join(temp.path, 'relaunched'));
+    setUp(() => marker = p.join(temp().path, 'relaunched'));
 
     test('macOS swaps the bundle once FIDE has ended, then opens it', () async {
       write('Applications/FIDE.app/version', 'old');
       write('staging/unpacked/FIDE.app/version', 'new');
-      final runner = _RecordingRunner();
+      final runner = ScriptedProcessRunner();
       final mac = MacAppUpdater(
         _buildServer,
         runner,
         executable: p.join(
-          temp.path,
+          temp().path,
           'Applications/FIDE.app/Contents/MacOS/FIDE',
         ),
         processId: await _endedProcessId(),
       );
 
       await mac.startReplacer(
-        p.join(temp.path, 'staging/unpacked/FIDE.app'),
-        p.join(temp.path, 'staging'),
+        p.join(temp().path, 'staging/unpacked/FIDE.app'),
+        p.join(temp().path, 'staging'),
       );
       expect(runner.started.single.skip(8), ['open', mac.installPath]);
       await _runReplacer(runner.started.single, marker);
 
       expect(read('Applications/FIDE.app/version'), 'new');
-      expect(Directory(p.join(temp.path, 'staging')).existsSync(), isFalse);
+      expect(Directory(p.join(temp().path, 'staging')).existsSync(), isFalse);
       expect(File(marker).existsSync(), isTrue);
     }, skip: Platform.isWindows ? 'sh is POSIX' : null);
 
@@ -345,20 +306,20 @@ void main() {
       () async {
         write('Applications/FIDE.app/version', 'old');
         write('staging/archive', '');
-        final runner = _RecordingRunner();
+        final runner = ScriptedProcessRunner();
         final mac = MacAppUpdater(
           _buildServer,
           runner,
           executable: p.join(
-            temp.path,
+            temp().path,
             'Applications/FIDE.app/Contents/MacOS/FIDE',
           ),
           processId: await _endedProcessId(),
         );
 
         await mac.startReplacer(
-          p.join(temp.path, 'staging/unpacked/FIDE.app'),
-          p.join(temp.path, 'staging'),
+          p.join(temp().path, 'staging/unpacked/FIDE.app'),
+          p.join(temp().path, 'staging'),
         );
         await _runReplacer(runner.started.single, marker);
 
@@ -375,17 +336,17 @@ void main() {
       write('staging/unpacked/bundle/fide', 'new');
       write('staging/unpacked/bundle/lib/libapp.so', 'new');
       final fide = await Process.start('sleep', ['1']);
-      final runner = _RecordingRunner();
+      final runner = ScriptedProcessRunner();
       final linux = LinuxAppUpdater(
         _buildServer,
         runner,
-        executable: p.join(temp.path, 'bundle/fide'),
+        executable: p.join(temp().path, 'bundle/fide'),
         processId: fide.pid,
       );
 
       await linux.startReplacer(
-        p.join(temp.path, 'staging/unpacked/bundle'),
-        p.join(temp.path, 'staging'),
+        p.join(temp().path, 'staging/unpacked/bundle'),
+        p.join(temp().path, 'staging'),
       );
       expect(runner.started.single.skip(8), [linux.executable]);
       await _runReplacer(runner.started.single, marker);
@@ -394,13 +355,13 @@ void main() {
       expect(read('bundle/fide'), 'new');
       expect(read('bundle/lib/libapp.so'), 'new');
       expect(read('bundle/notes.txt'), 'mine');
-      expect(Directory(p.join(temp.path, 'staging')).existsSync(), isFalse);
+      expect(Directory(p.join(temp().path, 'staging')).existsSync(), isFalse);
       expect(File(marker).existsSync(), isTrue);
     }, skip: Platform.isWindows ? 'sh is POSIX' : null);
   });
 
   test('Windows unpacks and replaces with PowerShell', () async {
-    final runner = _RecordingRunner();
+    final runner = ScriptedProcessRunner();
     final windows = WindowsAppUpdater(
       _buildServer,
       runner,
@@ -411,7 +372,7 @@ void main() {
     await windows.unpack('/Temp/u/FIDE-windows.zip', '/Temp/u/unpacked');
     await windows.startReplacer('/Temp/u/unpacked', '/Temp/u');
 
-    expect(runner.ran.single, [
+    expect(runner.runs.single, [
       'powershell',
       '-NoProfile',
       '-NonInteractive',

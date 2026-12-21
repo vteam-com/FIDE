@@ -44,7 +44,7 @@ class EditorScreenSearchBar extends StatelessWidget {
             searchField: AppTextField(
               controller: controller.queryController,
               focusNode: controller.queryFocusNode,
-              hintText: 'Find in file…',
+              hintText: EditorStrings.findInFile,
               icon: AppIcon.find,
               onChanged: controller.search,
               onSubmitted: (_ /* value */) => onNextMatch(),
@@ -73,9 +73,10 @@ class EditorScreenSearchBar extends StatelessWidget {
               const Spacer(),
               if (controller.matchCount > 0)
                 PreviousNextButtons(
-                  label:
-                      '${controller.currentIndex + 1} of '
-                      '${controller.matchCount}',
+                  label: EditorStrings.positionOf(
+                    controller.currentIndex + 1,
+                    controller.matchCount,
+                  ),
                   onPrevious: onPreviousMatch,
                   onNext: onNextMatch,
                   // As the Edit menu names them

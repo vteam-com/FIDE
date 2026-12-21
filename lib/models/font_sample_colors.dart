@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/image_backdrop.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 /// display order.
 enum FontSampleColors {
   /// Black text on a white page.
-  blackOnWhite('Black on white', Colors.black, ImageBackdrop.white),
+  blackOnWhite(EditorStrings.blackOnWhite, Colors.black, ImageBackdrop.white),
 
   /// White text on a black page.
-  whiteOnBlack('White on black', Colors.white, ImageBackdrop.black);
+  whiteOnBlack(EditorStrings.whiteOnBlack, Colors.white, ImageBackdrop.black);
 
   const FontSampleColors(this.label, this.foreground, this.paper);
 

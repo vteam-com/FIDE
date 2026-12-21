@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
+
 /// What a run sent to a [KeptIsolate] answers: its [value], or the
 /// [error] it threw with its [stack].
 typedef _Answer = ({Object? value, Object? error, String? stack});
@@ -51,7 +53,7 @@ class KeptIsolate {
     isolate.removeOnExitListener(reply.sendPort);
     if (answer == null) {
       if (identical(_spawned, spawned)) _spawned = null;
-      throw StateError('$debugName ended before answering');
+      throw StateError(AppStrings.debugNameEndedBeforeAnswering(debugName));
     }
     if (answer.error case final error?) {
       Error.throwWithStackTrace(error, StackTrace.fromString(answer.stack!));

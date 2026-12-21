@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/repeated_string.dart';
@@ -73,7 +74,7 @@ class RepeatedStringsController {
       for (final group in repeated)
         if (!group.isData) group.value,
     };
-    return ActionGuard.run('share the strings', () async {
+    return ActionGuard.run(LocalizationStrings.shareTheStrings, () async {
       final data = await _extractor.plan(
         projectPath,
         metrics,
@@ -86,7 +87,7 @@ class RepeatedStringsController {
         only: (string) => textValues.contains(string.site.textParts.single),
       );
       task?.cancelToken.throwIfCancelled();
-      task?.report('Rewriting the strings…');
+      task?.report(LocalizationStrings.rewritingTheStrings);
       final rewrite = await _extractor.applyAll([
         (plan: data, selected: data.candidates),
         (plan: text, selected: text.candidates),

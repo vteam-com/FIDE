@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,6 +16,6 @@ Future<void> openUrl(BuildContext context, String url) async {
     opened = false;
   }
   if (!opened && context.mounted) {
-    MessageBox.showError(context, 'Could not open link: $url');
+    MessageBox.showError(context, AppStrings.couldNotOpenLinkUrl(url));
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:http/http.dart' as http;
 
 /// Tells a server's answer that is no success from one that is.
@@ -9,7 +10,11 @@ extension HttpAnswer on http.BaseResponse {
   void checkSucceeded(Uri url) {
     if (statusCode == HttpStatus.ok) return;
     throw HttpException(
-      '${url.host} answered $statusCode ${reasonPhrase ?? ''}'.trim(),
+      AppStrings.hostAnsweredStatusCodeReasonPhrase(
+        url.host,
+        statusCode,
+        reasonPhrase ?? '',
+      ).trim(),
       uri: url,
     );
   }

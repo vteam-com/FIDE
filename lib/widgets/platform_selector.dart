@@ -33,7 +33,7 @@ class PlatformSelector extends StatelessWidget {
       selected: selectedPlatform,
       icon: (platform) => SvgIcon(platform.iconAsset),
       isAvailable: supportedPlatforms.contains,
-      label: (platform) => AppStrings.platformLabel(
+      label: (platform) => RunStrings.platformLabel(
         platform.displayName,
         configured: supportedPlatforms.contains(platform),
       ),

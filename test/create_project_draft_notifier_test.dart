@@ -5,7 +5,6 @@ import 'package:fide/models/create_project_step.dart';
 import 'package:fide/models/creation_outcome.dart';
 import 'package:fide/models/creation_report.dart';
 import 'package:fide/models/creation_step.dart';
-import 'package:fide/models/ollama_step.dart';
 import 'package:fide/models/project_creation_request.dart';
 import 'package:fide/models/tool_availability.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -26,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
+import 'fake_ollama.dart';
 
 /// Records the request instead of creating anything, reporting the first
 /// step done.
@@ -64,12 +64,6 @@ class _RecordingService extends ProjectCreationService {
   }
 }
 
-/// Ollama installed, running and with a model, without probing it.
-class _ReadyOllama extends OllamaStatusNotifier {
-  @override
-  Future<OllamaStep> build() async => OllamaStep.ready;
-}
-
 void main() {
   const tools = ToolAvailability(flutterAvailable: true, gitVersion: '2.40.0');
   late _RecordingService service;
@@ -80,7 +74,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         toolAvailabilityProvider.overrideWith((_) async => tools),
-        ollamaStatusProvider.overrideWith(_ReadyOllama.new),
+        ollamaStatusProvider.overrideWith(ReadyOllamaStatus.new),
         projectCreationServiceProvider.overrideWithValue(service),
         newProjectParentDirectoryProvider.overrideWithValue('/work'),
       ],

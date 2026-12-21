@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/code_reference_resolver.dart';
@@ -7,32 +6,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_references_');
   late CodeReferenceResolver resolver;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_references_');
     for (final MapEntry(key: path, value: content) in {
       'lib/cart.dart': 'class Cart {\n  void add() {}\n}\n',
       'lib/a.dart': 'void build() {}\n',
       'lib/b.dart': 'void build() {}\n',
     }.entries) {
-      File(p.join(project.path, path))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
+      writeFile(p.join(project().path, path), content);
     }
     resolver = CodeReferenceResolver(
       ProjectFileStore(
-        project.path,
+        project().path,
         reader: diskReader,
         searcher: diskSearch,
         walker: diskWalker,
       ),
     );
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   /// Where [markdown]'s span [text] points, null when nowhere.
   Future<SourceLocation?> placeOf(String markdown, String text) async {
@@ -44,7 +40,7 @@ void main() {
     return href == null ? null : references.placeOf(href);
   }
 
-  String file(String path) => p.join(project.path, path);
+  String file(String path) => p.join(project().path, path);
 
   test('a file path opens the file, at the line it names', () async {
     expect(

@@ -16,27 +16,24 @@ extension HardcodedStringRoleText on fcheck.HardcodedStringRole {
   ({String label, String explanation, String aiInstruction}) get _texts =>
       switch (this) {
         fcheck.HardcodedStringRole.presentation => (
-          label: 'Presentation',
-          explanation:
-              'We think users read these, so they should be translated.',
-          aiInstruction: AppStrings.aiLocalizeString,
+          label: LocalizationStrings.presentation,
+          explanation: LocalizationStrings.weThinkUsersReadThese,
+          aiInstruction: LocalizationStrings.aiLocalizeString,
         ),
         fcheck.HardcodedStringRole.data => (
           label: AppStrings.data,
-          explanation: AppStrings.dataStringsExplanation,
-          aiInstruction: AppStrings.aiMakeConstant,
+          explanation: LocalizationStrings.dataStringsExplanation,
+          aiInstruction: LocalizationStrings.aiMakeConstant,
         ),
         fcheck.HardcodedStringRole.fragment => (
-          label: 'Fragments',
-          explanation: AppStrings.fragmentStringsExplanation,
-          aiInstruction:
-              'have each caller pass one whole localized message instead',
+          label: LocalizationStrings.fragments,
+          explanation: LocalizationStrings.fragmentStringsExplanation,
+          aiInstruction: LocalizationStrings.haveEachCallerPassOne,
         ),
         fcheck.HardcodedStringRole.unknown => (
-          label: 'Unknown',
-          explanation: AppStrings.unknownStringsExplanation,
-          aiInstruction:
-              'localize it if users read it, otherwise make it a constant',
+          label: AppStrings.unknown,
+          explanation: LocalizationStrings.unknownStringsExplanation,
+          aiInstruction: LocalizationStrings.localizeItIfUsersRead,
         ),
       };
 }

@@ -18,7 +18,9 @@ class AppDuration {
   static const Duration messageSuccess = Duration(seconds: 4);
   static const Duration messageWarning = Duration(seconds: 6);
   static const Duration messageError = Duration(seconds: 8);
-  static const Duration messageInfo = Duration(seconds: 4);
+
+  /// How long an information message bar stays, as long as a success's.
+  static const Duration messageInfo = messageSuccess;
   static const Duration buildStatusResetDelay = Duration(seconds: 5);
   static const Duration aiSuggestionTimeout = Duration(seconds: 30);
   static const Duration aiGenerateTimeout = Duration(seconds: 60);

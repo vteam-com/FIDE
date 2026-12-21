@@ -1,4 +1,5 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/project_paths.dart';
@@ -46,10 +47,10 @@ class FileMover {
     final absolute = ProjectPaths(projectPath).absoluteOf;
     for (final MapEntry(key: from, value: to) in moves.entries) {
       if (!await reader.exists(absolute(from))) {
-        throw StateError('$from is gone: check again');
+        throw StateError(EditorStrings.fromIsGoneCheckAgain(from));
       }
       if (await reader.exists(absolute(to))) {
-        throw StateError('$to already exists');
+        throw StateError(EditorStrings.toAlreadyExists(to));
       }
     }
     // Only a file whose text names a moved file can need a rewrite

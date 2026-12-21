@@ -9,6 +9,7 @@ import 'package:fide/models/string_review.dart';
 import 'package:fide/widgets/app_checkbox.dart';
 import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/compact_text_button.dart';
+import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/open_in_fide_button.dart';
@@ -61,7 +62,7 @@ class StringReviewDialog extends StatefulWidget {
     );
     return MessageBox.showDetails<StringReviewChoice>(
       context,
-      title: const Text('Hardcoded Strings'),
+      title: const Text(LocalizationStrings.hardcodedStrings),
       count: total,
       content: StringReviewDialog(review: review, onOpen: onOpen),
       scrollable: false,
@@ -99,7 +100,7 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
       sections: [
         [
           (context) => Text(
-            AppStrings.stringReviewIntro,
+            LocalizationStrings.stringReviewIntro,
             style: AppTextStyle.secondary(context),
           ),
         ],
@@ -127,7 +128,7 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
         : () => Navigator.of(context).pop((fix: fix, strings: strings));
     return Tooltip(
       // How many it takes goes in the tooltip, the label naming the action
-      message: AppStrings.appliesToStrings(strings.length.localized),
+      message: LocalizationStrings.appliesToStrings(strings.length.localized),
       child: QuickFixButton(
         icon: fix?.quickFix.icon ?? AppIcon.ai,
         label: fix?.label ?? AppStrings.fixWithAi,
@@ -177,16 +178,15 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
   ) => TitledGroup(
     role.label,
     count: strings.length,
-    action: Row(
-      mainAxisSize: MainAxisSize.min,
+    action: HeaderActions(
       children: [
         CompactTextButton(
-          label: 'Select All',
+          label: LocalizationStrings.selectAll,
           onPressed: () =>
               setState(() => _selected.addAll(strings.where(_isFixable))),
         ),
         CompactTextButton(
-          label: 'Select None',
+          label: LocalizationStrings.selectNone,
           onPressed: () => setState(() => _selected.removeAll(strings)),
         ),
       ],
@@ -221,7 +221,9 @@ class _StringReviewDialogState extends State<StringReviewDialog> {
     final row = LocationRow(
       icon: isFixable
           ? Tooltip(
-              message: isSelected ? AppStrings.unselect : AppStrings.select,
+              message: isSelected
+                  ? LocalizationStrings.unselect
+                  : LocalizationStrings.select,
               child: AppCheckbox(value: isSelected, onChanged: (_) => toggle()),
             )
           // As wide as a checkbox, so every string's text lines up

@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 
 import 'fake_code_formatter.dart';
 import 'fake_source_writer.dart';
+import 'test_files.dart';
 
 /// The stub package's files, by path in its folder.
 const Map<String, String> _dots = {
@@ -51,11 +52,6 @@ const String _splitOut = 'painter_dots.dart';
 
 /// What the fake pub says when it fails.
 const String _pubFailed = 'pub get failed';
-
-/// Writes [content] at [path], making its folders.
-void _write(String path, String content) => File(path)
-  ..createSync(recursive: true)
-  ..writeAsStringSync(content);
 
 /// Removes packages as pub would, recording each removal, or fails as
 /// pub does when [fails].
@@ -107,7 +103,7 @@ class _FakeSplitter extends ClassSplitWriter {
       throw const ClassSplitException('One class already');
     }
     final created = p.join(p.dirname(filePath), _splitOut);
-    _write(created, 'class PainterDots {}\n');
+    writeFile(created, 'class PainterDots {}\n');
     return ClassSplitResult(files: const {}, createdFiles: [created]);
   }
 }
@@ -150,7 +146,7 @@ class _RecordingWriter extends FakeSourceWriter {
 }
 
 void main() {
-  late Directory root;
+  final root = useTempDir('fide_package_inliner_');
   late String project;
   late String mainPath;
   late String folder;
@@ -177,20 +173,19 @@ void main() {
   }
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('fide_package_inliner_');
-    project = p.join(root.path, 'app');
+    project = p.join(root().path, 'app');
     mainPath = p.join(project, 'lib', 'main.dart');
     folder = p.join(project, 'lib', 'third_party', 'dots');
     reloaded = [];
-    _write(
+    writeFile(
       p.join(project, 'pubspec.yaml'),
       'name: app\ndependencies:\n  dots: ^1.2.0\n',
     );
-    _write(mainPath, _main);
+    writeFile(mainPath, _main);
     for (final MapEntry(key: path, value: content) in _dots.entries) {
-      _write(p.join(root.path, 'dots', path), content);
+      writeFile(p.join(root().path, 'dots', path), content);
     }
-    _write(
+    writeFile(
       p.join(project, '.dart_tool', 'package_config.json'),
       jsonEncode({
         'configVersion': 2,
@@ -200,8 +195,6 @@ void main() {
       }),
     );
   });
-
-  tearDown(() => root.deleteSync(recursive: true));
 
   test(
     'copies the package into lib/third_party with its license, points '

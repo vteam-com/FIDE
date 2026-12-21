@@ -4,24 +4,18 @@ import 'package:fide/services/test_suite_inspector.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
-
-  setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_tests_');
-  });
-
-  tearDown(() => project.deleteSync(recursive: true));
+  final project = useTempDir('fide_tests_');
 
   /// Writes [content] to [path] under the project.
-  void write(String path, String content) => File('${project.path}/$path')
-    ..createSync(recursive: true)
-    ..writeAsStringSync(content);
+  void write(String path, String content) =>
+      writeFile('${project().path}/$path', content);
 
   test('null without a test folder', () async {
     expect(
-      await const TestSuiteInspector(diskWalker).inspect(project.path),
+      await const TestSuiteInspector(diskWalker).inspect(project().path),
       isNull,
     );
   });
@@ -30,10 +24,10 @@ void main() {
     write('test/model_test.dart', "test('adds', () {});");
     write('test/ui/button_test.dart', "testWidgets('taps', (t) async {});");
     write('test/helpers.dart', '// shared');
-    Directory('${project.path}/integration_test').createSync();
+    Directory('${project().path}/integration_test').createSync();
 
     final suite = (await const TestSuiteInspector(diskWalker)
-        .inspect(project.path))!;
+        .inspect(project().path))!;
 
     expect(suite.unitTests, ['test/model_test.dart']);
     expect(suite.widgetTests, ['test/ui/button_test.dart']);

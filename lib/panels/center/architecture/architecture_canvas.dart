@@ -53,7 +53,7 @@ class ArchitectureCanvas extends StatefulWidget {
   /// What shows in place of the canvas when no Dart file imports another.
   static final Widget empty = EmptyState(
     icon: CenterView.architecture.icon,
-    message: AppStrings.noImports,
+    message: QualityStrings.noImports,
   );
 
   /// The files matching the Find File box, with no file in focus.

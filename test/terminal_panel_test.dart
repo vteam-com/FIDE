@@ -5,10 +5,11 @@ import 'package:fide/panels/center/terminal_panel.dart';
 import 'package:fide/providers/terminal_providers.dart';
 import 'package:fide/services/terminal_session.dart';
 import 'package:flutter_pty2/flutter_pty2.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xterm/xterm.dart';
+
+import 'widget_test_support.dart';
 
 /// A shell that prints nothing and takes any input.
 class _SilentPty implements PtySession {
@@ -30,31 +31,26 @@ void main() {
     tester,
   ) async {
     final showTerminal = ValueNotifier(false);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          terminalSessionProvider.overrideWith(
-            (ref) => TerminalSession(
-              spawn: (_) async => _SilentPty(),
-              environment: () async => const {},
-            ),
-          ),
-        ],
-        child: MaterialApp(
-          home: Scaffold(
-            body: ValueListenableBuilder(
-              valueListenable: showTerminal,
-              builder: (_, show, _) => Column(
-                children: [
-                  // The editor, holding the focus first
-                  const TextField(autofocus: true),
-                  if (show) const Expanded(child: TerminalPanel()),
-                ],
-              ),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: showTerminal,
+        builder: (_, show, _) => Column(
+          children: [
+            // The editor, holding the focus first
+            const TextField(autofocus: true),
+            if (show) const Expanded(child: TerminalPanel()),
+          ],
         ),
       ),
+      overrides: [
+        terminalSessionProvider.overrideWith(
+          (ref) => TerminalSession(
+            spawn: (_) async => _SilentPty(),
+            environment: () async => const {},
+          ),
+        ),
+      ],
     );
     await tester.pump();
     expect(tester.testTextInput.isVisible, isTrue);

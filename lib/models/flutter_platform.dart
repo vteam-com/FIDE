@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,12 +20,12 @@ typedef BuildAction = ({
 /// Each value's [name] is the platform id Flutter uses: the `flutter build`
 /// target, the project's platform folder, and the value saved in preferences.
 enum FlutterPlatform {
-  android('Android', 'android'),
+  android(RunStrings.android, 'android'),
   ios('iOS', 'ios'),
-  web('Web', 'chrome'),
+  web(RunStrings.web, 'chrome'),
   macos('macOS', 'macos'),
-  linux('Linux', 'linux'),
-  windows('Windows', 'windows');
+  linux(RunStrings.linux, 'linux'),
+  windows(RunStrings.windows, 'windows');
 
   const FlutterPlatform(this.displayName, this.deviceTarget);
 
@@ -68,23 +69,26 @@ enum FlutterPlatform {
 
   /// How to add this platform to a project that has no folder for it.
   String get enableInstructions {
-    final create =
-        'Run in the project folder:\nflutter create --platforms=$name .';
+    final create = RunStrings.runInTheProjectFolderFlutter(name);
     return switch (this) {
-      android => '$create\n\nRequires Android Studio or the Android SDK.',
-      ios => '$create\n\nRequires macOS and Xcode.',
-      web =>
-        'If Flutter web is disabled, first run:\nflutter config --enable-web\n\n$create',
-      macos || linux || windows =>
-        'If Flutter $displayName desktop is disabled, first run:\nflutter config --enable-$name-desktop\n\n$create',
+      android => RunStrings.createRequiresAndroidStudioOrThe(create),
+      ios => RunStrings.createRequiresMacOSAndXcode(create),
+      web => RunStrings.ifFlutterWebIsDisabledFirst(create),
+      macos ||
+      linux ||
+      windows => RunStrings.ifFlutterDisplayNameDesktopIsDisabled(
+        displayName,
+        name,
+        create,
+      ),
     };
   }
 
   /// Why [host], the desktop platform the IDE runs on (null for an unknown
   /// OS), can't build this platform, in one sentence.
   String cannotBuildOn(FlutterPlatform? host) {
-    final hostName = host?.displayName ?? 'this operating system';
-    return 'You cannot build $displayName apps from $hostName.';
+    final hostName = host?.displayName ?? RunStrings.thisOperatingSystem;
+    return RunStrings.youCannotBuildDisplayNameAppsFrom(displayName, hostName);
   }
 
   /// The `flutter build` actions the Execute panel offers for this
@@ -95,28 +99,28 @@ enum FlutterPlatform {
       (
         id: 'build_apk',
         icon: Icons.phone_android_rounded,
-        title: 'Build APK',
-        description: 'Build an installable Android package (APK)',
+        title: RunStrings.buildApk,
+        description: RunStrings.buildAnInstallableAndroidPackage,
         details: [
-          'Builds an Android app package (APK) for the selected platform',
-          'Compiles Dart code to native ARM/x86 binaries',
-          'Bundles Flutter engine and assets',
-          'Creates installable .apk file',
-          'Targets debug or release configurations',
+          RunStrings.buildsAnAndroidAppPackage,
+          RunStrings.compilesDartCodeToNative,
+          RunStrings.bundlesFlutterEngineAndAssets,
+          RunStrings.createsInstallableApkFile,
+          RunStrings.targetsDebugOrReleaseConfigurations,
         ],
         target: null,
       ),
       (
         id: 'build_aab',
         icon: Icons.archive_rounded,
-        title: 'Build AAB',
-        description: 'Build Android App Bundle for Play Store',
+        title: RunStrings.buildAab,
+        description: RunStrings.buildAndroidAppBundleFor,
         details: [
-          'Builds an Android App Bundle (AAB) for Google Play Store',
-          'Contains optimized app binaries for multiple ABIs',
-          'Includes assets and Flutter engine',
-          'Smaller downloads through dynamic feature delivery',
-          'Required format for Play Store submissions',
+          RunStrings.buildsAnAndroidAppBundle,
+          RunStrings.containsOptimizedAppBinariesFor,
+          RunStrings.includesAssetsAndFlutterEngine,
+          RunStrings.smallerDownloadsThroughDynamicFeature,
+          RunStrings.requiredFormatForPlayStore,
         ],
         target: appBundleTarget,
       ),
@@ -126,14 +130,16 @@ enum FlutterPlatform {
         id: actionIdOf(DataKeys.build),
         icon: Icons.build_rounded,
         // The platform's box names the platform
-        title: 'Build',
-        description: 'Build application for $displayName platform',
+        title: RunStrings.build,
+        description: RunStrings.buildApplicationForDisplayNamePlatform(
+          displayName,
+        ),
         details: [
-          'Builds the Flutter application for the selected platform',
-          'Compiles Dart code to native platform binaries',
-          'Bundles Flutter engine and platform-specific files',
-          'Creates platform-specific application bundle',
-          'Optimizes for target platform requirements',
+          RunStrings.buildsTheFlutterApplicationFor,
+          RunStrings.compilesDartCodeToPlatformBinaries,
+          RunStrings.bundlesFlutterEngineAndPlatform,
+          RunStrings.createsPlatformSpecificApplicationBundle,
+          RunStrings.optimizesForTargetPlatformRequirements,
         ],
         target: null,
       ),

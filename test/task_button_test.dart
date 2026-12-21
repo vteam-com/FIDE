@@ -3,9 +3,11 @@ import 'package:fide/widgets/task_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   Future<void> pump(WidgetTester tester, Widget button) =>
-      tester.pumpWidget(MaterialApp(home: Scaffold(body: button)));
+      pumpApp(tester, button);
 
   final ring = find.byType(LoadingIndicator);
 

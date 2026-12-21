@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/localization_status.dart';
 import 'package:fide/models/strings_view.dart';
 import 'package:fide/panels/right/localization/localization_panel.dart';
@@ -68,7 +69,7 @@ class _StringsPanelState extends ConsumerState<StringsPanel> {
             StringsView.localization => const LocalizationPanel(),
             StringsView.spelling => ProjectAnalysisView(
               analysis: spelling,
-              loadingMessage: 'Checking the spelling…',
+              loadingMessage: LocalizationStrings.checkingTheSpelling,
               // Refresh's ring shows it meanwhile
               isRinged: true,
               builder: (report) => report == null

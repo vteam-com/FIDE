@@ -104,7 +104,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DetailRow('Last build', _artifacts.lastBuildTime),
+            DetailRow(RunStrings.lastBuild, _artifacts.lastBuildTime),
             DetailRow(AppStrings.size, _artifacts.size),
           ],
         ),
@@ -146,7 +146,7 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
     final String reason;
     if (!widget.isSupported) {
       reason =
-          '${AppStrings.debugPlatformMissing(platform.displayName)}.\n\n'
+          '${RunStrings.debugPlatformMissing(platform.displayName)}.\n\n'
           '${platform.enableInstructions}';
     } else if (!widget.canBuild) {
       reason = platform.cannotBuildOn(ref.watch(hostPlatformProvider));

@@ -46,11 +46,11 @@ class ArchitectureDetails extends StatelessWidget {
       children: [
         SectionTitle(
           graph.isLayered && layer != null
-              ? 'Layer $layer'
-              : AppStrings.unlayered,
+              ? QualityStrings.layerNumber(layer)
+              : QualityStrings.unlayered,
           action: CompactIconButton(
             icon: AppIcon.close,
-            tooltip: 'Clear Selection',
+            tooltip: AppStrings.close,
             onPressed: () => onSelect(null),
           ),
         ),
@@ -59,13 +59,13 @@ class ArchitectureDetails extends StatelessWidget {
           StatusIndicator.tone(StatusTone.warning, label: issue),
         _section(
           context,
-          title: 'Imports',
+          title: QualityStrings.imports,
           role: ArchitectureRole.callee,
           files: graph.callees[file] ?? const [],
         ),
         _section(
           context,
-          title: 'Imported by',
+          title: QualityStrings.importedBy,
           role: ArchitectureRole.caller,
           files: graph.callers[file] ?? const [],
         ),
@@ -100,7 +100,9 @@ class ArchitectureDetails extends StatelessWidget {
               name: p.basename(related),
               path: related,
               rootPath: graph.rootPath,
-              note: graph.isLayered ? 'Layer ${graph.layers[related]}' : null,
+              note: graph.isLayered
+                  ? QualityStrings.layerNumber(graph.layers[related])
+                  : null,
               onTap: () => onSelect(related),
               actions: [OpenInFideButton(path: related)],
             ),

@@ -1,4 +1,5 @@
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/status_tone.dart';
@@ -86,11 +87,11 @@ class EditorCoverage {
         null => null,
         CoverageState.stale => (
           tone: StatusTone.neutral,
-          label: 'Coverage stale',
+          label: TestStrings.coverageStale,
         ),
         CoverageState.notMeasured => (
           tone: StatusTone.neutral,
-          label: 'Coverage not measured',
+          label: TestStrings.coverageNotMeasured,
         ),
         CoverageState.measured => (
           tone: coverage!.isComplete
@@ -98,7 +99,7 @@ class EditorCoverage {
               : coverage.lineHits.values.any((hits) => hits == 0)
               ? StatusTone.error
               : StatusTone.warning,
-          label: 'Coverage ${coverage.percent}%',
+          label: TestStrings.coveragePercent(coverage.percent),
         ),
       };
 }

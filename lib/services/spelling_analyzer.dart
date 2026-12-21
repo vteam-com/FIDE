@@ -110,9 +110,7 @@ class SpellingAnalyzer {
   /// [SpellingIgnores] tells for a Dart file; null when it skips the whole
   /// file. An ARB file holds no comment, so nothing of it is skipped.
   static Set<int>? skippedLines(String path, String text) =>
-      fileExtensionOf(path) == FileExtension.dart
-      ? SpellingIgnores.skippedLines(path, text)
-      : const {};
+      isDartPath(path) ? SpellingIgnores.skippedLines(path, text) : const {};
 
   /// The content of each of [checkedFiles], by path.
   static Map<String, String> readChecked(String projectPath) => {

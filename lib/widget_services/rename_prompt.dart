@@ -24,10 +24,10 @@ class RenamePrompt {
   }) async {
     final newName = await MessageBox.promptForText(
       context,
-      title: 'Rename $name',
-      labelText: AppStrings.newName,
-      hintText: 'Enter the new name',
-      confirmLabel: AppStrings.renameAction,
+      title: EditorStrings.renameName(name),
+      labelText: EditorStrings.newName,
+      hintText: EditorStrings.enterTheNewName,
+      confirmLabel: EditorStrings.renameAction,
       initialText: name,
     );
     if (!context.mounted ||
@@ -43,9 +43,12 @@ class RenamePrompt {
       MessageBox.showSuccess(
         context,
         files.length <= 1
-            ? 'Renamed $name to $newName'
-            : 'Renamed $name to $newName in '
-                  '${files.length.count(AppStrings.fileNoun)}',
+            ? EditorStrings.renamedNameToNewName(name, newName)
+            : EditorStrings.renamedNameToNewNameInFiles(
+                name,
+                newName,
+                files.length.count(AppStrings.fileNoun),
+              ),
       );
     } catch (e) {
       if (context.mounted) {

@@ -14,27 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A controller showing [shown] without scanning or running a host.
-class _FakeController extends PreviewController {
-  _FakeController(this.shown);
-
-  final PreviewState shown;
-  final List<String> toggled = [];
-
-  @override
-  PreviewState build() => shown;
-
-  @override
-  void toggle(String path, String label) => toggled.add(label);
-
-  @override
-  void configure({
-    required double width,
-    required double devicePixelRatio,
-    required double zoom,
-    required Brightness appBrightness,
-  }) {}
-}
+import 'fake_preview_controller.dart';
+import 'widget_test_support.dart';
 
 /// Code actions showing [shown] without writing any code.
 class _FakeCodeActions extends PreviewCodeActions {
@@ -53,30 +34,25 @@ const String _project = '/work/app';
 
 PreviewScan _scan(String source) => const PreviewScanner().scan(source);
 
-Future<_FakeController> _pump(
+Future<FakePreviewController> _pump(
   WidgetTester tester,
   PreviewState state, {
   PreviewGenerationState generation = const PreviewGenerationState(),
 }) async {
   SharedPreferences.setMockInitialValues({});
-  final controller = _FakeController(state);
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        previewControllerProvider.overrideWith(() => controller),
-        previewCodeActionsProvider.overrideWith(
-          () => _FakeCodeActions(generation),
-        ),
-        currentProjectPathProvider.overrideWith((_) => _project),
-      ],
-      child: const MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(width: _narrowPanel, child: PreviewPanel()),
-          ),
-        ),
-      ),
+  final controller = FakePreviewController(state);
+  await pumpApp(
+    tester,
+    const Center(
+      child: SizedBox(width: _narrowPanel, child: PreviewPanel()),
     ),
+    overrides: [
+      previewControllerProvider.overrideWith(() => controller),
+      previewCodeActionsProvider.overrideWith(
+        () => _FakeCodeActions(generation),
+      ),
+      currentProjectPathProvider.overrideWith((_) => _project),
+    ],
   );
   await tester.pump();
   return controller;

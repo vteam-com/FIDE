@@ -224,14 +224,11 @@ void main() {
     );
     addTearDown(container.dispose);
     openProjectAt(container, '/p');
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const Scaffold(body: AnalyzerPanel(projectPath: '/p')),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const AnalyzerPanel(projectPath: '/p'),
+      container: container,
+      theme: AppTheme.lightTheme,
     );
     await tester.pumpAndSettle();
     return container;

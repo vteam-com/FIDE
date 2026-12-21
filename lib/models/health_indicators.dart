@@ -58,10 +58,11 @@ class HealthIndicators {
                   ProjectPaths(rootPath).pubspec,
                   gap.line,
                 ),
-                text:
-                    '${gap.name}: pubspec.yaml allows '
-                    '${gap.declared ?? 'any version'}, the packages need '
-                    '${gap.needed} or later',
+                text: PackageStrings.sdkGapLine(
+                  gap.name,
+                  gap.declared ?? PackageStrings.anyVersion,
+                  gap.needed,
+                ),
               ),
         ],
       ),

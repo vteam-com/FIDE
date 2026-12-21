@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -20,7 +21,10 @@ class ShortcutHelpEntry {
   static const String alt = '⌥';
 
   /// The Escape key, as tooltips name it.
-  static const String _escape = 'Esc';
+  static const String _escape = AppStrings.esc;
+
+  /// The Return key, as macOS menus show it.
+  static const String _return = '↩';
 
   /// Ellipsis ending labels of commands that ask for more input.
   static const String _ellipsis = '…';
@@ -84,9 +88,11 @@ class ShortcutHelpEntry {
       if (activator.alt) alt,
       if (activator.shift) _shift,
       if (activator.meta) _meta,
-      activator.trigger == LogicalKeyboardKey.escape
-          ? _escape
-          : activator.trigger.keyLabel.toUpperCase(),
+      switch (activator.trigger) {
+        LogicalKeyboardKey.escape => _escape,
+        LogicalKeyboardKey.enter => _return,
+        final key => key.keyLabel.toUpperCase(),
+      },
     ].join();
   }
 }

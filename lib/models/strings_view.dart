@@ -11,7 +11,7 @@ enum StringsView implements SubTabView {
 
   /// The words of the project's code and template ARB file that no known
   /// word matches.
-  spelling('Spelling', Icons.spellcheck);
+  spelling(AppStrings.spelling, Icons.spellcheck);
 
   const StringsView(this.label, this.icon);
 

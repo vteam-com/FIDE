@@ -127,7 +127,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
             searchField: AppTextField(
               controller: _searchController,
               focusNode: _searchFocusNode,
-              hintText: 'Search in lib/',
+              hintText: EditorStrings.searchInLib,
               icon: LeftPanelTab.search.icon,
               clearable: true,
               onCleared: _search.clear,
@@ -165,7 +165,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
   Widget _buildEmpty(ProjectSearchState search) {
     if (search.error case final error?) {
       return EmptyState.error(
-        title: 'Search Failed',
+        title: EditorStrings.searchFailed,
         message: ReadableError.describe(error),
         child: RefreshButton(onPressed: _performSearch),
       );
@@ -173,19 +173,21 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
     if (search.query.isEmpty) {
       return EmptyState(
         icon: LeftPanelTab.search.icon,
-        message: 'Type text and press Return to search lib/',
+        message: EditorStrings.typeTextAndPressReturn,
       );
     }
     final narrowing = [
-      if (search.options.matchCase) AppStrings.matchCase,
-      if (search.options.wholeWord) AppStrings.matchWholeWord,
+      if (search.options.matchCase) EditorStrings.matchCase,
+      if (search.options.wholeWord) EditorStrings.matchWholeWord,
     ];
     return EmptyState(
       icon: Icons.search_off,
       message: [
-        'No results for "${search.query}"',
+        EditorStrings.noResultsForQuery(search.query),
         if (narrowing.isNotEmpty)
-          '${narrowing.join(' and ')} narrowed the search',
+          EditorStrings.narrowingNarrowedTheSearch(
+            narrowing.join(AppStrings.and),
+          ),
       ].join('\n'),
     );
   }
@@ -197,13 +199,16 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
     final replacement = _replaceController.text;
     await BlockingTaskDialog.runToOutcome(
       context,
-      title: AppStrings.replaceAll,
-      step: 'Replacing every "${search.query}"…',
+      title: EditorStrings.replaceAll,
+      step: EditorStrings.replacingEveryQuery(search.query),
       run: (task) async {
         final confirmed = await task.confirm(
-          'Replace every "${search.query}" with "$replacement" in '
-          '${search.matchingFiles.length.count(AppStrings.fileNoun)}?',
-          confirmLabel: AppStrings.replace,
+          EditorStrings.replaceEveryQueryWithReplacementIn(
+            search.query,
+            replacement,
+            search.matchingFiles.length.count(AppStrings.fileNoun),
+          ),
+          confirmLabel: EditorStrings.replace,
         );
         if (!confirmed) return null;
         return _search.replaceAll(widget.projectPath, replacement, task: task);
@@ -276,8 +281,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
     return Padding(
       padding: AppPadding.listItem,
       child: Text(
-        '${unlistedCount.localized} more not listed; '
-        'narrow the search to see them',
+        EditorStrings.localizedMoreNotListedNarrowThe(unlistedCount.localized),
         style: AppTextStyle.secondary(context),
       ),
     );

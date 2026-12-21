@@ -80,8 +80,8 @@ class FileOutline extends ConsumerWidget {
   Widget _buildError(WidgetRef ref, String error) {
     return TreeRow(
       icon: StatusIndicator.tone(StatusTone.error),
-      name: 'Parse error',
-      note: '$error\n\nClick to parse again',
+      name: EditorStrings.parseError,
+      note: EditorStrings.parseErrorNote(error),
       onTap: ref.read(outlineControllerProvider(path).notifier).parse,
     );
   }
@@ -118,9 +118,9 @@ class FileOutline extends ConsumerWidget {
         if (foldedWidgets > 0)
           ContainerCounter(
             count: foldedWidgets,
-            tooltip: foldedWidgets == 1
-                ? 'Builds 1 widget'
-                : 'Builds $foldedWidgets widgets',
+            tooltip: EditorStrings.buildsWidgets(
+              foldedWidgets.count(AppStrings.widgetNoun),
+            ),
           ),
         ?_buildConsumerCount(outline, node),
       ],
@@ -158,12 +158,12 @@ class FileOutline extends ConsumerWidget {
       IconMenuItem(
         value: () => _rename(context, ref, node),
         icon: RenamePrompt.icon,
-        label: AppStrings.renameMenu,
+        label: EditorStrings.renameMenu,
       ),
       IconMenuItem(
         value: () => showRightPanelTab(ref.read, RightPanelTab.info),
         icon: RightPanelTab.info.icon,
-        label: AppStrings.showCallers,
+        label: EditorStrings.showCallers,
       ),
     ]);
   }
@@ -187,25 +187,25 @@ class FileOutline extends ConsumerWidget {
         IconMenuItem<VoidCallback>(
           value: () => edit((editor) => editor.remove()),
           icon: Icons.layers_clear,
-          label: 'Remove Widget',
+          label: EditorStrings.removeWidget,
         ),
       if (editor.canSwapWithParent)
         IconMenuItem<VoidCallback>(
           value: () => edit((editor) => editor.swapWithParent()),
           icon: Icons.swap_vert,
-          label: 'Swap with Parent',
+          label: EditorStrings.swapWithParent,
         ),
       if (editor.canMoveUp)
         IconMenuItem<VoidCallback>(
           value: () => edit((editor) => editor.moveUp()),
           icon: Icons.arrow_upward,
-          label: 'Move Up',
+          label: EditorStrings.moveUp,
         ),
       if (editor.canMoveDown)
         IconMenuItem<VoidCallback>(
           value: () => edit((editor) => editor.moveDown()),
           icon: Icons.arrow_downward,
-          label: 'Move Down',
+          label: EditorStrings.moveDown,
         ),
     ];
     showActionMenu(context, position, [
@@ -213,12 +213,12 @@ class FileOutline extends ConsumerWidget {
         IconMenuItem(
           value: () => edit((editor) => editor.wrap(wrapper)),
           icon: Icons.crop_free,
-          label: 'Wrap with ${wrapper.name}',
+          label: EditorStrings.wrapWith(wrapper.name),
         ),
       IconMenuItem(
         value: () => _wrapWithNamed(context, ref, node),
         icon: Icons.crop_free,
-        label: 'Wrap with Widget…',
+        label: EditorStrings.wrapWithWidget,
       ),
       if (reshapes.isNotEmpty) ...[const PopupMenuDivider(), ...reshapes],
     ]);
@@ -232,15 +232,15 @@ class FileOutline extends ConsumerWidget {
   ) async {
     final name = await MessageBox.promptForText(
       context,
-      title: 'Wrap ${node.name}',
-      labelText: AppStrings.widget,
-      hintText: 'Enter the widget class name',
-      confirmLabel: 'Wrap',
+      title: EditorStrings.wrapNamed(node.name),
+      labelText: EditorStrings.widget,
+      hintText: EditorStrings.enterWidgetClassName,
+      confirmLabel: EditorStrings.wrap,
     );
     if (!context.mounted || name == null || name.trim().isEmpty) return;
     final wrapper = WidgetWrapper.named(name);
     if (wrapper == null) {
-      MessageBox.showError(context, '$name is not a widget name');
+      MessageBox.showError(context, EditorStrings.notAWidgetName(name));
       return;
     }
     await _editWidget(context, ref, node, (editor) => editor.wrap(wrapper));
@@ -265,7 +265,7 @@ class FileOutline extends ConsumerWidget {
       if (context.mounted) {
         MessageBox.showError(
           context,
-          ReadableError.failed('edit the widget', e),
+          ReadableError.failed(EditorStrings.editTheWidget, e),
         );
       }
     }

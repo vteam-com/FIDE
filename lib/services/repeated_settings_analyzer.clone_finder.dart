@@ -44,10 +44,13 @@ class _CloneFinder {
         ],
         suggestion: suggested == null
             ? helper == null
-                  ? 'Extract a shared widget'
+                  ? AnalyzerStrings.extractASharedWidget
                   : useHelper(helper)
-            : 'Use ${suggested.location.className} '
-                  '(${suggested.location.location.path})${suggested.shared!.addition}',
+            : AnalyzerStrings.useClassNamePathAddition(
+                suggested.location.className,
+                suggested.location.location.path,
+                suggested.shared!.addition,
+              ),
         fixes: [
           ?use?.fix ??
               (helper == null
@@ -92,7 +95,10 @@ class _CloneFinder {
 
   /// The suggestion to call [helper]'s function instead.
   static String useHelper(_WidgetCall helper) =>
-      'Call ${helper.helper!.name}() (${helper.location.location.path}), which builds it';
+      AnalyzerStrings.callHelperNamePathWhichBuildsIt(
+        helper.helper!.name,
+        helper.location.location.path,
+      );
 
   /// The fix rewriting the clones of [group] as calls to a shared widget,
   /// with the call its `build` returns: one of [builds] building the same

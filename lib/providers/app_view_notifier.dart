@@ -20,7 +20,7 @@ final projectOpenErrorProvider = settableProvider<String?>((_ /*ref*/) => null);
 /// screen. [ProjectManager] does the loading.
 class AppViewNotifier extends Notifier<AppViewState> {
   /// What opening a project does, as a failure words it.
-  static const String _loadProject = 'load the project';
+  static const String _loadProject = AppStrings.loadTheProject;
 
   /// Message shown when a picked folder is no Flutter project.
   static String get invalidProjectMessage =>

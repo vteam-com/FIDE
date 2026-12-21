@@ -15,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   /// Shows an [OutputPanel] of [text], cleared by [onClear] and fixed by
   /// [onFixBuild] as Fix Build.
@@ -24,22 +26,17 @@ void main() {
     VoidCallback? onClear,
     VoidCallback? onFixBuild,
     bool failed = false,
-  }) => tester.pumpWidget(
-    ProviderScope(
-      child: MaterialApp(
-        home: Scaffold(
-          body: OutputPanel(
-            title: 'Output',
-            isExpanded: true,
-            text: text,
-            failed: failed,
-            onClear: onClear ?? () {},
-            fix: onFixBuild == null
-                ? null
-                : OutputFix(AiAction.fixBuild.label, onFixBuild),
-          ),
-        ),
-      ),
+  }) => pumpApp(
+    tester,
+    OutputPanel(
+      title: 'Output',
+      isExpanded: true,
+      text: text,
+      failed: failed,
+      onClear: onClear ?? () {},
+      fix: onFixBuild == null
+          ? null
+          : OutputFix(AiAction.fixBuild.label, onFixBuild),
     ),
   );
 

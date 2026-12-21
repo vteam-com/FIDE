@@ -1,16 +1,17 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The views the Test tab shows, one at a time.
 enum TestView implements SubTabView {
   /// The project's quality score and what `dart analyze` printed.
-  quality('Quality', Icons.verified_outlined),
+  quality(AppStrings.quality, Icons.verified_outlined),
 
   /// The test runs and their output.
-  tests('Tests', Icons.play_circle_outline),
+  tests(AppStrings.tests, Icons.play_circle_outline),
 
   /// The coverage of the last full run, and the path to complete it.
-  coverage('Coverage', Icons.track_changes);
+  coverage(TestStrings.coverage, Icons.track_changes);
 
   const TestView(this.label, this.icon);
 

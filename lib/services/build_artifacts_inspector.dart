@@ -17,12 +17,6 @@ import 'package:path/path.dart' as p;
 class BuildArtifactsInspector {
   static final Logger _logger = Logger('BuildArtifactsInspector');
 
-  /// Shown for a size or time that can't be read.
-  static const String _unknown = 'Unknown';
-
-  /// Shown for the last build of a platform never built.
-  static const String _never = 'Never';
-
   /// How many folders down an app's entries tell when it last changed,
   /// deep enough to reach a macOS app's `Contents/MacOS/<executable>`.
   static const int _changeDepth = 3;
@@ -95,12 +89,15 @@ class BuildArtifactsInspector {
       output = await Isolate.run(() => _newestOutput(buildDir, platform));
     } on FileSystemException catch (e) {
       _logger.warning('Build output of ${platform.name} not read: $e');
-      return const BuildArtifacts(size: _unknown, lastBuildTime: _unknown);
+      return const BuildArtifacts(
+        size: AppStrings.unknown,
+        lastBuildTime: AppStrings.unknown,
+      );
     }
     if (output == null) {
       return const BuildArtifacts(
-        size: AppStrings.notBuilt,
-        lastBuildTime: _never,
+        size: RunStrings.notBuilt,
+        lastBuildTime: RunStrings.never,
       );
     }
     return BuildArtifacts(

@@ -4,6 +4,8 @@ import 'package:fide/widgets/message_box.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -21,12 +23,9 @@ void main() {
       WidgetTester tester,
     ) async {
       // Test that MessageWidget can be instantiated and displays correctly
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: MessageWidget(message: 'Test message', type: StatusTone.info),
-          ),
-        ),
+      await pumpApp(
+        tester,
+        const MessageWidget(message: 'Test message', type: StatusTone.info),
       );
 
       expect(find.byType(MessageWidget), findsOneWidget);
@@ -36,18 +35,15 @@ void main() {
     testWidgets('MessageWidget displays different types correctly', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                MessageWidget(message: 'Success', type: StatusTone.success),
-                MessageWidget(message: 'Warning', type: StatusTone.warning),
-                MessageWidget(message: 'Error', type: StatusTone.error),
-                MessageWidget(message: 'Info', type: StatusTone.info),
-              ],
-            ),
-          ),
+      await pumpApp(
+        tester,
+        const Column(
+          children: [
+            MessageWidget(message: 'Success', type: StatusTone.success),
+            MessageWidget(message: 'Warning', type: StatusTone.warning),
+            MessageWidget(message: 'Error', type: StatusTone.error),
+            MessageWidget(message: 'Info', type: StatusTone.info),
+          ],
         ),
       );
 
@@ -61,12 +57,9 @@ void main() {
     testWidgets('MessageWidget always shows a close button', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: MessageWidget(message: 'Test message', type: StatusTone.info),
-          ),
-        ),
+      await pumpApp(
+        tester,
+        const MessageWidget(message: 'Test message', type: StatusTone.info),
       );
 
       expect(find.byIcon(Icons.close), findsOneWidget);
@@ -75,15 +68,9 @@ void main() {
     testWidgets('MessageWidget offers to copy error messages', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: MessageWidget(
-              message: 'Test message',
-              type: StatusTone.error,
-            ),
-          ),
-        ),
+      await pumpApp(
+        tester,
+        const MessageWidget(message: 'Test message', type: StatusTone.error),
       );
 
       expect(find.byIcon(Icons.copy), findsOneWidget);
@@ -92,12 +79,9 @@ void main() {
     testWidgets('MessageWidget does not offer to copy info messages', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: MessageWidget(message: 'Test message', type: StatusTone.info),
-          ),
-        ),
+      await pumpApp(
+        tester,
+        const MessageWidget(message: 'Test message', type: StatusTone.info),
       );
 
       expect(find.byIcon(Icons.copy), findsNothing);
@@ -107,15 +91,9 @@ void main() {
       WidgetTester tester,
     ) async {
       var closed = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: MessageWidget(
-              message: 'Test message',
-              onClose: () => closed++,
-            ),
-          ),
-        ),
+      await pumpApp(
+        tester,
+        MessageWidget(message: 'Test message', onClose: () => closed++),
       );
       await tester.pumpAndSettle();
 
@@ -130,12 +108,9 @@ void main() {
     testWidgets('MessageWidget can be closed manually', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: MessageWidget(message: 'Test message', type: StatusTone.info),
-          ),
-        ),
+      await pumpApp(
+        tester,
+        const MessageWidget(message: 'Test message', type: StatusTone.info),
       );
 
       expect(find.byType(MessageWidget), findsOneWidget);
@@ -151,14 +126,11 @@ void main() {
     testWidgets('MessageWidget displays with proper styling', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: MessageWidget(
-              message: 'Styled message',
-              type: StatusTone.success,
-            ),
-          ),
+      await pumpApp(
+        tester,
+        const MessageWidget(
+          message: 'Styled message',
+          type: StatusTone.success,
         ),
       );
 
@@ -173,9 +145,7 @@ void main() {
     testWidgets('MessageHelper.showSuccess displays overlay message', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
 
       final context = tester.element(find.byType(Placeholder));
 
@@ -196,9 +166,7 @@ void main() {
     testWidgets('MessageBox.show displays a message in the given tone', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
       final context = tester.element(find.byType(Placeholder));
 
       MessageBox.show(context, 'Shown in a tone', StatusTone.warning);
@@ -215,9 +183,7 @@ void main() {
     testWidgets('MessageBox.showOutcome shows the outcome in its tone', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
       final context = tester.element(find.byType(Placeholder));
 
       MessageBox.showOutcome(context, const ActionOutcome.success('Done'));
@@ -234,9 +200,7 @@ void main() {
     testWidgets('MessageHelper.showError displays overlay message', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
 
       final context = tester.element(find.byType(Placeholder));
 
@@ -257,9 +221,7 @@ void main() {
     testWidgets('MessageHelper.showWarning displays overlay message', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
 
       final context = tester.element(find.byType(Placeholder));
 
@@ -280,9 +242,7 @@ void main() {
     testWidgets('MessageHelper.showInfo displays overlay message', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
 
       final context = tester.element(find.byType(Placeholder));
 
@@ -303,9 +263,7 @@ void main() {
     testWidgets('closing an overlay message removes it at once', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
       final context = tester.element(find.byType(Placeholder));
 
       MessageBox.showError(context, 'Test error message');
@@ -323,9 +281,7 @@ void main() {
     testWidgets('an overlay message removes itself after its duration', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Placeholder())),
-      );
+      await pumpApp(tester, const Placeholder());
       final context = tester.element(find.byType(Placeholder));
 
       MessageBox.showInfo(context, 'Test info message');

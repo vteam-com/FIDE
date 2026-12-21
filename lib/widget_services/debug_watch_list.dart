@@ -50,7 +50,7 @@ class _DebugWatchListState extends ConsumerState<DebugWatchList> {
           padding: AppPadding.panelContent,
           child: AppTextField(
             controller: _expression,
-            hintText: AppStrings.addWatchExpression,
+            hintText: RunStrings.addWatchExpression,
             icon: AppIcon.add,
             onSubmitted: (text) {
               watches.add(text);
@@ -59,7 +59,7 @@ class _DebugWatchListState extends ConsumerState<DebugWatchList> {
           ),
         ),
         if (expressions.isEmpty)
-          const EmptyLabel(AppStrings.noWatchExpressions)
+          const EmptyLabel(RunStrings.noWatchExpressions)
         else
           DebugVariableTree(
             platform: widget.platform,
@@ -71,7 +71,7 @@ class _DebugWatchListState extends ConsumerState<DebugWatchList> {
             actionsOf: (watch) => [
               CompactIconButton(
                 icon: AppIcon.remove,
-                tooltip: 'Remove Expression',
+                tooltip: RunStrings.removeExpression,
                 onPressed: () => watches.remove(watch.name),
               ),
             ],

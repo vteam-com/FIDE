@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/file_content_reader.dart';
@@ -7,6 +6,8 @@ import 'package:fide/services/spelling_ignorer.dart';
 import 'package:fide/services/spelling_ignores.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'test_files.dart';
 
 /// A test file holding a dummy key written over several lines.
 const String _keyFile = '''
@@ -153,29 +154,28 @@ void main() {
   });
 
   group('in a project', () {
-    late Directory project;
-
-    setUp(() => project = Directory.systemTemp.createTempSync('ignores'));
-    tearDown(() => project.deleteSync(recursive: true));
+    final project = useTempDir('ignores');
 
     test('Ignore in Code leaves the places out of the check', () async {
-      final file = File(p.join(project.path, 'test', 'key_test.dart'))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(_dataFile);
-      final before = const SpellingAnalyzer().analyze(project.path);
+      final file = writeFile(
+        p.join(project().path, 'test', 'key_test.dart'),
+        _dataFile,
+      );
+      final before = const SpellingAnalyzer().analyze(project().path);
       expect(before.misspelled, containsAll(['kjbqzwx', 'uopaqzx']));
 
       final planned = await const SpellingIgnorer(reader: FileContentReader())
           .plan([for (final f in before.findings) f.location]);
       file.writeAsStringSync(planned[file.path]!);
 
-      final after = const SpellingAnalyzer().analyze(project.path);
+      final after = const SpellingAnalyzer().analyze(project().path);
       expect(after.findings, isEmpty);
     });
 
     test('skips the places of an ARB file, which holds no comment', () async {
-      final planned = await const SpellingIgnorer(reader: FileContentReader())
-          .plan([SourceLocation(p.join(project.path, 'lib', 'app_en.arb'), 2)]);
+      final planned = await const SpellingIgnorer(
+        reader: FileContentReader(),
+      ).plan([SourceLocation(p.join(project().path, 'lib', 'app_en.arb'), 2)]);
       expect(planned, isEmpty);
     });
   });

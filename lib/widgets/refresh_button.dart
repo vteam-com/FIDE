@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ class RefreshButton extends StatelessWidget {
     required this.onPressed,
     this.busy = false,
     this.shortcut,
+    this.tooltip = AppStrings.refresh,
   });
 
   /// Whether the check is running.
@@ -29,11 +31,15 @@ class RefreshButton extends StatelessWidget {
   /// tooltip; none when null.
   final SingleActivator? shortcut;
 
+  /// The action's name, telling what the check is when a menu item
+  /// running it names it too.
+  final String tooltip;
+
   @override
   Widget build(BuildContext context) {
     return TaskButton(
       icon: Icons.refresh,
-      tooltip: ShortcutHelpEntry.tooltip('Refresh', shortcut),
+      tooltip: ShortcutHelpEntry.tooltip(tooltip, shortcut),
       running: busy,
       onRun: onPressed,
     );

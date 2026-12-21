@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_view_notifier.dart';
 import 'package:fide/widget_services/file_open_actions.dart';
@@ -13,25 +14,33 @@ typedef AppCommandAction = void Function(BuildContext context, WidgetRef ref);
 /// alike.
 enum AppCommand {
   quickOpen(
-    'Go to File…',
+    RunStrings.goToFileCommand,
     AppIcon.goToFile,
     quickOpenFile,
     shortcut: AppShortcut.quickOpen,
     inProjectMenu: false,
   ),
   openFile(
-    'Open File…',
+    RunStrings.openFileCommand,
     Icons.file_open_outlined,
     _pickAndOpenFile,
     shortcut: AppShortcut.openFile,
   ),
-  openProject('Open Existing Project…', Icons.folder_open, _pickAndOpenProject),
+  openProject(
+    RunStrings.openProjectCommand,
+    AppIcon.openProject,
+    _pickAndOpenProject,
+  ),
   createProject(
-    'Create New Project…',
+    RunStrings.createProjectCommand,
     Icons.add_box_outlined,
     _showCreateProject,
   ),
-  closeProject('Close Project', Icons.folder_off_outlined, _closeProject);
+  closeProject(
+    RunStrings.closeProject,
+    Icons.folder_off_outlined,
+    _closeProject,
+  );
 
   /// The commands in their menu groups: opening files, then projects.
   static const List<List<AppCommand>> groups = [

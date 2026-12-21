@@ -1,13 +1,14 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Which previews the Preview panel lists; each value's `name` is how the
 /// choice is saved.
 enum PreviewScope {
   /// Every preview of the file selected, all rendered.
-  file('Current File', Icons.description_outlined),
+  file(EditorStrings.currentFile, Icons.description_outlined),
 
   /// Every preview of the project, collapsed, the one expanded rendered.
-  project('Project', Icons.account_tree_outlined);
+  project(EditorStrings.project, Icons.account_tree_outlined);
 
   const PreviewScope(this.label, this.icon);
 

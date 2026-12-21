@@ -10,11 +10,13 @@ class SortMembersHandler implements QuickFixHandler {
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
     if ((await request.metrics()).sourceSortIssues.isEmpty) {
-      return _nothingToDo('Members already sorted');
+      return _nothingToDo(QualityStrings.membersAlreadySorted);
     }
     final changed = await _review.sortMembers(request.projectPath);
     return (
-      summary: 'Sorted members in ${changed.length.count(AppStrings.fileNoun)}',
+      summary: QualityStrings.sortedMembersInFiles(
+        changed.length.count(AppStrings.fileNoun),
+      ),
       changedFiles: changed,
     );
   }

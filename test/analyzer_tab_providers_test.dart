@@ -57,7 +57,7 @@ ViewDialogReview _dialogs(
         location: SourceLocation(path, 1),
         shows: 'showDialog',
         fix: extractable.contains(path)
-            ? const SourceFix(AppStrings.extractDialog, [])
+            ? const SourceFix(AnalyzerStrings.extractDialog, [])
             : null,
       ),
   ],

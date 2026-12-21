@@ -21,7 +21,7 @@ class _Helper {
   final Map<String, String> reads;
 
   /// What the fix using it says: `Use scaleDown`.
-  String get label => 'Use $name';
+  String get label => AnalyzerStrings.useName(name);
 
   /// The helper [function] declares, returning [node]; null when it isn't
   /// public or passes none of its parameters to [node].

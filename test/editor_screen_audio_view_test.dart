@@ -7,28 +7,25 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/wav_codec.dart';
 import 'package:fide/widgets/audio_waveform.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'audio_test_support.dart';
-
+import 'test_files.dart';
 import 'widget_test_support.dart';
 
 void main() {
-  late Directory folder;
+  final folder = useTempDir('audio_view_');
   late FakeShell shell;
 
   /// What the editor's Save would run, as the view last reported it.
   AsyncCallback? pendingSave;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('audio_view_');
     shell = FakeShell();
     pendingSave = null;
   });
-  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Shows the audio editor of [path] and waits for it to load.
   Future<void> open(WidgetTester tester, String path) async {
@@ -36,21 +33,16 @@ void main() {
       ..physicalSize = const Size(1280, 800)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          desktopShellProvider.overrideWithValue(shell),
-          processRunnerProvider.overrideWithValue(FakeConverterRunner({})),
-        ],
-        child: MaterialApp(
-          home: Scaffold(
-            body: EditorScreenAudioView(
-              filePath: path,
-              onSaveChanged: (save) => pendingSave = save,
-            ),
-          ),
-        ),
+    await pumpApp(
+      tester,
+      EditorScreenAudioView(
+        filePath: path,
+        onSaveChanged: (save) => pendingSave = save,
       ),
+      overrides: [
+        desktopShellProvider.overrideWithValue(shell),
+        processRunnerProvider.overrideWithValue(FakeConverterRunner({})),
+      ],
     );
     await settle(tester);
   }
@@ -63,7 +55,7 @@ void main() {
   testWidgets('trims a sound, plays it and saves it over the file', (
     tester,
   ) async {
-    final path = p.join(folder.path, 'jump.wav');
+    final path = p.join(folder().path, 'jump.wav');
     File(path).writeAsBytesSync(WavCodec.encode(tone(seconds: 1)));
     await open(tester, path);
     expect(find.textContaining('8 kHz · Mono'), findsOneWidget);
@@ -102,8 +94,8 @@ void main() {
   testWidgets('opening another file saves the trim, as text is saved', (
     tester,
   ) async {
-    final path = p.join(folder.path, 'jump.wav');
-    final next = p.join(folder.path, 'land.wav');
+    final path = p.join(folder().path, 'jump.wav');
+    final next = p.join(folder().path, 'land.wav');
     File(path).writeAsBytesSync(WavCodec.encode(tone(seconds: 1)));
     File(next).writeAsBytesSync(WavCodec.encode(tone(seconds: 1)));
     await open(tester, path);
@@ -133,7 +125,7 @@ void main() {
   testWidgets('speed and pitch change the edit; Discard undoes it', (
     tester,
   ) async {
-    final path = p.join(folder.path, 'loop.wav');
+    final path = p.join(folder().path, 'loop.wav');
     File(path).writeAsBytesSync(WavCodec.encode(tone(seconds: 1, channels: 2)));
     await open(tester, path);
     expect(find.textContaining('Stereo'), findsOneWidget);
@@ -158,7 +150,7 @@ void main() {
   });
 
   testWidgets('says why a sound can not be opened', (tester) async {
-    final path = p.join(folder.path, 'broken.wav');
+    final path = p.join(folder().path, 'broken.wav');
     File(path).writeAsStringSync('not a sound');
     await open(tester, path);
     await settle(

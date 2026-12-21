@@ -64,8 +64,8 @@ class _VerdictText extends StatelessWidget {
       children: [
         Text(
           verdict.quality.needsAttention
-              ? AppStrings.needsAttention
-              : AppStrings.allChecksPass,
+              ? QualityStrings.needsAttention
+              : QualityStrings.allChecksPass,
           style: AppTextStyle.headline,
         ),
         Wrap(
@@ -77,7 +77,7 @@ class _VerdictText extends StatelessWidget {
               StatusIndicator.tone(tone, label: _countOf(tone, count)),
             if (verdict.toLookCount == 0)
               Text(
-                AppStrings.nothingWorthALook,
+                QualityStrings.nothingWorthALook,
                 style: AppTextStyle.secondary(context),
               ),
             if (allGood > 0)
@@ -93,11 +93,10 @@ class _VerdictText extends StatelessWidget {
   }
 
   /// [count] things of [tone], such as `9 warnings`.
-  static String _countOf(StatusTone tone, int count) => count.count(
-    switch (tone) {
-      StatusTone.error => AppStrings.errorNoun,
-      StatusTone.warning => AppStrings.warningNoun,
-      _ => AppStrings.noteNoun,
-    },
-  );
+  static String _countOf(StatusTone tone, int count) =>
+      count.count(switch (tone) {
+        StatusTone.error => AppStrings.errorNoun,
+        StatusTone.warning => AppStrings.warningNoun,
+        _ => AppStrings.noteNoun,
+      });
 }

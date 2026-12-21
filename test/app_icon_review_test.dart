@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// A report of two iOS slots, one still Flutter's default, with one issue.
 const AppIconReport _report = AppIconReport(
   slots: [
@@ -114,22 +116,20 @@ void main() {
   });
 
   group('AppIconInspector.review', () {
-    late Directory project;
+    final project = useTempDir('fide_review_');
 
     setUp(() {
-      project = Directory.systemTemp.createTempSync('fide_review_');
-      Directory(p.join(project.path, 'ios')).createSync();
+      Directory(p.join(project().path, 'ios')).createSync();
       final image = img.Image(width: 64, height: 48)
         ..clear(img.ColorRgb8(30, 120, 200));
-      File(p.join(project.path, 'master.png'))
+      File(p.join(project().path, 'master.png'))
           .writeAsBytesSync(img.encodePng(image));
     });
-    tearDown(() => project.deleteSync(recursive: true));
 
     test('reads the platform folders and the master image', () async {
       final review = await const AppIconInspector().review(
-        project.path,
-        masterPath: p.join(project.path, 'master.png'),
+        project().path,
+        masterPath: p.join(project().path, 'master.png'),
       );
 
       expect(review.platforms.map((platform) => platform.id), ['ios']);
@@ -138,7 +138,7 @@ void main() {
     });
 
     test('without a master there is none to show', () async {
-      final review = await const AppIconInspector().review(project.path);
+      final review = await const AppIconInspector().review(project().path);
 
       expect(review.master, isNull);
     });

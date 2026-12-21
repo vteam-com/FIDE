@@ -21,10 +21,10 @@ class ProjectQualityCard extends StatelessWidget {
     final issues = quality.issues;
     return StatCard(
       icon: TestView.quality.icon,
-      title: 'Quality',
+      title: AppStrings.quality,
       value: BadgeStatus.score(quality.score, large: true),
       rows: IssueRow.all(issues),
-      details: [if (issues.isEmpty) AppStrings.qualityAllClear],
+      details: [if (issues.isEmpty) QualityStrings.qualityAllClear],
     );
   }
 }

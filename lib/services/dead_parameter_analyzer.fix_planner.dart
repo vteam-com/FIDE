@@ -157,9 +157,9 @@ class _FixPlanner {
     _layers.check(_libraryPath, _libraryContent(), placed);
     final names = dead.map((parameter) => parameter.candidate.name).join(', ');
     return SourceFix(
-      AppStrings.removeParameter,
+      QualityStrings.removeParameter,
       placed,
-      done: 'Removed $names from $function',
+      done: QualityStrings.removedNamesFromFunctionValue(names, function),
     );
   }
 
@@ -200,7 +200,7 @@ class _FixPlanner {
         if (site.isHandWritten)
           ...site.removing(names, _relative(site.path))
         else
-          throw const _NoFix('a generated file calls it'),
+          throw const _NoFix(QualityStrings.aGeneratedFileCallsIt),
     ];
   }
 
@@ -218,7 +218,7 @@ class _FixPlanner {
     if (fields.isEmpty || declaration is! ConstructorDeclaration) return null;
     final imports = {for (final field in fields) ?field.value.importUri};
     if (imports.length > 1) {
-      throw const _NoFix('its fields\' values need several imports');
+      throw const _NoFix(QualityStrings.itsFieldsValuesNeedSeveral);
     }
     final assignments = [
       for (final field in fields)
@@ -286,7 +286,7 @@ class _FixPlanner {
       for (var j = i + 1; j < edits.length; j++) {
         final (a, b) = (edits[i], edits[j]);
         if (a.path == b.path && a != b && a.overlaps(b)) {
-          throw const _NoFix('its changes meet: fix the others first');
+          throw const _NoFix(QualityStrings.itsChangesMeetFixThe);
         }
       }
     }
@@ -357,15 +357,12 @@ class _FixPlanner {
     };
     if (element is ConstructorElement) {
       final name = element.name;
-      return name == null || name == _unnamedConstructor
+      return name == null || name == CodeTaxonomy.unnamedConstructor
           ? '${owner.substring(0, owner.length - 1)}()'
           : '$owner$name()';
     }
     return '$owner${element.name}()';
   }
-
-  /// The name of a class's unnamed constructor.
-  static const String _unnamedConstructor = 'new';
 
   /// The parameters [declaration] declares; null for none.
   static FormalParameterList? _parametersOf(AstNode declaration) =>

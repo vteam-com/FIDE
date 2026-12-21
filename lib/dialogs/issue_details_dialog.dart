@@ -103,7 +103,10 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
             if (task != null)
               [(_ /*context*/) => _status(task)]
             else if (guidance != null) ...[
-              [(_ /*context*/) => const SectionTitle(AppStrings.bestPractice)],
+              [
+                (_ /*context*/) =>
+                    const SectionTitle(QualityStrings.bestPractice),
+              ],
               [
                 (context) => MarkdownText(
                   data: guidance,
@@ -138,12 +141,12 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     return [
       [
         (_ /*context*/) =>
-            SectionTitle(AppStrings.findings, count: findings.length),
+            SectionTitle(QualityStrings.findings, count: findings.length),
       ],
       [
         (context) => task == null
             ? Text(
-                'Tap a finding to open it in the editor.',
+                QualityStrings.tapFindingToOpen,
                 style: AppTextStyle.secondary(context),
               )
             : _progress(task, findings),
@@ -175,7 +178,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
           if (succeeded) fixed += perFile[path] ?? 0;
         }
         return Text(
-          '${fixed.localized} of ${findings.length.localized} fixed',
+          QualityStrings.fixedOf(fixed.localized, findings.length.localized),
           style: AppTextStyle.secondary(context),
         );
       },
@@ -235,7 +238,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     );
   }
 
-  /// Cancel while a fix runs, Close once it ended, else Close, Copy List
+  /// Cancel while a fix runs, Close once it ended, else Close, Copy Findings
   /// (the issue as text to share with a developer or an AI agent), the
   /// quick fixes and the AI action.
   List<Widget> _actions(BlockingTask? task) {
@@ -263,11 +266,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     return [
       close,
       if (issue.findings.isNotEmpty)
-        SecondaryButton(
-          icon: AppIcon.copy,
-          label: AppStrings.copyList,
-          onPressed: () => MessageBox.copyToClipboard(context, issue.shareText),
-        ),
+        CopyButton.findings(text: () => issue.shareText, isLabeled: true),
       // The string fixes are picked per string, grouped by role
       if (StringFix.anyIn(quickFixes))
         PrimaryButton(
@@ -324,7 +323,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     if (!mounted) return;
     setState(() {
       _running = false;
-      _outcome ??= ActionOutcome.info('${fix.label}: nothing to do');
+      _outcome ??= ActionOutcome.info(QualityStrings.nothingToDo(fix.label));
     });
   }
 
@@ -333,7 +332,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   Future<void> _fixFinding(QualityFinding finding) async {
     final fix = finding.fix!;
     final path = finding.location.path;
-    final task = BlockingTask(AppStrings.applyingTheFix, confirmed: true)
+    final task = BlockingTask(QualityStrings.applyingTheFix, confirmed: true)
       ..startFile(path);
     setState(() {
       _task = task;
@@ -349,7 +348,8 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
     if (!mounted) return;
     setState(() {
       _running = false;
-      _outcome = outcome ?? ActionOutcome.info('${fix.label}: nothing to do');
+      _outcome =
+          outcome ?? ActionOutcome.info(QualityStrings.nothingToDo(fix.label));
     });
   }
 

@@ -3,10 +3,10 @@ part of 'shared_panel_utils.dart';
 /// What the project tree's context menu offers besides the [FileAction]s,
 /// changing the tree itself, in menu order.
 enum NodeAction {
-  newFile('New File…', Icons.note_add),
-  newFolder('New Folder…', Icons.create_new_folder),
-  rename(AppStrings.renameMenu, RenamePrompt.icon),
-  delete(AppStrings.delete, AppIcon.delete);
+  newFile(EditorStrings.newFileEllipsis, Icons.note_add),
+  newFolder(EditorStrings.newFolderEllipsis, Icons.create_new_folder),
+  rename(EditorStrings.renameMenu, RenamePrompt.icon),
+  delete(EditorStrings.delete, AppIcon.delete);
 
   const NodeAction(this.label, this.icon);
 

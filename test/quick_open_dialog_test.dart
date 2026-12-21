@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   const root = '/project';
   const main = '$root/lib/main.dart';
@@ -14,19 +16,16 @@ void main() {
   /// resolved to; `null` until it closes, or when dismissed.
   Future<String? Function()> open(WidgetTester tester) async {
     String? chosen;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => chosen = await QuickOpenDialog.show(
-                context,
-                rootPath: root,
-                files: files,
-              ),
-              child: const Text('Go to File'),
-            ),
+    await pumpApp(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => chosen = await QuickOpenDialog.show(
+            context,
+            rootPath: root,
+            files: files,
           ),
+          child: const Text('Go to File'),
         ),
       ),
     );

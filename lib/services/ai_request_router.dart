@@ -156,7 +156,7 @@ class AiRequestRouter {
     }
     // Models without tool calling can only suggest changes
     if (asksForChange && projectPath != null) {
-      say('${_model.name}${AppStrings.aiCannotCallTools}', isProgress: true);
+      say('${_model.name}${AiStrings.aiCannotCallTools}', isProgress: true);
     }
     return _assistant.respond(
       action,
@@ -224,7 +224,7 @@ class AiRequestRouter {
     ChatNote say, {
     bool nearDuplicates = false,
   }) async {
-    say(AppStrings.aiAnalyzingProject, isProgress: true);
+    say(AiStrings.aiAnalyzingProject, isProgress: true);
     // Near duplicates need their own settings; the others reuse the
     // overview's analysis while no file changed since
     final latest = nearDuplicates ? null : await _latest?.call(projectPath);

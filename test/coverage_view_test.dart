@@ -6,9 +6,9 @@ import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/widget_services/coverage_view.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 void main() {
   const root = '/project';
@@ -16,11 +16,10 @@ void main() {
 
   /// Pumps the view of [report].
   Future<void> pump(WidgetTester tester, CoverageReport report) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [coverageProvider.overrideWith((_) async => report)],
-        child: const MaterialApp(home: Scaffold(body: CoverageView())),
-      ),
+    await pumpApp(
+      tester,
+      const CoverageView(),
+      overrides: [coverageProvider.overrideWith((_) async => report)],
     );
     await tester.pumpAndSettle();
   }

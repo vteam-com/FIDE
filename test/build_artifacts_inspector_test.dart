@@ -5,6 +5,8 @@ import 'package:fide/services/build_artifacts_inspector.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import 'test_files.dart';
+
 /// Writes a [size]-pixel PNG at [path], creating its folder.
 File writePng(String path, int size) => File(path)
   ..createSync(recursive: true)
@@ -12,21 +14,19 @@ File writePng(String path, int size) => File(path)
 
 /// Writes the web page linking `favicon.png` and the favicon, [size] pixels.
 void writeWebFavicon(String projectPath, int size) {
-  File('$projectPath/web/index.html')
-    ..createSync(recursive: true)
-    ..writeAsStringSync('<link rel="icon" href="favicon.png"/>');
+  writeFile(
+    '$projectPath/web/index.html',
+    '<link rel="icon" href="favicon.png"/>',
+  );
   writePng('$projectPath/web/favicon.png', size);
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_build_');
 
-  setUp(() => project = Directory.systemTemp.createTempSync('fide_build_'));
-  tearDown(() => project.deleteSync(recursive: true));
-
-  test('reports an unbuilt project, with no build folder', () async {
+  test('reports an unbuilt project(), with no build folder', () async {
     final artifacts = await const BuildArtifactsInspector().inspect(
-      project.path,
+      project().path,
       FlutterPlatform.linux,
     );
 
@@ -38,7 +38,7 @@ void main() {
   /// Writes [bytes] bytes at [relative] in the project, last changed at
   /// [modified] when given.
   void writeOutput(String relative, int bytes, {DateTime? modified}) {
-    final file = File('${project.path}/$relative')
+    final file = File('${project().path}/$relative')
       ..createSync(recursive: true)
       ..writeAsBytesSync(List.filled(bytes, 0));
     if (modified != null) file.setLastModifiedSync(modified);
@@ -51,13 +51,13 @@ void main() {
     writeOutput('build/web/main.dart.js', 4096);
 
     final artifacts = await const BuildArtifactsInspector().inspect(
-      project.path,
+      project().path,
       FlutterPlatform.macos,
     );
 
     expect(
       artifacts.location,
-      '${project.path}/build/macos/Build/Products/Release/Demo.app',
+      '${project().path}/build/macos/Build/Products/Release/Demo.app',
     );
     expect(artifacts.size, '3.0 KB');
   });
@@ -82,13 +82,13 @@ void main() {
     );
 
     final artifacts = await const BuildArtifactsInspector().inspect(
-      project.path,
+      project().path,
       FlutterPlatform.android,
     );
 
     expect(
       artifacts.location,
-      '${project.path}/build/app/outputs/bundle/paidRelease/'
+      '${project().path}/build/app/outputs/bundle/paidRelease/'
       'app-paid-release.aab',
     );
     expect(artifacts.size, '3.0 KB');
@@ -101,17 +101,20 @@ void main() {
     writeOutput('build/windows/x64/CMakeFiles/cache', 4096);
     const inspector = BuildArtifactsInspector();
 
-    final linux = await inspector.inspect(project.path, FlutterPlatform.linux);
+    final linux = await inspector.inspect(
+      project().path,
+      FlutterPlatform.linux,
+    );
     final windows = await inspector.inspect(
-      project.path,
+      project().path,
       FlutterPlatform.windows,
     );
 
-    expect(linux.location, '${project.path}/build/linux/x64/release/bundle');
+    expect(linux.location, '${project().path}/build/linux/x64/release/bundle');
     expect(linux.size, '3.0 KB');
     expect(
       windows.location,
-      '${project.path}/build/windows/x64/runner/Release',
+      '${project().path}/build/windows/x64/runner/Release',
     );
     expect(windows.size, '2.0 KB');
   });
@@ -120,7 +123,7 @@ void main() {
     writeOutput('build/ios/XCBuildData/cache', 3072);
 
     final artifacts = await const BuildArtifactsInspector().inspect(
-      project.path,
+      project().path,
       FlutterPlatform.ios,
     );
 
@@ -129,37 +132,36 @@ void main() {
   });
 
   test('finds the platform output and its size', () async {
-    File('${project.path}/build/web/main.dart.js')
+    File('${project().path}/build/web/main.dart.js')
       ..createSync(recursive: true)
       ..writeAsBytesSync(List.filled(2048, 0));
 
     final artifacts = await const BuildArtifactsInspector().inspect(
-      project.path,
+      project().path,
       FlutterPlatform.web,
     );
 
-    expect(artifacts.location, '${project.path}/build/web');
+    expect(artifacts.location, '${project().path}/build/web');
     expect(artifacts.size, '2.0 KB');
     expect(artifacts.lastBuildTime, isNot(anyOf('Never', 'Unknown')));
   });
 
   test('picks the sharpest platform icon for the whole project', () async {
     const inspector = BuildArtifactsInspector();
-    expect(await inspector.projectIconPath(project.path), isNull);
+    expect(await inspector.projectIconPath(project().path), isNull);
 
-    writeWebFavicon(project.path, 16);
+    writeWebFavicon(project().path, 16);
     const set = 'macos/Runner/Assets.xcassets/AppIcon.appiconset';
-    File('${project.path}/$set/Contents.json')
-      ..createSync(recursive: true)
-      ..writeAsStringSync(
-        '{"images": ['
-        '{"size": "16x16", "scale": "1x", "filename": "small.png"},'
-        '{"size": "512x512", "scale": "1x", "filename": "brand.png"}]}',
-      );
-    writePng('${project.path}/$set/small.png', 16);
-    final macIcon = writePng('${project.path}/$set/brand.png', 512);
+    writeFile(
+      '${project().path}/$set/Contents.json',
+      '{"images": ['
+          '{"size": "16x16", "scale": "1x", "filename": "small.png"},'
+          '{"size": "512x512", "scale": "1x", "filename": "brand.png"}]}',
+    );
+    writePng('${project().path}/$set/small.png', 16);
+    final macIcon = writePng('${project().path}/$set/brand.png', 512);
 
     // The file Contents.json names, not a template file name
-    expect(await inspector.projectIconPath(project.path), macIcon.path);
+    expect(await inspector.projectIconPath(project().path), macIcon.path);
   });
 }

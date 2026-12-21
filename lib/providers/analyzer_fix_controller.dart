@@ -88,7 +88,9 @@ class AnalyzerFixController extends Notifier<Object?> {
     await _applyEdits(() async {
       for (final path in fix.created.keys) {
         if (await _reader.exists(p.join(projectPath, path))) {
-          throw StateError('$path already exists: pick another name');
+          throw StateError(
+            AnalyzerStrings.pathAlreadyExistsPickAnotherName(path),
+          );
         }
       }
       final contents = {
@@ -111,7 +113,8 @@ class AnalyzerFixController extends Notifier<Object?> {
       task?.cancelToken.throwIfCancelled();
       return files;
     });
-    return fix.done ?? 'Fixed ${count.count(AppStrings.placeNoun)}';
+    return fix.done ??
+        AnalyzerStrings.fixedPlaces(count.count(AppStrings.placeNoun));
   });
 
   /// Moves the files of [moves], with their parts, in the project at
@@ -127,7 +130,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     required Object key,
     String? packageName,
     BlockingTask? task,
-  }) => _run(key, 'move the files', () async {
+  }) => _run(key, AnalyzerStrings.moveTheFiles, () async {
     final paths = {for (final move in moves) ...move.paths};
     final absolute = ProjectPaths(projectPath).absoluteOf;
     await _applyMoves(
@@ -146,7 +149,7 @@ class AnalyzerFixController extends Notifier<Object?> {
         return files;
       },
     );
-    return 'Moved ${moves.length.count(AppStrings.fileNoun)}';
+    return AnalyzerStrings.movedFiles(moves.length.count(AppStrings.fileNoun));
   });
 
   /// Splits the file at [filePath], absolute, in the project at
@@ -163,7 +166,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     BlockingTask? task,
   }) => _run(
     key ?? filePath,
-    'split the file',
+    AnalyzerStrings.splitTheFile,
     () async => (await _splitter.split(
       projectPath: projectPath,
       filePath: filePath,
@@ -186,8 +189,7 @@ class AnalyzerFixController extends Notifier<Object?> {
     }, packageName: packageName);
     if (added.isNotEmpty) {
       throw StateError(
-        'Not fixed: it would add a Layers issue fCheck reports: '
-        '${added.first.message}',
+        AnalyzerStrings.notFixedItWouldAddA(added.first.message),
       );
     }
   }

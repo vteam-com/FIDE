@@ -31,7 +31,7 @@ class _Layers {
     final added = ImportGraph.compareIssues(_issues, after.layerIssues).added;
     if (added.isNotEmpty) {
       throw _NoFix(
-        'its import would add a Layers issue: ${added.first.message}',
+        QualityStrings.itsImportWouldAddALayers(added.first.message),
       );
     }
   }

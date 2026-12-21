@@ -1,13 +1,51 @@
+import 'package:fide/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// How long [settle] lets real work run between frames.
+const _settleStep = Duration(milliseconds: 20);
+
+/// The most frames [settle] waits for its condition.
+const _settleAttemptsMax = 100;
+
+/// The frames [settle] waits when given no condition.
+const _settleAttemptsDefault = 10;
 
 /// Lets real file and isolate work run, frame by frame, until [until]
 /// holds or a while has passed.
 Future<void> settle(WidgetTester tester, {bool Function()? until}) async {
-  for (var attempt = 0; attempt < 100; attempt++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
+  for (var attempt = 0; attempt < _settleAttemptsMax; attempt++) {
+    await tester.runAsync(() => Future<void>.delayed(_settleStep));
     await tester.pump();
-    if (until?.call() ?? attempt > 10) return;
+    if (until?.call() ?? attempt > _settleAttemptsDefault) return;
   }
+}
+
+/// [child] in a [MaterialApp] themed as FIDE ([theme], the light one by
+/// default), under a [Scaffold].
+Widget appOf(Widget child, {ThemeData? theme}) => MaterialApp(
+  theme: theme ?? AppTheme.lightTheme,
+  home: Scaffold(body: child),
+);
+
+/// Pumps [child] as the app shows it ([appOf]), within [container] when
+/// given, else a provider scope of its own with [overrides], and returns
+/// the container its providers live in. Pumps once: the caller settles.
+Future<ProviderContainer> pumpApp(
+  WidgetTester tester,
+  Widget child, {
+  List<Override> overrides = const [],
+  ProviderContainer? container,
+  ThemeData? theme,
+}) async {
+  final app = appOf(child, theme: theme);
+  await tester.pumpWidget(
+    container == null
+        ? ProviderScope(overrides: overrides, child: app)
+        : UncontrolledProviderScope(container: container, child: app),
+  );
+  return container ??
+      ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 }

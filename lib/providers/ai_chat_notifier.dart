@@ -237,7 +237,7 @@ class AiChatNotifier extends Notifier<AiChat> {
         },
       );
       if (response == null || !_holds(requestId)) return;
-      addReply(response.trim().isEmpty ? AppStrings.aiNoSuggestion : response);
+      addReply(response.trim().isEmpty ? AiStrings.aiNoSuggestion : response);
       if (selected.isReview) _switchToAsk();
     } on Exception catch (e) {
       if (_holds(requestId)) {
@@ -278,8 +278,7 @@ class AiChatNotifier extends Notifier<AiChat> {
   void _switchToAsk() {
     state = state.copyWith(action: AiAction.ask);
     addReply(
-      'Switched to ${AiAction.ask.label}: say what to fix, e.g. '
-      '"fix 1 and 3", and the changes are made in the files.',
+      AiStrings.switchedToAskLabelSayWhatTo(AiAction.ask.label),
       isProgress: true,
     );
   }

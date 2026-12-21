@@ -7,6 +7,8 @@ import 'package:fide/services/parsed_source_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// A screen built on a scaffold.
 const String _screen = '''
 import 'package:flutter/material.dart';
@@ -43,25 +45,20 @@ class Score {
 ''';
 
 void main() {
-  late Directory project;
+  final project = useTempDir('file_layout_');
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('file_layout_');
-    File(p.join(project.path, 'pubspec.yaml'))
+    File(p.join(project().path, 'pubspec.yaml'))
         .writeAsStringSync('name: demo\n');
   });
-
-  tearDown(() => project.deleteSync(recursive: true));
 
   /// Writes [files], Dart code by project-relative path, then reviews the
   /// project.
   FileLayoutReview review(Map<String, String> files) {
     for (final MapEntry(key: path, value: content) in files.entries) {
-      File(p.join(project.path, path))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
+      writeFile(p.join(project().path, path), content);
     }
-    return const FileLayoutAnalyzer().analyze(project.path);
+    return const FileLayoutAnalyzer().analyze(project().path);
   }
 
   /// [review]'s moves, as `category path -> target`.
@@ -191,6 +188,7 @@ class Details extends StatelessWidget {
       'lib/main.dart': '''
 import 'package:flutter/material.dart';
 
+
 void main() => runApp(const MaterialApp(home: Text('')));
 
 class _Splash extends StatelessWidget {
@@ -219,7 +217,7 @@ class _Tile extends StatelessWidget {
       'lib/ui/accounts_view.dart': _pureWidget,
     });
 
-    expect(const FileLayoutAnalyzer().viewsOf(project.path), {
+    expect(const FileLayoutAnalyzer().viewsOf(project().path), {
       'lib/main.dart',
       'lib/screens/accounts_view.dart',
       'lib/widgets/home_screen.dart',
@@ -228,13 +226,13 @@ class _Tile extends StatelessWidget {
     // An analysis that parsed lib already hands its files on
     expect(
       const FileLayoutAnalyzer().viewsOf(
-        project.path,
+        project().path,
         files: ParsedSourceFile.readAll(
-          p.join(project.path, 'lib'),
+          p.join(project().path, 'lib'),
           ignoreName: 'fcheck_other',
         ),
       ),
-      const FileLayoutAnalyzer().viewsOf(project.path),
+      const FileLayoutAnalyzer().viewsOf(project().path),
     );
   });
 

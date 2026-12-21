@@ -49,14 +49,14 @@ class NativeMenuBuilder {
     return PlatformMenu(
       label: AppName.short,
       menus: [
-        PlatformMenuItem(label: 'About', onSelected: _showAbout),
+        PlatformMenuItem(label: RunStrings.about, onSelected: _showAbout),
         PlatformMenuItem(
           label: AppStrings.settings,
           shortcut: AppShortcut.settings,
           onSelected: () => showSettings(ref.read),
         ),
-        const PlatformMenuItem(
-          label: 'Quit ${AppName.short}',
+        PlatformMenuItem(
+          label: RunStrings.quitApp(AppName.short),
           shortcut: AppShortcut.quit,
           onSelected: quitApp,
         ),
@@ -72,7 +72,7 @@ class NativeMenuBuilder {
       context: context,
       applicationName: AppName.short,
       applicationVersion: version,
-      applicationLegalese: '© 2025 ${AppName.short}',
+      applicationLegalese: RunStrings.copyrightOf(AppName.short),
     );
   }
 
@@ -92,11 +92,11 @@ class NativeMenuBuilder {
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(
-              label: 'Initialize Repository',
+              label: RunStrings.initializeRepository,
               onSelected: () => initProjectRepository(context, ref),
             ),
             PlatformMenuItem(
-              label: 'Refresh Status',
+              label: AppStrings.refreshGitStatus,
               shortcut: AppShortcut.refreshGitStatus,
               onSelected: () => refreshProjectGitStatus(ref),
             ),
@@ -126,7 +126,7 @@ class NativeMenuBuilder {
     final editor = ref.read(activeEditorProvider);
     final documents = ref.read(openDocumentsProvider.notifier);
     return PlatformMenu(
-      label: 'Edit',
+      label: RunStrings.edit,
       menus: [
         PlatformMenuItem(
           label: AppStrings.find,
@@ -180,7 +180,7 @@ class NativeMenuBuilder {
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(
-              label: 'Clear Terminal',
+              label: RunStrings.clearTerminal,
               shortcut: AppShortcut.clearTerminal,
               // Disabled, leaving ⌘K to the other panels, unless the
               // terminal is active
@@ -201,7 +201,7 @@ class NativeMenuBuilder {
   PlatformMenu _buildRunMenu() {
     final debug = ref.read(shownDebuggerProvider);
     return PlatformMenu(
-      label: AppStrings.run,
+      label: RunStrings.run,
       menus: [
         PlatformMenuItemGroup(
           members: [
@@ -232,7 +232,7 @@ class NativeMenuBuilder {
           ],
         ),
         PlatformMenuItem(
-          label: AppStrings.toggleBreakpoint,
+          label: RunStrings.toggleBreakpoint,
           shortcut: AppShortcut.toggleBreakpoint,
           onSelected: () => toggleBreakpointAtCaret(ref.read),
         ),
@@ -244,7 +244,7 @@ class NativeMenuBuilder {
   PlatformMenu _buildViewMenu() {
     final controller = ref.read(zoomProvider.notifier);
     return PlatformMenu(
-      label: 'View',
+      label: RunStrings.view,
       menus: [
         for (final panel in SidePanel.values)
           PlatformMenuItem(
@@ -255,12 +255,12 @@ class NativeMenuBuilder {
         PlatformMenuItemGroup(
           members: [
             PlatformMenuItem(
-              label: 'Next Left Panel Tab',
+              label: RunStrings.nextLeftPanelTab,
               shortcut: AppShortcut.nextLeftPanelTab,
               onSelected: () => nextLeftPanelTab(ref.read),
             ),
             PlatformMenuItem(
-              label: 'Next Right Panel Tab',
+              label: RunStrings.nextRightPanelTab,
               shortcut: AppShortcut.nextRightPanelTab,
               onSelected: () => nextRightPanelTab(ref.read),
             ),

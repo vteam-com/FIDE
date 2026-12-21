@@ -110,7 +110,7 @@ class DartLanguageServer implements ProjectDiagnosticsSource {
 
   bool _isDisposed = false;
 
-  final Logger _logger = Logger(AppStrings.dartLanguageServer);
+  final Logger _logger = Logger(LocalizationStrings.dartLanguageServer);
 
   late final StreamSubscription<Map<String, dynamic>> _messages;
 

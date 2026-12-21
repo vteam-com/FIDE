@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/services/pub_dev.dart';
 import 'package:fide/services/tar_archive.dart';
@@ -63,7 +64,9 @@ class PackageChangelogService {
     final info = await _pubDev.api('/api/packages/$package/versions/$version');
     final archiveUrl = info[_archiveUrlKey];
     if (archiveUrl is! String) {
-      throw FormatException('pub.dev lists no archive of $package $version');
+      throw FormatException(
+        PackageStrings.pubDevListsNoArchiveOf(package, version),
+      );
     }
     final archive = await _pubDev.get(Uri.parse(archiveUrl));
     final bytes = archive.bodyBytes;

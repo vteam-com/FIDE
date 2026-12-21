@@ -1,3 +1,4 @@
+import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/persisted_notifier.dart';
 import 'package:fide/providers/platform_service_providers.dart';
@@ -61,4 +62,22 @@ class ReloadRecordingDocuments extends OpenDocumentsNotifier {
   @override
   Future<void> reloadWritten(Iterable<String> filePaths) async =>
       reloaded.add(filePaths);
+}
+
+/// An editor saving the showing document from the content the documents
+/// recorded, through the notifier, as the real one does with no editor
+/// showing it; counting its saves.
+class DocumentSavingEditor extends ActiveEditor {
+  /// The documents saved.
+  late OpenDocumentsNotifier documents;
+
+  /// How many times it saved.
+  int saves = 0;
+
+  @override
+  Future<void> save() async {
+    saves++;
+    final active = documents.state.active!;
+    await documents.save(active.filePath, active.content);
+  }
 }

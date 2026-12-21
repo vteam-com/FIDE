@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 
 /// What a [label] names a Dart declaration as, for the AI agent, and the
@@ -16,7 +17,7 @@ enum CodeDeclarationKind {
   extension('extension', group: typeGroup),
 
   /// An extension type.
-  extensionType('extension type', group: typeGroup),
+  extensionType(EditorStrings.extensionType, group: typeGroup),
 
   /// A type alias.
   typedef('typedef', group: typeGroup),
@@ -43,7 +44,7 @@ enum CodeDeclarationKind {
   constructor('constructor'),
 
   /// A value of an enum.
-  enumValue('enum value', group: variableGroup);
+  enumValue(EditorStrings.enumValue, group: variableGroup);
 
   /// The [group] of the types a project declares.
   static const String typeGroup = 'type';

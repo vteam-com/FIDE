@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'open_project_helper.dart';
+import 'widget_test_support.dart';
 
 /// How long real time passes between frames while a move runs on disk.
 const Duration _diskStep = Duration(milliseconds: 100);
@@ -197,12 +198,7 @@ void main() {
       ],
     );
     addTearDown(explorer.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: explorer,
-        child: const MaterialApp(home: Scaffold(body: FolderPanel())),
-      ),
-    );
+    await pumpApp(tester, const FolderPanel(), container: explorer);
     await tester.tap(find.text('lib'));
     await tester.pump();
 

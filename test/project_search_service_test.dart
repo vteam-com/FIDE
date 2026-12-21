@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 void main() {
   late Directory lib;
@@ -13,9 +14,7 @@ void main() {
   setUp(() {
     lib = Directory.systemTemp.createTempSync('fide_search_');
     File(p.join(lib.path, 'a.dart')).writeAsStringSync('foo\nfood Foo\n');
-    File(p.join(lib.path, 'src', 'b.dart'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('no match\nfoo\n');
+    writeFile(p.join(lib.path, 'src', 'b.dart'), 'no match\nfoo\n');
   });
 
   tearDown(() => lib.deleteSync(recursive: true));
@@ -57,9 +56,7 @@ void main() {
 
   test('skips tool output and hidden folders', () async {
     for (final folder in ['build', '.dart_tool', '.git']) {
-      File(p.join(lib.path, folder, 'c.dart'))
-        ..createSync(recursive: true)
-        ..writeAsStringSync('foo\n');
+      writeFile(p.join(lib.path, folder, 'c.dart'), 'foo\n');
     }
 
     final ProjectSearchHits(:results) = await service.search(

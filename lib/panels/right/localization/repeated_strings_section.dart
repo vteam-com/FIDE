@@ -70,14 +70,14 @@ class _RepeatedStringsSectionState
         ? const <String, List<String>>{}
         : ref.watch(arbRepeatsProvider);
     return SectionPanel(
-      title: 'Repeated Strings',
+      title: LocalizationStrings.repeatedStrings,
       icon: Icons.format_quote,
       count: repeated.length + arbRepeats.length,
       rightWidget: repeated.isEmpty
           ? null
           : CompactTextButton(
               icon: AppIcon.fix,
-              label: AppStrings.shareStrings,
+              label: LocalizationStrings.shareStrings,
               onPressed: () => _share(repeated),
             ),
       builder: (context) => Column(
@@ -85,20 +85,21 @@ class _RepeatedStringsSectionState
         spacing: AppSpacing.medium,
         children: [
           if (repeated.isEmpty && arbRepeats.isEmpty)
-            const EmptyLabel('No string is written in several places'),
+            const EmptyLabel(LocalizationStrings.noStringIsWrittenIn),
           if (repeated.isNotEmpty) ...[
             Text(
               metrics.usesLocalization
-                  ? AppStrings.repeatedDataIds
-                  : AppStrings.repeatedTexts,
+                  ? LocalizationStrings.repeatedDataIds
+                  : LocalizationStrings.repeatedTexts,
               style: AppTextStyle.secondary(context),
             ),
             SectionList([for (final group in repeated) _branchOf(group)]),
           ],
           if (template != null && arbRepeats.isNotEmpty) ...[
             Text(
-              'The same English text under several keys of '
-              '${p.basename(template.path)}: each key is translated apart.',
+              LocalizationStrings.theSameEnglishTextUnderSeveral(
+                p.basename(template.path),
+              ),
               style: AppTextStyle.secondary(context),
             ),
             SectionList([
@@ -116,10 +117,12 @@ class _RepeatedStringsSectionState
   /// toggling the rows of its places.
   Widget _branchOf(RepeatedString group) => _branch(
     id: group.value,
-    name:
-        "'${group.value}'${AppStrings.factSeparator}"
-        "${group.places.length.count(AppStrings.placeNoun)} in "
-        '${group.fileCount.count(AppStrings.fileNoun)}',
+    name: LocalizationStrings.repeatedStringPlaces(
+      group.value,
+      AppStrings.factSeparator,
+      group.places.length.count(AppStrings.placeNoun),
+      group.fileCount.count(AppStrings.fileNoun),
+    ),
     children: () => [for (final place in group.places) _placeOf(group, place)],
   );
 
@@ -179,15 +182,16 @@ class _RepeatedStringsSectionState
     final controller = ref.read(repeatedStringsControllerProvider);
     await BlockingTaskDialog.runToOutcome(
       context,
-      title: AppStrings.shareStrings,
+      title: LocalizationStrings.shareStrings,
       step: AppStrings.planning,
       run: (task) async {
         final confirmed = await task.confirm(
-          'Names ${repeated.length.count('repeated string')} once as '
-          'constants (data ids in ${ConstantsClass.dataKeys.name}, text in '
-          '${ConstantsClass.appStrings.name}) and refers to them in each '
-          'place.',
-          confirmLabel: AppStrings.shareStrings,
+          LocalizationStrings.namesRepeatedStringsOnceAsConstantsData(
+            repeated.length.count(LocalizationStrings.repeatedString),
+            ConstantsClass.dataKeys.name,
+            ConstantsClass.appStrings.name,
+          ),
+          confirmLabel: LocalizationStrings.shareStrings,
         );
         if (!confirmed || task.isCancelled) return null;
         return controller.share(projectPath, metrics, repeated, task: task);

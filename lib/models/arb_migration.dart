@@ -27,9 +27,14 @@ class ArbMigration {
   String get summary {
     final moved = movedCode.isEmpty
         ? ''
-        : '; moved ${movedCode.join(', ')} to their own file and updated '
-              '${changedFiles.length.count(AppStrings.fileNoun)}';
-    return 'Migrated ${keys.count(AppStrings.keyNoun)} in ${locales.join(', ')} to ARB'
-        '$moved';
+        : LocalizationStrings.movedMovedCodeToTheirOwnFile(
+            movedCode.join(', '),
+            changedFiles.length.count(AppStrings.fileNoun),
+          );
+    return LocalizationStrings.migratedKeysInLocalesToArb(
+      keys.count(AppStrings.keyNoun),
+      locales.join(', '),
+      moved,
+    );
   }
 }

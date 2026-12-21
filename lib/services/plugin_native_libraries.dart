@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/services/project_config_reader.dart';
 import 'package:path/path.dart' as p;
 
 /// Reads the third-party native libraries a Flutter plugin bundles into
@@ -117,13 +118,8 @@ class PluginNativeLibraries {
       pattern.allMatches(_read(file)).map((match) => match.group(1)!);
 
   /// The text of [file]; empty when it can't be read.
-  static String _read(File file) {
-    try {
-      return file.readAsStringSync();
-    } on FileSystemException {
-      return '';
-    }
-  }
+  static String _read(File file) =>
+      ProjectConfigReader.readOrNullSync(file.path) ?? '';
 
   /// A Swift package's name from its [url]: its last path segment,
   /// without `.git`.

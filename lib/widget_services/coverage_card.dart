@@ -26,27 +26,36 @@ class CoverageCard extends StatelessWidget {
     final notMeasured = coverage.notMeasured.length;
     return StatCard(
       icon: TestView.coverage.icon,
-      title: 'Code coverage',
+      title: AppStrings.codeCoverage,
       value: coverage.measuredAt == null
-          ? StatCard.text('No report')
+          ? StatCard.text(TestStrings.noReport)
           : BadgeStatus.score(coverage.percent, large: true),
       details: [
         if (coverage.measuredAt case final measuredAt?) ...[
-          '${coverage.linesHit.localized} of '
-              '${coverage.linesFound.count(AppStrings.lineNoun)} ran',
-          'Branches: ${coverage.branchPercent}%, '
-              '${coverage.branchesHit.localized} of '
-              '${coverage.branchesFound.localized} entered',
-          'Measured ${measuredAt.timeAgo()} by Run All Tests',
+          TestStrings.linesHitOfLinesRan(
+            coverage.linesHit.localized,
+            coverage.linesFound.count(AppStrings.lineNoun),
+          ),
+          TestStrings.branchesEntered(
+            coverage.branchPercent,
+            coverage.branchesHit.localized,
+            coverage.branchesFound.localized,
+          ),
+          TestStrings.measuredByRunAllTests(measuredAt.timeAgo()),
           if (stale > 0)
-            '${stale.count(AppStrings.fileNoun)} changed since: run them again',
+            AppStrings.filesChangedSinceRunThemAgain(
+              stale.count(AppStrings.fileNoun),
+            ),
           if (notMeasured > 0)
-            '${notMeasured.count(AppStrings.fileNoun)} not loaded by any test run',
+            AppStrings.filesNotLoadedByAnyTest(
+              notMeasured.count(AppStrings.fileNoun),
+            ),
           if (coverage.ignoredPlaces > 0)
-            '${coverage.ignoredPlaces.count(AppStrings.placeNoun)} left out by '
-                'coverage:ignore comments',
+            TestStrings.placesLeftOutByCoverageIgnore(
+              coverage.ignoredPlaces.count(AppStrings.placeNoun),
+            ),
         ] else
-          'Run All Tests in the Test panel to measure it',
+          AppStrings.runAllTestsToMeasure,
       ],
     );
   }

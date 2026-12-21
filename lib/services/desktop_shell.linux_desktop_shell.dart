@@ -25,7 +25,7 @@ class LinuxDesktopShell extends DesktopShell {
   static const String _noStartupId = 'string:';
 
   @override
-  String get fileManagerName => 'File Manager';
+  String get fileManagerName => EditorStrings.fileManager;
 
   @override
   Future<void> openWithDefaultApp(String file) => _xdgOpen(file);

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/audio_clip.dart';
 
 /// Reads and writes WAV files, the format the audio editor works in.
@@ -85,7 +86,7 @@ class WavCodec {
     if (bytes.length < _riffHeaderSize ||
         _id(bytes, 0) != _riffId ||
         _id(bytes, _riffHeaderSize - _chunkFieldSize) != _waveId) {
-      throw const FormatException('Not a WAV file');
+      throw const FormatException(EditorStrings.notAWavFile);
     }
     ByteData? format;
     ByteData? samples;
@@ -103,7 +104,7 @@ class WavCodec {
       offset = body + size + (size.isOdd ? 1 : 0);
     }
     if (format == null || samples == null || format.lengthInBytes < _fmtSize) {
-      throw const FormatException('WAV file without format or samples');
+      throw const FormatException(EditorStrings.wavFileWithoutFormatOr);
     }
     return _decodeSamples(format, samples);
   }
@@ -171,7 +172,9 @@ class WavCodec {
     final blockAlign = format.getUint16(_fmtBlockAlignOffset, Endian.little);
     final read = _sampleReader(code, bits);
     if (read == null || channelCount == 0 || blockAlign == 0) {
-      throw FormatException('Unsupported WAV format $code with $bits bits');
+      throw FormatException(
+        EditorStrings.unsupportedWavFormatCodeWithBits(code, bits),
+      );
     }
     final bytesPerSample = bits ~/ _bitsPerByte;
     final frameCount = samples.lengthInBytes ~/ blockAlign;

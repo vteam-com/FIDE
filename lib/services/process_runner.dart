@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/services/login_shell_environment.dart';
 import 'package:logging/logging.dart';
 
@@ -71,14 +72,17 @@ class ProcessRunner {
   /// Runs [executable] like [run] and returns its result when it exits
   /// with [expectedExitCode].
   ///
-  /// Otherwise throws what [error] builds from the result, by default an
-  /// [Exception] naming the command, with its stderr.
+  /// Otherwise throws what [error] builds from the result; else, given
+  /// [failedAction], such as `download the model`, an [Exception] worded
+  /// as every failure shown is (`Failed to download the model: <stderr>`,
+  /// [AppStrings.failed]); else one naming the command, with its stderr.
   Future<ProcessResult> runChecked(
     String executable,
     List<String> arguments, {
     String? workingDirectory,
     bool runInShell = false,
     int expectedExitCode = 0,
+    String? failedAction,
     Object Function(ProcessResult result)? error,
   }) async {
     final result = await run(
@@ -88,9 +92,16 @@ class ProcessRunner {
       runInShell: runInShell,
     );
     if (result.exitCode == expectedExitCode) return result;
+    final stderr = '${result.stderr}'.trim();
     throw error?.call(result) ??
         Exception(
-          '$executable ${arguments.join(' ')} failed: ${result.stderr}',
+          failedAction == null
+              ? AppStrings.executableArgumentsFailedStderr(
+                  executable,
+                  arguments.join(' '),
+                  stderr,
+                )
+              : AppStrings.failed(failedAction, stderr),
         );
   }
 

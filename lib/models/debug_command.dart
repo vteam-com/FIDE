@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/debug_state.dart';
 import 'package:fide/models/debug_step.dart';
@@ -9,18 +10,18 @@ import 'package:material_ui/material_ui.dart';
 enum DebugCommand {
   /// Resumes the paused app until the next breakpoint.
   resume(
-    'Continue',
+    RunStrings.continueText,
     AppIcon.play,
     AppShortcut.debugResume,
     step: DebugStep.resume,
   ),
 
   /// Pauses the running app.
-  pause('Pause', Icons.pause_rounded, AppShortcut.debugPause),
+  pause(RunStrings.pause, Icons.pause_rounded, AppShortcut.debugPause),
 
   /// Runs the paused app to the next line, over the calls.
   stepOver(
-    'Step Over',
+    RunStrings.stepOver,
     Icons.redo_rounded,
     AppShortcut.debugStepOver,
     step: DebugStep.over,
@@ -28,7 +29,7 @@ enum DebugCommand {
 
   /// Runs the paused app into the call on its line.
   stepInto(
-    'Step Into',
+    RunStrings.stepInto,
     Icons.arrow_downward_rounded,
     AppShortcut.debugStepInto,
     step: DebugStep.into,
@@ -36,7 +37,7 @@ enum DebugCommand {
 
   /// Runs the paused app until its function returns.
   stepOut(
-    'Step Out',
+    RunStrings.stepOut,
     Icons.arrow_upward_rounded,
     AppShortcut.debugStepOut,
     step: DebugStep.out,

@@ -5,6 +5,8 @@ import 'package:fide/services/cspell_words.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 void main() {
   group('JsoncWordList', () {
     const list = JsoncWordList('cSpell.words');
@@ -68,21 +70,16 @@ void main() {
   });
 
   group('CspellWords', () {
-    late Directory project;
-
-    setUp(() => project = Directory.systemTemp.createTempSync('fide_cspell_'));
-    tearDown(() => project.deleteSync(recursive: true));
+    final project = useTempDir('fide_cspell_');
 
     /// The project file at the relative [path].
-    File file(String path) => File(p.join(project.path, path));
+    File file(String path) => File(p.join(project().path, path));
 
     /// Writes what adding [words] to the project's list plans.
     void add(List<String> words) {
       for (final MapEntry(key: path, value: text)
-          in const CspellWords().added(project.path, words).entries) {
-        File(path)
-          ..createSync(recursive: true)
-          ..writeAsStringSync(text);
+          in const CspellWords().added(project().path, words).entries) {
+        writeFile(path, text);
       }
     }
 
@@ -93,7 +90,7 @@ void main() {
         file('cspell.json').readAsStringSync(),
         '{\n  "version": "0.2",\n  "words": [\n    "texel"\n  ]\n}\n',
       );
-      expect(const CspellWords().read(project.path), {'texel'});
+      expect(const CspellWords().read(project().path), {'texel'});
     });
 
     test("writes to VS Code's settings when the project has them", () {
@@ -122,7 +119,7 @@ void main() {
         file('cspell.config.yaml').readAsStringSync(),
         'words:\n  - Alpha\n  - zeta\n',
       );
-      expect(const CspellWords().read(project.path), {'alpha', 'zeta'});
+      expect(const CspellWords().read(project().path), {'alpha', 'zeta'});
     });
   });
 }

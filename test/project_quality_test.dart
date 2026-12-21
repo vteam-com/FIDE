@@ -12,7 +12,7 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'project_maintenance_test.dart' show FakeRunRunner;
+import 'fake_process_runner.dart';
 
 /// `dart analyze` reporting an error and two warnings, piped as FIDE
 /// runs it, then an info as a terminal shows it.
@@ -216,9 +216,9 @@ void main() {
 
   group('DartAnalyzer', () {
     test('reads the output whatever problems it found', () async {
-      final runner = FakeRunRunner({
-        _command: ProcessResult(0, 3, _report, ''),
-      });
+      final runner = ScriptedProcessRunner(
+        results: {_command: ProcessResult(0, 3, _report, '')},
+      );
 
       final analysis = await DartAnalyzer(runner).analyze('/demo');
 
@@ -228,9 +228,9 @@ void main() {
     });
 
     test('fails with what dart printed when it did not analyze', () {
-      final runner = FakeRunRunner({
-        _command: ProcessResult(0, 64, '', 'no SDK'),
-      });
+      final runner = ScriptedProcessRunner(
+        results: {_command: ProcessResult(0, 64, '', 'no SDK')},
+      );
 
       expect(
         DartAnalyzer(runner).analyze('/demo'),

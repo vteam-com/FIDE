@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   const firstLine = 'first line';
   const middleLine = '  middle line';
@@ -23,18 +25,15 @@ void main() {
     final controller = CodeForgeController()
       ..text = text
       ..readOnly = readOnly;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          // CodeForge's caret blinks for ever, as in the editor
-          body: TickerMode(
-            enabled: false,
-            child: CodeForge(
-              controller: controller,
-              keyboardShotcuts: EditorShortcuts.of(controller),
-              codeForgeFeatures: CodeForgeFeatures(autoFocus: true),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      // CodeForge's caret blinks for ever, as in the editor
+      TickerMode(
+        enabled: false,
+        child: CodeForge(
+          controller: controller,
+          keyboardShotcuts: EditorShortcuts.of(controller),
+          codeForgeFeatures: CodeForgeFeatures(autoFocus: true),
         ),
       ),
     );

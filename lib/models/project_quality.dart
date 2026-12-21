@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -45,9 +46,14 @@ class ProjectQuality {
     final first = issues.firstOrNull;
     final others = issues.length - 1;
     return [
-      'Quality $score%',
+      QualityStrings.qualityScore(score),
       if (first != null)
-        others > 0 ? '${first.label} (+${others.localized} more)' : first.label,
+        others > 0
+            ? QualityStrings.firstLabelLocalizedMore(
+                first.label,
+                others.localized,
+              )
+            : first.label,
     ].join('\n');
   }
 }

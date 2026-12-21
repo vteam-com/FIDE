@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/services/arb_service.dart';
@@ -22,9 +23,7 @@ class L10nGenerator {
       FlutterSdk.executable,
       [DataKeys.genL10n],
       workingDirectory: projectPath,
-      error: (result) => Exception(
-        'Failed to generate localization classes: ${result.stderr}',
-      ),
+      failedAction: LocalizationStrings.generateLocalizationClassesAction,
     );
   }
 

@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -6,24 +5,20 @@ import 'package:fide/services/spelling_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-void main() {
-  late Directory project;
+import 'test_files.dart';
 
-  setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_spelling_');
-  });
-  tearDown(() => project.deleteSync(recursive: true));
+void main() {
+  final project = useTempDir('fide_spelling_');
 
   /// Writes [content] at the project-relative [path].
-  void write(String path, String content) => File(p.join(project.path, path))
-    ..createSync(recursive: true)
-    ..writeAsStringSync(content);
+  void write(String path, String content) =>
+      writeFile(p.join(project().path, path), content);
 
   test('reports unknown words of lib and test, and scores the rest', () {
     write('lib/a.dart', 'class Widget {}\n// the adaptive landsacpe here\n');
     write('test/a_test.dart', 'void main() {}\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.findings.map((finding) => finding.word), ['landsacpe']);
     expect(report.findings.single.location.line, 2);
@@ -42,7 +37,7 @@ void main() {
       '{\n  // VS Code keeps comments\n  "cSpell.words": [\n    "Ollama",\n  ],\n}\n',
     );
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.misspelled, ['zorgle']);
   });
@@ -50,7 +45,7 @@ void main() {
   test("Dart's keywords are known words", () {
     write('lib/a.dart', 'typedef A = int;\n// rethrow, covariant, mixin\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.findings, isEmpty);
   });
@@ -59,7 +54,7 @@ void main() {
     write('lib/a.dart', '// testx here\n');
     write('cspell.config.yaml', 'version: "0.2"\nwords:\n  - testx\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.findings, isEmpty);
   });
@@ -67,7 +62,7 @@ void main() {
   test('generated localizations are not checked, as they are not English', () {
     write('lib/l10n/generated/app_localizations_fr.dart', '// votre supprim\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.findings, isEmpty);
     expect(report.wordsChecked, 0);
@@ -84,7 +79,7 @@ void main() {
     );
     write('lib/a.dart', '// Generated in a landsacpe\nconst y = 2;\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.findings.map((finding) => finding.location.path), [
       endsWith('a.dart'),
@@ -104,7 +99,7 @@ void main() {
           '}\n',
     );
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     // The package's grid, its parameter and the overridden method are
     // not the project's; its own misspelled method and folder are
@@ -116,7 +111,7 @@ void main() {
     write('lib/l10n/app_en.arb', '{\n  "title": "The landsacpe"\n}\n');
     write('lib/l10n/app_fr.arb', '{\n  "title": "Le paysage"\n}\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.findings.map((finding) => finding.word), ['landsacpe']);
     expect(p.basename(report.findings.single.location.path), 'app_en.arb');
@@ -127,7 +122,7 @@ void main() {
     write('l10n.yaml', 'arb-dir: lib/l10n\ntemplate-arb-file: app_fr.arb\n');
     write('lib/l10n/app_fr.arb', '{\n  "title": "Le paysage"\n}\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.findings, isEmpty);
   });
@@ -148,7 +143,7 @@ void main() {
     write('lib/a.dart', '// the adaptive landscape\n');
     write('test/a_test.dart', '// the landsacpe test\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.misspelled, ['landsacpe']);
     expect(report.appMisspelled, isEmpty);
@@ -160,7 +155,7 @@ void main() {
     write('lib/a.dart', '// the landsacpe\n');
     write('test/a_test.dart', '// the landsacpe test\n');
 
-    final report = const SpellingAnalyzer().analyze(project.path);
+    final report = const SpellingAnalyzer().analyze(project().path);
 
     expect(report.appMisspelled, ['landsacpe']);
     expect(report.testMisspelled, isEmpty);
@@ -171,9 +166,9 @@ void main() {
     write('lib/a.dart', '// the adaptive landsacpe here\n');
     const analyzer = SpellingAnalyzer();
 
-    final first = await analyzer.analyzeOffThread(project.path);
+    final first = await analyzer.analyzeOffThread(project().path);
     write('lib/b.dart', '// another landsacpe\n');
-    final second = await analyzer.analyzeOffThread(project.path);
+    final second = await analyzer.analyzeOffThread(project().path);
 
     expect(first.findings.single.suggestion, 'landscape');
     expect(second.findings, hasLength(2));
@@ -181,6 +176,6 @@ void main() {
       second.findings.map((finding) => finding.suggestion),
       everyElement('landscape'),
     );
-    expect(second.score, analyzer.analyze(project.path).score);
+    expect(second.score, analyzer.analyze(project().path).score);
   });
 }

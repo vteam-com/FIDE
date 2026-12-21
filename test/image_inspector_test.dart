@@ -7,14 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
-void main() {
-  late Directory folder;
+import 'test_files.dart';
 
-  setUp(() => folder = Directory.systemTemp.createTempSync('fide_image_'));
-  tearDown(() => folder.deleteSync(recursive: true));
+void main() {
+  final folder = useTempDir('fide_image_');
 
   String write(String name, List<int> bytes) {
-    final path = p.join(folder.path, name);
+    final path = p.join(folder().path, name);
     File(path).writeAsBytesSync(bytes);
     return path;
   }

@@ -17,7 +17,6 @@ import 'package:fide/models/dead_parameter_kind.dart';
 import 'package:fide/models/dead_parameter_report.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
-import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_edit.dart';
@@ -153,10 +152,6 @@ class DeadParameterAnalyzer {
 
   /// Whether the project at [projectPath] is an app (`publish_to: none`),
   /// whose callers are all in the project; true without a pubspec.
-  static bool _isApp(String projectPath) {
-    final content = ProjectConfigReader.readIfExistsSync(
-      ProjectPaths(projectPath).pubspec,
-    );
-    return content == null || Pubspec.parse(content).isApp;
-  }
+  static bool _isApp(String projectPath) =>
+      ProjectConfigReader.pubspecIn(projectPath)?.isApp ?? true;
 }

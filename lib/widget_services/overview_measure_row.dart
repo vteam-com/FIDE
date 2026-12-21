@@ -41,7 +41,7 @@ class OverviewMeasureRow extends ConsumerWidget {
       actions: [
         CompactIconButton(
           icon: AppIcon.review,
-          tooltip: AppStrings.review,
+          tooltip: QualityStrings.review,
           onPressed: review,
         ),
       ],

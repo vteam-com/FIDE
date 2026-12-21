@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/string_review.dart';
@@ -39,7 +40,7 @@ class QuickFixRunner {
 
   /// The step a fix starts at, analyzing the project's current files,
   /// which the dialog blocking the app shows first.
-  static const String analyzingStep = 'Analyzing the project…';
+  static const String analyzingStep = QualityStrings.analyzingTheProject;
 
   /// Analyzes the project with fCheck.
   final CodeReview review;
@@ -89,7 +90,9 @@ class QuickFixRunner {
     onFilesDone,
   }) async {
     final handler = handlers[fix];
-    if (handler == null) throw StateError('${fix.label} has no handler');
+    if (handler == null) {
+      throw StateError(QualityStrings.fixLabelHasNoHandler(fix.label));
+    }
     return handler.run(
       QuickFixRequest(
         projectPath: projectPath,

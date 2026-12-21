@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/action_guard.dart';
@@ -12,7 +11,6 @@ import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_mover.dart';
@@ -21,7 +19,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'class_split_test_support.dart';
 import 'disk_services.dart';
+import 'test_files.dart';
 
 /// A split of `lib/card.dart` writing it and a new file, emptying a part
 /// file.
@@ -30,22 +30,6 @@ const ClassSplitResult _split = ClassSplitResult(
   createdFiles: ['/p/lib/deck.dart'],
   mergedFiles: {'/p/lib/card.state.dart': '/p/lib/card.dart'},
 );
-
-/// A [ClassSplitService] planning [result] for any file.
-class _FakeSplitter extends ClassSplitService {
-  _FakeSplitter(this.result)
-    : super(() async => '', const CodeFormatter(ProcessRunner()));
-
-  /// The split planned.
-  final ClassSplitResult result;
-
-  @override
-  Future<ClassSplitResult> plan({
-    required String projectPath,
-    required String filePath,
-    bool statesOnly = false,
-  }) async => result;
-}
 
 /// Edits as planned, writing nothing: records into [written] the files a
 /// move writes and into [deleted] those it deletes, once the plan is
@@ -93,7 +77,9 @@ AnalyzerFixController _splitting(
       codeFormatterProvider.overrideWithValue(
         const CodeFormatter(ProcessRunner()),
       ),
-      classSplitServiceProvider.overrideWithValue(_FakeSplitter(_split)),
+      classSplitServiceProvider.overrideWithValue(
+        FakeSplitter.planning(_split),
+      ),
       fileMoverProvider.overrideWithValue(
         FileMover(
           listDartFiles: listDartFiles ?? (_) async => const [],
@@ -140,15 +126,11 @@ void main() {
     expect(deleted, isEmpty);
   });
 
-  late Directory project;
+  final project = useTempDir('fide_analyzer_fix_');
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_analyzer_fix_');
-    File(p.join(project.path, 'lib', 'card.dart'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('class Card {}\n');
+    writeFile(p.join(project().path, 'lib', 'card.dart'), 'class Card {}\n');
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('a move cancelled once planned writes and deletes nothing', () async {
     final written = <String>[];
@@ -163,7 +145,7 @@ void main() {
     final task = BlockingTask('Moving')..cancel();
 
     final outcome = await controller.move(
-      project.path,
+      project().path,
       const [
         FileMove(
           category: CodeCategory.widgets,

@@ -6,57 +6,57 @@ part of 'git_repo_controller.dart';
 abstract final class GitMessages {
   /// Outcome of making the project a repository.
   static const GitOutcome initRepository = GitOutcome(
-    succeeded: 'Git repository initialized successfully',
-    action: 'initialize the Git repository',
+    succeeded: GitStrings.gitRepositoryInitializedSuccessfully,
+    action: GitStrings.initializeTheGitRepository,
   );
 
   /// Outcome of staging files.
   static const GitOutcome stage = GitOutcome(
-    succeeded: 'Files staged successfully',
-    action: 'stage the files',
+    succeeded: GitStrings.filesStagedSuccessfully,
+    action: GitStrings.stageTheFiles,
   );
 
   /// Outcome of unstaging files.
   static const GitOutcome unstage = GitOutcome(
-    succeeded: 'Files unstaged successfully',
-    action: 'unstage the files',
+    succeeded: GitStrings.filesUnstagedSuccessfully,
+    action: GitStrings.unstageTheFiles,
   );
 
   /// Outcome of discarding changes.
   static const GitOutcome discard = GitOutcome(
-    succeeded: 'Changes discarded successfully',
-    action: 'discard the changes',
+    succeeded: GitStrings.changesDiscardedSuccessfully,
+    action: GitStrings.discardTheChanges,
   );
 
   /// Outcome of committing.
   static const GitOutcome commit = GitOutcome(
-    succeeded: 'Changes committed successfully',
-    action: 'commit the changes',
+    succeeded: GitStrings.changesCommittedSuccessfully,
+    action: GitStrings.commitTheChanges,
   );
 
   /// Outcome of amending the last commit.
   static const GitOutcome amend = GitOutcome(
-    succeeded: 'Last commit amended successfully',
-    action: 'amend the last commit',
+    succeeded: GitStrings.lastCommitAmendedSuccessfully,
+    action: GitStrings.amendTheLastCommit,
   );
 
   /// Outcome of pushing.
   static const GitOutcome push = GitOutcome(
-    succeeded: 'Changes pushed successfully',
-    action: 'push the changes',
+    succeeded: GitStrings.changesPushedSuccessfully,
+    action: GitStrings.pushTheChanges,
   );
 
   /// Outcome of pulling.
   static const GitOutcome pull = GitOutcome(
-    succeeded: 'Changes pulled successfully',
-    action: 'pull the changes',
+    succeeded: GitStrings.changesPulledSuccessfully,
+    action: GitStrings.pullTheChanges,
   );
 
   /// What reading the repository's status does, as a failure words it.
-  static const String readStatus = 'get the Git status';
+  static const String readStatus = GitStrings.getTheGitStatus;
 
   /// What reading the staged diff does, as a failure words it.
-  static const String readStagedDiff = 'get the staged diff';
+  static const String readStagedDiff = GitStrings.getTheStagedDiff;
 
   /// Words [error] from loading the repository: a [GitException] as the
   /// failed status read, anything else as it describes itself.

@@ -1,17 +1,15 @@
-import 'dart:io';
 
 import 'package:fide/services/file_entry_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_files.dart';
+
 void main() {
-  late Directory root;
+  final root = useTempDir('fide_entries_');
   const files = FileEntryService();
 
-  setUp(() => root = Directory.systemTemp.createTempSync('fide_entries_'));
-  tearDown(() => root.deleteSync(recursive: true));
-
   test('creates, renames and deletes files and folders', () async {
-    final folder = '${root.path}/a/b';
+    final folder = '${root().path}/a/b';
     final file = '$folder/x.dart';
 
     await files.create(folder, isDirectory: true);
@@ -24,7 +22,7 @@ void main() {
     expect(files.exists(file), false);
     expect(files.exists('$folder/y.dart'), true);
 
-    await files.delete('${root.path}/a', isDirectory: true);
+    await files.delete('${root().path}/a', isDirectory: true);
     expect(files.exists(folder), false);
     expect(files.folderExists(folder), false);
   });

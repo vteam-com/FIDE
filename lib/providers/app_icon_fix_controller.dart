@@ -74,22 +74,26 @@ class AppIconFixController extends Notifier<Set<String>> {
     final failures = <String>[];
     var source = masterPath;
     if (fixMaster) {
-      task?.report('Rewriting the master image…');
+      task?.report(QualityStrings.rewritingTheMasterImage);
       try {
         source = await _fixer.fixMaster(masterPath);
         written.add(source);
         _masterChoice.set(source);
       } on AppIconFixException catch (e) {
-        failures.add('Master image: ${ReadableError.describe(e)}');
+        failures.add(
+          QualityStrings.masterImageError(ReadableError.describe(e)),
+        );
       } on IOException catch (e) {
         _logger.warning('Master image not rewritten: $e');
-        failures.add('Master image: ${ReadableError.describe(e)}');
+        failures.add(
+          QualityStrings.masterImageError(ReadableError.describe(e)),
+        );
       }
       _update({...state}..remove(masterId));
     }
     for (final platform in platforms) {
       if (task?.isCancelled ?? false) break;
-      task?.report('Writing the ${platform.label} icons…');
+      task?.report(QualityStrings.writingThePlatformLabelIcons(platform.label));
       try {
         final files = await _fixer.fix(
           projectPath,
@@ -112,7 +116,9 @@ class AppIconFixController extends Notifier<Set<String>> {
     await _reloadWritten(written);
     return failures.isEmpty
         ? ActionOutcome.success(
-            'Wrote ${written.length.count(AppStrings.fileNoun)}',
+            QualityStrings.wroteFiles(
+              written.length.count(AppStrings.fileNoun),
+            ),
           )
         : ActionOutcome.failure(failures.join('\n'));
   }

@@ -2,8 +2,9 @@ import 'dart:ui';
 
 import 'package:fide/panels/center/editor/editor_screen_image_view.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'widget_test_support.dart';
 
 void main() {
   testWidgets('a trackpad pinch zooms the image and the percent resets it', (
@@ -13,14 +14,9 @@ void main() {
       ..physicalSize = const Size(1280, 800)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: EditorScreenImageView(filePath: 'assets/app.png'),
-          ),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const EditorScreenImageView(filePath: 'assets/app.png'),
     );
     expect(find.text('100%'), findsOneWidget);
 
@@ -44,14 +40,9 @@ void main() {
       ..physicalSize = const Size(300, 800)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: EditorScreenImageView(filePath: 'assets/app.png'),
-          ),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const EditorScreenImageView(filePath: 'assets/app.png'),
     );
     expect(tester.takeException(), isNull);
     expect(find.text('100%'), findsOneWidget);

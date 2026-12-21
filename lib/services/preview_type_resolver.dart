@@ -8,9 +8,8 @@ import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/preview_scanner.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
-import 'package:logging/logging.dart';
-import 'package:path/path.dart' as p;
 
 /// A type a library sees: its [name], the file declaring it ([path]) and
 /// its [scan], the [library] whose imports resolve the names its
@@ -47,8 +46,6 @@ typedef _Scope = ({
 /// It reads files synchronously and keeps what it parsed, so it runs in a
 /// background isolate, for one task.
 class PreviewTypeResolver {
-  static final Logger _logger = Logger('PreviewTypeResolver');
-
   /// Creates the resolver of a project whose packages are [packages] and
   /// whose own Dart files are [projectFiles]; it reads a file from
   /// [contents] when listed there, else from disk.
@@ -65,12 +62,10 @@ class PreviewTypeResolver {
     List<String> projectFiles = const [],
     Map<String, String> contents = const {},
   }) {
-    final configPath = p.join(projectPath, DartPackageConfig.file);
-    final config = _read(configPath);
     return PreviewTypeResolver(
-      packages: config.isEmpty
-          ? const DartPackageConfig()
-          : DartPackageConfig.parse(config, configPath: configPath),
+      packages:
+          ProjectConfigReader.packageConfigIn(projectPath) ??
+          const DartPackageConfig(),
       projectFiles: projectFiles,
       contents: contents,
     );
@@ -278,12 +273,6 @@ class PreviewTypeResolver {
   }
 
   /// The content of the file at [path]; empty when it can't be read.
-  static String _read(String path) {
-    try {
-      return File(path).readAsStringSync();
-    } on FileSystemException catch (error) {
-      _logger.fine('Could not read $path: $error');
-      return '';
-    }
-  }
+  static String _read(String path) =>
+      ProjectConfigReader.readOrNullSync(path) ?? '';
 }

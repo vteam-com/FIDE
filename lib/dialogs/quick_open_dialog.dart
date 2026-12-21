@@ -1,7 +1,10 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quick_open_matcher.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/empty_state.dart';
+import 'package:fide/widgets/lazy_row_reveal.dart';
+import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +54,10 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
   );
 
   late List<String> _results = _rank('');
+
+  /// Scrolls the results, to reveal a selected row not built yet.
+  final ScrollController _scrollController = ScrollController();
+
   int _selected = 0;
 
   /// Key of the selected row, to scroll it into view.
@@ -58,6 +65,7 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -73,7 +81,7 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
         AppSpacing.huge,
       ),
       child: SizedBox(
-        width: AppSize.quickOpenWidth,
+        width: AppSize.contentWidth,
         child: CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
@@ -89,7 +97,7 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
                 padding: AppPadding.panelContent,
                 child: AppTextField(
                   controller: _controller,
-                  hintText: 'Search files by name',
+                  hintText: EditorStrings.searchFilesByName,
                   icon: AppIcon.goToFile,
                   autofocus: true,
                   onChanged: _onQueryChanged,
@@ -98,19 +106,12 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
               ),
               if (_results.isEmpty)
                 // Padded by itself
-                const EmptyState(message: 'No matching files')
+                const EmptyState(message: EditorStrings.noMatchingFiles)
               else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxHeight: AppSize.quickOpenMaxListHeight,
-                  ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < _results.length; i++) _row(i),
-                      ],
-                    ),
-                  ),
+                SectionList.builder(
+                  controller: _scrollController,
+                  itemCount: _results.length,
+                  itemBuilder: (_ /*context*/, index) => _row(index),
                 ),
             ],
           ),
@@ -127,7 +128,17 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
     setState(() => _selected = (_selected + delta) % _results.length);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final rowContext = _selectedKey.currentContext;
-      if (rowContext == null) return;
+      if (rowContext == null) {
+        // Out of the rows built, such as the first after the last
+        revealLazyRow(
+          key: _selectedKey,
+          controller: _scrollController,
+          indexOf: () => _selected,
+          rowCount: () => _results.length,
+          isMounted: () => mounted,
+        );
+        return;
+      }
       Scrollable.ensureVisible(
         rowContext,
         alignmentPolicy: _selected > previous

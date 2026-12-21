@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,9 +29,9 @@ class ThemeModeButtons extends StatelessWidget {
         ThemeMode.dark => Icons.dark_mode,
       }),
       label: (mode) => switch (mode) {
-        ThemeMode.system => 'System',
-        ThemeMode.light => 'Light',
-        ThemeMode.dark => 'Dark',
+        ThemeMode.system => AppStrings.system,
+        ThemeMode.light => AppStrings.light,
+        ThemeMode.dark => AppStrings.dark,
       },
       onSelected: onSelected,
     );

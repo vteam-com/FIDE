@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,7 @@ class FilterField extends StatelessWidget {
   const FilterField({
     super.key,
     required this.controller,
-    this.hintText = 'Filter…',
+    this.hintText = AppStrings.filter,
   });
 
   /// Holds the query; listeners see every change, including clearing.

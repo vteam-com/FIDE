@@ -15,19 +15,16 @@ abstract final class InspectorJson {
   static const String _file = 'file';
   static const String _flexFactor = 'flexFactor';
   static const String _flexFit = 'flexFit';
-  static const String _height = 'height';
 
   /// The levels of the properties left out: those hidden, and those at
   /// their default value, as DevTools leaves them out.
   static const Set<String> _quietLevels = {'hidden', 'fine'};
   static const String _level = 'level';
-  static const String _line = 'line';
   static const String _properties = 'properties';
   static const String _size = 'size';
   static const String _textPreview = 'textPreview';
   static const String _valueId = 'valueId';
   static const String _widgetRuntimeType = 'widgetRuntimeType';
-  static const String _width = 'width';
 
   /// The details of the widget [id]: its properties from the details
   /// subtree [details], its layout from the layout explorer's node
@@ -44,8 +41,8 @@ abstract final class InspectorJson {
               if (!_quietLevels.contains(map[_level]))
                 InspectorProperty(name, '${map[_description] ?? ''}'),
       ],
-      width: _number(size?[_width]),
-      height: _number(size?[_height]),
+      width: _number(size?[DataKeys.width]),
+      height: _number(size?[DataKeys.height]),
       constraints: _map(layoutMap?[_constraints])?[_description] as String?,
       flexFactor: layoutMap?[_flexFactor] as int?,
       flexFit: layoutMap?[_flexFit] as String?,
@@ -81,7 +78,7 @@ abstract final class InspectorJson {
   static SourceLocation? _location(Object? json) {
     final map = _map(json);
     final uri = Uri.tryParse('${map?[_file]}');
-    final line = map?[_line];
+    final line = map?[DataKeys.line];
     if (uri == null || uri.scheme != DataKeys.fileScheme || line is! int) {
       return null;
     }

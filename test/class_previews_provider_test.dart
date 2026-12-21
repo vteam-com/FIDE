@@ -6,15 +6,7 @@ import 'package:fide/services/preview_scanner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A controller showing [shown] without scanning or running a host.
-class _FakeController extends PreviewController {
-  _FakeController(this.shown);
-
-  final PreviewState shown;
-
-  @override
-  PreviewState build() => shown;
-}
+import 'fake_preview_controller.dart';
 
 const String _path = '/p/lib/badge.dart';
 
@@ -39,7 +31,9 @@ Widget badgePreview() => const Badge();
   List<(int, String)> previewsOf(PreviewState shown, String className) {
     final container = ProviderContainer(
       overrides: [
-        previewControllerProvider.overrideWith(() => _FakeController(shown)),
+        previewControllerProvider.overrideWith(
+          () => FakePreviewController(shown),
+        ),
       ],
     );
     addTearDown(container.dispose);

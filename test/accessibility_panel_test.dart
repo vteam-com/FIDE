@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'open_project_helper.dart';
+import 'widget_test_support.dart';
 
 /// The open project.
 const String _project = '/p';
@@ -70,14 +71,11 @@ void main() {
     );
     addTearDown(container.dispose);
     openProjectAt(container, _project);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const Scaffold(body: AccessibilityPanel(projectPath: _project)),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const AccessibilityPanel(projectPath: _project),
+      container: container,
+      theme: AppTheme.lightTheme,
     );
     await tester.pumpAndSettle();
 

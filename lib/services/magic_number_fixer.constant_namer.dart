@@ -103,14 +103,11 @@ class _ConstantNamer {
       switch (parameter?.enclosingElement) {
         ConstructorElement(:final enclosingElement, :final name) => [
           ?enclosingElement.name,
-          if (name != null && name != _unnamedConstructor) name,
+          if (name != null && name != CodeTaxonomy.unnamedConstructor) name,
         ],
         ExecutableElement(:final name?) => [name],
         _ => const [],
       };
-
-  /// The name the element model gives an unnamed constructor.
-  static const String _unnamedConstructor = 'new';
 
   /// The last name [expression] reads: `size` for `widget.size`; null for
   /// an expression naming nothing.

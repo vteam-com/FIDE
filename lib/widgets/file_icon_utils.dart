@@ -10,14 +10,29 @@ class FileIconUtils {
   static Widget ofPath(String path, {double size = AppIconSize.medium}) =>
       getFileIcon(FileSystemItem.fromPath(path), size: size);
 
-  /// Returns an icon widget for the provided file item and extension.
+  /// A folder's glyph, alike in every tree, menu and drag: filled while
+  /// [isOpen], outlined when closed, in [color], the primary color when
+  /// null.
+  static Widget folder({
+    bool isOpen = true,
+    Color? color,
+    double size = AppIconSize.medium,
+  }) => Builder(
+    builder: (context) => Icon(
+      isOpen ? Icons.folder : Icons.folder_outlined,
+      size: size,
+      color: color ?? Theme.of(context).colorScheme.primary,
+    ),
+  );
+
+  /// Returns an icon widget for the provided file item and extension: a
+  /// [folder] for a directory.
   static Widget getFileIcon(
     FileSystemItem item, {
     double size = AppIconSize.medium,
   }) {
-    final category = !item.isDirectory
-        ? FileTypeUtils.categoryOf(item.path)
-        : FileCategory.other;
+    if (item.isDirectory) return folder(size: size);
+    final category = FileTypeUtils.categoryOf(item.path);
     final fallback = Icon(iconOf(category), size: size);
     if (category == FileCategory.dart) {
       // A missing asset, e.g. a build cleaned under a running app, falls

@@ -17,17 +17,23 @@ class SplitClassesHandler implements QuickFixHandler {
       for (final file in metrics.fileMetrics)
         if (!file.isOneClassPerFileCompliant) metrics.absolutePathOf(file.path),
     ];
-    if (paths.isEmpty) return _nothingToDo('Every file has one public class');
+    if (paths.isEmpty) {
+      return _nothingToDo(QualityStrings.everyFileHasOnePublic);
+    }
     if (!await request.confirm(
-      'Split ${paths.length.count(AppStrings.fileNoun)} declaring more than one public '
-      'class? ${QuickFix.splitClasses.purpose.capitalized}.',
+      QualityStrings.splitFilesDeclaringMoreThanOne(
+        paths.length.count(AppStrings.fileNoun),
+        QuickFix.splitClasses.purpose.capitalized,
+      ),
     )) {
       return null;
     }
     final splits = _SplitRun(_splitter, request);
-    await splits.run(paths, verb: AppStrings.splitting);
+    await splits.run(paths, verb: QualityStrings.splitting);
     return splits.outcome(
-      'Split ${splits.results.length.count(AppStrings.fileNoun)}',
+      QualityStrings.splitFiles(
+        splits.results.length.count(AppStrings.fileNoun),
+      ),
     );
   }
 }

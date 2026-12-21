@@ -133,8 +133,7 @@ class DartAnalysis {
   /// [location] as `dart analyze` run in [rootPath] prints it:
   /// `lib/a.dart:3:5`.
   static String _printedPlace(SourceLocation location, String rootPath) =>
-      '${p.relative(location.path, from: rootPath)}:'
-      '${location.line}:${location.column}';
+      location.shownIn(rootPath, withColumn: true);
 
   /// The order `dart analyze` prints diagnostics in: the most serious
   /// first, then by file, then by place in it, then by message.
@@ -153,7 +152,7 @@ class DartAnalysis {
   }
 
   /// The kind of problem every issue names.
-  static const String title = 'Dart analyzer';
+  static const String title = QualityStrings.dartAnalyzer;
 
   /// For each severity, the most serious first: what `dart analyze` calls
   /// it, the quality-score points each diagnostic costs and the most they
@@ -178,11 +177,7 @@ class DartAnalysis {
   };
 
   /// How to clear the analyzer's diagnostics.
-  static const String _guidance =
-      '`dart analyze` reports what the Dart compiler and the lints of '
-      '`analysis_options.yaml` find. Fix the errors first: the app does '
-      'not build with them. Many diagnostics have an automatic fix, which '
-      '`dart fix --apply` makes: apply it first, then fix the rest.';
+  static const String _guidance = QualityStrings.dartAnalyzeReportsWhatThe;
 
   /// Every problem found, in the analyzer's order.
   final List<DartDiagnostic> diagnostics;

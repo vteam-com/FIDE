@@ -8,6 +8,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/scope.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/dart/element/type_system.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/dart_imports.dart';
@@ -85,8 +86,7 @@ class RepeatedSettingsAnalyzer {
   static const int maxSuggestions = 3;
 
   /// Why a clone a helper builds has no fix: no place maps onto it.
-  static const String helperNoFix =
-      'No automatic fix: no place maps onto the helper\'s parameters.';
+  static const String helperNoFix = AnalyzerStrings.noAutomaticFixNoPlace;
 
   /// Flutter widgets with a theme, or an inherited default, that sets
   /// their settings for the whole app: `Text` by `DefaultTextStyle`,

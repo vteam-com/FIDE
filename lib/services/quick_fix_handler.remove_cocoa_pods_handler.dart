@@ -19,27 +19,26 @@ class RemoveCocoaPodsHandler implements QuickFixHandler {
       (await request.metrics()).packagePlatformWarnings,
     );
     if (migration.podPlatforms.isEmpty) {
-      return _nothingToDo('CocoaPods is already gone');
+      return _nothingToDo(PackageStrings.cocoaPodsIsAlreadyGone);
     }
     if (!migration.canRemove) {
       return _nothingToDo(
-        'CocoaPods is still needed: '
-        '${migration.issues.map((issue) => issue.label).join(', ')}',
+        PackageStrings.cocoaPodsIsStillNeededIssues(
+          migration.issues.map((issue) => issue.label).join(', '),
+        ),
       );
     }
     final platforms = migration.podPlatforms
         .map((platform) => platform.displayName)
         .join(', ');
     if (!await request.confirm(
-      'pod deintegrate runs for $platforms, then the Podfile, Podfile.lock, '
-      'Pods and .symlinks are deleted and the CocoaPods #include lines '
-      'leave the xcconfig files. Build each platform afterwards.',
+      PackageStrings.podDeintegrateRunsForPlatformsThen(platforms),
     )) {
       return null;
     }
     final changed = await _migrator.remove(migration);
     return (
-      summary: 'Removed CocoaPods from $platforms: build to check',
+      summary: PackageStrings.removedCocoaPodsFromPlatformsBuildTo(platforms),
       changedFiles: changed,
     );
   }

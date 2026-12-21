@@ -7,20 +7,20 @@ import 'package:fide/constants/core_constants.dart';
 enum StatusTone {
   /// Something finished or is available.
   success(
-    messageLabel: 'Success message',
+    messageLabel: AppStrings.successMessage,
     messageDuration: AppDuration.messageSuccess,
   ),
 
   /// Something needs attention but still works.
   warning(
-    messageLabel: 'Warning message',
+    messageLabel: AppStrings.warningMessage,
     messageDuration: AppDuration.messageWarning,
   ),
 
   /// Something failed or is missing; its messages can be copied, as they
   /// are the ones users paste into reports.
   error(
-    messageLabel: 'Error message',
+    messageLabel: AppStrings.errorMessage,
     messageDuration: AppDuration.messageError,
     messageCopyable: true,
   ),

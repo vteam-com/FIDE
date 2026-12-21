@@ -1,10 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:fide/services/package_inline_planner.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'test_files.dart';
 
 /// The stub package's files, by path in its folder: its entry library
 /// re-exports a file that imports it back, an import cycle of its own.
@@ -67,38 +68,32 @@ class Api {
 ''',
 };
 
-/// Writes [content] at [path], making its folders.
-void _write(String path, String content) => File(path)
-  ..createSync(recursive: true)
-  ..writeAsStringSync(content);
-
 void main() {
-  late Directory root;
+  final root = useTempDir('fide_package_inline_');
   late String project;
 
   /// What the project at [project] uses of the stub package.
   PackageUsageAnalyzer analyzer() => const PackageUsageAnalyzer();
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('fide_package_inline_');
-    project = p.join(root.path, 'app');
-    _write(
+    project = p.join(root().path, 'app');
+    writeFile(
       p.join(project, 'pubspec.yaml'),
       'name: app\ndependencies:\n  dots: ^1.2.0\n',
     );
-    _write(p.join(project, 'lib', 'main.dart'), '''
+    writeFile(p.join(project, 'lib', 'main.dart'), '''
 import 'package:dots/dots.dart';
 
 final Dots dots = Dots();
 final DotOptions options = DotOptions();
 ''');
     for (final MapEntry(key: path, value: content) in _package.entries) {
-      _write(p.join(root.path, 'dots', path), content);
+      writeFile(p.join(root().path, 'dots', path), content);
     }
     for (final MapEntry(key: path, value: content) in _kit.entries) {
-      _write(p.join(root.path, 'kit', path), content);
+      writeFile(p.join(root().path, 'kit', path), content);
     }
-    _write(
+    writeFile(
       p.join(project, '.dart_tool', 'package_config.json'),
       jsonEncode({
         'configVersion': 2,
@@ -109,8 +104,6 @@ final DotOptions options = DotOptions();
       }),
     );
   });
-
-  tearDown(() => root.deleteSync(recursive: true));
 
   group('PackageInlinePlanner', () {
     test('copies the code reached, its own import cycle broken', () {
@@ -145,16 +138,16 @@ final DotOptions options = DotOptions();
     });
 
     test('copies the library of a part and the barrels between', () {
-      _write(
+      writeFile(
         p.join(project, 'pubspec.yaml'),
         'name: app\ndependencies:\n  kit: ^0.1.0\n',
       );
-      _write(p.join(project, 'lib', 'main.dart'), '''
+      writeFile(p.join(project, 'lib', 'main.dart'), '''
 import 'package:kit/api.dart';
 
 final Api api = Api();
 ''');
-      _write(p.join(project, 'test', 'main_test.dart'), '''
+      writeFile(p.join(project, 'test', 'main_test.dart'), '''
 import 'package:kit/api.dart';
 
 final Api api = Api();
@@ -193,14 +186,17 @@ final Api api = Api();
           const PackageInlinePlanner().blockerOf(project, usage);
 
       expect(blocker(), isNull);
-      _write(p.join(root.path, 'dots', 'LICENSE'), 'All rights reserved.\n');
+      writeFile(
+        p.join(root().path, 'dots', 'LICENSE'),
+        'All rights reserved.\n',
+      );
       expect(blocker(), 'its license is not MIT, BSD or Apache');
-      _write(
-        p.join(root.path, 'dots', 'pubspec.yaml'),
+      writeFile(
+        p.join(root().path, 'dots', 'pubspec.yaml'),
         'name: dots\nflutter:\n  plugin: {}\n',
       );
       expect(blocker(), 'it is a plugin, with native code');
-      _write(
+      writeFile(
         p.join(project, 'pubspec.yaml'),
         'name: app\ndev_dependencies:\n  dots: ^1.2.0\n',
       );

@@ -30,13 +30,13 @@ class SearchToggleIcons extends StatelessWidget {
         CompactToggleButton(
           isOn: matchCase,
           icon: matchCase ? Icons.text_fields : Icons.text_fields_outlined,
-          tooltip: AppStrings.matchCase,
+          tooltip: EditorStrings.matchCase,
           onChanged: (value) => onChanged(options.copyWith(matchCase: value)),
         ),
         CompactToggleButton(
           isOn: wholeWord,
           icon: wholeWord ? Icons.format_quote : Icons.format_quote_outlined,
-          tooltip: AppStrings.matchWholeWord,
+          tooltip: EditorStrings.matchWholeWord,
           onChanged: (value) => onChanged(options.copyWith(wholeWord: value)),
         ),
       ],

@@ -1,4 +1,4 @@
-import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,27 +24,13 @@ class ViewerToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HeaderBar(
-      child: _wrap(
+      child: ButtonWrap(
         alignment: WrapAlignment.spaceBetween,
         children: [
-          _wrap(children: leading),
-          _wrap(children: trailing),
+          ButtonWrap(children: leading),
+          ButtonWrap(children: trailing),
         ],
       ),
-    );
-  }
-
-  /// [children] in a row, [alignment] along it, wrapping when narrow.
-  Widget _wrap({
-    WrapAlignment alignment = WrapAlignment.start,
-    required List<Widget> children,
-  }) {
-    return Wrap(
-      alignment: alignment,
-      spacing: AppSpacing.medium,
-      runSpacing: AppSpacing.medium,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: children,
     );
   }
 }

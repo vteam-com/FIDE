@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+
 /// How an image diff shows the committed and modified images, as the
 /// image diffs of GitHub and Kaleidoscope do. Values are in display order.
 enum ImageDiffMode {
@@ -6,14 +8,14 @@ enum ImageDiffMode {
 
   /// The modified image over the committed one, revealed left of a
   /// movable divider.
-  swipe('Swipe'),
+  swipe(EditorStrings.swipe),
 
   /// The modified image faded over the committed one, from fully
   /// transparent to fully opaque.
-  onion('Onion'),
+  onion(EditorStrings.onion),
 
   /// The pixels that differ, highlighted over the faded modified image.
-  difference('Difference');
+  difference(EditorStrings.difference);
 
   const ImageDiffMode(this.label);
 

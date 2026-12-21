@@ -14,6 +14,7 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/empty_state.dart';
+import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -40,19 +41,19 @@ class GitPanel extends ConsumerStatefulWidget {
 class _GitPanelState extends ConsumerState<GitPanel> {
   /// Title of the changes not staged, and of their pane while there are
   /// none; each title also names its pane.
-  static const String _changesTitle = 'Changes';
+  static const String _changesTitle = GitStrings.gitChanges;
 
   /// Title of the files with a merge conflict.
-  static const String _conflictsTitle = 'Conflicts';
+  static const String _conflictsTitle = GitStrings.gitConflicts;
 
   /// Title of the staged changes.
-  static const String _stagedTitle = 'Staged Changes';
+  static const String _stagedTitle = GitStrings.stagedChanges;
 
   /// Title of the untracked files.
-  static const String _untrackedTitle = 'Untracked';
+  static const String _untrackedTitle = GitStrings.untracked;
 
   /// Title of the recent commits.
-  static const String _commitsTitle = 'Recent Commits';
+  static const String _commitsTitle = GitStrings.recentCommits;
 
   /// Names the split of the changes and the recent commits.
   static const String _splitId = 'git';
@@ -79,7 +80,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   }
 
   /// Reloads the repository and fetches from the remote, so Pull shows
-  /// commits that arrived there: File › Refresh Status.
+  /// commits that arrived there: File › Refresh Git Status.
   void _refresh() {
     if (mounted) refreshProjectGitStatus(ref);
   }
@@ -101,10 +102,8 @@ class _GitPanelState extends ConsumerState<GitPanel> {
   Future<void> _discardChanges(List<String> files) async {
     final confirmed = await MessageBox.confirm(
       context,
-      title: 'Discard Changes',
-      message: files.length == 1
-          ? 'Discard changes to "${files.first}"?\n\nThis action cannot be undone.'
-          : 'Discard changes to ${files.length} files?\n\nThis action cannot be undone.',
+      title: AppStrings.discardChanges,
+      message: GitStrings.discardChangesQuestion(files),
       confirmLabel: AppStrings.discard,
     );
 
@@ -164,7 +163,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
       id: _splitId,
       panes: [
         if (!status.hasChanges)
-          _sectionPane(_changesTitle, const EmptyLabel('No changes')),
+          _sectionPane(_changesTitle, const EmptyLabel(GitStrings.noChanges)),
         // Conflicts first, as no commit can be made until they are
         // resolved; staging a file marks it so
         if (status.hasConflicts)
@@ -220,7 +219,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
         _sectionPane(
           _commitsTitle,
           repo.commits.isEmpty
-              ? const EmptyLabel('No commits yet')
+              ? const EmptyLabel(GitStrings.noCommitsYet)
               : Column(
                   children: [
                     for (final commit in repo.commits)
@@ -275,26 +274,25 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     Function(List<String>)? onDiscard,
   }) {
     // Build right widget with action buttons
-    final rightWidget = Row(
-      mainAxisSize: MainAxisSize.min,
+    final rightWidget = HeaderActions(
       children: [
         if (onStage != null)
           CompactTextButton(
             icon: AppIcon.add,
             onPressed: () => onStage(files),
-            label: 'Stage All',
+            label: GitStrings.stageAll,
           ),
         if (onUnstage != null)
           CompactTextButton(
             icon: AppIcon.remove,
             onPressed: () => onUnstage(files),
-            label: 'Unstage All',
+            label: GitStrings.unstageAll,
           ),
         if (canDiscard && onDiscard != null)
           CompactTextButton(
             icon: AppIcon.discard,
             onPressed: () => onDiscard(files),
-            label: 'Discard All',
+            label: GitStrings.discardAll,
           ),
       ],
     );
@@ -320,19 +318,19 @@ class _GitPanelState extends ConsumerState<GitPanel> {
                   CompactIconButton(
                     icon: AppIcon.add,
                     onPressed: () => onStage([file]),
-                    tooltip: 'Stage',
+                    tooltip: GitStrings.stage,
                   ),
                 if (onUnstage != null)
                   CompactIconButton(
                     icon: AppIcon.remove,
                     onPressed: () => onUnstage([file]),
-                    tooltip: 'Unstage',
+                    tooltip: GitStrings.unstage,
                   ),
                 if (canDiscard && onDiscard != null)
                   CompactIconButton(
                     icon: AppIcon.discard,
                     onPressed: () => onDiscard([file]),
-                    tooltip: 'Discard Changes',
+                    tooltip: AppStrings.discardChanges,
                   ),
               ],
             ),

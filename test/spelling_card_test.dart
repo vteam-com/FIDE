@@ -7,9 +7,10 @@ import 'package:fide/widget_services/spelling_card.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 void main() {
   const root = '/project';
@@ -32,11 +33,7 @@ void main() {
 
   /// Pumps the open card of [report].
   Future<void> pump(WidgetTester tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: Scaffold(body: SpellingCard(report))),
-      ),
-    );
+    await pumpApp(tester, const SpellingCard(report));
     await tester.pumpAndSettle();
   }
 
@@ -98,14 +95,14 @@ void main() {
   ) async {
     await pump(tester);
     expect(
-      find.byTooltip(AppStrings.ignoreInCode).hitTestable(),
+      find.byTooltip(LocalizationStrings.ignoreInCode).hitTestable(),
       findsOneWidget,
     );
 
     await tester.tap(find.text('landsacpe'));
     await tester.pumpAndSettle();
     expect(
-      find.byTooltip(AppStrings.ignoreInCode).hitTestable(),
+      find.byTooltip(LocalizationStrings.ignoreInCode).hitTestable(),
       findsNWidgets(3),
     );
   });
@@ -113,35 +110,30 @@ void main() {
   testWidgets('words only the tests hold are listed apart from the app\'s', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: SpellingCard(
-              SpellingReport(
-                rootPath: root,
-                wordsChecked: 10,
-                distinctWords: 5,
-                appDistinctWords: 4,
-                findings: [
-                  SpellingFinding(
-                    location: SourceLocation('$root/lib/a.dart', 3),
-                    word: 'landsacpe',
-                  ),
-                  SpellingFinding(
-                    location: SourceLocation('$root/test/a_test.dart', 2),
-                    word: 'extrato',
-                  ),
-                ],
-              ),
+    await pumpApp(
+      tester,
+      const SpellingCard(
+        SpellingReport(
+          rootPath: root,
+          wordsChecked: 10,
+          distinctWords: 5,
+          appDistinctWords: 4,
+          findings: [
+            SpellingFinding(
+              location: SourceLocation('$root/lib/a.dart', 3),
+              word: 'landsacpe',
             ),
-          ),
+            SpellingFinding(
+              location: SourceLocation('$root/test/a_test.dart', 2),
+              word: 'extrato',
+            ),
+          ],
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    final app = tester.getTopLeft(find.text(AppStrings.app)).dy;
+    final app = tester.getTopLeft(find.text(LocalizationStrings.app)).dy;
     final tests = tester.getTopLeft(find.text(AppStrings.tests)).dy;
     expect(
       tester.getTopLeft(find.text('landsacpe')).dy,
@@ -172,7 +164,8 @@ void main() {
       find.ancestor(
         of: find.text('landsacpe'),
         matching: find.byWidgetPredicate(
-          (widget) => widget is SectionPanel && widget.title == AppStrings.app,
+          (widget) =>
+              widget is SectionPanel && widget.title == LocalizationStrings.app,
         ),
       ),
       findsOneWidget,
@@ -184,10 +177,13 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    for (final label in [AppStrings.acceptAll, AppStrings.ignore]) {
+    for (final label in [
+      LocalizationStrings.acceptAll,
+      LocalizationStrings.ignore,
+    ]) {
       expect(
         find.descendant(
-          of: find.widgetWithText(SectionPanel, AppStrings.app),
+          of: find.widgetWithText(SectionPanel, LocalizationStrings.app),
           matching: find.text(label),
         ),
         findsOneWidget,

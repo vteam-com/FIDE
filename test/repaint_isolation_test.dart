@@ -6,10 +6,11 @@ import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:fide/widgets/task_ring.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 /// Counts how often it paints, standing for a panel's content such as the
 /// editor text.
@@ -37,24 +38,19 @@ Future<int> _siblingPaints(
   List<Override> overrides = const [],
 }) async {
   final painter = _CountingPainter();
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: overrides,
-      child: MaterialApp(
-        home: Scaffold(
-          body: Row(
-            children: [
-              Expanded(
-                child: PanelIsland(
-                  child: CustomPaint(painter: painter, child: const SizedBox()),
-                ),
-              ),
-              Expanded(child: PanelIsland(child: indicator)),
-            ],
+  await pumpApp(
+    tester,
+    Row(
+      children: [
+        Expanded(
+          child: PanelIsland(
+            child: CustomPaint(painter: painter, child: const SizedBox()),
           ),
         ),
-      ),
+        Expanded(child: PanelIsland(child: indicator)),
+      ],
     ),
+    overrides: overrides,
   );
   painter.paints = 0;
   for (var i = 0; i < _frames; i++) {
@@ -103,24 +99,21 @@ void main() {
     tester,
   ) async {
     final painter = _CountingPainter();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              CustomPaint(
-                painter: painter,
-                child: const SizedBox.square(dimension: AppIconSize.large),
-              ),
-              const BusyBar.over(busy: true, child: SizedBox.shrink()),
-              const TaskRing(
-                size: AppIconSize.large,
-                spinning: true,
-                child: SizedBox.shrink(),
-              ),
-            ],
+    await pumpApp(
+      tester,
+      Column(
+        children: [
+          CustomPaint(
+            painter: painter,
+            child: const SizedBox.square(dimension: AppIconSize.large),
           ),
-        ),
+          const BusyBar.over(busy: true, child: SizedBox.shrink()),
+          const TaskRing(
+            size: AppIconSize.large,
+            spinning: true,
+            child: SizedBox.shrink(),
+          ),
+        ],
       ),
     );
     painter.paints = 0;

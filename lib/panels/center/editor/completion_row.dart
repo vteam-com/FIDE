@@ -28,10 +28,7 @@ class CompletionRow extends StatelessWidget {
     final kind = _outlineKindOf(completion.itemType);
     final detail = _detail;
     return TreeRow(
-      icon: SizedBox.square(
-        dimension: AppIconSize.medium,
-        child: kind == null ? null : OutlineKindIcon(kind),
-      ),
+      icon: kind == null ? TreeRow.blankIcon : OutlineKindIcon(kind),
       name: completion.label,
       highlighted: isSelected,
       trailing: [

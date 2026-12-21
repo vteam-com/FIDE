@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/providers/create_project_draft_notifier.dart';
@@ -27,17 +28,22 @@ class CreateProjectStep2 extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.xxLarge,
       children: [
-        StepHeader(number: _stepNumber, title: 'Localization Settings'),
+        StepHeader(
+          number: _stepNumber,
+          title: ProjectStrings.localizationSettings,
+        ),
         CheckListTile(
-          title: const Text('Localize the App'),
+          title: const Text(ProjectStrings.localizeTheApp),
           subtitle: Text(
-            draft.wantsLocalization ? 'Support multiple languages' : 'Use the default language only; localization can be added later',
+            draft.wantsLocalization
+                ? ProjectStrings.supportMultipleLanguages
+                : ProjectStrings.useTheDefaultLanguageOnly,
           ),
           value: draft.wantsLocalization,
           onChanged: notifier.setWantsLocalization,
         ),
         if (draft.wantsLocalization) ...[
-          const SectionTitle('Languages'),
+          const SectionTitle(ProjectStrings.languages),
           LocaleBadges(
             locales: draft.languages,
             defaultLocale: draft.defaultLanguage,
@@ -45,11 +51,11 @@ class CreateProjectStep2 extends ConsumerWidget {
             onRemove: (language) =>
                 notifier.setLanguage(language, selected: false),
           ),
-          const SectionTitle('Default Language'),
+          const SectionTitle(ProjectStrings.defaultLanguage),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: DropdownMenuButton<String>.choice(
-              tooltip: 'Default Language',
+              tooltip: ProjectStrings.defaultLanguage,
               values: draft.languages,
               selected: draft.defaultLanguage,
               labelOf: LanguageCatalog.labelOf,

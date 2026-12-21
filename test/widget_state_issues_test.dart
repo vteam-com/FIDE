@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -8,6 +7,8 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/widget_state_issues.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'test_files.dart';
 
 /// A stateful widget, `Counter`, whose State is named [state].
 String _widget(String state) =>
@@ -29,22 +30,15 @@ class $state extends State<Counter> {
 ''';
 
 void main() {
-  late Directory project;
-
-  setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_widget_state_');
-  });
-  tearDown(() => project.deleteSync(recursive: true));
+  final project = useTempDir('fide_widget_state_');
 
   void write(String path, String content) {
-    File(p.join(project.path, path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    writeFile(p.join(project().path, path), content);
   }
 
   /// The project's quality issues fCheck's widget state check makes.
   List<QualityIssue> issues() => [
-    for (final issue in AnalyzeFolder(project).analyze().qualityIssues)
+    for (final issue in AnalyzeFolder(project()).analyze().qualityIssues)
       if (issue.title == WidgetStateIssues.title ||
           issue.title == WidgetStateIssues.testsTitle)
         issue,
@@ -68,7 +62,7 @@ void main() {
     );
     expect(
       issue.findings.single.location.path,
-      p.join(project.path, 'lib/counter.dart'),
+      p.join(project().path, 'lib/counter.dart'),
     );
     expect(issue.quickFixes, [QuickFix.fixStates]);
     // Fix States makes it private: nothing for the AI

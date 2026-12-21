@@ -9,6 +9,8 @@ import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// Longest the real server may take to analyze the small test project.
 const Duration _analysisTimeout = Duration(seconds: 60);
 
@@ -90,9 +92,7 @@ void main() {
     final temp = await Directory.systemTemp.createTemp('fide_lsp_analyze_');
     project = Directory(temp.resolveSymbolicLinksSync());
     for (final MapEntry(key: path, value: text) in _files.entries) {
-      File(p.join(project.path, path))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(text);
+      writeFile(p.join(project.path, path), text);
     }
     server = await DartLanguageServer.start(
       dart: FlutterSdk.dartExecutable,

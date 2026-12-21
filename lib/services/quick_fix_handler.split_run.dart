@@ -39,8 +39,12 @@ class _SplitRun {
     for (final (index, path) in all.indexed) {
       if (_isCancelled) break;
       _request.onProgress?.call(
-        '$verb ${p.basename(path)} (${(index + 1).localized} of '
-        '${all.length.localized})…',
+        QualityStrings.verbPathValueOfAllCount(
+          verb,
+          p.basename(path),
+          (index + 1).localized,
+          all.length.localized,
+        ),
       );
       _request.onFileStart?.call(path);
       try {
@@ -77,9 +81,9 @@ class _SplitRun {
   /// `Cancelled` when the user stopped them, then the files left and why.
   QuickFixOutcome outcome(String done) => (
     summary: [
-      if (cancelled) 'Cancelled',
+      if (cancelled) QualityStrings.cancelled,
       done,
-      if (skipped.isNotEmpty) 'left ${skipped.join('; ')}',
+      if (skipped.isNotEmpty) QualityStrings.leftSkipped(skipped.join('; ')),
     ].join('; '),
     changedFiles: changed.toList(),
   );

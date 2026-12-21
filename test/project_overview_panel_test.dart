@@ -26,6 +26,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_files.dart';
+import 'widget_test_support.dart';
+
 /// fCheck's metrics of a one-file project.
 late ProjectMetrics _code;
 
@@ -45,18 +48,17 @@ Future<void> _pump(
     translations: const [],
     analyzedFrom: DateTime.now(),
   );
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        projectOverviewProvider.overrideWith((_) async => overview),
-        projectQualityProvider.overrideWithValue(
-          const ProjectQuality(score: AppMetric.maxScore, issues: []),
-        ),
-        colorContrastProvider.overrideWith((_) async => null),
-        appIconReviewProvider.overrideWith((_) async => null),
-      ],
-      child: const MaterialApp(home: Scaffold(body: ProjectOverviewPanel())),
-    ),
+  await pumpApp(
+    tester,
+    const ProjectOverviewPanel(),
+    overrides: [
+      projectOverviewProvider.overrideWith((_) async => overview),
+      projectQualityProvider.overrideWithValue(
+        const ProjectQuality(score: AppMetric.maxScore, issues: []),
+      ),
+      colorContrastProvider.overrideWith((_) async => null),
+      appIconReviewProvider.overrideWith((_) async => null),
+    ],
   );
   await tester.pumpAndSettle();
 }
@@ -65,9 +67,7 @@ void main() {
   setUpAll(() {
     final project = Directory.systemTemp.createTempSync('overview');
     File('${project.path}/pubspec.yaml').writeAsStringSync('name: demo\n');
-    File('${project.path}/lib/main.dart')
-      ..createSync(recursive: true)
-      ..writeAsStringSync('void main() {}\n');
+    writeFile('${project.path}/lib/main.dart', 'void main() {}\n');
     _code = AnalyzeFolder(project).analyze();
     project.deleteSync(recursive: true);
   });
@@ -77,8 +77,8 @@ void main() {
     await _pump(tester, platforms: {FlutterPlatform.android});
     expect(tester.takeException(), isNull);
     expect(find.byType(ScoreRing), findsOneWidget);
-    expect(find.text(AppStrings.allChecksPass), findsOneWidget);
-    expect(find.text(AppStrings.atAGlance), findsOneWidget);
+    expect(find.text(QualityStrings.allChecksPass), findsOneWidget);
+    expect(find.text(QualityStrings.atAGlance), findsOneWidget);
     expect(find.textContaining('Dart file'), findsOneWidget);
   });
 
@@ -110,7 +110,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     final worthALook = find.ancestor(
-      of: find.text(AppStrings.worthALook),
+      of: find.text(QualityStrings.worthALook),
       matching: find.byType(SectionPanel),
     );
     expect(
@@ -141,7 +141,7 @@ void main() {
         find
             .descendant(
               of: rowOf(label),
-              matching: find.byTooltip(AppStrings.review),
+              matching: find.byTooltip(QualityStrings.review),
             )
             .hitTestable(),
       );
@@ -155,7 +155,7 @@ void main() {
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.test);
     expect(container.read(testViewProvider), TestView.quality);
 
-    await review(AppStrings.platforms);
+    await review(QualityStrings.platforms);
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
   });
 
@@ -183,17 +183,16 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          loadingProjectPathProvider.overrideWith(
-            () => Settable((_) => '/work/app'),
-          ),
-          colorContrastProvider.overrideWith((_) async => null),
-          appIconReviewProvider.overrideWith((_) async => null),
-        ],
-        child: const MaterialApp(home: Scaffold(body: ProjectOverviewPanel())),
-      ),
+    await pumpApp(
+      tester,
+      const ProjectOverviewPanel(),
+      overrides: [
+        loadingProjectPathProvider.overrideWith(
+          () => Settable((_) => '/work/app'),
+        ),
+        colorContrastProvider.overrideWith((_) async => null),
+        appIconReviewProvider.overrideWith((_) async => null),
+      ],
     );
     await tester.pump();
     expect(tester.takeException(), isNull);

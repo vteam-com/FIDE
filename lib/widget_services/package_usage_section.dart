@@ -44,11 +44,15 @@ class _PackageUsageSectionState extends ConsumerState<PackageUsageSection> {
           data: (usage) => usage == null || projectPath == null
               ? const SizedBox.shrink()
               : _usage(usage, projectPath),
-          loading: () =>
-              const LoadingPlaceholder(message: AppStrings.readingPackageUsage),
+          loading: () => const LoadingPlaceholder(
+            message: PackageStrings.readingPackageUsage,
+          ),
           error: (error, _) => StatusIndicator.tone(
             StatusTone.error,
-            label: ReadableError.failed('read where it is used', error),
+            label: ReadableError.failed(
+              PackageStrings.readWhereItIsUsed,
+              error,
+            ),
           ),
         );
   }
@@ -67,11 +71,17 @@ class _PackageUsageSectionState extends ConsumerState<PackageUsageSection> {
         StatusIndicator.tone(
           StatusTone.info,
           label: [
-            AppStrings.usedIn(usage.files.length.count(AppStrings.fileNoun)),
-            '${usage.names.length} of its '
-                '${usage.exportedNames.count(AppStrings.nameNoun)}',
-            'reaching ${usage.reachedLines} of its '
-                '${usage.totalLines.count(AppStrings.lineNoun)}',
+            PackageStrings.usedIn(
+              usage.files.length.count(AppStrings.fileNoun),
+            ),
+            PackageStrings.namesCountOfItsNames(
+              usage.names.length,
+              usage.exportedNames.count(AppStrings.nameNoun),
+            ),
+            PackageStrings.reachingReachedLinesOfItsLines(
+              usage.reachedLines,
+              usage.totalLines.count(AppStrings.lineNoun),
+            ),
           ].join(AppStrings.factSeparator),
         ),
         for (final name in usage.names) _name(name, projectPath),

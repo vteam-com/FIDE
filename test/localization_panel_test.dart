@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'open_project_helper.dart';
+import 'widget_test_support.dart';
 
 /// How many ARB keys the project has.
 const int _keyCount = 500;
@@ -63,12 +64,7 @@ void main() {
     );
     addTearDown(container.dispose);
     openProjectAt(container, '/p');
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: Scaffold(body: LocalizationPanel())),
-      ),
-    );
+    await pumpApp(tester, const LocalizationPanel(), container: container);
   }
 
   /// Checks of a fully set up project.
@@ -101,21 +97,18 @@ void main() {
   /// Shows the entry of a key whose template is French, with fCheck's
   /// [untranslated] locales.
   Future<void> pumpEntry(WidgetTester tester, Set<String>? untranslated) =>
-      tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: LocalizationEntryWidget(
-              comparison: ArbComparison(
-                key: 'title',
-                englishValue: 'Salut',
-                otherValues: {'en': 'Hi', 'de': null, 'es': null},
-                description: 'App name. DO NOT TRANSLATE.',
-              ),
-              templateLocale: 'fr',
-              untranslated: untranslated,
-              onTranslate: (_) {},
-            ),
+      pumpApp(
+        tester,
+        LocalizationEntryWidget(
+          comparison: ArbComparison(
+            key: 'title',
+            englishValue: 'Salut',
+            otherValues: {'en': 'Hi', 'de': null, 'es': null},
+            description: 'App name. DO NOT TRANSLATE.',
           ),
+          templateLocale: 'fr',
+          untranslated: untranslated,
+          onTranslate: (_) {},
         ),
       );
 

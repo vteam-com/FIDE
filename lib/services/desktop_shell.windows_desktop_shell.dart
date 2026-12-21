@@ -7,7 +7,7 @@ class WindowsDesktopShell extends DesktopShell {
   const WindowsDesktopShell(super.runner);
 
   @override
-  String get fileManagerName => 'Explorer';
+  String get fileManagerName => AppStrings.explorer;
 
   // `start` is a shell built-in; its first quoted argument is a title.
   // Not checked: when no app opens the file, Windows says so itself

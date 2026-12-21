@@ -113,12 +113,12 @@ class FileTypeUtils {
     FileExtension.md: FileTypeInfo.text(
       FileCategory.document,
       langMarkdown,
-      AppStrings.markdown,
+      EditorStrings.markdown,
     ),
-    'markdown': FileTypeInfo.text(
+    FileExtension.markdown: FileTypeInfo.text(
       FileCategory.document,
       langMarkdown,
-      AppStrings.markdown,
+      EditorStrings.markdown,
     ),
     'rst': const FileTypeInfo.text(FileCategory.document),
     'adoc': const FileTypeInfo.text(FileCategory.document),
@@ -181,8 +181,7 @@ class FileTypeUtils {
   }
 
   /// Whether [filePath] is Dart source, by its extension.
-  static bool isDartFile(String filePath) =>
-      extensionOf(filePath) == FileExtension.dart;
+  static bool isDartFile(String filePath) => isDartPath(filePath);
 
   /// Whether [filePath] is Markdown, which the editor can also show
   /// rendered, by its extension.
@@ -191,7 +190,7 @@ class FileTypeUtils {
 
   /// Whether [filePath] is an SVG vector image, by its extension.
   static bool isSvg(String filePath) =>
-      extensionOf(filePath) == FileExtension.svg;
+      fileExtensionOf(filePath) == FileExtension.svg;
 
   /// Check if a file is a supported image file
   static bool isImageFile(String filePath) {
@@ -214,22 +213,19 @@ class FileTypeUtils {
     return _typeOf(filePath)?.category ?? FileCategory.other;
   }
 
-  /// The lowercase extension of [filePath]'s file name, without its dot,
-  /// as [fileExtensionOf] reads it: `.gitignore` gives `gitignore`.
-  static String extensionOf(String filePath) => fileExtensionOf(filePath);
-
   /// Name of [filePath]'s language for the status bar; `Text` for plain
   /// text and unknown types.
   static String languageLabel(String filePath) {
     final type = _typeOf(filePath);
     if (type == null || type.language == null) return AppStrings.text;
-    return type.label ?? extensionOf(filePath).toUpperCase();
+    return type.label ?? fileExtensionOf(filePath).toUpperCase();
   }
 
   /// The table entry for [filePath]'s name, else its extension; null
   /// when unknown.
   static FileTypeInfo? _typeOf(String filePath) {
     if (filePath.isEmpty) return null;
-    return _namedTypes[p.basename(filePath)] ?? _types[extensionOf(filePath)];
+    return _namedTypes[p.basename(filePath)] ??
+        _types[fileExtensionOf(filePath)];
   }
 }

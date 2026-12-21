@@ -13,18 +13,6 @@ import 'package:path/path.dart' as p;
 
 import 'notifier_container.dart';
 
-/// An editor saving the showing document from the content the documents
-/// recorded, as when no editor shows it.
-class _RecordedContentEditor extends ActiveEditor {
-  late OpenDocumentsNotifier documents;
-
-  @override
-  Future<void> save() async {
-    final active = documents.state.active!;
-    await documents.save(active.filePath, active.content);
-  }
-}
-
 void main() {
   group('FileHistory', () {
     test('goes back and forward through the visits', () {
@@ -70,7 +58,7 @@ void main() {
 
     setUp(() {
       project = Directory.systemTemp.createTempSync('fide_history_');
-      final editor = _RecordedContentEditor();
+      final editor = DocumentSavingEditor();
       (documents, _) = openDocumentsOf(
         overrides: [activeEditorProvider.overrideWithValue(editor)],
       );

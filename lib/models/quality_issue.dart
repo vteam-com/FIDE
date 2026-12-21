@@ -126,7 +126,7 @@ class QualityIssue {
   /// Each finding on a line, `- lib/a.dart:12: what was found`.
   Iterable<String> get findingLines => [
     for (final finding in findings)
-      '- ${shownPath(finding)}:${finding.location.line}: ${finding.text}',
+      '- ${_shownPlace(finding)}: ${finding.text}',
   ];
 
   /// The issue as text to share with another developer or an AI agent:
@@ -134,15 +134,16 @@ class QualityIssue {
   /// finding at its place.
   String get shareText => [
     label,
-    if (guidance case final guidance?) '${AppStrings.bestPractice}:\n$guidance',
+    if (guidance case final guidance?)
+      '${QualityStrings.bestPractice}:\n$guidance',
     if (quickFixes.isNotEmpty)
       [
-        '${AppStrings.fixesFideOffers}:',
+        '${QualityStrings.fixesFideOffers}:',
         for (final fix in quickFixes) '- ${fix.label}: ${fix.purpose}',
       ].join('\n'),
     if (findings.isNotEmpty)
       [
-        '${AppStrings.findings} (${findings.length.localized}):',
+        '${QualityStrings.findings} (${findings.length.localized}):',
         ...findingLines,
       ].join('\n'),
   ].join('\n\n');
@@ -162,7 +163,8 @@ class QualityIssue {
 
   /// The label of the action sending [fixRequest], such as
   /// `Localize with AI`.
-  String? get aiActionLabel => aiVerb == null ? null : '$aiVerb with AI';
+  String? get aiActionLabel =>
+      aiVerb == null ? null : QualityStrings.aiVerbWithAi(aiVerb);
 
   /// Whether there is more to show than [label]: guidance, findings or
   /// quick fixes.
@@ -173,6 +175,12 @@ class QualityIssue {
   /// `Magic numbers: 42`.
   String describe(QualityFinding finding) =>
       '${title ?? label}: ${finding.text}';
+
+  /// Where [finding] is, `lib/a.dart:12`, its path as [shownPath] gives.
+  String _shownPlace(QualityFinding finding) => switch (rootPath) {
+    final root? => finding.location.shownIn(root),
+    null => '${finding.location}',
+  };
 
   /// The path of [finding], relative to [rootPath] when given.
   String shownPath(QualityFinding finding) {

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -21,7 +22,7 @@ class LocaleBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = LanguageCatalog.labelOf(locale);
     return Tooltip(
-      message: isDefault ? '$label, the default' : label,
+      message: isDefault ? LocalizationStrings.labelTheDefault(label) : label,
       child: BadgeStatus.tone(
         StatusTone.neutral,
         text: LanguageCatalog.badgeOf(locale),

@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_package_config.dart';
 import 'package:fide/models/dart_parse.dart';
@@ -53,9 +52,6 @@ class DeadPackageAnalyzer {
   /// The `build.yaml` key declaring the builders a package offers.
   static const String _buildersKey = 'builders';
 
-  /// The `analysis_options.yaml` key naming the files it includes.
-  static const String _includeKey = 'include';
-
   /// The `analysis_options.yaml` key naming analyzer plugins, at its top
   /// level and under `analyzer:`.
   static const String _pluginsKey = 'plugins';
@@ -79,10 +75,8 @@ class DeadPackageAnalyzer {
   DeadPackageReport analyze(String projectPath) {
     final paths = ProjectPaths(projectPath);
     final yaml = ProjectConfigReader.readIfExistsSync(paths.pubspec);
-    final configPath = p.join(projectPath, DartPackageConfig.file);
-    final configJson = ProjectConfigReader.readIfExistsSync(configPath);
-    if (yaml == null || configJson == null) return DeadPackageReport.none;
-    final config = DartPackageConfig.parse(configJson, configPath: configPath);
+    final config = ProjectConfigReader.packageConfigIn(projectPath);
+    if (yaml == null || config == null) return DeadPackageReport.none;
     final pubspec = Pubspec.parse(yaml);
     final used = {
       Pubspec.flutterKey,
@@ -127,19 +121,12 @@ class DeadPackageAnalyzer {
   /// The URIs the imports and exports of the Dart file at [path] name;
   /// none when it can't be read.
   static Iterable<String> _directiveUris(String path) sync* {
-    final String content;
-    try {
-      content = File(path).readAsStringSync();
-    } on FileSystemException {
-      return;
-    }
+    final content = ProjectConfigReader.readOrNullSync(path);
+    if (content == null) return;
     for (final directive in parseDart(
       content,
     ).unit.directives.whereType<NamespaceDirective>()) {
-      for (final uri in [
-        directive.uri,
-        for (final configuration in directive.configurations) configuration.uri,
-      ]) {
+      for (final uri in uriLiteralsOf(directive)) {
         if (uri.stringValue case final value?) yield value;
       }
     }
@@ -156,7 +143,7 @@ class DeadPackageAnalyzer {
     if (options == null) return const {};
     final analyzer = options[_analyzerKey];
     return {
-      for (final include in _names(options[_includeKey]))
+      for (final include in _names(options[DataKeys.include]))
         ?packageOfUri(include),
       ..._names(options[_pluginsKey]),
       if (analyzer is YamlMap) ..._names(analyzer[_pluginsKey]),
@@ -176,10 +163,7 @@ class DeadPackageAnalyzer {
   static Pubspec? _traitsOf(DartPackageConfig config, String name) {
     final root = _rootOf(config, name);
     if (root == null) return null;
-    final yaml = ProjectConfigReader.readIfExistsSync(
-      p.join(root, Pubspec.fileName),
-    );
-    return yaml == null ? null : Pubspec.parse(yaml);
+    return ProjectConfigReader.pubspecIn(root);
   }
 
   /// Whether the package [name], declared by [pubspec], does its job

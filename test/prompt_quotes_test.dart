@@ -5,17 +5,18 @@ import 'package:fide/services/prompt_quotes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 void main() {
   late Directory project;
 
   setUp(() {
     project = Directory.systemTemp.createTempSync('prompt_quotes');
     addTearDown(() => project.deleteSync(recursive: true));
-    File(p.join(project.path, 'lib', 'cart.dart'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(
-        [for (var line = 1; line <= 300; line++) 'line $line'].join('\n'),
-      );
+    writeFile(
+      p.join(project.path, 'lib', 'cart.dart'),
+      [for (var line = 1; line <= 300; line++) 'line $line'].join('\n'),
+    );
   });
 
   /// [text] with the code it quotes, read from the project.

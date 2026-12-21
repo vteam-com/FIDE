@@ -7,9 +7,10 @@ import 'package:fide/models/source_location.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 void main() {
   const issue = QualityIssue(
@@ -24,18 +25,14 @@ void main() {
     rootPath: '/project',
   );
 
-  Future<void> show(WidgetTester tester, QualityIssue shown) =>
-      tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            home: Scaffold(
-              body: IssueDetailsDialog(issue: shown, title: Text(shown.label)),
-            ),
-          ),
-        ),
-      );
+  Future<void> show(WidgetTester tester, QualityIssue shown) => pumpApp(
+    tester,
+    IssueDetailsDialog(issue: shown, title: Text(shown.label)),
+  );
 
-  testWidgets('Copy List copies the issue as text to share', (tester) async {
+  testWidgets('Copy Findings copies the issue as text to share', (
+    tester,
+  ) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -54,7 +51,7 @@ void main() {
     );
     await show(tester, issue);
 
-    await tester.tap(find.text(AppStrings.copyList));
+    await tester.tap(find.text(AppStrings.copyFindings));
     await tester.pump();
 
     expect(copied, issue.shareText);
@@ -72,7 +69,7 @@ void main() {
           QualityFinding(
             location: SourceLocation('/project/lib/a.dart', 3),
             text: 'label() · count · never passed',
-            fix: SourceFix(AppStrings.removeParameter, []),
+            fix: SourceFix(QualityStrings.removeParameter, []),
           ),
           QualityFinding(
             location: SourceLocation('/project/lib/a.dart', 9),
@@ -84,7 +81,7 @@ void main() {
     );
 
     expect(
-      find.widgetWithText(CompactTextButton, AppStrings.removeParameter),
+      find.widgetWithText(CompactTextButton, QualityStrings.removeParameter),
       findsWidgets,
     );
     // The finding code can't fix alone offers none
@@ -106,7 +103,7 @@ void main() {
       ),
     );
 
-    expect(find.text(AppStrings.copyList), findsNothing);
+    expect(find.text(AppStrings.copyFindings), findsNothing);
   });
 
   testWidgets('builds only the findings in view', (tester) async {

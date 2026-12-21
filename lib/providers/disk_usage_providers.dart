@@ -4,8 +4,8 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/project_disk_usage.dart';
-import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/shared_disk_usage.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/build_service_providers.dart';
 import 'package:fide/providers/platform_service_providers.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
@@ -83,15 +83,16 @@ class SharedDiskUsageNotifier extends AsyncNotifier<SharedDiskUsage> {
   Future<ActionOutcome> removeUnused() async {
     final freed = state.value?.unused?.bytes;
     try {
-      await ref.read(pubCacheServiceProvider).removeUnused();
-      return ActionOutcome.success(
-        freed == null
-            ? AppStrings.unusedPackagesRemoved
-            : AppStrings.freed(freed.readableSize),
-      );
-    } on Exception catch (error) {
-      return ActionOutcome.failure(
-        ReadableError.failed(AppStrings.removeTheUnusedPackages, error),
+      return await ActionGuard.run(
+        PackageStrings.removeTheUnusedPackages,
+        () async {
+          await ref.read(pubCacheServiceProvider).removeUnused();
+          return ActionOutcome.success(
+            freed == null
+                ? PackageStrings.unusedPackagesRemoved
+                : PackageStrings.freed(freed.readableSize),
+          );
+        },
       );
     } finally {
       ref.invalidateSelf();

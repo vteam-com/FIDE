@@ -6,21 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 void main() {
   const service = diskArb;
-  late Directory project;
-
-  setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_arb_');
-  });
-
-  tearDown(() => project.deleteSync(recursive: true));
+  final project = useTempDir('fide_arb_');
 
   void write(String path, Map<String, dynamic> arb) =>
-      File(p.join(project.path, path))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(ArbService.encode(arb));
+      writeFile(p.join(project().path, path), ArbService.encode(arb));
 
   ArbFile arbFile(String languageCode, Map<String, String> messages) => ArbFile(
     path: 'app_$languageCode.arb',
@@ -35,7 +28,7 @@ void main() {
     write('app_pt_BR.arb', {ArbService.localeKey: 'pt_BR', 'hi': 'Oi'});
 
     final file = await service.parseArbFile(
-      p.join(project.path, 'app_pt_BR.arb'),
+      p.join(project().path, 'app_pt_BR.arb'),
     );
 
     expect(file?.languageCode, 'pt_BR');
@@ -46,7 +39,7 @@ void main() {
     write('strings.arb', {'hi': 'Hi'});
 
     final file = await service.parseArbFile(
-      p.join(project.path, 'strings.arb'),
+      p.join(project().path, 'strings.arb'),
     );
 
     expect(file?.languageCode, ArbFile.unknownLanguageCode);
@@ -67,13 +60,13 @@ void main() {
 
   test('loadProject reads the ARB folder l10n.yaml names', () async {
     File(
-      p.join(project.path, 'l10n.yaml'),
+      p.join(project().path, 'l10n.yaml'),
     ).writeAsStringSync('arb-dir: lib/i18n\ntemplate-arb-file: app_fr.arb\n');
     write('lib/i18n/app_fr.arb', {'hi': 'Salut'});
     write('lib/i18n/app_en.arb', {'hi': 'Hi', 'bye': 'Bye'});
     write('lib/l10n/app_de.arb', {'hi': 'Hallo'});
 
-    final loaded = await service.loadProject(project.path);
+    final loaded = await service.loadProject(project().path);
 
     expect(loaded.valid.map((file) => file.languageCode).toSet(), {'fr', 'en'});
     expect(loaded.templateLocale, 'fr');

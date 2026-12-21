@@ -23,7 +23,7 @@ part 'message_box.message_widget.dart';
 /// and copies to the clipboard, confirmed by a bar.
 class MessageBox {
   /// [copyToClipboard]'s confirmation unless it names what was copied.
-  static const String copiedConfirmation = 'Copied to clipboard';
+  static const String copiedConfirmation = AppStrings.copiedToClipboard;
 
   /// Shows an error message overlay, with a button to copy the text.
   static void showError(BuildContext context, String message) {

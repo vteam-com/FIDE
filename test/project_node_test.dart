@@ -5,6 +5,7 @@ import 'package:fide/services/project_tree_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'project_node_test_support.dart';
+import 'test_files.dart';
 
 // Flattens a tree into indented names so trees can be compared directly
 List<String> _outline(ProjectNode node, [String indent = '']) => [
@@ -17,22 +18,19 @@ List<String> _outline(ProjectNode node, [String indent = '']) => [
 const reader = ProjectTreeReader();
 
 void main() {
-  late Directory root;
+  final root = useTempDir('fide_tree_');
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('fide_tree_');
     for (final dir in ['lib/src', 'Assets', '.github']) {
-      Directory('${root.path}/$dir').createSync(recursive: true);
+      Directory('${root().path}/$dir').createSync(recursive: true);
     }
     for (final file in ['b.txt', 'A.md', '.env', 'lib/main.dart']) {
-      File('${root.path}/$file').writeAsStringSync('');
+      File('${root().path}/$file').writeAsStringSync('');
     }
   });
 
-  tearDown(() => root.deleteSync(recursive: true));
-
   test('lists directories first, then files, case-insensitively', () async {
-    final node = await reader.nodeFor(root);
+    final node = await reader.nodeFor(root());
     await reader.loadTree(node);
 
     expect(_outline(node), [
@@ -49,26 +47,26 @@ void main() {
   });
 
   test('sync and async enumeration build the same tree', () async {
-    final asyncNode = await reader.nodeFor(root);
+    final asyncNode = await reader.nodeFor(root());
     await reader.loadTree(asyncNode);
-    final syncNode = reader.nodeForSync(root);
+    final syncNode = reader.nodeForSync(root());
     reader.loadTreeSync(syncNode);
 
     expect(_outline(syncNode), _outline(asyncNode));
   });
 
   test('leaves skipped folders unread until expanded', () async {
-    Directory('${root.path}/build/app').createSync(recursive: true);
-    final node = await reader.nodeFor(root);
+    Directory('${root().path}/build/app').createSync(recursive: true);
+    final node = await reader.nodeFor(root());
     await reader.loadTree(node);
-    final syncNode = reader.nodeForSync(root);
+    final syncNode = reader.nodeForSync(root());
     reader.loadTreeSync(syncNode);
 
     for (final loaded in [node, syncNode]) {
-      final build = findNode(loaded, '${root.path}/build')!;
+      final build = findNode(loaded, '${root().path}/build')!;
       expect(build.isLoaded, isFalse);
       expect(build.children, isEmpty);
-      expect(findNode(loaded, '${root.path}/lib')!.isLoaded, isTrue);
+      expect(findNode(loaded, '${root().path}/lib')!.isLoaded, isTrue);
       await reader.loadChildren(build);
       expect(_outline(build), ['app/']);
     }
@@ -77,7 +75,7 @@ void main() {
   test('reports a file system error for a vanished directory', () async {
     final node = ProjectNode(
       name: 'gone',
-      path: '${root.path}/gone',
+      path: '${root().path}/gone',
       type: ProjectNodeType.directory,
     );
 
@@ -88,15 +86,15 @@ void main() {
 
   test('records each entry\'s date, and its size when a file', () async {
     const content = 'hello';
-    File('${root.path}/b.txt').writeAsStringSync(content);
-    final node = await reader.nodeFor(root);
+    File('${root().path}/b.txt').writeAsStringSync(content);
+    final node = await reader.nodeFor(root());
     await reader.loadChildren(node);
-    final syncNode = reader.nodeForSync(root);
+    final syncNode = reader.nodeForSync(root());
     reader.loadTreeSync(syncNode);
 
     for (final loaded in [node, syncNode]) {
-      final file = findNode(loaded, '${root.path}/b.txt')!;
-      final folder = findNode(loaded, '${root.path}/lib')!;
+      final file = findNode(loaded, '${root().path}/b.txt')!;
+      final folder = findNode(loaded, '${root().path}/lib')!;
       expect(file.size, content.length);
       expect(file.modified, isNotNull);
       expect(folder.size, isNull);

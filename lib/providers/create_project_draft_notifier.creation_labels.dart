@@ -4,33 +4,37 @@ part of 'create_project_draft_notifier.dart';
 /// [CreationStep] says while pending and once it has a [CreationReport].
 abstract final class CreationLabels {
   /// Start of the line of a failed AI service.
-  static const String _aiFailedPrefix = 'AI code generation failed: ';
+  static const String _aiFailedPrefix = ProjectStrings.aiCodeGenerationFailed;
 
   /// What each pending step says.
   static const Map<CreationStep, String> _pending = {
-    CreationStep.validate: 'Validating settings and checking dependencies…',
-    CreationStep.flutterCreate: 'Creating Flutter project…',
+    CreationStep.validate:
+        ProjectStrings.validatingSettingsAndCheckingDependencies,
+    CreationStep.flutterCreate: ProjectStrings.creatingFlutterProject,
     CreationStep.localization: AppStrings.settingUpLocalization,
-    CreationStep.codegen: 'Generating initial code structure…',
-    CreationStep.gitInit: 'Initializing Git repository…',
-    CreationStep.verification: 'Final verification and cleanup…',
+    CreationStep.codegen: ProjectStrings.generatingInitialCodeStructure,
+    CreationStep.gitInit: ProjectStrings.initializingGitRepository,
+    CreationStep.verification: ProjectStrings.finalVerificationAndCleanup,
   };
 
   /// What each outcome says, apart from the ones carrying a detail.
   static const Map<CreationOutcome, String> _outcomes = {
-    CreationOutcome.validated: 'Dependencies validated successfully',
-    CreationOutcome.flutterCreated: 'Flutter project created successfully',
-    CreationOutcome.localizationSkipped: 'Localization skipped',
-    CreationOutcome.localized: 'Localization setup completed',
-    CreationOutcome.aiNotUsed: 'AI not available, using default structure',
-    CreationOutcome.aiGenerated: 'AI-generated project files completed',
-    CreationOutcome.aiTimedOut: 'AI generation timed out',
+    CreationOutcome.validated: ProjectStrings.dependenciesValidatedSuccessfully,
+    CreationOutcome.flutterCreated:
+        ProjectStrings.flutterProjectCreatedSuccessfully,
+    CreationOutcome.localizationSkipped: ProjectStrings.localizationSkipped,
+    CreationOutcome.localized: ProjectStrings.localizationSetupCompleted,
+    CreationOutcome.aiNotUsed: ProjectStrings.aiNotAvailableUsingDefault,
+    CreationOutcome.aiGenerated:
+        ProjectStrings.aiGeneratedProjectFilesCompleted,
+    CreationOutcome.aiTimedOut: ProjectStrings.aiGenerationTimedOut,
     CreationOutcome.aiFailedUsingDefaults:
-        'AI code generation failed, using defaults',
-    CreationOutcome.gitSkipped: 'Git not available, skipped',
-    CreationOutcome.gitInitialized: 'Git repository initialized',
-    CreationOutcome.gitFailed: 'Git initialization failed',
-    CreationOutcome.verified: 'Project verification completed successfully',
+        ProjectStrings.aiCodeGenerationFailedUsing,
+    CreationOutcome.gitSkipped: ProjectStrings.gitNotAvailableSkipped,
+    CreationOutcome.gitInitialized: ProjectStrings.gitRepositoryInitialized,
+    CreationOutcome.gitFailed: ProjectStrings.gitInitializationFailed,
+    CreationOutcome.verified:
+        ProjectStrings.projectVerificationCompletedSuccessfully,
   };
 
   /// The progress list before creation starts: every step pending.

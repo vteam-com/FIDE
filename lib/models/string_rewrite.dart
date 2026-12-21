@@ -29,15 +29,22 @@ class StringRewrite {
   /// left 12: 12 without a BuildContext".
   String get summary {
     final done = rewritten == 0
-        ? 'No string changed'
-        : '$action ${rewritten.count(AppStrings.stringNoun)} in '
-              '${changedFiles.length.count(AppStrings.fileNoun)}';
+        ? LocalizationStrings.noStringChanged
+        : LocalizationStrings.actionStringsInFiles(
+            action,
+            rewritten.count(AppStrings.stringNoun),
+            changedFiles.length.count(AppStrings.fileNoun),
+          );
     if (skipped.isEmpty) return done;
     final left = skipped.values.fold(0, (sum, count) => sum + count);
     final reasons = [
       for (final MapEntry(:key, :value) in skipped.entries)
         '${value.localized} $key',
     ].join(', ');
-    return '$done; left ${left.localized}: $reasons';
+    return LocalizationStrings.doneLeftLocalizedReasons(
+      done,
+      left.localized,
+      reasons,
+    );
   }
 }

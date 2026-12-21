@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/arb_migration.dart';
@@ -83,7 +84,12 @@ class ArbMigrator {
     final translations = await _readLocales(outputDir, stem, sync.outputClass);
     final templateTranslations = translations[templateLocale];
     if (templateTranslations == null) {
-      throw Exception('No ${stem}_$templateLocale.dart to migrate from');
+      throw Exception(
+        LocalizationStrings.noStemTemplateLocaleDartToMigrate(
+          stem,
+          templateLocale,
+        ),
+      );
     }
     _checkSupported(translations);
     final generated = await File(sync.generatedFilePath).readAsString();
@@ -128,7 +134,9 @@ class ArbMigrator {
       await _checkNoNewErrors(projectPath, errorsBefore);
     } catch (e) {
       await _restore(snapshot, outputDir);
-      throw Exception('Migration undone: ${ReadableError.describe(e)}');
+      throw Exception(
+        LocalizationStrings.migrationUndoneError(ReadableError.describe(e)),
+      );
     }
     return ArbMigration(
       keys: templateTranslations.messages.length,
@@ -143,7 +151,9 @@ class ArbMigrator {
   static String _templateLocaleOf(L10nConfig config) {
     final template = config.templateParts;
     if (template == null) {
-      throw Exception('Unexpected template ARB name ${config.templateArbFile}');
+      throw Exception(
+        LocalizationStrings.unexpectedTemplateArbName(config.templateArbFile),
+      );
     }
     return template.locale;
   }
@@ -156,8 +166,7 @@ class ArbMigrator {
     };
     if (unsupported.isNotEmpty) {
       throw Exception(
-        'These keys are not plain strings and need a manual move: '
-        '${unsupported.join(', ')}',
+        LocalizationStrings.theseKeysAreNotPlainStrings(unsupported.join(', ')),
       );
     }
   }
@@ -188,8 +197,7 @@ class ArbMigrator {
     String stem,
     String source,
   ) => File(movedPath).writeAsString(
-    "import 'package:flutter/widgets.dart';\n\n"
-    "import '$stem.dart';\n\n$source\n",
+    "import 'package:flutter/widgets.dart';\n\nimport '$stem.dart';\n\n$source\n",
   );
 
   /// Writes each of [callers]' rewritten content, importing [movedUri],
@@ -216,8 +224,9 @@ class ArbMigrator {
     final errorsAfter = await _analyzerErrors(projectPath);
     if (errorsAfter > errorsBefore) {
       throw Exception(
-        'the project would have ${errorsAfter - errorsBefore} more '
-        'analyzer errors',
+        LocalizationStrings.theProjectWouldHaveValueMore(
+          errorsAfter - errorsBefore,
+        ),
       );
     }
   }

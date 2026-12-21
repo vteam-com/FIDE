@@ -22,8 +22,6 @@ class _Remedy {
   /// What reaches the color scheme from a `BuildContext`, before its name.
   static const String _schemeOf = 'Theme.of';
 
-  static const String _colorScheme = 'colorScheme';
-
   final WidgetKinds _kinds;
 
   final _ProjectTheme _theme;
@@ -91,7 +89,7 @@ class _Remedy {
       TextEdit.range(
         foreground.offset,
         foreground.end,
-        '$_schemeOf($context).$_colorScheme.$onColor',
+        '$_schemeOf($context).${CodeTaxonomy.colorSchemeProperty}.$onColor',
       ),
       ...unconst,
     ];

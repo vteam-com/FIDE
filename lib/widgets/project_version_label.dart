@@ -17,9 +17,7 @@ class ProjectVersionLabel extends StatelessWidget {
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppTextStyle.body.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      style: AppTextStyle.secondaryBody(context),
     );
   }
 }

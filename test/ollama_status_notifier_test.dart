@@ -8,50 +8,14 @@ import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/ollama_client.dart';
-import 'package:fide/services/ollama_installer.dart';
 import 'package:fide/services/ollama_model_catalog.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_ollama.dart';
 import 'notifier_container.dart';
-
-/// An Ollama setup driven by flags; its actions complete the step they fix.
-class _FakeInstaller extends OllamaInstaller {
-  bool installed = false;
-  bool running = false;
-  final _FakeAi ai;
-  int installs = 0;
-
-  /// The models downloaded, by tag, in order.
-  final List<String> pulls = [];
-
-  _FakeInstaller(this.ai) : super(const ProcessRunner());
-
-  @override
-  Future<void> install(String model) async {
-    installs++;
-    installed = true;
-    ai.pulled.add(model);
-  }
-
-  @override
-  Future<void> downloadModel(String model) async {
-    pulls.add(model);
-    ai.pulled.add(model);
-  }
-
-  @override
-  Future<bool> isInstalled() async => installed;
-
-  @override
-  Future<bool> isRunning() async => running;
-
-  @override
-  Future<void> start() async => running = true;
-}
 
 /// An Ollama client whose downloaded models are set by the test; it
 /// resolves the preferred one when downloaded, else any.
@@ -85,7 +49,7 @@ class _FakeClient extends OllamaClient {
 void main() {
   late _FakeAi ai;
   late _FakeClient client;
-  late _FakeInstaller installer;
+  late FakeOllamaInstaller installer;
   late ProviderContainer container;
 
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,7 +58,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     ai = _FakeAi();
     client = _FakeClient();
-    installer = _FakeInstaller(ai);
+    installer = FakeOllamaInstaller(downloaded: ai.pulled);
     container = ProviderContainer(
       overrides: [
         ollamaModelCatalogProvider.overrideWithValue(ai),

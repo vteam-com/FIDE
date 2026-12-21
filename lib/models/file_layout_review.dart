@@ -57,15 +57,15 @@ class FileLayoutReview {
 
   /// What a file of [category] is, and where it belongs.
   static String describe(CodeCategory category) => switch (category) {
-    CodeCategory.views =>
-      'Screens and pages, widgets building a Scaffold or opened as a '
-          'route, belong in ${targetOf(category)}.',
-    CodeCategory.widgets =>
-      'Widgets reading no app state, even through what they import, '
-          'belong in ${targetOf(category)}.',
-    CodeCategory.models =>
-      'Plain Dart types, without Flutter, I/O or async code, belong in '
-          '${targetOf(category)}.',
+    CodeCategory.views => AnalyzerStrings.screensAndPagesWidgetsBuildingA(
+      targetOf(category),
+    ),
+    CodeCategory.widgets => AnalyzerStrings.widgetsReadingNoAppStateEven(
+      targetOf(category),
+    ),
+    CodeCategory.models => AnalyzerStrings.plainDartTypesWithoutFlutterI(
+      targetOf(category),
+    ),
     _ => '',
   };
 
@@ -140,8 +140,11 @@ class FileLayoutReview {
   /// a section per kind that has any, saying where it belongs, then each
   /// file with where it moves, or why it can't.
   String get markdown => [
-    '# File Layout',
-    '${moves.length.count(AppStrings.fileNoun)} to move, of $fileCount',
+    AnalyzerStrings.fileLayoutHeading,
+    AnalyzerStrings.filesToMoveOfFileCount(
+      moves.length.count(AppStrings.fileNoun),
+      fileCount,
+    ),
     for (final category in categories)
       if (of(category) case final found when found.isNotEmpty) ...[
         '## ${category.label} (${found.length})',

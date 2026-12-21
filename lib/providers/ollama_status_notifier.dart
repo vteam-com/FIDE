@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/providers/local_model_notifier.dart';
@@ -5,6 +6,7 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:fide/services/ollama_installer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 
 /// The local Ollama setup, checked once for the app and kept, so an
 /// install in progress survives hiding the AI panel or switching tabs;
@@ -22,6 +24,8 @@ final ollamaSetupRunningProvider = settableProvider<bool>((_ /*ref*/) => false);
 /// Checks the Ollama setup, with the model picked in [localModelProvider],
 /// and runs the step that completes it: install, start or model download.
 class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
+  static final Logger _logger = Logger('OllamaStatusNotifier');
+
   OllamaInstaller get _installer => ref.read(ollamaInstallerProvider);
 
   /// Tag of the model picked, which the setup downloads.
@@ -49,10 +53,9 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
     return switch (state.value) {
       OllamaStep.notInstalled => _run(
         () => _installer.install(tag),
-        'Ollama installed, ${LocalModel.labelOf(tag)} downloaded, and '
-        'service started.',
+        AiStrings.ollamaInstalledAndStarted(LocalModel.labelOf(tag)),
       ),
-      OllamaStep.notRunning => _run(_installer.start, 'Ollama started.'),
+      OllamaStep.notRunning => _run(_installer.start, AiStrings.ollamaStarted),
       OllamaStep.noModel => _download(tag),
       _ => null,
     };
@@ -75,7 +78,7 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
   /// Downloads the model tagged [tag]; see [_run].
   Future<String?> _download(String tag) => _run(
     () => _installer.downloadModel(tag),
-    '${LocalModel.labelOf(tag)} downloaded.',
+    AiStrings.modelDownloaded(LocalModel.labelOf(tag)),
   );
 
   /// Runs [action], shown running through [ollamaSetupRunningProvider],
@@ -101,8 +104,8 @@ class OllamaStatusNotifier extends AsyncNotifier<OllamaStep> {
       if (!await _installer.isRunning()) return OllamaStep.notRunning;
       final model = await ref.read(ollamaModelCatalogProvider).resolveModel();
       return model == null ? OllamaStep.noModel : OllamaStep.ready;
-    } catch (_) {
-      // Ollama not available
+    } on Exception catch (e) {
+      _logger.fine('Ollama not available', e);
       return OllamaStep.notInstalled;
     }
   }

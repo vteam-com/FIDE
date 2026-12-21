@@ -37,11 +37,12 @@ class _LiteralFinder {
             for (final match in group) match.use.location,
           ]),
         ],
-        suggestion:
-            'Use ${[for (final constant in matches) constant.name].join(' or ')}',
+        suggestion: AnalyzerStrings.useName(
+          [for (final constant in matches) constant.name].join(AppStrings.or),
+        ),
         fixes: [
           for (final constant in matches)
-            SourceFix('Use ${constant.name}', [
+            SourceFix(AnalyzerStrings.useName(constant.name), [
               for (final match in group) constant.editOf(match.use),
             ]),
         ],

@@ -26,7 +26,7 @@ class RunOutputView extends ConsumerWidget {
     final hasText = ref.watch(
       commandRunnerProvider.select((runs) => !runs.logOf(logKey).isEmpty),
     );
-    if (!hasText) return const EmptyLabel(AppStrings.noRunOutput);
+    if (!hasText) return const EmptyLabel(RunStrings.noRunOutput);
     return SplitPanes(
       id: _splitId,
       panes: [
@@ -34,7 +34,7 @@ class RunOutputView extends ConsumerWidget {
           logKey,
           CommandOutput(
             logKey: logKey,
-            errorSource: AppStrings.aiErrorsOfApp,
+            errorSource: RunStrings.aiErrorsOfApp,
             title: platform.displayName,
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_freshness.dart';
@@ -173,17 +174,21 @@ class PackageHealth {
   /// misses some; empty when nothing does.
   List<String> get weaknesses => [
     if (freshness case PackageFreshness.aging || PackageFreshness.stale)
-      'No release in ${RelativeTime.yearsIn(checkedAt.difference(lastRelease!).inDays)}',
-    if (_pointsPenalty > 0) '$_points pub points',
+      PackageStrings.noReleaseInRelativeTime(
+        RelativeTime.yearsIn(checkedAt.difference(lastRelease!).inDays),
+      ),
+    if (_pointsPenalty > 0) PackageStrings.pointsPubPoints(_points),
   ];
 
   /// What makes the package sound, in brief: a recent release, every pub
   /// point and a verified publisher; empty when nothing is known to.
   List<String> get strengths => [
     if (freshness == PackageFreshness.fresh)
-      'Released ${lastRelease!.timeAgo(checkedAt)}',
-    if (_pointsPenalty == 0 && grantedPoints != null) '$_points pub points',
-    if (publisher case final publisher?) '$publisher publisher',
+      PackageStrings.releasedWhenValue(lastRelease!.timeAgo(checkedAt)),
+    if (_pointsPenalty == 0 && grantedPoints != null)
+      PackageStrings.pointsPubPoints(_points),
+    if (publisher case final publisher?)
+      PackageStrings.publisherPublisher(publisher),
   ];
 
   /// `granted/max` pub points.
@@ -194,15 +199,16 @@ class PackageHealth {
   /// `Dart 3.4.0+`, and that version's release when older than the last,
   /// such as `uses 1.2.0 from 8 months ago`; empty when none is known.
   List<String> get facts => [
-    if (likes case final likes?) '${likes.compact} likes',
-    if (downloads case final downloads?) '${downloads.compact} downloads/month',
+    if (likes case final likes?) PackageStrings.compactLikes(likes.compact),
+    if (downloads case final downloads?)
+      PackageStrings.compactDownloadsMonth(downloads.compact),
     if (SemanticVersion.lowerBound(dartConstraint) case final dart?)
-      'Dart $dart+',
+      PackageStrings.dartDart(dart),
     if (SemanticVersion.lowerBound(flutterConstraint) case final flutter?)
-      'Flutter $flutter+',
+      PackageStrings.flutterFlutter(flutter),
     if ((package.current, currentRelease) case (final version?, final date?)
         when date != lastRelease)
-      'uses $version from ${date.timeAgo(checkedAt)}',
+      PackageStrings.usesVersionFromWhenValue(version, date.timeAgo(checkedAt)),
   ];
 
   /// The date [version] of a listing was published; null when unknown.

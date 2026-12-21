@@ -4,33 +4,33 @@ part of 'repeated_settings_review.dart';
 enum RepeatedSettingsFindingKind {
   /// The same widget built with the same settings in several files.
   clone(
-    'Same settings',
-    AppStrings.sameSettings,
-    noFix: AppStrings.sameSettingsNoFix,
-    aiTask: AppStrings.aiExtractSharedWidget,
+    AnalyzerStrings.sameSettingsLabel,
+    AnalyzerStrings.sameSettings,
+    noFix: AnalyzerStrings.sameSettingsNoFix,
+    aiTask: AnalyzerStrings.aiExtractSharedWidget,
   ),
 
   /// The same widget built alike except for one setting.
   drift(
-    'Drifted copies',
-    AppStrings.driftedSettings,
-    noFix: 'No automatic fix: which value is right is yours to choose.',
-    aiTask: AppStrings.aiFixDrift,
+    AnalyzerStrings.driftedCopies,
+    AnalyzerStrings.driftedSettings,
+    noFix: AnalyzerStrings.noAutomaticFixWhichValue,
+    aiTask: AnalyzerStrings.aiFixDrift,
   ),
 
   /// One setting given the same value by every use of a widget.
   sameEverywhere(
-    'Same value everywhere',
-    AppStrings.sameValueEverywhere,
-    noFix: 'No automatic fix yet: do as suggested.',
-    aiTask: AppStrings.aiMakeDefault,
+    AnalyzerStrings.sameValueEverywhereLabel,
+    AnalyzerStrings.sameValueEverywhere,
+    noFix: AnalyzerStrings.noAutomaticFixYetDo,
+    aiTask: AnalyzerStrings.aiMakeDefault,
   ),
 
   /// A number equal to a constant the project defines.
   literal(
-    'Numbers matching a constant',
-    'A number written where a constant of the project has that value.',
-    noFix: 'No automatic fix: no constant names this setting.',
+    AnalyzerStrings.numbersMatchingAConstant,
+    AnalyzerStrings.aNumberWrittenWhereA,
+    noFix: AnalyzerStrings.noAutomaticFixNoConstant,
     aiTask: 'Use the constant of the project for this number in every place.',
   );
 

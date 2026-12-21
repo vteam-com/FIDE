@@ -5,6 +5,8 @@ import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 /// Width of the test's diff, narrow enough that [_longLine] overflows.
 const double _diffWidth = 600;
 
@@ -19,17 +21,14 @@ final String _longLine = 'long ${'word ' * 20}end';
 
 /// Pumps a diff of a short file against one whose line 2 is [_longLine].
 Future<void> _pumpDiff(WidgetTester tester) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: SizedBox(
-          width: _diffWidth,
-          height: _diffHeight,
-          child: SideBySideDiff(
-            oldText: 'one\ntwo\nthree',
-            newText: 'one\n$_longLine\nthree',
-          ),
-        ),
+  await pumpApp(
+    tester,
+    SizedBox(
+      width: _diffWidth,
+      height: _diffHeight,
+      child: SideBySideDiff(
+        oldText: 'one\ntwo\nthree',
+        newText: 'one\n$_longLine\nthree',
       ),
     ),
   );
@@ -75,23 +74,20 @@ void main() {
     const oldText = 'one\ntwo\nthree\nfour';
     const newText = 'one\nTWO\nthree\nfour\nfive';
     final discarded = <TextEdit>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: _diffWidth,
-            height: _diffHeight,
-            child: SideBySideDiff(
-              oldText: oldText,
-              newText: newText,
-              onDiscardChange: discarded.add,
-            ),
-          ),
+    await pumpApp(
+      tester,
+      SizedBox(
+        width: _diffWidth,
+        height: _diffHeight,
+        child: SideBySideDiff(
+          oldText: oldText,
+          newText: newText,
+          onDiscardChange: discarded.add,
         ),
       ),
     );
     await tester.pump();
-    final buttons = find.byTooltip(AppStrings.discardChange);
+    final buttons = find.byTooltip(EditorStrings.discardChange);
     expect(buttons, findsNWidgets(2));
 
     await tester.tap(buttons.last);
@@ -102,6 +98,6 @@ void main() {
   testWidgets('no Discard Change without a handler', (tester) async {
     await _pumpDiff(tester);
 
-    expect(find.byTooltip(AppStrings.discardChange), findsNothing);
+    expect(find.byTooltip(EditorStrings.discardChange), findsNothing);
   });
 }

@@ -60,7 +60,7 @@ class PreviewCodeActions extends Notifier<PreviewGenerationState> {
         // Written only over the content it was generated from
         await _editFile(path, (current) {
           if (current != content) {
-            throw const FileChangedException(AppStrings.previewFileChanged);
+            throw const FileChangedException(EditorStrings.previewFileChanged);
           }
           return result.content;
         });

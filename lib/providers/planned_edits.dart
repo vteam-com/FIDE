@@ -20,10 +20,10 @@ class PlannedEdits {
   const PlannedEdits(this._applyEdits);
 
   /// The outcome of a task that planned nothing to write.
-  static const String nothingChanged = 'Nothing was changed';
+  static const String nothingChanged = AppStrings.nothingWasChanged;
 
   /// What a failed write failed to do, unless the caller names it.
-  static const String writeChanges = 'write the changes';
+  static const String writeChanges = AppStrings.writeTheChanges;
 
   final ApplyEdits _applyEdits;
 
@@ -47,7 +47,9 @@ class PlannedEdits {
         // Thrown, not empty: nothing planned is written
         task?.cancelToken.throwIfCancelled();
         if (planned.isNotEmpty) {
-          task?.report('Writing ${planned.length.count(AppStrings.fileNoun)}…');
+          task?.report(
+            AppStrings.writingFiles(planned.length.count(AppStrings.fileNoun)),
+          );
         }
         return planned;
       });

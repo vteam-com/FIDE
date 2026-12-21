@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/widgets/choice_buttons.dart';
@@ -20,8 +21,8 @@ class ArchitectureEdgeStyleButtons extends ConsumerWidget {
           ArchitectureEdgeStyle.curves => Icons.gesture,
         }),
         label: (style) => switch (style) {
-          ArchitectureEdgeStyle.elbows => 'Elbow edges',
-          ArchitectureEdgeStyle.curves => 'Curved edges',
+          ArchitectureEdgeStyle.elbows => QualityStrings.elbowEdges,
+          ArchitectureEdgeStyle.curves => QualityStrings.curvedEdges,
         },
         onSelected: ref.read(architectureEdgeStyleProvider.notifier).select,
       );

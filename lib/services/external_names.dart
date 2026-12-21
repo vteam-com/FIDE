@@ -25,7 +25,7 @@ class ExternalNames {
     final declared = <String>{};
     final used = <String>{};
     for (final MapEntry(key: path, value: content) in contents.entries) {
-      if (fileExtensionOf(path) != FileExtension.dart) continue;
+      if (!isDartPath(path)) continue;
       final unit = parseString(
         content: content,
         path: path,

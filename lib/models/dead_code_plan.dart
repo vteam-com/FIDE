@@ -33,8 +33,10 @@ class DeadCodePlan {
   /// One line saying what the plan removes, such as `Removed 2 files and
   /// 3 declarations`, and what it leaves.
   String get summary => [
-    'Removed ${deleted.length.count(AppStrings.fileNoun)} and '
-        '${removed.length.count(AppStrings.declarationNoun)}',
-    if (kept.isNotEmpty) 'kept ${kept.join('; ')}',
+    QualityStrings.removedFilesAndDeclarations(
+      deleted.length.count(AppStrings.fileNoun),
+      removed.length.count(AppStrings.declarationNoun),
+    ),
+    if (kept.isNotEmpty) QualityStrings.keptKept(kept.join('; ')),
   ].join('; ');
 }

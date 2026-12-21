@@ -8,12 +8,12 @@ import 'package:fide/panels/left/search_panel.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/refresh_button.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'fake_project_search.dart';
+import 'widget_test_support.dart';
 
 /// The project searched.
 const String _project = '/project';
@@ -40,13 +40,10 @@ FakeProjectSearch _fakeSearch(
 
 /// Shows the Search tab answered by [search].
 Future<void> _pumpPanel(WidgetTester tester, FakeProjectSearch search) {
-  return tester.pumpWidget(
-    ProviderScope(
-      overrides: [projectSearchServiceProvider.overrideWithValue(search)],
-      child: const MaterialApp(
-        home: Scaffold(body: SearchPanel(projectPath: _project)),
-      ),
-    ),
+  return pumpApp(
+    tester,
+    const SearchPanel(projectPath: _project),
+    overrides: [projectSearchServiceProvider.overrideWithValue(search)],
   );
 }
 

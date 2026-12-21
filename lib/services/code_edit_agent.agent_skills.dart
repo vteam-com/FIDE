@@ -114,15 +114,15 @@ class AgentSkills {
     AiSkill(
       name: 'search',
       icon: '🔍',
-      description: AppStrings.searchTool,
+      description: AiStrings.searchTool,
       parameters: {'text': 'Text to find, such as a class or method name'},
       run: (args) => _tools.search(_argument(args, DataKeys.text)),
     ),
     AiSkill(
       name: 'read_file',
       icon: '👓',
-      description: AppStrings.readFileTool,
-      parameters: {'path': AppStrings.toolPathParameter},
+      description: AiStrings.readFileTool,
+      parameters: {'path': AiStrings.toolPathParameter},
       optionalParameters: {
         'start_line': 'First line to return, from 1; the default',
       },
@@ -134,14 +134,14 @@ class AgentSkills {
     AiSkill(
       name: 'outline_file',
       icon: '🗂️',
-      description: AppStrings.outlineFileTool,
+      description: AiStrings.outlineFileTool,
       parameters: {'path': 'Dart file relative to the project root'},
       run: (args) => _tools.outlineFile(_argument(args, DataKeys.path)),
     ),
     AiSkill(
       name: 'project_declarations',
       icon: '📊',
-      description: AppStrings.projectDeclarationsTool,
+      description: AiStrings.projectDeclarationsTool,
       parameters: {
         'kind':
             'function (methods, getters and setters too), class, method, '
@@ -161,7 +161,7 @@ class AgentSkills {
     AiSkill(
       name: 'package_usage',
       icon: '📦',
-      description: AppStrings.packageUsageTool,
+      description: AiStrings.packageUsageTool,
       parameters: {'package': 'Package name, as pubspec.yaml lists it'},
       run: (args) => _tools.packageUsage(_argument(args, 'package')),
     ),
@@ -219,7 +219,7 @@ class AgentSkills {
     AiSkill(
       name: 'find_declaration',
       icon: '🎯',
-      description: AppStrings.findDeclarationTool,
+      description: AiStrings.findDeclarationTool,
       parameters: {
         'name': 'Name of a class, function, method or field, or Type.member',
       },
@@ -232,9 +232,9 @@ class AgentSkills {
     AiSkill(
       name: 'replace_in_file',
       icon: '✏️',
-      description: AppStrings.replaceInFileTool,
+      description: AiStrings.replaceInFileTool,
       parameters: {
-        'path': AppStrings.toolPathParameter,
+        'path': AiStrings.toolPathParameter,
         'old_text': 'Exact text to replace, including whitespace',
         'new_text': 'Replacement text',
       },
@@ -254,7 +254,7 @@ class AgentSkills {
       icon: '✏️',
       description: 'Creates or overwrites a project file with new content.',
       parameters: {
-        'path': AppStrings.toolPathParameter,
+        'path': AiStrings.toolPathParameter,
         'content': 'The complete new file content',
       },
       changesProject: true,
@@ -273,7 +273,7 @@ class AgentSkills {
     AiSkill(
       name: 'check_build',
       icon: '🔨',
-      description: AppStrings.checkBuildTool,
+      description: AiStrings.checkBuildTool,
       // A parameter, as qwen3-coder can leave a call with none unclosed,
       // which Ollama then fails to read
       parameters: {'changes': 'What you changed, in a few words'},
@@ -293,7 +293,7 @@ class AgentSkills {
   AiSkill _referencesSkill(AgentInsights insights) => AiSkill(
     name: 'find_references',
     icon: '🔗',
-    description: AppStrings.findReferencesTool,
+    description: AiStrings.findReferencesTool,
     parameters: {
       'name': 'Name of a class, function, method or field, or Type.member',
     },
@@ -308,8 +308,8 @@ class AgentSkills {
   AiSkill _diagnosticsSkill(AgentInsights insights) => AiSkill(
     name: 'diagnostics',
     icon: '🩺',
-    description: AppStrings.diagnosticsTool,
-    parameters: {'path': AppStrings.toolScopeParameter},
+    description: AiStrings.diagnosticsTool,
+    parameters: {'path': AiStrings.toolScopeParameter},
     run: (args) async {
       final path = _scopeOf(args);
       return AgentReports.diagnostics(
@@ -325,8 +325,8 @@ class AgentSkills {
   AiSkill _gitChangesSkill(AgentInsights insights) => AiSkill(
     name: 'git_changes',
     icon: '🕘',
-    description: AppStrings.gitChangesTool,
-    parameters: {'path': AppStrings.toolScopeParameter},
+    description: AiStrings.gitChangesTool,
+    parameters: {'path': AiStrings.toolScopeParameter},
     run: (args) async =>
         AgentReports.gitChanges(await insights.gitChanges(_scopeOf(args))),
   );
@@ -335,7 +335,7 @@ class AgentSkills {
   AiSkill _runTestsSkill(AgentInsights insights) => AiSkill(
     name: 'run_tests',
     icon: '🧪',
-    description: AppStrings.runTestsTool,
+    description: AiStrings.runTestsTool,
     parameters: {'path': 'Test file or folder, such as test/cart_test.dart'},
     run: (args) async =>
         AgentReports.testRun(await insights.runTests(_scopeOf(args))),
@@ -350,7 +350,7 @@ class AgentSkills {
     return AiSkill(
       name: renameName,
       icon: '🏷️',
-      description: AppStrings.renameFileTool,
+      description: AiStrings.renameFileTool,
       parameters: {
         'path': 'File or folder relative to the project root',
         'new_path': 'Its new path, relative to the project root',
@@ -378,7 +378,7 @@ class AgentSkills {
     return AiSkill(
       name: renameSymbolName,
       icon: '🏷️',
-      description: AppStrings.renameSymbolTool,
+      description: AiStrings.renameSymbolTool,
       parameters: {
         'name': 'Name of a class, function, method or field, or Type.member',
         'new_name': 'Its new name',
@@ -418,7 +418,7 @@ class AgentSkills {
           'change needs yourself: never ask the user to. Allowed: '
           '${ProjectCommand.allowed}.',
       parameters: {'command': 'The command line, such as flutter pub get'},
-      optionalParameters: {'folder': AppStrings.toolFolderParameter},
+      optionalParameters: {'folder': AiStrings.toolFolderParameter},
       changesProject: true,
       run: (args) => runCommand(
         ProjectCommand.parse(_argument(args, 'command')),

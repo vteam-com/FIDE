@@ -30,29 +30,11 @@ class CreateProjectStep1 extends ConsumerStatefulWidget {
 class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
   /// How to install Flutter, shown when it isn't found.
   static const String _flutterInstallInstructions =
-      'Flutter SDK is not installed or not available in PATH.\n\n'
-      'To install Flutter:\n\n'
-      '1. Visit: https://flutter.dev/docs/get-started/install\n'
-      '2. Download the Flutter SDK for your platform\n'
-      '3. Extract the SDK to a location (e.g., ~/flutter)\n'
-      '4. Add the flutter/bin directory to your PATH:\n'
-      '   - macOS/Linux: Add to ~/.bashrc or ~/.zshrc:\n'
-      '     export PATH="\$PATH:~/flutter/bin"\n'
-      '   - Windows: Add to System Environment Variables\n'
-      '5. Run: flutter doctor\n\n'
-      'For detailed instructions, visit: https://flutter.dev/docs/get-started/install';
+      ProjectStrings.flutterSdkIsNotInstalled;
 
   /// How to install Git, shown when it isn't found.
   static const String _gitInstallInstructions =
-      'Git is not installed or not available in PATH.\n\n'
-      'To install Git:\n\n'
-      '• macOS: Install Xcode Command Line Tools:\n'
-      '  xcode-select --install\n'
-      '  Or install Git from: https://git-scm.com/download/mac\n\n'
-      '• Linux (Ubuntu/Debian):\n'
-      '  sudo apt-get update && sudo apt-get install git\n\n'
-      '• Windows: Download from https://git-scm.com/download/win\n\n'
-      'For detailed instructions, visit: https://git-scm.com/book/en/v2/Getting-Started-Installing-Git';
+      ProjectStrings.gitIsNotInstalledOr;
 
   /// This step's place in the wizard.
   static const int _stepNumber = 1;
@@ -90,11 +72,11 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.xxLarge,
       children: [
-        StepHeader(number: _stepNumber, title: 'Project Details'),
+        StepHeader(number: _stepNumber, title: ProjectStrings.projectDetails),
         AppTextField(
           controller: _nameController,
-          labelText: 'Project Name',
-          hintText: 'Enter project name',
+          labelText: ProjectStrings.projectName,
+          hintText: ProjectStrings.enterProjectName,
           onChanged: _notifier.setName,
         ),
         _buildDirectoryField(),
@@ -102,7 +84,7 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
         if (packageName != null && packageName != draft.name)
           StatusIndicator.tone(
             StatusTone.warning,
-            label: 'Project name will be: "$packageName"',
+            label: ProjectStrings.projectNameWillBePackageName(packageName),
           ),
         if (tools != null) ...[
           ToolStatusRow.required(
@@ -112,7 +94,7 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
             installInstructions: _flutterInstallInstructions,
           ),
           ToolStatusRow.required(
-            name: 'Git',
+            name: AppStrings.git,
             available: tools.gitAvailable,
             version: tools.gitVersion,
             installInstructions: _gitInstallInstructions,
@@ -129,8 +111,8 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
       Expanded(
         child: AppTextField(
           controller: _directoryController,
-          labelText: 'Parent Directory',
-          hintText: 'Select parent directory',
+          labelText: ProjectStrings.parentDirectory,
+          hintText: ProjectStrings.selectParentDirectory,
           readOnly: true,
         ),
       ),
@@ -151,7 +133,7 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
     return [
       CheckListTile(
         title: Text(
-          'Use AI-powered app generation (requires Ollama)',
+          ProjectStrings.useAiPoweredAppGeneration,
           style: AppTextStyle.body,
         ),
         value: draft.useAi,
@@ -162,8 +144,8 @@ class _CreateProjectStep1State extends ConsumerState<CreateProjectStep1> {
       if (draft.useAi && aiReady)
         AppTextField(
           controller: _descriptionController,
-          labelText: 'App Description (AI-powered generation)',
-          hintText: 'Describe what kind of app you want to create…',
+          labelText: ProjectStrings.appDescriptionAiPoweredGeneration,
+          hintText: ProjectStrings.describeWhatKindOfApp,
           maxLines: AppMetric.aiInputMaxLines,
           minLines: AppMetric.doubleLineLimit,
           onChanged: _notifier.setDescription,

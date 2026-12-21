@@ -10,6 +10,8 @@ import 'package:fide/services/source_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 void main() {
   late Directory project;
 
@@ -54,9 +56,7 @@ class Gone {
           "import 'package:sample/used.dart';\n\n"
           'void main() => testedOnly();\n',
     }.entries) {
-      File(p.join(project.path, path))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
+      writeFile(p.join(project.path, path), content);
     }
   });
   tearDown(() => project.deleteSync(recursive: true));
@@ -425,6 +425,7 @@ void used() => print('used');
       'the removed code alone used', () async {
     File(p.join(project.path, 'lib', 'used.dart')).writeAsStringSync('''
 import 'dart:math';
+
 
 /// Used.
 void used() => print('used');

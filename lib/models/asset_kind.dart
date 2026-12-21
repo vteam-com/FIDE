@@ -5,7 +5,7 @@ import 'package:fide/models/file_extension.dart';
 /// section; values are in display order.
 enum AssetKind {
   /// Pictures: photos, illustrations, backgrounds.
-  images('Images', {
+  images(EditorStrings.images, {
     FileExtension.png,
     FileExtension.jpg,
     FileExtension.jpeg,
@@ -23,7 +23,7 @@ enum AssetKind {
   icons(AppStrings.icons, {FileExtension.ico}),
 
   /// Font files.
-  fonts('Fonts', {
+  fonts(EditorStrings.fonts, {
     FileExtension.ttf,
     FileExtension.otf,
     FileExtension.ttc,
@@ -33,10 +33,10 @@ enum AssetKind {
 
   /// Rive and Lottie animations, including Lottie JSON in an animation
   /// folder.
-  animations('Animations', {'riv', 'lottie'}),
+  animations(EditorStrings.animations, {'riv', 'lottie'}),
 
   /// Sound effects and music.
-  audio('Audio', {
+  audio(EditorStrings.audio, {
     FileExtension.mp3,
     FileExtension.wav,
     FileExtension.ogg,
@@ -46,7 +46,7 @@ enum AssetKind {
   }),
 
   /// Video clips.
-  video('Video', {'mp4', 'mov', 'webm', 'mkv', 'avi'}),
+  video(EditorStrings.video, {'mp4', 'mov', 'webm', 'mkv', 'avi'}),
 
   /// Data and text the app loads.
   data(AppStrings.data, {
@@ -60,7 +60,7 @@ enum AssetKind {
   }),
 
   /// Anything else.
-  other('Other', {});
+  other(EditorStrings.other, {});
 
   /// Group title.
   final String label;

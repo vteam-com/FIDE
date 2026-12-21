@@ -7,13 +7,17 @@ enum ColorContrastElement {
   text(DataKeys.text, AppStrings.text, WcagColor.minTextContrast),
 
   /// Text WCAG counts as large: 18 points, or 14 bold.
-  largeText(DataKeys.text, 'Large text', WcagColor.minLargeContrast),
+  largeText(
+    DataKeys.text,
+    QualityStrings.largeText,
+    WcagColor.minLargeContrast,
+  ),
 
   /// An icon or another glyph that carries meaning.
   icon('icon', AppStrings.icons, WcagColor.minLargeContrast),
 
   /// An on-color of a color scheme the project defines, on its fill.
-  schemePair('', 'Scheme pairs', WcagColor.minTextContrast);
+  schemePair('', QualityStrings.schemePairs, WcagColor.minTextContrast);
 
   const ColorContrastElement(this.noun, this.label, this.minimum);
 

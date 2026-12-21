@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 /// A full view the center panel shows instead of the editor.
 enum CenterView {
   /// The project's overview and quality, shown even while files are open.
-  overview('Project Overview', Icons.dashboard_outlined),
+  overview(EditorStrings.projectOverview, Icons.dashboard_outlined),
 
   /// The review of the project's app icons.
   appIcons(AppStrings.appIcons, Icons.apps),
@@ -15,7 +15,7 @@ enum CenterView {
   architecture(AppStrings.architecture, Icons.account_tree_outlined),
 
   /// The review of how accessible the project's colors are.
-  accessibility('Accessibility', Icons.accessibility_new);
+  accessibility(AppStrings.accessibility, Icons.accessibility_new);
 
   const CenterView(this.label, this.icon);
 

@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 enum CoverageGapKind {
   /// Code nothing uses: removing it closes the gap.
   unused(
-    'Unused code',
+    TestStrings.unusedCode,
     AppStrings.removeDeadCode,
     AppIcon.delete,
     removesLines: true,
@@ -16,18 +16,22 @@ enum CoverageGapKind {
   /// The app's entry point, `main`, which only the running app calls:
   /// leaving it out of the report closes the gap.
   entryPoint(
-    'Entry points',
-    AppStrings.ignoreInCoverage,
+    TestStrings.entryPoints,
+    TestStrings.ignoreInCoverage,
     AppIcon.ignore,
     removesLines: true,
   ),
 
   /// A widget no test imports: a test pumping it closes most of the gap.
-  untestedWidget('Widgets no test pumps', 'Write Widget Tests', AppIcon.fix),
+  untestedWidget(
+    TestStrings.widgetsNoTestPumps,
+    TestStrings.writeWidgetTests,
+    AppIcon.fix,
+  ),
 
   /// Code the tests reach but never run: a test running it closes the
   /// gap.
-  untested('Code no test runs', AppStrings.writeTest, AppIcon.ai);
+  untested(TestStrings.codeNoTestRuns, AppStrings.writeTest, AppIcon.ai);
 
   /// Creates the kind titled [title], closed by the action [actionLabel],
   /// whose glyph is [actionIcon].

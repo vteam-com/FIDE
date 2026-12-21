@@ -13,19 +13,17 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'notifier_container.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_planned_');
   late OpenDocumentsNotifier documents;
   late PlannedEdits edits;
   late String path;
 
   setUp(() async {
-    project = Directory.systemTemp.createTempSync('fide_planned_');
-    path = p.join(project.path, 'lib', 'a.dart');
-    File(path)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('bool isAvaiable = true;\n');
+    path = p.join(project().path, 'lib', 'a.dart');
+    writeFile(path, 'bool isAvaiable = true;\n');
     (documents, _) = openDocumentsOf();
     edits = PlannedEdits(
       ProjectEditor(
@@ -41,11 +39,10 @@ void main() {
       isDirty: true,
     );
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('Fix Word keeps the unsaved edits of an open file', () async {
     final outcome = await edits.apply(
-      () => const SpellingFixer().plan(project.path, 'avaiable', 'available'),
+      () => const SpellingFixer().plan(project().path, 'avaiable', 'available'),
       done: (written) => 'Fixed ${written.length}',
     );
 
@@ -77,7 +74,7 @@ void main() {
 
     final outcome = await edits.apply(
       task: task,
-      () => const SpellingFixer().plan(project.path, 'avaiable', 'available'),
+      () => const SpellingFixer().plan(project().path, 'avaiable', 'available'),
       done: (_) => 'Fixed',
     );
 

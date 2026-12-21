@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -194,7 +196,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
         children: [
           Expanded(
             child: oldBytes == null
-                ? const EmptyState(message: 'Not in HEAD')
+                ? const EmptyState(message: EditorStrings.notInHead)
                 : _buildCanvas(AnyImage.memory(oldBytes, path: widget.path)),
           ),
           const PaneDivider(),
@@ -253,7 +255,9 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
           ),
           _buildCaption(
             // A share as a whole percent, as the zoom label shows one
-            '${AppZoom.label(_comparison!.changedShare)} of pixels changed',
+            EditorStrings.pixelsChanged(
+              AppZoom.label(_comparison!.changedShare),
+            ),
           ),
         ],
       ),
@@ -267,7 +271,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
     Uint8List? bytes,
     ({int width, int height})? size,
   ) => [
-    if (size != null) '${size.width} × ${size.height} px',
+    if (size != null) EditorStrings.pixelSize(size.width, size.height),
     if (bytes != null) bytes.length.readableSize,
   ];
 
@@ -284,7 +288,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
   /// The line of facts under a canvas.
   Widget _buildCaption(String text) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.medium),
+      padding: AppPadding.compact,
       child: Text(text, style: AppTextStyle.secondary(context)),
     );
   }

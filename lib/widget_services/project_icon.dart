@@ -1,6 +1,7 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/widgets/app_icon_image.dart';
+import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,11 +26,7 @@ class ProjectIcon extends ConsumerWidget {
     return AppIconImage(
       path: ref.watch(projectIconPathProvider(projectPath)).value,
       size: size,
-      fallback: Icon(
-        Icons.folder,
-        size: size,
-        color: Theme.of(context).colorScheme.primary,
-      ),
+      fallback: FileIconUtils.folder(size: size),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/constants_plan.dart';
@@ -30,10 +31,10 @@ class StringConstantsExtractor {
   const StringConstantsExtractor(this._writer, this._config);
 
   /// Reason for strings with interpolations, which cannot be constant.
-  static const String interpolated = 'with interpolations';
+  static const String interpolated = LocalizationStrings.withInterpolations;
 
   /// Reason for strings left out by a plan's `only`.
-  static const String notPicked = 'not picked';
+  static const String notPicked = LocalizationStrings.notPicked;
 
   /// A constant [_declare] writes, with its `name` and quoted `value`.
   static final RegExp _declaration = RegExp(
@@ -41,7 +42,7 @@ class StringConstantsExtractor {
   );
 
   /// The change a failed compile check names.
-  static const String _action = 'Making constants';
+  static const String _action = LocalizationStrings.makingConstants;
 
   final SourceWriter? Function() _writer;
 
@@ -92,7 +93,7 @@ class StringConstantsExtractor {
   Future<StringRewrite> applyAll(
     List<({ConstantsPlan plan, Iterable<HardcodedString> selected})> picks,
   ) async {
-    final writer = _writer() ?? (throw StateError('No project is open'));
+    final writer = _writer() ?? (throw StateError(AppStrings.noProjectIsOpen));
     final skipped = <String, int>{};
     final namers = <_Namer>[];
     final byFile = await _pick(picks, namers, skipped);
@@ -117,7 +118,7 @@ class StringConstantsExtractor {
     // Once for all files, rather than a write and format per file
     await writer.write(checked);
     return StringRewrite(
-      action: 'Made constants of',
+      action: LocalizationStrings.madeConstantsOf,
       rewritten: rewritten,
       changedFiles: checked.keys.toList(),
       skipped: skipped,

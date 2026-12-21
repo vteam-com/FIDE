@@ -16,6 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   const photoPath = '/project/assets/photo.png';
   const logoPath = '/project/assets/logo.svg';
@@ -56,37 +58,27 @@ void main() {
     _FakeImageInspector inspector, {
     String path = photoPath,
   }) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [imageInspectorProvider.overrideWithValue(inspector)],
-        child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: ImageDetailsPanel(path: path)),
-          ),
-        ),
-      ),
+    final container = await pumpApp(
+      tester,
+      SingleChildScrollView(child: ImageDetailsPanel(path: path)),
+      overrides: [imageInspectorProvider.overrideWithValue(inspector)],
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(
-      tester.element(find.byType(ImageDetailsPanel)),
-    );
+    return container;
   }
 
   testWidgets('shows the loading placeholder while the image is read', (
     tester,
   ) async {
     final pending = Completer<ImageDetails>();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          imageInspectorProvider.overrideWithValue(
-            _FakeImageInspector((_) => pending.future),
-          ),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(body: ImageDetailsPanel(path: photoPath)),
+    await pumpApp(
+      tester,
+      const ImageDetailsPanel(path: photoPath),
+      overrides: [
+        imageInspectorProvider.overrideWithValue(
+          _FakeImageInspector((_) => pending.future),
         ),
-      ),
+      ],
     );
 
     expect(find.byType(LoadingPlaceholder), findsOneWidget);
@@ -154,7 +146,7 @@ void main() {
     expect(find.text('SVG'), findsOneWidget);
     expect(find.text(AppStrings.colorsUsed), findsOneWidget);
     expect(find.text('50% of uses'), findsOneWidget);
-    expect(find.text(AppStrings.color), findsNothing);
+    expect(find.text(EditorStrings.color), findsNothing);
     expect(find.text('Image'), findsNothing);
     expect(find.text('SVG details'), findsNothing);
   });

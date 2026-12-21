@@ -130,7 +130,7 @@ class CodeEditAgent {
   /// The task answering [question] after [history], reading the code.
   AgentTask _answerTask(String question, List<ChatMessage> history) =>
       AgentTask(
-        system: AppStrings.aiAnswerSystem,
+        system: AiStrings.aiAnswerSystem,
         conversation: [
           ...history.map(AgentMessage.of),
           AgentMessage.user(question),
@@ -145,17 +145,17 @@ class CodeEditAgent {
         // again, after it found the answer
         // Only a question asking for every match can miss some
         notesPartialAnswer: PromptIntent.asksForAll(question),
-        lastAsk: AppStrings.aiOutOfSteps,
+        lastAsk: AiStrings.aiOutOfSteps,
       );
 
   /// [reply], the model's answer, unless it is a loop, a plan or
   /// reasoning out loud, saying how many files it read.
   String _checkedAnswer(String reply) {
     if (ReplyChecks.isLooping(reply)) {
-      return AppStrings.aiRepeatedNoAnswer;
+      return AiStrings.aiRepeatedNoAnswer;
     }
     if (ReplyChecks.isUnfinished(reply) || ReplyChecks.thinksAloud(reply)) {
-      return AppStrings.aiStoppedNoAnswer;
+      return AiStrings.aiStoppedNoAnswer;
     }
     final read = tools.filesRead.length;
     if (read == 0) return reply;
@@ -246,7 +246,7 @@ class CodeEditAgent {
   /// an [AiCancelledException] after [cancel].
   Future<String> fixBuild(String errors, String notes) => _run(
     AgentTask(
-      system: AppStrings.aiFixBuildSystem,
+      system: AiStrings.aiFixBuildSystem,
       conversation: [
         AgentMessage.user(
           'Build errors:\n'
@@ -301,10 +301,10 @@ class CodeEditAgent {
         }
         return await _replyWithoutTools(
               messages,
-              AppStrings.aiEmptyReply,
+              AiStrings.aiEmptyReply,
               task,
             ) ??
-            AppStrings.aiStoppedNoAnswer;
+            AiStrings.aiStoppedNoAnswer;
       }
       for (final call in reply.calls) {
         _cancelToken.throwIfCancelled();

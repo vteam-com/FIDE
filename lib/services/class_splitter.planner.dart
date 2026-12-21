@@ -101,7 +101,7 @@ class _Planner {
     await _plan.analysis.checkNoNewErrors(
       _plan.changed.keys,
       _plan.baselineErrors,
-      action: AppStrings.splitting,
+      action: QualityStrings.splitting,
       failure: ClassSplitException.new,
     );
   }

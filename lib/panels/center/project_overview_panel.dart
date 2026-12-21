@@ -83,7 +83,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
         else ...[
           ProjectVerdictCard(verdict),
           if (verdict.toLookCount > 0)
-            _section(AppStrings.worthALook, [
+            _section(QualityStrings.worthALook, [
               ...IssueRow.all(verdict.issues),
               for (final measure in verdict.toLook) OverviewMeasureRow(measure),
             ], copied: verdict.toLookText),
@@ -92,7 +92,7 @@ class ProjectOverviewPanel extends ConsumerWidget {
               for (final measure in allGood) OverviewMeasureRow(measure),
             ]),
           SectionPanel(
-            title: AppStrings.atAGlance,
+            title: QualityStrings.atAGlance,
             isExpanded: true,
             rightWidget: CopyButton(text: () => verdict.factsText),
             child: OverviewFacts(verdict.facts),
@@ -109,7 +109,9 @@ class ProjectOverviewPanel extends ConsumerWidget {
         title: title,
         count: rows.length,
         isExpanded: true,
-        rightWidget: copied == null ? null : CopyButton(text: () => copied),
+        rightWidget: copied == null
+            ? null
+            : CopyButton.findings(text: () => copied),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: rows,

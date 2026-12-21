@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/models/outline_kind.dart';
@@ -111,7 +112,7 @@ class OutlineController extends Notifier<OutlineState> {
       if (!ref.mounted) return;
       state = state.copyWith(
         isLoading: false,
-        error: ReadableError.failed('parse the file', e),
+        error: ReadableError.failed(EditorStrings.parseTheFile, e),
       );
     }
   }
@@ -157,7 +158,9 @@ class OutlineController extends Notifier<OutlineState> {
       );
       final at = offset;
       if (written == null || at == null) {
-        throw StateError('${node.name} changed since it was outlined');
+        throw StateError(
+          EditorStrings.nodeNameChangedSinceItWasOutlined(node.name),
+        );
       }
       return TextOffsets.positionOf(
         written.written,

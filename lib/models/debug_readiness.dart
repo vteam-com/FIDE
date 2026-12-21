@@ -25,7 +25,7 @@ class DebugReadiness {
       return DebugReadiness._(
         platform,
         canStart: false,
-        problem: AppStrings.debugPlatformMissing(platform.displayName),
+        problem: RunStrings.debugPlatformMissing(platform.displayName),
       );
     }
     if (!canBuild) {
@@ -39,9 +39,9 @@ class DebugReadiness {
       platform,
       canStart: true,
       problem: lastBuildFailed
-          ? AppStrings.debugLastBuildFailed
+          ? RunStrings.debugLastBuildFailed
           : analyzeErrors > 0
-          ? AppStrings.debugAnalyzeErrors(
+          ? RunStrings.debugAnalyzeErrors(
               analyzeErrors.count(AppStrings.errorNoun),
             )
           : null,
@@ -69,8 +69,8 @@ class DebugReadiness {
 
   /// What pressing Play does, then the state it starts from.
   String get tooltip => [
-    AppStrings.startDebuggingOn(platform.displayName),
-    problem ?? AppStrings.debugReady,
-    if (!canStart) AppStrings.debugPickAnotherPlatform,
+    RunStrings.startDebuggingOn(platform.displayName),
+    problem ?? RunStrings.debugReady,
+    if (!canStart) RunStrings.debugPickAnotherPlatform,
   ].join(AppStrings.factSeparator);
 }

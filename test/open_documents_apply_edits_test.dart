@@ -10,24 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'notifier_container.dart';
-
-/// An editor that saves the showing document's latest content through the
-/// notifier, as the real one does.
-class _SavingEditor extends ActiveEditor {
-  late OpenDocumentsNotifier documents;
-  int saves = 0;
-
-  @override
-  Future<void> save() async {
-    saves++;
-    final active = documents.state.active!;
-    await documents.save(active.filePath, active.content);
-  }
-}
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
-  late _SavingEditor editor;
+  final project = useTempDir('fide_edits_');
+  late DocumentSavingEditor editor;
   late OpenDocumentsNotifier documents;
   late ProjectEditor projectEditor;
   late ProviderContainer container;
@@ -36,8 +23,7 @@ void main() {
   int savedCount() => container.read(savedFilesRevisionProvider);
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_edits_');
-    editor = _SavingEditor();
+    editor = DocumentSavingEditor();
     (documents, container) = openDocumentsOf(
       overrides: [activeEditorProvider.overrideWithValue(editor)],
     );
@@ -47,10 +33,9 @@ void main() {
     );
     editor.documents = documents;
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   String write(String name, String content) {
-    final path = p.join(project.path, name);
+    final path = p.join(project().path, name);
     File(path).writeAsStringSync(content);
     return path;
   }
@@ -103,10 +88,10 @@ void main() {
 
   test('a move writes the file at its new place, deletes it where it was '
       'with its emptied folder, and keeps its tab, showing it there', () async {
-    Directory(p.join(project.path, 'screens')).createSync();
+    Directory(p.join(project().path, 'screens')).createSync();
     final card = write(p.join('screens', 'card.dart'), 'class Card {}');
     final other = write('other.dart', 'class Other {}');
-    final moved = p.join(project.path, 'widgets', 'card.dart');
+    final moved = p.join(project().path, 'widgets', 'card.dart');
     await documents.open(card);
     await documents.open(other);
 

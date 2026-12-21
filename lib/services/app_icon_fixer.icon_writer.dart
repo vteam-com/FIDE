@@ -99,13 +99,7 @@ class IconWriter {
   /// or not a JSON object.
   Map<String, Object?>? readJson(String path) {
     final content = read(path);
-    if (content == null) return null;
-    try {
-      final json = jsonDecode(content);
-      return json is Map<String, Object?> ? json : null;
-    } on FormatException {
-      return null;
-    }
+    return content == null ? null : jsonMapOf(content);
   }
 
   void _bytes(String path, List<int> bytes) {

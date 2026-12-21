@@ -78,12 +78,6 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   /// The pane of the packages, above the disk usage.
   static const String _packagesPaneId = 'packages';
 
-  /// The tooltip of the button copying the findings.
-  static const String _copyTooltip = 'Copy Findings';
-
-  /// The confirmation once the findings are copied.
-  static const String _copiedConfirmation = 'Package findings copied';
-
   /// The packages whose review is open, by name.
   final Set<String> _open = {};
 
@@ -111,10 +105,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
               // confirmed alike; only while one can be
               if (canUpgrade)
                 CompactTextButton(
-                  label: 'Upgrade All',
-                  tooltip:
-                      'Raise every constraint to its latest resolvable '
-                      'version',
+                  label: PackageStrings.upgradeAll,
+                  tooltip: PackageStrings.upgradeAllTooltip,
                   onPressed: checking
                       ? null
                       : () => applyQuickFix(
@@ -125,11 +117,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
                 ),
               // The findings to hand another developer, once checked
               if (lists != null)
-                CopyButton(
-                  text: () => _findings(lists),
-                  tooltip: _copyTooltip,
-                  confirmation: _copiedConfirmation,
-                ),
+                CopyButton.findings(text: () => _findings(lists)),
               // The tab's ring shows the check: only disabled meanwhile
               RefreshButton(onPressed: checking ? null : _refresh),
             ],
@@ -144,8 +132,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
                 ProjectAnalysisView(
                   analysis: updates,
                   isRinged: true,
-                  loadingMessage: 'Checking pub.dev for newer versions…',
-                  failedAction: 'check the packages',
+                  loadingMessage: PackageStrings.checkingPubDev,
+                  failedAction: PackageStrings.checkThePackages,
                   builder: (_) => PanelScrollView(
                     children: [
                       const PackagesCard(),
@@ -156,9 +144,9 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
               ),
               // Apart from the check, so it shows offline too
               const SplitPane.section(
-                AppStrings.diskUsage,
+                PackageStrings.diskUsage,
                 SectionPanel(
-                  title: AppStrings.diskUsage,
+                  title: PackageStrings.diskUsage,
                   icon: Icons.storage,
                   isScrollable: true,
                   child: DiskUsageView(),
@@ -177,7 +165,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     lists: lists,
     health: ref.read(packageHealthProvider).value,
     dead: ref.read(deadPackagesProvider).value,
-  ).shareText('Packages of ${p.basename(widget.projectPath)}');
+  ).shareText(PackageStrings.packagesOf(p.basename(widget.projectPath)));
 
   /// Checks the packages and measures the disk usage again.
   void _refresh() {
@@ -197,7 +185,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       children: [
         if (dead.isNotEmpty)
           SectionPanel(
-            title: 'Dead Packages',
+            title: PackageStrings.deadPackages,
             icon: AppIcon.delete,
             count: dead.length,
             isExpanded: true,
@@ -206,7 +194,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         // None: the card already says all is up to date
         if (review.isNotEmpty)
           SectionPanel(
-            title: 'To Review',
+            title: PackageStrings.toReview,
             icon: Icons.update,
             count: review.length,
             isExpanded: true,
@@ -215,14 +203,14 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         // Nothing to act on until the other dependencies move: closed
         if (incompatible.isNotEmpty)
           SectionPanel(
-            title: 'Not Yet Compatible',
+            title: PackageStrings.notYetCompatible,
             icon: Icons.schedule,
             count: incompatible.length,
             child: _byKind(incompatible, _review),
           ),
         if (upToDate.isNotEmpty)
           SectionPanel(
-            title: 'Up to Date',
+            title: PackageStrings.upToDate,
             icon: StatusTone.success.icon,
             count: upToDate.length,
             child: _byKind(upToDate, _review),
@@ -242,14 +230,14 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   ) {
     final groups = [
       (
-        'Dependencies',
+        PackageStrings.dependencies,
         [
           for (final package in packages)
             if (!package.isDev) package,
         ],
       ),
       (
-        'Dev Dependencies',
+        PackageStrings.devDependencies,
         [
           for (final package in packages)
             if (package.isDev) package,
@@ -301,10 +289,10 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         if (!package.canUpgrade && package.isLatestIncompatible)
           PackageChangelogView.incompatibleNote(
             context,
-            AppStrings.mayNotBeMutuallyCompatible,
+            PackageStrings.mayNotBeMutuallyCompatible,
           ),
         if (package.canUpgrade && package.isBreaking)
-          BadgeStatus.tone(StatusTone.warning, text: 'Breaking'),
+          BadgeStatus.tone(StatusTone.warning, text: PackageStrings.breaking),
         if (health != null && health.isScored)
           // Nothing to tell at full score: a check, the others stand out
           health.score == AppMetric.maxScore
@@ -316,15 +304,18 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         if (isOpen && isDead)
           CompactTextButton(
             icon: QuickFix.removeDeadPackages.icon,
-            label: 'Remove',
-            tooltip: 'Remove $name from pubspec.yaml',
+            label: AppStrings.remove,
+            tooltip: PackageStrings.removeFromPubspec(name),
             onPressed: () => _remove(name),
           )
         else if (isOpen && package.canUpgrade)
           CompactTextButton(
             icon: QuickFix.upgradePackages.icon,
-            label: 'Upgrade',
-            tooltip: 'Raise $name to ${package.resolvable} in pubspec.yaml',
+            label: PackageStrings.upgrade,
+            tooltip: PackageStrings.raiseInPubspec(
+              name,
+              '${package.resolvable}',
+            ),
             onPressed: () => _upgrade(package),
           ),
         if (isOpen &&
@@ -332,8 +323,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             (ref.watch(packageInlineOfferedProvider(name)).value ?? false))
           CompactTextButton(
             icon: Icons.call_merge,
-            label: AppStrings.inline,
-            tooltip: AppStrings.inlineTooltip(
+            label: PackageStrings.inline,
+            tooltip: PackageStrings.inlineTooltip(
               name,
               'lib/${DataKeys.thirdPartyFolder}/$name',
             ),
@@ -359,8 +350,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   /// under its review is the confirmation.
   Future<void> _remove(String name) => _runOn(
     name,
-    action: 'Remove',
-    step: 'Removing $name and running flutter pub get…',
+    action: AppStrings.remove,
+    step: PackageStrings.removingPackage(name),
     run: (_) => ref.read(packageUpdatesProvider.notifier).remove([name]),
   );
 
@@ -369,8 +360,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   /// review is the confirmation.
   Future<void> _inline(String name) => _runOn(
     name,
-    action: 'Inline',
-    step: 'Planning the copy of $name…',
+    action: PackageStrings.inline,
+    step: PackageStrings.planningCopyOf(name),
     run: (task) => ref.read(packageInlineControllerProvider).inline(name, task),
   );
 
@@ -378,10 +369,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   /// its review is the confirmation.
   Future<void> _upgrade(PubOutdatedPackage package) => _runOn(
     package.name,
-    action: 'Upgrade',
-    step:
-        'Raising ${package.name} to ${package.resolvable} and running '
-        'flutter pub get…',
+    action: PackageStrings.upgrade,
+    step: PackageStrings.raisingPackage(package.name, '${package.resolvable}'),
     run: (_) => ref.read(packageUpdatesProvider.notifier).upgrade([package]),
   );
 
@@ -396,7 +385,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   }) async {
     await BlockingTaskDialog.runToOutcome(
       context,
-      title: '$action $name',
+      title: PackageStrings.actionOn(action, name),
       step: step,
       run: run,
       onOutcome: (outcome) {

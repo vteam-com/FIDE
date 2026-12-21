@@ -1,3 +1,5 @@
+import 'package:fide/constants/app_strings.dart';
+
 /// A package an app's pubspec.yaml declares that nothing of the project
 /// uses: no Dart file imports or exports it, no tool runs it, it bundles
 /// no files the app loads by path and, as a plugin, no native library.
@@ -25,7 +27,6 @@ class DeadPackage {
 
   /// Why it is dead, in a sentence.
   String get reason => isPlugin
-      ? 'No file of the project imports it, and its native code bundles '
-            'no library: it only answers its own Dart API'
-      : 'No file of the project imports it, and no tool runs it';
+      ? PackageStrings.noFileOfTheProject
+      : PackageStrings.noFileImportsItNoToolRunsIt;
 }

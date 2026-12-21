@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/readable_error.dart';
@@ -139,8 +140,11 @@ class ModelHttp {
       if (response.statusCode != HttpStatus.ok) {
         final answer = await response.stream.bytesToString();
         throw AiServiceException(
-          '$service answered ${response.statusCode}: '
-          '${_errorIn(_decoded(answer)) ?? answer}',
+          AiStrings.serviceAnsweredStatusCodeErrorIn(
+            service,
+            response.statusCode,
+            _errorIn(_decoded(answer)) ?? answer,
+          ),
           isRetryable: _retryableStatuses.contains(response.statusCode),
         );
       }
@@ -155,7 +159,11 @@ class ModelHttp {
     } on http.RequestAbortedException {
       if (cancel?.isCancelled ?? false) throw const AiCancelledException();
       throw AiServiceException(
-        '$service gave no answer within ${timeout.inSeconds} s$slowHint.',
+        AiStrings.serviceGaveNoAnswerWithinInSeconds(
+          service,
+          timeout.inSeconds,
+          slowHint,
+        ),
       );
     } on AiServiceException {
       rethrow;

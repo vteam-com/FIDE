@@ -9,12 +9,12 @@ import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/widget_services/disk_usage_view.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/tree_row.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_usage_test_support.dart';
+import 'widget_test_support.dart';
 
 /// What `dart pub cache gc --dry-run` prints, cut short.
 const String _dryRun = '''
@@ -81,24 +81,23 @@ void main() {
         activeProjects: 2,
       ),
     );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          currentProjectPathProvider.overrideWith((_) => '/demo'),
-          ...fakeDiskUsageOverrides(
-            project: const ProjectDiskUsage(
-              root: '/demo',
-              folders: [
-                FolderSize('/demo/build', 300 * megabyte),
-                FolderSize('/demo/lib', 100 * megabyte),
-              ],
-              filesBytes: 0,
-            ),
-            pubCache: pubCache,
+    await pumpApp(
+      tester,
+      const DiskUsageView(),
+      overrides: [
+        currentProjectPathProvider.overrideWith((_) => '/demo'),
+        ...fakeDiskUsageOverrides(
+          project: const ProjectDiskUsage(
+            root: '/demo',
+            folders: [
+              FolderSize('/demo/build', 300 * megabyte),
+              FolderSize('/demo/lib', 100 * megabyte),
+            ],
+            filesBytes: 0,
           ),
-        ],
-        child: const MaterialApp(home: Scaffold(body: DiskUsageView())),
-      ),
+          pubCache: pubCache,
+        ),
+      ],
     );
     await tester.pumpAndSettle();
 
@@ -142,31 +141,26 @@ void main() {
   ) async {
     const folderCount = 25;
     const paneHeight = 300.0;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          currentProjectPathProvider.overrideWith((_) => '/demo'),
-          ...fakeDiskUsageOverrides(
-            project: ProjectDiskUsage(
-              root: '/demo',
-              folders: [
-                for (var i = 0; i < folderCount; i++)
-                  FolderSize('/demo/folder$i', megabyte),
-              ],
-              filesBytes: 0,
-            ),
-            pubCache: FakePubCache(null),
-          ),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(height: paneHeight, child: DiskUsageView()),
-            ),
-          ),
-        ),
+    await pumpApp(
+      tester,
+      const Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(height: paneHeight, child: DiskUsageView()),
       ),
+      overrides: [
+        currentProjectPathProvider.overrideWith((_) => '/demo'),
+        ...fakeDiskUsageOverrides(
+          project: ProjectDiskUsage(
+            root: '/demo',
+            folders: [
+              for (var i = 0; i < folderCount; i++)
+                FolderSize('/demo/folder$i', megabyte),
+            ],
+            filesBytes: 0,
+          ),
+          pubCache: FakePubCache(null),
+        ),
+      ],
     );
     await tester.pumpAndSettle();
 

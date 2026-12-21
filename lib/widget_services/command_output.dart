@@ -25,7 +25,7 @@ class CommandOutput extends ConsumerWidget {
   });
 
   /// The title of an output shown among other sections.
-  static const String defaultTitle = 'Output';
+  static const String defaultTitle = RunStrings.output;
 
   /// The section's title.
   final String title;
@@ -64,7 +64,7 @@ class CommandOutput extends ConsumerWidget {
             )
           : log.hasErrorEntries
           ? OutputFix(
-              AppStrings.fixErrors,
+              RunStrings.fixErrors,
               // The entries read once pressed, not at each new line
               () => ref
                   .read(aiRequestsProvider)

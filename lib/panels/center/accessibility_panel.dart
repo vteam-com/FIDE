@@ -56,10 +56,10 @@ class AccessibilityPanel extends ConsumerWidget {
   /// The contrast ranges the judged elements are counted in, the highest
   /// first: each one's least ratio and name.
   static const List<(double, String)> _ratioRanges = [
-    (WcagColor.enhancedTextContrast, 'AAA 7:1+'),
-    (WcagColor.minTextContrast, 'AA 4.5:1+'),
-    (WcagColor.minLargeContrast, 'Large 3:1+'),
-    (0, 'Under 3:1'),
+    (WcagColor.enhancedTextContrast, QualityStrings.contrastAaa),
+    (WcagColor.minTextContrast, QualityStrings.contrastAa),
+    (WcagColor.minLargeContrast, QualityStrings.contrastLarge),
+    (0, QualityStrings.contrastUnder),
   ];
 
   @override
@@ -67,7 +67,7 @@ class AccessibilityPanel extends ConsumerWidget {
     final analysis = ref.watch(colorContrastProvider);
     return ProjectAnalysisView(
       analysis: analysis,
-      loadingMessage: 'Reading the colors of lib…',
+      loadingMessage: QualityStrings.readingTheColorsOfLib,
       builder: (report) => report == null
           ? const NoProjectPlaceholder()
           : PageScrollView(
@@ -102,28 +102,30 @@ class AccessibilityPanel extends ConsumerWidget {
     }
     return ActionCard(
       icon: Icons.contrast,
-      title: 'Contrast',
-      description: AppStrings.contrastRule,
+      title: QualityStrings.contrast,
+      description: QualityStrings.contrastRule,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.large,
         children: [
-          DetailSection('Elements judged', [
+          DetailSection(QualityStrings.elementsJudged, [
             for (final element in ColorContrastElement.values)
               if (report.of(element) case final judged when judged.isNotEmpty)
                 DetailRow(
                   element.label,
-                  '${judged.where((check) => check.passes).length.localized} '
-                  'of ${judged.length.localized} read',
+                  QualityStrings.whereCountOfJudgedCountRead(
+                    judged.where((check) => check.passes).length.localized,
+                    judged.length.localized,
+                  ),
                 ),
             if (report.unjudged > 0)
               DetailRow(
-                AppStrings.notJudged,
+                QualityStrings.notJudged,
                 report.unjudged.count(AppStrings.elementNoun),
               ),
           ]),
           if (checks.isNotEmpty)
-            DetailSection('Contrast ratios', [
+            DetailSection(QualityStrings.contrastRatios, [
               for (final (index, (_, name)) in _ratioRanges.indexed)
                 DetailRow(name, perRange[index].count(AppStrings.elementNoun)),
             ]),
@@ -144,11 +146,12 @@ class AccessibilityPanel extends ConsumerWidget {
       icon: Icons.format_color_fill,
       title: AppStrings.colorsUsed,
       description: colors.isEmpty
-          ? 'The code of lib writes no color.'
-          : 'The code of lib writes ${colors.length.count(AppStrings.colorNoun)} '
-                '${uses.count('time')}, the most used first, each in every '
-                'theme the app renders.',
-      child: DetailSection('Most used first', [
+          ? QualityStrings.theCodeOfLibWrites
+          : QualityStrings.theCodeOfLibWritesColors(
+              colors.length.count(AppStrings.colorNoun),
+              uses.count('time'),
+            ),
+      child: DetailSection(QualityStrings.mostUsedFirst, [
         for (final color in colors)
           DetailRow(
             color.colors.first.hex,
@@ -174,7 +177,10 @@ class AccessibilityPanel extends ConsumerWidget {
       title: _themeLabel(scheme),
       description: given.isEmpty
           ? scheme.origin
-          : '${scheme.origin}; the code sets ${given.length.count('role')}.',
+          : QualityStrings.originTheCodeSetsRoles(
+              scheme.origin,
+              given.length.count('role'),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.large,
@@ -182,12 +188,12 @@ class AccessibilityPanel extends ConsumerWidget {
           if (path != null && line != null)
             FileLocationRow(
               icon: Icons.palette_outlined,
-              name: 'Color scheme',
+              name: QualityStrings.colorScheme,
               path: path,
               line: line,
               rootPath: projectPath,
             ),
-          DetailSection('Roles', [
+          DetailSection(QualityStrings.roles, [
             for (final role in _shownRoles)
               if (scheme.roles[role] case final color?)
                 DetailRow(color.hex, role, leading: ColorSample(color.argb)),
@@ -221,11 +227,14 @@ class AccessibilityPanel extends ConsumerWidget {
   static String summaryOf(ColorContrastReport report) {
     final judged = report.checks.length;
     return judged == 0
-        ? 'No color could be judged'
-        : '${report.score}% of ${judged.count(AppStrings.elementNoun)} read at WCAG AA';
+        ? QualityStrings.noColorCouldBeJudged
+        : QualityStrings.scoreOfElementsReadAtWcag(
+            report.score,
+            judged.count(AppStrings.elementNoun),
+          );
   }
 
   /// The name of [scheme]'s theme, such as `Light theme`.
   static String _themeLabel(ColorSchemeSummary scheme) =>
-      scheme.isDark ? 'Dark theme' : 'Light theme';
+      scheme.isDark ? QualityStrings.darkTheme : QualityStrings.lightTheme;
 }

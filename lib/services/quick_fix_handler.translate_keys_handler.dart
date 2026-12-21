@@ -14,13 +14,15 @@ class TranslateKeysHandler implements QuickFixHandler {
       request.projectPath,
       await request.metrics(),
     );
-    if (translations.isEmpty) return _nothingToDo('Nothing to translate');
+    if (translations.isEmpty) {
+      return _nothingToDo(LocalizationStrings.nothingToTranslate);
+    }
     final languages = {for (final t in translations) t.language};
     if (!await request.confirm(
-      'The local model translates ${translations.length.count(AppStrings.keyNoun)} '
-      'into ${languages.join(', ')} in short batches, keeping every '
-      '{placeholder}; FIDE writes the ARB files and regenerates the '
-      'classes.',
+      LocalizationStrings.theLocalModelTranslatesKeysInto(
+        translations.length.count(AppStrings.keyNoun),
+        languages.join(', '),
+      ),
     )) {
       return null;
     }

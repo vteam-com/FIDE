@@ -8,6 +8,8 @@ import 'package:fide/services/pubspec_upgrader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// The pubspec.yaml of the app under test.
 const String _pubspec = '''
 name: demo
@@ -86,44 +88,39 @@ const Map<String, Map<String, String>> _packages = {
   'intl': {},
 };
 
-/// Writes [content] at [path], making its folders.
-void _write(String path, String content) => File(path)
-  ..createSync(recursive: true)
-  ..writeAsStringSync(content);
-
 void main() {
-  late Directory root;
+  final root = useTempDir('fide_dead_packages_');
   late String project;
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('fide_dead_packages_');
-    project = p.join(root.path, 'app');
-    _write(p.join(project, 'pubspec.yaml'), _pubspec);
-    _write(p.join(project, 'lib', 'main.dart'), '''
+    project = p.join(root().path, 'app');
+    writeFile(p.join(project, 'pubspec.yaml'), _pubspec);
+    writeFile(p.join(project, 'lib', 'main.dart'), '''
 import 'package:flutter/material.dart';
 import 'package:used/used.dart';
+
 export 'stub.dart' if (dart.library.io) 'package:conditional/io.dart';
 ''');
-    _write(
+    writeFile(
       p.join(project, 'test', 'a_test.dart'),
       "import 'package:in_test/in_test.dart';\n",
     );
-    _write(
+    writeFile(
       p.join(project, 'analysis_options.yaml'),
       'include: package:lints/recommended.yaml\n'
       'plugins:\n  plugin_lint: ^1.0.0\n',
     );
     for (final MapEntry(key: name, value: files) in _packages.entries) {
-      final folder = p.join(root.path, 'packages', name);
-      _write(
+      final folder = p.join(root().path, 'packages', name);
+      writeFile(
         p.join(folder, 'pubspec.yaml'),
         files['pubspec.yaml'] ?? 'name: $name\n',
       );
       for (final MapEntry(key: path, value: content) in files.entries) {
-        _write(p.join(folder, path), content);
+        writeFile(p.join(folder, path), content);
       }
     }
-    _write(
+    writeFile(
       p.join(project, '.dart_tool', 'package_config.json'),
       jsonEncode({
         'configVersion': 2,
@@ -134,8 +131,6 @@ export 'stub.dart' if (dart.library.io) 'package:conditional/io.dart';
       }),
     );
   });
-
-  tearDown(() => root.deleteSync(recursive: true));
 
   group('DeadPackageAnalyzer', () {
     // A plugin bundling a native library (a pod, a fetched Swift package,
@@ -167,7 +162,7 @@ export 'stub.dart' if (dart.library.io) 'package:conditional/io.dart';
     });
 
     test('keeps the localization packages gen-l10n needs', () {
-      _write(
+      writeFile(
         p.join(project, 'pubspec.yaml'),
         _pubspec.replaceFirst(
           'dependencies:',

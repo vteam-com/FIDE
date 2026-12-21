@@ -16,12 +16,19 @@ class RaiseSdkConstraintHandler implements QuickFixHandler {
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
     final raised = await _raise(request.projectPath);
     if (raised.isEmpty) {
-      return _nothingToDo('The SDK constraints already match the packages');
+      return _nothingToDo(QualityStrings.theSdkConstraintsAlreadyMatch);
     }
     return (
-      summary:
-          'Raised ${raised.map((gap) => '${gap.name} to '
-              '${SdkFloor.raised(gap)}').join(' and ')}',
+      summary: QualityStrings.raisedRaised(
+        raised
+            .map(
+              (gap) => QualityStrings.gapNameToRaised(
+                gap.name,
+                SdkFloor.raised(gap),
+              ),
+            )
+            .join(AppStrings.and),
+      ),
       changedFiles: [ProjectPaths(request.projectPath).pubspec],
     );
   }

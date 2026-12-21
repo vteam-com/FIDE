@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fake_chat_model.dart';
 import 'fake_git.dart';
 import 'open_project_helper.dart';
+import 'widget_test_support.dart';
 
 /// A model whose replies only end when cancelled, as a slow local model
 /// the user stops.
@@ -34,21 +35,18 @@ void main() {
   testWidgets('the AI commit message shows a spinning Stop, which stops it', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          ...fakeGitOverrides(
-            () => GitStatus(staged: ['a.txt'], unstaged: [], untracked: []),
-            stagedDiff: 'diff',
-          ),
-          commitMessageWriterProvider.overrideWithValue(
-            CommitMessageWriter(_StoppableModel()),
-          ),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(body: GitPanel(projectPath: '/repo')),
+    await pumpApp(
+      tester,
+      const GitPanel(projectPath: '/repo'),
+      overrides: [
+        ...fakeGitOverrides(
+          () => GitStatus(staged: ['a.txt'], unstaged: [], untracked: []),
+          stagedDiff: 'diff',
         ),
-      ),
+        commitMessageWriterProvider.overrideWithValue(
+          CommitMessageWriter(_StoppableModel()),
+        ),
+      ],
     );
     await tester.pumpAndSettle();
     final aiButton = find.byTooltip('Write Commit Message');
@@ -76,10 +74,8 @@ void main() {
   });
 
   testWidgets('the commit message survives switching tabs', (tester) async {
-    const panel = MaterialApp(
-      home: Scaffold(body: GitPanel(projectPath: '/repo')),
-    );
-    const otherTab = MaterialApp(home: Scaffold(body: SizedBox()));
+    final panel = appOf(const GitPanel(projectPath: '/repo'));
+    final otherTab = appOf(const SizedBox());
     final container = ProviderContainer(
       overrides: fakeGitOverrides(
         () => GitStatus(staged: ['a.txt'], unstaged: [], untracked: []),

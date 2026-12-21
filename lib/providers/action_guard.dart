@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/chat_model.dart';
@@ -9,7 +10,7 @@ class ActionGuard {
   const ActionGuard._();
 
   /// The outcome of a change the user cancelled, before it wrote anything.
-  static const String cancelledMessage = 'Cancelled; nothing changed';
+  static const String cancelledMessage = AppStrings.cancelledNothingChanged;
 
   /// The outcome of [task], or, when it was cancelled
   /// ([AiCancelledException]), information saying so ([cancelledMessage]),

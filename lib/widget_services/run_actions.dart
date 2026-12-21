@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/bottom_view.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -90,14 +91,9 @@ abstract final class RunActions {
     PanelAction(
       id: _cleanId,
       icon: AppIcon.clean,
-      title: 'Clean',
-      description: 'Remove build outputs and generated files',
-      details: [
-        'Runs flutter clean',
-        'Deletes the build/ and .dart_tool/ folders',
-        'Removes generated platform files, such as plugin registrants',
-        'The next build starts from scratch',
-      ],
+      title: AppStrings.clean,
+      description: AppStrings.cleanDescription,
+      details: AppStrings.cleanDetails,
       onRun: () => _clean(ref, platform),
     ),
     for (final build in platform.buildActions)
@@ -114,28 +110,17 @@ abstract final class RunActions {
     PanelAction(
       id: platform.runActionId,
       icon: Icons.rocket_launch_rounded,
-      title: 'Run',
-      description: 'Run application in release mode',
-      details: [
-        'Runs the Flutter application in release mode',
-        'Builds and launches the app',
-        'Uses optimized production binaries',
-        'Hot reload disabled for performance',
-        'Designed for production deployment',
-      ],
+      title: RunStrings.run,
+      description: RunStrings.runDescription,
+      details: AppStrings.runDetails,
       onRun: canBuild ? () => _runApp(ref, platform, isDebug: false) : null,
     ),
     PanelAction(
       id: platform.debugActionId,
       icon: Icons.bug_report_rounded,
-      title: 'Debug',
-      description: 'Run application in debug mode with hot reload',
-      details: [
-        'Runs the Flutter application in debug mode',
-        "Each save hot reloads the running app, keeping its state; a change hot reload can't apply restarts it",
-        'Hot Reload and Hot Restart, in the title bar or the Run menu, apply the saved code at once',
-        'Includes debugging tools and assertions',
-      ],
+      title: RunStrings.debug,
+      description: RunStrings.debugDescription,
+      details: AppStrings.debugDetails,
       onRun: canBuild ? () => _runApp(ref, platform, isDebug: true) : null,
     ),
   ];
@@ -152,13 +137,13 @@ abstract final class RunActions {
       ref,
       id,
       platform,
-      startMessages: ['Building for $label…'],
+      startMessages: [RunStrings.buildingFor(label)],
       command: (projectPath, output) =>
           _buildService(ref)
               .build(projectPath, platform, output, target: target),
-      successMessage: 'Build completed successfully for $label',
-      failureMessage: (exitCode) => 'Build failed with exit code $exitCode',
-      errorPrefix: 'Build error: ',
+      successMessage: RunStrings.buildSucceededFor(label),
+      failureMessage: RunStrings.buildFailedWith,
+      errorPrefix: RunStrings.buildError,
     );
   }
 
@@ -169,15 +154,15 @@ abstract final class RunActions {
         ref,
         _cleanId,
         platform,
-        startMessages: ['Cleaning Flutter project…'],
+        startMessages: [RunStrings.cleaningProject],
         // A failed clean throws, so reaching the end means success
         command: (projectPath, output) async {
           await _buildService(ref).clean(projectPath, output);
           return 0;
         },
-        successMessage: 'Project cleaned successfully',
-        failureMessage: (exitCode) => 'Clean failed with exit code $exitCode',
-        errorPrefix: 'Clean error: ',
+        successMessage: RunStrings.projectCleaned,
+        failureMessage: RunStrings.cleanFailedWith,
+        errorPrefix: RunStrings.cleanError,
       );
 
   /// Key of the log of [platform]'s actions: every platform keeps its own
@@ -195,15 +180,15 @@ abstract final class RunActions {
     ref,
     isDebug ? platform.debugActionId : platform.runActionId,
     platform,
-    startMessages: ['${isDebug ? 'Debugging' : 'Running'} Flutter app…'],
+    startMessages: [RunStrings.startingApp(isDebug: isDebug)],
     // Process runs continuously until stopped
     command: (projectPath, output) =>
         _buildService(ref)
             .run(projectPath, platform.deviceTarget, output, isDebug: isDebug),
-    successMessage: 'App ${isDebug ? 'debugged' : 'ran'} successfully',
+    successMessage: RunStrings.appRunSucceeded(isDebug: isDebug),
     failureMessage: (exitCode) =>
-        'App ${isDebug ? 'debug' : 'run'} failed with exit code $exitCode',
-    errorPrefix: 'Run error: ',
+        RunStrings.appRunFailedWith(exitCode, isDebug: isDebug),
+    errorPrefix: RunStrings.runError,
     resetWhenDone: false,
   );
 

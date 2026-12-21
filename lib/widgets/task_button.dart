@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
@@ -33,7 +34,7 @@ class TaskButton extends StatelessWidget {
     this.running = false,
     this.live = false,
     this.prominent = false,
-    this.stopTooltip = 'Stop (Esc)',
+    this.stopTooltip = AppStrings.stopEsc,
   });
 
   /// Both buttons as drawn, on every platform: no touch target padding

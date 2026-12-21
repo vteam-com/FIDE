@@ -6,12 +6,13 @@ import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/services/cocoa_pods_migrator.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'fake_process_runner.dart';
+import 'test_files.dart';
 
 const String _pubspec = '''
 name: app
@@ -39,39 +40,23 @@ const String _debugXcconfig = '''
 #include "Generated.xcconfig"
 ''';
 
-// Records each `pod` command and answers with [exitCode]
-class _FakeRunner extends ProcessRunner {
-  final int exitCode;
-  final List<String> commands = [];
+/// A runner answering every command with [exitCode], `pod failed` on
+/// stderr.
+ScriptedProcessRunner _podRunner({int exitCode = 0}) =>
+    ScriptedProcessRunner(exitCode: exitCode, stderr: 'pod failed');
 
-  _FakeRunner([this.exitCode = 0]);
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async {
-    commands.add(
-      '${p.basename(workingDirectory!)}: $executable ${arguments.join(' ')}',
-    );
-    return ProcessResult(0, exitCode, '', 'pod failed');
-  }
-}
+/// Each command [runner] ran, after the name of its folder.
+List<String> _commandsIn(ScriptedProcessRunner runner) => [
+  for (final (command, folder) in runner.ran)
+    '${p.basename(folder!)}: $command',
+];
 
 void main() {
-  late Directory project;
+  final project = useTempDir('cocoapods');
 
   /// Writes [content] at [relative] in the project.
   void write(String relative, String content) =>
-      File(p.join(project.path, relative))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
-
-  setUp(() => project = Directory.systemTemp.createTempSync('cocoapods'));
-  tearDown(() => project.deleteSync(recursive: true));
+      writeFile(p.join(project().path, relative), content);
 
   test('Pubspec gives dependency lines and the SwiftPM switch', () {
     final pubspec = Pubspec.parse(_pubspec);
@@ -100,12 +85,8 @@ void main() {
       write('ios/Podfile', _podfile);
 
       final migration =
-          await CocoaPodsMigrator(
-            _FakeRunner(),
-            diskConfig,
-            diskWalker,
-          ).inspect(
-            project.path,
+          await CocoaPodsMigrator(_podRunner(), diskConfig, diskWalker).inspect(
+            project().path,
             {FlutterPlatform.ios, FlutterPlatform.android},
             const [
               fcheck.PackagePlatformWarning(
@@ -139,10 +120,10 @@ void main() {
       write('macos/Podfile', 'flutter_install_all_macos_pods');
 
       final migration = await CocoaPodsMigrator(
-        _FakeRunner(),
+        _podRunner(),
         diskConfig,
         diskWalker,
-      ).inspect(project.path, {FlutterPlatform.macos}, const []);
+      ).inspect(project().path, {FlutterPlatform.macos}, const []);
 
       expect(migration.canRemove, isTrue);
       expect(migration.issues.single.quickFixes, [QuickFix.removeCocoaPods]);
@@ -152,18 +133,20 @@ void main() {
       'is done without Podfiles or blockers, and for non-Apple apps',
       () async {
         final migrator = CocoaPodsMigrator(
-          _FakeRunner(),
+          _podRunner(),
           diskConfig,
           diskWalker,
         );
         expect(
-          (await migrator.inspect(project.path, {
+          (await migrator.inspect(project().path, {
             FlutterPlatform.ios,
           }, const [])).isDone,
           isTrue,
         );
         expect(
-          await migrator.inspect(project.path, {FlutterPlatform.web}, const []),
+          await migrator.inspect(project().path, {
+            FlutterPlatform.web,
+          }, const []),
           same(CocoaPodsMigration.none),
         );
       },
@@ -177,17 +160,17 @@ void main() {
       write('ios/Pods/Manifest.lock', '');
       write('ios/Flutter/Debug.xcconfig', _debugXcconfig);
       write('ios/Flutter/Generated.xcconfig', 'FLUTTER_ROOT=/x\n');
-      final runner = _FakeRunner();
+      final runner = _podRunner();
       final migrator = CocoaPodsMigrator(runner, diskConfig, diskWalker);
 
       final changed = await migrator.remove(
-        await migrator.inspect(project.path, {FlutterPlatform.ios}, const []),
+        await migrator.inspect(project().path, {FlutterPlatform.ios}, const []),
       );
 
-      expect(runner.commands, ['ios: pod deintegrate']);
+      expect(_commandsIn(runner), ['ios: pod deintegrate']);
       for (final gone in ['Podfile', 'Podfile.lock', 'Pods']) {
         expect(
-          FileSystemEntity.typeSync(p.join(project.path, 'ios', gone)),
+          FileSystemEntity.typeSync(p.join(project().path, 'ios', gone)),
           FileSystemEntityType.notFound,
         );
       }
@@ -197,19 +180,19 @@ void main() {
     test('leaves the files alone when pod deintegrate fails', () async {
       write('ios/Podfile', 'flutter_install_all_ios_pods');
       final migrator = CocoaPodsMigrator(
-        _FakeRunner(1),
+        _podRunner(exitCode: 1),
         diskConfig,
         diskWalker,
       );
 
-      final migration = await migrator.inspect(project.path, {
+      final migration = await migrator.inspect(project().path, {
         FlutterPlatform.ios,
       }, const []);
       await expectLater(
         migrator.remove(migration),
         throwsA(isA<MaintenanceException>()),
       );
-      expect(File(p.join(project.path, 'ios/Podfile')).existsSync(), isTrue);
+      expect(File(p.join(project().path, 'ios/Podfile')).existsSync(), isTrue);
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/creation_outcome.dart';
@@ -22,6 +23,7 @@ import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_template.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml_edit/yaml_edit.dart';
 
@@ -32,6 +34,8 @@ typedef CreationProgress = void Function(CreationReport report);
 /// starter code, Git and a final check, reporting each [CreationStep]'s
 /// [CreationOutcome]; the wizard words them.
 class ProjectCreationService {
+  static final Logger _logger = Logger('ProjectCreationService');
+
   /// Language whose ARB template `LocalizationSetup` already writes.
   static const String _templateLanguage = LanguageCatalog.english;
 
@@ -82,9 +86,7 @@ class ProjectCreationService {
 
     try {
       if (!request.flutterAvailable) {
-        throw Exception(
-          'Flutter is not available. Please install Flutter and restart FIDE.',
-        );
+        throw Exception(ProjectStrings.flutterIsNotAvailablePlease);
       }
       report(CreationOutcome.validated);
 
@@ -106,7 +108,7 @@ class ProjectCreationService {
       currentStep = CreationStep.verification;
       if (!await _isComplete(request.projectPath)) {
         throw Exception(
-          'Project verification failed - missing required files/directories',
+          ProjectStrings.projectVerificationFailedMissingRequired,
         );
       }
       report(CreationOutcome.verified);
@@ -119,8 +121,7 @@ class ProjectCreationService {
 
   /// Runs `flutter create`, throwing with its stderr on failure.
   Future<void> _flutterCreate(ProjectCreationRequest request) async {
-    Exception failure(Object reason) =>
-        Exception('Failed to create Flutter project: $reason');
+    const action = ProjectStrings.createFlutterProject;
     await _runner
         .runChecked(
           FlutterSdk.executable,
@@ -134,11 +135,16 @@ class ProjectCreationService {
             request.projectPath,
           ],
           workingDirectory: request.parentDirectory,
-          error: (result) => failure(result.stderr),
+          failedAction: action,
         )
         .timeout(
           AppDuration.projectCreateTimeout,
-          onTimeout: () => throw failure('Flutter create command timed out'),
+          onTimeout: () => throw Exception(
+            AppStrings.failed(
+              action,
+              ProjectStrings.flutterCreateCommandTimedOut,
+            ),
+          ),
         );
   }
 
@@ -180,7 +186,8 @@ class ProjectCreationService {
       return (CreationOutcome.aiFailed, ReadableError.describe(e));
     } on TimeoutException {
       return (CreationOutcome.aiTimedOut, '');
-    } catch (_) {
+    } on Exception catch (e) {
+      _logger.warning('AI starter code failed; defaults kept', e);
       return (CreationOutcome.aiFailedUsingDefaults, '');
     }
   }
@@ -246,9 +253,10 @@ class ProjectCreationService {
         .writeAsString('template-arb-file: ${_l10n.arbFileName(language)}\n');
     try {
       await _generator.generateClasses(projectPath);
-    } catch (_) {
+    } on Exception catch (e) {
       // Like the first generation: pub may be offline; the next build
       // generates the classes
+      _logger.info('Localization classes left to the next build', e);
     }
   }
 }

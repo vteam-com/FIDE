@@ -37,7 +37,7 @@ Future<void> runGitAction(
   }
 }
 
-/// Refresh Status: reads the open project's Git state again, fetching
+/// Refresh Git Status: reads the open project's Git state again, fetching
 /// from the remote; does nothing without a project.
 void refreshProjectGitStatus(WidgetRef ref) {
   final projectPath = ref.read(currentProjectPathProvider);

@@ -57,9 +57,11 @@ class RepeatedSettingsReview {
   /// section per kind that has any, saying what it is about, then each
   /// finding with how it is written and where.
   String get markdown => [
-    '# Repeated Widget Settings',
-    '${findings.length.count(AppStrings.findingNoun)} in '
-        '${fileCount.count(AppStrings.fileNoun)}',
+    AnalyzerStrings.repeatedWidgetSettingsHeading,
+    AppStrings.findingsInFiles(
+      findings.length.count(AppStrings.findingNoun),
+      fileCount.count(AppStrings.fileNoun),
+    ),
     for (final kind in RepeatedSettingsFindingKind.values)
       if (of(kind) case final found when found.isNotEmpty) ...[
         '## ${kind.label} (${found.length})',

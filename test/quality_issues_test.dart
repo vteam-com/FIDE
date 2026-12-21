@@ -6,6 +6,8 @@ import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_files.dart';
+
 /// A localized project's pubspec.
 const String _pubspec = '''
 name: demo
@@ -36,9 +38,7 @@ void main() {
       'lib/l10n/app_en.arb': '{"hello": "Hello"}\n',
       ...files,
     }.entries) {
-      File('${project.path}/$path')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
+      writeFile('${project.path}/$path', content);
     }
     return AnalyzeFolder(project).analyze();
   }
@@ -69,6 +69,7 @@ class Home extends StatelessWidget {
   test('hardcoded strings no fix rewrites are localized with AI', () {
     final issue = hardcodedStringsIn('''
 import 'package:flutter/widgets.dart';
+
 
 class Home extends StatelessWidget {
   const Home({super.key, required this.name});

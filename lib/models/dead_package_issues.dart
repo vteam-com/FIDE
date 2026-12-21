@@ -13,31 +13,20 @@ import 'package:fide/models/status_tone.dart';
 /// under evaluation.
 extension DeadPackageIssues on DeadPackageReport {
   /// The kind of problem the issue names.
-  static const String title = 'Dead packages';
+  static const String title = PackageStrings.deadPackagesHeading;
 
   /// Why dead packages matter and what to do, as Markdown.
-  static const String _guidance =
-      'A package nothing imports still costs: `pub get` downloads it and '
-      'its dependencies, it narrows the versions pub can pick for the '
-      'others, and its advisories and discontinuation are the app\'s to '
-      'review. Remove it from pubspec.yaml.\n\n'
-      'A plugin bundling a native library is never listed, even when '
-      'nothing imports it: other native code may use that library, as '
-      'Firebase Auth picks up the reCAPTCHA Enterprise SDK, or a package '
-      'may load it through `dart:ffi`, as drift loads SQLite. A plugin '
-      'listed bundles none: its native code only answers its own Dart '
-      'API.\n\n'
-      'End a dependency\'s line of pubspec.yaml with '
-      '`# ignore: fcheck_dead_package` to keep it.';
+  static const String _guidance = PackageStrings.aPackageNothingImportsStill;
 
   /// The issue listing every dead package at its line of the pubspec,
   /// listed under the project folder [rootPath]; null when there is none.
   QualityIssue? issue(String rootPath) => packages.isEmpty
       ? null
       : QualityIssue(
-          label:
-              '$title: ${packages.length.count(AppStrings.packageNoun)} '
-              'nothing imports',
+          label: PackageStrings.titlePackagesNothingImports(
+            title,
+            packages.length.count(AppStrings.packageNoun),
+          ),
           title: title,
           tone: StatusTone.warning,
           guidance: _guidance,
@@ -51,8 +40,9 @@ extension DeadPackageIssues on DeadPackageReport {
                 location: SourceLocation(pubspecPath, package.line),
                 text: [
                   package.name,
-                  if (package.isDev) 'dev dependency',
-                  if (package.isPlugin) 'plugin bundling no native library',
+                  if (package.isDev) PackageStrings.devDependency,
+                  if (package.isPlugin)
+                    PackageStrings.pluginBundlingNoNativeLibrary,
                 ].join(AppStrings.factSeparator),
               ),
           ],

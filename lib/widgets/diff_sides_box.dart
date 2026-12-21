@@ -42,12 +42,12 @@ class DiffSidesBox extends StatelessWidget {
           SurfaceHeaderBand(
             child: Row(
               children: [
-                _side(AppStrings.original, originalFacts),
+                _side(EditorStrings.original, originalFacts),
                 const SizedBox(
                   height: AppSize.diffHeaderDividerHeight,
                   child: PaneDivider(),
                 ),
-                _side(AppStrings.modified, modifiedFacts),
+                _side(EditorStrings.modified, modifiedFacts),
                 ...actions,
               ],
             ),

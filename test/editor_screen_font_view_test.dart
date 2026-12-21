@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/panels/center/editor/editor_screen_font_view.dart';
 import 'package:fide/services/font_file_loader.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +37,7 @@ void main() {
       underline: true,
       strikethrough: true,
     );
+    // The font's own bold face
     expect(style.fontWeight, FontWeight.bold);
     expect(style.fontStyle, FontStyle.italic);
     expect(style.decoration!.contains(TextDecoration.underline), true);
@@ -54,13 +54,7 @@ void main() {
     final file = File('${folder!.path}/broken.ttf')
       ..writeAsStringSync('not a font');
 
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(body: EditorScreenFontView(filePath: file.path)),
-        ),
-      ),
-    );
+    await pumpApp(tester, EditorScreenFontView(filePath: file.path));
     await settle(
       tester,
       until: () => find.text("Can't open this font").evaluate().isNotEmpty,

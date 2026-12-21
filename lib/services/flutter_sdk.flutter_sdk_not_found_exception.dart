@@ -6,5 +6,5 @@ class FlutterSdkNotFoundException implements Exception {
   const FlutterSdkNotFoundException();
 
   @override
-  String toString() => 'Flutter SDK not found';
+  String toString() => AppStrings.flutterSdkNotFound;
 }

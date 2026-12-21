@@ -152,7 +152,9 @@ class ArchitectureLayout {
       final fileCount = folders.values.fold(0, (sum, f) => sum + f.length);
       captions.add(
         ArchitectureCaption(
-          text: graph.isLayered ? 'Layer $layer' : AppStrings.unlayered,
+          text: graph.isLayered
+              ? QualityStrings.layerLayer(layer)
+              : QualityStrings.unlayered,
           detail: fileCount.count(AppStrings.fileNoun),
           rect: origin & const Size(nodeWidth, layerCaptionHeight),
           isLayer: true,

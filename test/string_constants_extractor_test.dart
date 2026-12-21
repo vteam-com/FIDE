@@ -10,12 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'fake_source_writer.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory root;
-
-  setUp(() => root = Directory.systemTemp.createTempSync('fide_constants_'));
-  tearDown(() => root.deleteSync(recursive: true));
+  final root = useTempDir('fide_constants_');
 
   /// The string [literal] in the file [path] holding [content].
   HardcodedString stringIn(String path, String content, String literal) =>
@@ -37,19 +35,15 @@ void main() {
 final users = db.collection('users').orderBy('name');
 final venues = db.collection('venues').orderBy('name');
 ''';
-    final servicePath = p.join(root.path, 'lib', 'service.dart');
+    final servicePath = p.join(root().path, 'lib', 'service.dart');
     final constantsPath = p.join(
-      root.path,
+      root().path,
       'lib',
       'constants',
       'data_keys.dart',
     );
-    File(servicePath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync(service);
-    File(constantsPath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('''
+    writeFile(servicePath, service);
+    writeFile(constantsPath, '''
 class DataKeys {
   DataKeys._();
 
@@ -106,16 +100,14 @@ final venues = db.collection(DataKeys.venues).orderBy(DataKeys.name);
 final title = Text('Settings');
 final users = db.collection('users');
 """;
-    final screenPath = p.join(root.path, 'lib', 'screen.dart');
-    File(screenPath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync(screen);
+    final screenPath = p.join(root().path, 'lib', 'screen.dart');
+    writeFile(screenPath, screen);
     ConstantsPlan planOf(ConstantsClass into, String literal) {
       final string = stringIn(screenPath, screen, literal);
       return ConstantsPlan(
         className: into.name,
         constantsClass: into,
-        constantsPath: p.join(root.path, 'lib', into.fileInLib),
+        constantsPath: p.join(root().path, 'lib', into.fileInLib),
         importUri: 'package:app/${into.fileInLib}',
         candidates: [string],
         skipped: const {},
@@ -154,16 +146,14 @@ final users = db.collection('users');
   test('imports the constants of a part file in its library', () async {
     const library = "part 'agent.tools.dart';\n";
     const part = "part of 'agent.dart';\n\nfinal key = map['path'];\n";
-    final libraryPath = p.join(root.path, 'lib', 'agent.dart');
-    final partPath = p.join(root.path, 'lib', 'agent.tools.dart');
-    File(libraryPath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync(library);
+    final libraryPath = p.join(root().path, 'lib', 'agent.dart');
+    final partPath = p.join(root().path, 'lib', 'agent.tools.dart');
+    writeFile(libraryPath, library);
     File(partPath).writeAsStringSync(part);
     final string = stringIn(partPath, part, "'path'");
     final plan = ConstantsPlan(
       className: 'DataKeys',
-      constantsPath: p.join(root.path, 'lib', 'constants', 'data_keys.dart'),
+      constantsPath: p.join(root().path, 'lib', 'constants', 'data_keys.dart'),
       importUri: 'package:app/constants/data_keys.dart',
       candidates: [string],
       skipped: const {},

@@ -57,7 +57,7 @@ class EditorFileView extends StatelessWidget {
     final filePath = session.filePath;
     if (isLoading) return const LoadingPlaceholder();
     if (filePath.isEmpty) {
-      return const EmptyState(message: AppStrings.noFileSelected);
+      return const EmptyState(message: EditorStrings.noFileSelected);
     }
     return switch (viewKind) {
       FileViewKind.unsupported => EditorScreenUnsupportedFileView(
@@ -94,7 +94,7 @@ class EditorFileView extends StatelessWidget {
       builder: (_ /* context */, _ /* child */) {
         final diff = session.diff;
         if (diff == null) {
-          return const EmptyState(message: 'No diff data available');
+          return const EmptyState(message: EditorStrings.noDiffDataAvailable);
         }
         return SideBySideDiff(
           oldText: diff.oldText,

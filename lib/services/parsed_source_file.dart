@@ -7,6 +7,7 @@ import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/generated_files.dart';
 import 'package:fide/models/project_files.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/resolved_units.dart';
 import 'package:path/path.dart' as p;
@@ -164,7 +165,7 @@ class ParsedSourceFile {
   /// Whether [path] names a Dart file neither its name nor its folder
   /// says is generated, told without reading it.
   static bool hasHandWrittenName(String path) =>
-      fileExtensionOf(path) == FileExtension.dart &&
+      isDartPath(path) &&
       !GeneratedFiles.dartSuffixes.any(path.endsWith) &&
       !GeneratedFiles.isLocalizations(path);
 
@@ -199,17 +200,8 @@ class ParsedSourceFile {
   }) => [
     for (final path in const ProjectFileWalker().dartFilesSync(libPath))
       if (hasHandWrittenName(path))
-        if (_readOrNull(path) case final content?
+        if (ProjectConfigReader.readOrNullSync(path) case final content?
             when !startsAsGenerated(content.split('\n')))
           ParsedSourceFile(path, content, ignoreName: ignoreName),
   ];
-
-  /// The text of the file at [path], or null when it can't be read.
-  static String? _readOrNull(String path) {
-    try {
-      return File(path).readAsStringSync();
-    } on FileSystemException {
-      return null;
-    }
-  }
 }

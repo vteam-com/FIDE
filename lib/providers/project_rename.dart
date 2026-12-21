@@ -32,11 +32,13 @@ Future<Map<String, String>> renameInProject(
   final paths = ProjectPaths(projectPath);
   final entries = read(fileEntryServiceProvider);
   if (!entries.exists(from)) {
-    throw StateError('${paths.relativeOf(from)} is gone: check again');
+    throw StateError(
+      EditorStrings.fromIsGoneCheckAgain(paths.relativeOf(from)),
+    );
   }
   // A file moved onto another would replace it
   if (entries.exists(to)) {
-    throw StateError('${paths.relativeOf(to)} already exists');
+    throw StateError(EditorStrings.toAlreadyExists(paths.relativeOf(to)));
   }
   final mover = read(fileMoverProvider);
   final dartFiles = isDirectory
@@ -44,7 +46,7 @@ Future<Map<String, String>> renameInProject(
           for (final path in await mover.listDartFiles(projectPath))
             if (p.isWithin(from, path)) path,
         ]
-      : [if (fileExtensionOf(from) == FileExtension.dart) from];
+      : [if (isDartPath(from)) from];
   final moves = {
     for (final path in dartFiles)
       paths.relativeOf(path): paths.relativeOf(

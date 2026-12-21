@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/tool_version.dart';
@@ -31,10 +32,10 @@ class ToolStatusRow extends StatelessWidget {
            ? null
            : Builder(
                builder: (context) => CompactTextButton(
-                 label: 'Install',
+                 label: AppStrings.install,
                  onPressed: () => MessageBox.showDetails(
                    context,
-                   title: Text('Install $name'),
+                   title: Text(AppStrings.installName(name)),
                    content: Text(installInstructions),
                  ),
                ),

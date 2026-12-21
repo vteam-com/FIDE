@@ -11,15 +11,16 @@ class MigrateToArbHandler implements QuickFixHandler {
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
     final sync = (await request.metrics()).localizationSync;
     if (sync == null || sync.isInSync) {
-      return _nothingToDo('Already migrated to ARB');
+      return _nothingToDo(LocalizationStrings.alreadyMigratedToArb);
     }
     final moved = sync.handWrittenMembers;
     if (!await request.confirm(
-      'Every translation in ${p.basename(sync.generatedFilePath)} and its '
-      'locale files moves to the ARB files, '
-      '${moved.isEmpty ? '' : '${moved.join(', ')} move to their own file, '}'
-      'and flutter gen-l10n regenerates the classes. If the project ends '
-      'up with more analyzer errors, every file is restored.',
+      LocalizationStrings.migrateToArbQuestion(
+        p.basename(sync.generatedFilePath),
+        moved.isEmpty
+            ? ''
+            : LocalizationStrings.movedMoveToTheirOwnFile(moved.join(', ')),
+      ),
     )) {
       return null;
     }

@@ -11,6 +11,8 @@ import 'package:fide/services/quick_fix_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_files.dart';
+
 /// A handler asking to confirm [message] and recording its requests.
 class _RecordingHandler implements QuickFixHandler {
   _RecordingHandler(this.message);
@@ -41,16 +43,12 @@ class _CountingReview extends CodeReview {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_quick_fix_');
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_quick_fix_');
-    File('${project.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
-    File('${project.path}/lib/a.dart')
-      ..createSync(recursive: true)
-      ..writeAsStringSync('/// A.\nclass A {}\n');
+    File('${project().path}/pubspec.yaml').writeAsStringSync('name: sample\n');
+    writeFile('${project().path}/lib/a.dart', '/// A.\nclass A {}\n');
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('every quick fix has a handler', () {
     final container = ProviderContainer();
@@ -82,7 +80,7 @@ void main() {
     final asked = <(QuickFix, String)>[];
 
     final outcome = await runner.run(
-      project.path,
+      project().path,
       QuickFix.sortMembers,
       confirm: (fix, message) async {
         asked.add((fix, message));
@@ -92,18 +90,18 @@ void main() {
 
     expect(outcome, isNull);
     expect(asked, [(QuickFix.sortMembers, 'Sort every file?')]);
-    expect(handler.requests.single.projectPath, project.path);
+    expect(handler.requests.single.projectPath, project().path);
     expect(
       (await handler.requests.single.metrics()).analysisRootPath,
       isNotEmpty,
     );
     // Unasked, the fix runs
     expect(
-      (await runner.run(project.path, QuickFix.sortMembers))?.summary,
+      (await runner.run(project().path, QuickFix.sortMembers))?.summary,
       'Done',
     );
     await expectLater(
-      runner.run(project.path, QuickFix.migrateToArb),
+      runner.run(project().path, QuickFix.migrateToArb),
       throwsStateError,
     );
   });
@@ -113,7 +111,7 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final review = _CountingReview();
-    final metrics = await const CodeReview().analyze(project.path);
+    final metrics = await const CodeReview().analyze(project().path);
     fcheck.ProjectMetrics? latest;
     final runner = QuickFixRunner(
       review: review,
@@ -123,13 +121,13 @@ void main() {
     );
 
     latest = metrics;
-    await runner.run(project.path, QuickFix.sortMembers);
+    await runner.run(project().path, QuickFix.sortMembers);
     expect(await handler.requests.last.metrics(), same(metrics));
     expect(review.analyses, 0);
 
     // None for the current files: a fresh analysis
     latest = null;
-    await runner.run(project.path, QuickFix.sortMembers);
+    await runner.run(project().path, QuickFix.sortMembers);
     expect(await handler.requests.last.metrics(), isNot(same(metrics)));
     expect(review.analyses, 1);
   });

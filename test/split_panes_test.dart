@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 /// Names the split under test.
 const String _id = 'test';
 
@@ -55,15 +57,10 @@ void main() {
     WidgetTester tester,
     ProviderContainer container,
     List<SplitPane> panes,
-  ) => tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        home: Scaffold(
-          body: SplitPanes(id: _id, panes: panes),
-        ),
-      ),
-    ),
+  ) => pumpApp(
+    tester,
+    SplitPanes(id: _id, panes: panes),
+    container: container,
   );
 
   /// Height of the content keyed [key].

@@ -49,7 +49,7 @@ abstract class DesktopShell implements SoundPlayer {
             executable,
             arguments,
             output.isEmpty
-                ? AppStrings.commandExited(executable, result.exitCode)
+                ? EditorStrings.commandExited(executable, result.exitCode)
                 : output,
             result.exitCode,
           );

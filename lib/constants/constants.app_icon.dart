@@ -111,4 +111,20 @@ class AppIcon {
   /// Clean, deleting what builds write (`flutter clean`): the Run & Debug
   /// tab's and the Packages tab's disk usage rows alike.
   static const IconData clean = Icons.cleaning_services_rounded;
+
+  /// Putting things in order: Sort Members, Sort Dependencies and the
+  /// Spelling card's A to Z order.
+  static const IconData sort = Icons.sort_by_alpha;
+
+  /// Go Back, to the place shown before.
+  static const IconData goBack = Icons.arrow_back;
+
+  /// Go Forward, to the place gone back from.
+  static const IconData goForward = Icons.arrow_forward;
+
+  /// Sending the AI prompt.
+  static const IconData send = Icons.send;
+
+  /// Open Existing Project, wherever offered.
+  static const IconData openProject = Icons.folder_open;
 }

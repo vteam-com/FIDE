@@ -33,10 +33,7 @@ class LocalizationController extends Notifier<LocalizationState>
 
   /// Message for a generation attempted without `generate: true`.
   static const String missingGenerateFlag =
-      'Cannot generate localization classes. Please ensure your pubspec.yaml '
-      'has "generate: true" properly indented under the flutter section, run '
-      '"flutter pub get", and restart your IDE. Example:\n\nflutter:\n  '
-      'generate: true\n  uses-material-design: true';
+      LocalizationStrings.cannotGenerateLocalizationClassesPlease;
 
   /// Loads and compares the project's ARB files.
   late ArbService _arb;
@@ -79,13 +76,19 @@ class LocalizationController extends Notifier<LocalizationState>
 
   /// Adds [locale] to the project, as [LocalizationSetup.addLocale] does,
   /// and reloads.
-  Future<ActionOutcome?> addLocale(String locale) =>
-      _changeLocale(locale, _setup.addLocale, failure: 'add', success: 'Added');
+  Future<ActionOutcome?> addLocale(String locale) => _changeLocale(
+    locale,
+    _setup.addLocale,
+    failure: 'add',
+    success: LocalizationStrings.added,
+  );
 
   /// Generates the localization classes with `flutter gen-l10n`, once the
   /// pubspec enables code generation.
   Future<ActionOutcome?> generateClasses() {
-    return runAction('generate the classes', _busy, (projectPath) async {
+    return runAction(LocalizationStrings.generateTheClasses, _busy, (
+      projectPath,
+    ) async {
       final checks = await _setup.inspect(projectPath);
       if (!checks.hasGenerateFlag) {
         return const ActionOutcome.failure(missingGenerateFlag);
@@ -93,7 +96,7 @@ class LocalizationController extends Notifier<LocalizationState>
       await _generator.generateClasses(projectPath);
       await reload();
       return const ActionOutcome.success(
-        'Localization classes generated successfully!',
+        LocalizationStrings.localizationClassesGeneratedSuccessfully,
       );
     });
   }
@@ -101,13 +104,15 @@ class LocalizationController extends Notifier<LocalizationState>
   /// Sets localization up and wires it into the app widget; [onStep] is
   /// told about each step.
   Future<ActionOutcome?> initialize({ProcessOutputCallback? onStep}) {
-    return runAction('initialize localization', _busy, (projectPath) async {
+    return runAction(LocalizationStrings.initializeLocalizationAction, _busy, (
+      projectPath,
+    ) async {
       await _setup.initializeLocalization(projectPath, onStep: onStep);
-      onStep?.call(AppStrings.wiringApp);
+      onStep?.call(LocalizationStrings.wiringApp);
       final appFile = await _setup.wireApp(projectPath);
       await reload();
       return ActionOutcome.success(
-        'Localization system initialized and $appFile updated successfully!',
+        LocalizationStrings.localizationInitialized(appFile),
       );
     });
   }
@@ -138,7 +143,7 @@ class LocalizationController extends Notifier<LocalizationState>
     locale,
     _setup.removeLocale,
     failure: 'remove',
-    success: AppStrings.removed,
+    success: LocalizationStrings.removed,
   );
 
   /// The translation of [comparison]'s template value into [locale],
@@ -160,10 +165,14 @@ class LocalizationController extends Notifier<LocalizationState>
 
   /// Wires the generated localizations into the app widget.
   Future<ActionOutcome?> wireApp() {
-    return runAction('wire the app', _busy, (projectPath) async {
+    return runAction(LocalizationStrings.wireTheAppAction, _busy, (
+      projectPath,
+    ) async {
       final appFile = await _setup.wireApp(projectPath);
       await reload();
-      return ActionOutcome.success('$appFile updated successfully!');
+      return ActionOutcome.success(
+        LocalizationStrings.appFileUpdatedSuccessfully(appFile),
+      );
     });
   }
 
@@ -204,7 +213,12 @@ class LocalizationController extends Notifier<LocalizationState>
       if (!built.mounted) return;
       updateState(
         (state) => state.copyWith(
-          failed: (message: ReadableError.failed('load the ARB files', e)),
+          failed: (
+            message: ReadableError.failed(
+              LocalizationStrings.loadTheArbFiles,
+              e,
+            ),
+          ),
         ),
       );
     }

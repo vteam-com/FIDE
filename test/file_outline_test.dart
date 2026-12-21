@@ -10,34 +10,28 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'test_files.dart';
+import 'widget_test_support.dart';
+
 void main() {
-  late Directory folder;
+  final folder = useTempDir('file_outline_');
   late String path;
   late ProviderContainer container;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('file_outline_');
-    path = '${folder.path}/notes.md';
+    path = '${folder().path}/notes.md';
     File(path).writeAsStringSync('# First\n');
     container = ProviderContainer();
   });
 
-  tearDown(() {
-    container.dispose();
-    folder.deleteSync(recursive: true);
-  });
+  tearDown(() => container.dispose());
 
   /// Opens the notes in the editor, then shows [child].
   Future<void> pump(WidgetTester tester, Widget child) async {
     await tester.runAsync(
       () => container.read(openDocumentsProvider.notifier).open(path),
     );
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(home: Scaffold(body: child)),
-      ),
-    );
+    await pumpApp(tester, child, container: container);
     await tester.pumpAndSettle();
   }
 
@@ -59,7 +53,7 @@ void main() {
   testWidgets('a widget entry lists the widget edits that apply to it', (
     tester,
   ) async {
-    path = '${folder.path}/a.dart';
+    path = '${folder().path}/a.dart';
     File(path).writeAsStringSync(
       'class A {\n  Widget build(BuildContext context) {\n'
       "    return Center(child: Text('a'));\n  }\n}\n",

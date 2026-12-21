@@ -1,9 +1,11 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/localization_data.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/locale_badge.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/primary_button.dart';
@@ -61,7 +63,7 @@ class LocalizationEntryWidget extends StatelessWidget {
       child: TitledGroup(
         comparison.key,
         action: showWarning
-            ? BadgeStatus.warning(text: 'Duplicate Text')
+            ? BadgeStatus.warning(text: LocalizationStrings.duplicateText)
             : null,
         children: [
           // One row per locale, the template's first
@@ -73,7 +75,7 @@ class LocalizationEntryWidget extends StatelessWidget {
                 template,
                 templateValue == null
                     ? Text(
-                        'Not in the template file',
+                        LocalizationStrings.notInTemplateFile,
                         style: AppTextStyle.secondary(context),
                       )
                     : _valueBox(templateValue, AppTextStyle.code),
@@ -118,13 +120,12 @@ class LocalizationEntryWidget extends StatelessWidget {
       final translate = onTranslate;
       return _valueColumn([
         if (value != null) _valueBox(value, AppTextStyle.code),
-        Wrap(
-          spacing: AppSpacing.medium,
-          runSpacing: AppSpacing.tiny,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        ButtonWrap(
           children: [
             Text(
-              value == null ? 'Missing' : 'Needs translation',
+              value == null
+                  ? LocalizationStrings.missing
+                  : LocalizationStrings.needsTranslation,
               style: StatusTone.error.toned(context),
             ),
             if (translate != null)
@@ -144,7 +145,7 @@ class LocalizationEntryWidget extends StatelessWidget {
     if (value != null) return _valueBox(value, AppTextStyle.code);
     // Missing: fCheck still analyzing, nothing to judge yet
     if (untranslated == null) {
-      return Text('Not in this locale\'s file', style: secondary);
+      return Text(LocalizationStrings.notInLocaleFile, style: secondary);
     }
     // Missing as intended: the app shows the template's text
     final description = comparison.description;
@@ -152,8 +153,10 @@ class LocalizationEntryWidget extends StatelessWidget {
       if (templateValue != null)
         _valueBox(templateValue, AppTextStyle.secondaryCode(context)),
       Text(
-        'Intentionally the same as ${LanguageCatalog.nameOf(template)}'
-        '${description == null ? '' : ': $description'}',
+        LocalizationStrings.intentionallySameAs(
+          LanguageCatalog.nameOf(template),
+          description,
+        ),
         style: secondary,
       ),
     ]);

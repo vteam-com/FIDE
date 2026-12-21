@@ -4,6 +4,8 @@ import 'package:fide/services/class_splitter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// Reads files from disk, appending each path read to the file [log], so
 /// the reads made in the planner's isolate can be counted.
 String Function(String path) _loggingReader(String log) => (path) {
@@ -77,9 +79,7 @@ void main() {
   String path(String relativePath) => p.join(project, relativePath);
 
   void write(String relativePath, String content) {
-    File(path(relativePath))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    writeFile(path(relativePath), content);
   }
 
   Future<Map<String, String>> split(String relativePath) async {

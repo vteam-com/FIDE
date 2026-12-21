@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/output_entries.dart';
 import 'package:fide/models/output_severity.dart';
@@ -94,7 +95,7 @@ class OutputLog {
   bool get isEmpty => _lines.isEmpty;
 
   /// The note heading [text] once lines were dropped.
-  String get _droppedNote => '… $dropped earlier lines dropped';
+  String get _droppedNote => RunStrings.droppedEarlierLinesDropped(dropped);
 
   /// This log with [change] applied: emptied first when it clears it,
   /// then its lines appended, the oldest dropped beyond the cap; only the

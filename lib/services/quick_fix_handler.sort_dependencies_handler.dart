@@ -14,11 +14,14 @@ class SortDependenciesHandler implements QuickFixHandler {
       request.projectPath,
       onFileStart: request.onFileStart,
     );
-    if (changed.isEmpty) return _nothingToDo('Dependencies already sorted');
+    if (changed.isEmpty) {
+      return _nothingToDo(PackageStrings.dependenciesAlreadySorted);
+    }
     request.onFilesDone?.call(changed, succeeded: true);
     return (
-      summary:
-          'Sorted dependencies in ${changed.length.count(AppStrings.fileNoun)}',
+      summary: PackageStrings.sortedDependenciesInFiles(
+        changed.length.count(AppStrings.fileNoun),
+      ),
       changedFiles: changed,
     );
   }

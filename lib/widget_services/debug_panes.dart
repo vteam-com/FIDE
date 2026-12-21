@@ -26,12 +26,12 @@ import 'package:material_ui/material_ui.dart';
 /// Watch, evaluated in its app, and Breakpoints, both kept per project and
 /// set in every app debugged, so they are set up before a run.
 abstract final class DebugPanes {
-  static const String _callStackTitle = 'Call Stack';
-  static const String _variablesTitle = 'Variables';
-  static const String _watchTitle = 'Watch';
-  static const String _breakpointsTitle = 'Breakpoints';
-  static const String _widgetsTitle = 'Widgets';
-  static const String _widgetDetailsTitle = 'Widget Details';
+  static const String _callStackTitle = RunStrings.callStack;
+  static const String _variablesTitle = RunStrings.variables;
+  static const String _watchTitle = RunStrings.watch;
+  static const String _breakpointsTitle = RunStrings.breakpoints;
+  static const String _widgetsTitle = AppStrings.widgets;
+  static const String _widgetDetailsTitle = RunStrings.widgetDetails;
 
   /// The panes of [platform], Call Stack and Variables only when its app
   /// [isAttached].
@@ -88,7 +88,7 @@ class _WidgetsPane extends ConsumerWidget {
         children: [
           CompactToggleButton(
             icon: AppIcon.selectWidget,
-            tooltip: AppStrings.selectWidgetMode,
+            tooltip: RunStrings.selectWidgetMode,
             isOn: isSelecting,
             onChanged: (on) => inspector.setSelectMode(on: on),
           ),
@@ -122,7 +122,7 @@ class _CallStackPane extends ConsumerWidget {
           : Text(reason, style: AppTextStyle.secondary(context)),
       child: debug.isPaused
           ? DebugCallStack(platform: platform)
-          : const EmptyLabel(AppStrings.debugNotPaused),
+          : const EmptyLabel(RunStrings.debugNotPaused),
     );
   }
 }
@@ -146,7 +146,7 @@ class _VariablesPane extends ConsumerWidget {
               platform: platform,
               variables: debug.variables,
             )
-          : const EmptyLabel(AppStrings.debugNotPaused),
+          : const EmptyLabel(RunStrings.debugNotPaused),
     );
   }
 }
@@ -165,11 +165,11 @@ class _BreakpointsPane extends ConsumerWidget {
           ? null
           : CompactTextButton(
               icon: AppIcon.remove,
-              label: 'Remove All',
+              label: RunStrings.removeAll,
               onPressed: ref.read(breakpointsProvider.notifier).clear,
             ),
       child: breakpoints.isEmpty
-          ? const EmptyLabel(AppStrings.noBreakpoints)
+          ? const EmptyLabel(RunStrings.noBreakpoints)
           : const DebugBreakpointList(),
     );
   }

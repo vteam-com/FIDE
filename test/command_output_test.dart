@@ -7,24 +7,25 @@ import 'package:fide/providers/ai_chat_notifier.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/flutter_build_service.dart';
-import 'package:fide/widget_services/command_action_list.dart';
+import 'package:fide/widget_services/command_action_buttons.dart';
 import 'package:fide/widget_services/command_output.dart';
 import 'package:fide/widget_services/output_panel.dart';
-import 'package:fide/widgets/action_list.dart';
 import 'package:fide/widgets/ai_button.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_chat_model.dart';
+import 'widget_test_support.dart';
 
 const String _id = 'run';
 const String _log = 'log';
 const String _source = 'a test run';
 
 void main() {
-  /// Shows a [CommandActionList] with one action and the [CommandOutput]
+  /// Shows a [CommandActionButtons] with one action and the [CommandOutput]
   /// of its log, then starts a run of that action, reporting its errors
   /// for Fix Build when [reportsBuildErrors], whose output the returned
   /// sink receives; completing the returned exit ends the run. The
@@ -40,34 +41,29 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: Column(
-                children: [
-                  CommandActionList(
-                    logKey: _log,
-                    actions: [
-                      PanelAction(
-                        id: _id,
-                        title: 'Run',
-                        description: 'Runs the app',
-                        details: const ['Runs the app'],
-                        icon: Icons.play_arrow,
-                        onRun: () {},
-                      ),
-                    ],
-                  ),
-                  const CommandOutput(logKey: _log, errorSource: _source),
-                ],
-              ),
+    await pumpApp(
+      tester,
+      SingleChildScrollView(
+        child: Column(
+          children: [
+            CommandActionButtons(
+              logKey: _log,
+              actions: [
+                PanelAction(
+                  id: _id,
+                  title: 'Run',
+                  description: 'Runs the app',
+                  details: const ['Runs the app'],
+                  icon: Icons.play_arrow,
+                  onRun: () {},
+                ),
+              ],
             ),
-          ),
+            const CommandOutput(logKey: _log, errorSource: _source),
+          ],
         ),
       ),
+      container: container,
     );
     final exit = Completer<int>();
     late BuildOutput output;
@@ -108,17 +104,17 @@ void main() {
     tester,
   ) async {
     final (_, output, exit) = await start(tester);
-    ActionList actionList() => tester.widget(find.byType(ActionList));
-    final before = actionList();
+    ButtonWrap buttons() => tester.widget(find.byType(ButtonWrap).first);
+    final before = buttons();
 
     output.onOutput('compiling');
     await tester.pump(AppDuration.outputLogPublish);
 
     expect(find.textContaining('compiling', findRichText: true), findsOne);
-    expect(identical(actionList(), before), isTrue);
+    expect(identical(buttons(), before), isTrue);
 
     await finish(tester, exit);
-    expect(identical(actionList(), before), isFalse);
+    expect(identical(buttons(), before), isFalse);
   });
 
   /// The Errors section's Fix Build button.
@@ -216,12 +212,12 @@ void main() {
 
     expect(fixBuild, findsNothing);
     await tester.tap(
-      find.widgetWithText(AiButton, AppStrings.fixErrors).hitTestable(),
+      find.widgetWithText(AiButton, RunStrings.fixErrors).hitTestable(),
     );
     await tester.pump();
 
     final request = container.read(aiChatProvider).messages.first.content;
-    expect(request, startsWith(AppStrings.aiFixErrorsRequest(_source)));
+    expect(request, startsWith(AiStrings.aiFixErrorsRequest(_source)));
     expect(request, contains('Actual: <2>'));
     expect(request, contains('test/cart_test.dart:9:5'));
     expect(request, isNot(contains('loading')));

@@ -1,8 +1,7 @@
-import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/byte_size.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/file_type_utils.dart';
+import 'package:fide/widgets/facts_label.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,17 +51,14 @@ class _FileFactsLabelState extends ConsumerState<FileFactsLabel> {
 
   @override
   Widget build(BuildContext context) {
-    final extension = FileTypeUtils.extensionOf(widget.filePath);
+    final extension = fileExtensionOf(widget.filePath);
     return FutureBuilder<int?>(
       future: _fileLength,
-      builder: (context, snapshot) => Text(
-        [
-          ...widget.facts,
-          ?snapshot.data?.readableSize,
-          extension.toUpperCase(),
-        ].join(AppStrings.factSeparator),
-        style: AppTextStyle.secondary(context),
-      ),
+      builder: (_ /*context*/, snapshot) => FactsLabel.only([
+        ...widget.facts,
+        ?snapshot.data?.readableSize,
+        extension.toUpperCase(),
+      ]),
     );
   }
 }

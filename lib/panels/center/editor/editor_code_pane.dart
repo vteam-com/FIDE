@@ -133,8 +133,7 @@ class EditorCodePane extends ConsumerWidget {
   }
 
   /// Whether the file is Dart, the code a breakpoint can pause in.
-  bool get _isDart =>
-      fileExtensionOf(controllers.session.filePath) == FileExtension.dart;
+  bool get _isDart => isDartPath(controllers.session.filePath);
 
   /// Marks the file's breakpoints and the line the debugger is paused at,
   /// when it is in this file, in [colors].

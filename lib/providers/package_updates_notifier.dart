@@ -13,7 +13,7 @@ import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
-import 'package:fide/models/readable_error.dart';
+import 'package:fide/providers/action_guard.dart';
 import 'package:fide/providers/disk_usage_providers.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/project_analysis_provider.dart';
@@ -36,6 +36,17 @@ final packageUpdatesProvider =
       retry: (_, _) => null,
     );
 
+/// The open project's pubspec.yaml as [packageUpdatesProvider]'s check
+/// left it, read again after each check (an upgrade or a removal changes
+/// it); null without a project or a pubspec. Kept, so
+/// [packageRisksProvider] and [packageHealthProvider] share one read.
+final checkedPubspecProvider = FutureProvider<Pubspec?>((ref) async {
+  final projectPath = ref.watch(currentProjectPathProvider);
+  await ref.watch(packageUpdatesProvider.future);
+  if (projectPath == null) return null;
+  return ref.read(projectConfigReaderProvider).pubspec(projectPath);
+}, retry: (_, _) => null);
+
 /// The open project's packages at risk and weak ones, from
 /// [packageUpdatesProvider]'s check and [packageHealthProvider], each at
 /// its line of pubspec.yaml; null without a project. Part of the
@@ -44,10 +55,8 @@ final packageRisksProvider = FutureProvider<PackageRisks?>((ref) async {
   final projectPath = ref.watch(currentProjectPathProvider);
   final report = await ref.watch(packageUpdatesProvider.future);
   final health = await ref.watch(packageHealthProvider.future);
+  final pubspec = await ref.watch(checkedPubspecProvider.future);
   if (projectPath == null || report == null) return null;
-  final pubspec = await ref
-      .read(projectConfigReaderProvider)
-      .pubspec(projectPath);
   return PackageRisks.of(
     report,
     pubspecPath: ProjectPaths(projectPath).pubspec,
@@ -65,10 +74,8 @@ final packageRisksProvider = FutureProvider<PackageRisks?>((ref) async {
 final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
   final projectPath = ref.watch(currentProjectPathProvider);
   final report = await ref.watch(packageUpdatesProvider.future);
+  final pubspec = await ref.watch(checkedPubspecProvider.future);
   if (projectPath == null || report == null) return null;
-  final pubspec = await ref
-      .read(projectConfigReaderProvider)
-      .pubspec(projectPath);
   // The SDK's, path and git packages have no pub.dev listing, or another's
   bool isHosted(PubOutdatedPackage package) => DependencyVersion.fromPubspec(
     pubspec?.dependencies[package.name] ??
@@ -185,26 +192,24 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     if (projectPath == null) return null;
     final maintenance = ref.read(projectMaintenanceServiceProvider);
     try {
-      final upgraded = packages == null
-          ? await maintenance.upgradeToResolvable(projectPath)
-          : await maintenance.upgrade(projectPath, packages);
-      return switch (upgraded) {
-        [] => const ActionOutcome.info(
-          'Every package is at its latest resolvable version',
-        ),
-        [final one] => ActionOutcome.success(
-          'Upgraded ${one.name} to ${one.resolvable}',
-        ),
-        _ => ActionOutcome.success(
-          'Upgraded ${upgraded.length.count(AppStrings.packageNoun)}',
-        ),
-      };
-    } on VersionConflictException catch (conflict) {
-      return _unresolved(conflict);
-    } on MaintenanceException catch (error) {
-      return ActionOutcome.failure(
-        ReadableError.failed('upgrade the packages', error),
-      );
+      return await _guarded(PackageStrings.upgradeThePackages, () async {
+        final upgraded = packages == null
+            ? await maintenance.upgradeToResolvable(projectPath)
+            : await maintenance.upgrade(projectPath, packages);
+        return switch (upgraded) {
+          [] => const ActionOutcome.info(
+            PackageStrings.packagesAtLatestResolvable,
+          ),
+          [final one] => ActionOutcome.success(
+            PackageStrings.upgradedPackage(one.name, '${one.resolvable}'),
+          ),
+          _ => ActionOutcome.success(
+            PackageStrings.upgradedPackages(
+              upgraded.length.count(AppStrings.packageNoun),
+            ),
+          ),
+        };
+      });
     } finally {
       check();
     }
@@ -219,34 +224,46 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     if (projectPath == null) return null;
     final analyzer = ref.read(deadPackageAnalyzerProvider);
     try {
-      final removed = await ref
-          .read(projectMaintenanceServiceProvider)
-          .removeDependencies(
-            projectPath,
-            names ??
-                (await Isolate.run(() => analyzer.analyze(projectPath))).names,
-          );
-      return switch (removed) {
-        [] => const ActionOutcome.info('No package to remove'),
-        _ => ActionOutcome.success('Removed ${removed.join(', ')}'),
-      };
-    } on VersionConflictException catch (conflict) {
-      return _unresolved(conflict);
-    } on MaintenanceException catch (error) {
-      return ActionOutcome.failure(
-        ReadableError.failed('remove the packages', error),
-      );
+      return await _guarded(PackageStrings.removeThePackages, () async {
+        final removed = await ref
+            .read(projectMaintenanceServiceProvider)
+            .removeDependencies(
+              projectPath,
+              names ??
+                  (await Isolate.run(() => analyzer.analyze(projectPath)))
+                      .names,
+            );
+        return switch (removed) {
+          [] => const ActionOutcome.info(PackageStrings.noPackageToRemove),
+          _ => ActionOutcome.success(
+            PackageStrings.removedPackages(removed.join(', ')),
+          ),
+        };
+      });
     } finally {
       ref.invalidate(deadPackagesProvider);
       check();
     }
   }
 
+  /// The outcome of [task], a change to pubspec.yaml, through
+  /// [ActionGuard.run], failing to [failure]; pub unable to resolve it
+  /// tells so ([_unresolved]).
+  static Future<ActionOutcome> _guarded(
+    String failure,
+    Future<ActionOutcome> Function() task,
+  ) => ActionGuard.run(failure, () async {
+    try {
+      return await task();
+    } on VersionConflictException catch (conflict) {
+      return _unresolved(conflict);
+    }
+  });
+
   /// The failure of a change to pubspec.yaml pub can't resolve, which
   /// leaves it unchanged.
   static ActionOutcome _unresolved(VersionConflictException conflict) =>
       ActionOutcome.failure(
-        'Pub could not resolve the dependencies, so pubspec.yaml is '
-        'unchanged: ${conflict.summary}',
+        PackageStrings.pubCouldNotResolve(conflict.summary),
       );
 }

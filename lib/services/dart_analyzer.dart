@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
@@ -31,7 +32,7 @@ class DartAnalyzer {
     final errors = '${result.stderr}'.trim();
     // Exits non-zero whenever it finds a problem; negative when stopped
     if (result.exitCode < 0 || result.exitCode > _maxAnalyzedExitCode) {
-      throw Exception('dart analyze failed: $errors');
+      throw Exception(QualityStrings.dartAnalyzeFailedErrors(errors));
     }
     return DartAnalysis.parse(
       [

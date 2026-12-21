@@ -82,6 +82,17 @@ abstract final class CodeTaxonomy {
   /// The set of colors of a Material theme.
   static const String colorSchemeClass = 'ColorScheme';
 
+  /// The property of a theme holding its [colorSchemeClass]:
+  /// `Theme.of(context).colorScheme`.
+  static const String colorSchemeProperty = 'colorScheme';
+
+  /// The name an unnamed constructor is torn off and referred to by:
+  /// `Foo.new`.
+  static const String unnamedConstructor = 'new';
+
+  /// Dart's type of no value.
+  static const String voidType = 'void';
+
   /// The builder of a widget from its context.
   static const String widgetBuilder = 'WidgetBuilder';
 

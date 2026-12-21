@@ -21,11 +21,11 @@ import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
+import 'package:fide/widgets/facts_label.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/status_indicator.dart';
-import 'package:fide/widgets/truncated_text.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,11 +147,10 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
       ArchitectureOrientation.folders => Icons.folder_outlined,
     }),
     label: (arrangement) => switch (arrangement) {
-      ArchitectureOrientation.topDown => 'File layers, top down',
-      ArchitectureOrientation.leftToRight => 'File layers, left to right',
-      ArchitectureOrientation.folders =>
-        'Folder layers: folders nested as in the project, upward imports '
-            'flagged',
+      ArchitectureOrientation.topDown => QualityStrings.fileLayersTopDown,
+      ArchitectureOrientation.leftToRight =>
+        QualityStrings.fileLayersLeftToRight,
+      ArchitectureOrientation.folders => QualityStrings.folderLayers,
     },
     onSelected: ref.read(architectureOrientationProvider.notifier).select,
   );
@@ -205,27 +204,22 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
             spacing: AppSpacing.medium,
             children: [
               Flexible(
-                child: TruncatedText(
+                child: FactsLabel(
                   AppStrings.architecture,
-                  style: AppTextStyle.title,
-                ),
-              ),
-              Flexible(
-                child: TruncatedText(
-                  [
+                  facts: [
                     graph.files.length.count(AppStrings.fileNoun),
                     graph.edgeCount.count(AppStrings.importNoun),
                     if (graph.isLayered)
                       graph.layerNumbers.length.count(AppStrings.layerNoun),
-                  ].join(AppStrings.factSeparator),
-                  style: AppTextStyle.secondary(context),
+                  ],
+                  style: AppTextStyle.title,
                 ),
               ),
               if (!graph.isLayered)
                 Flexible(
                   child: StatusIndicator.tone(
                     StatusTone.warning,
-                    label: 'Import cycles: fCheck could not layer the files',
+                    label: QualityStrings.importCyclesUnlayered,
                   ),
                 ),
             ],
@@ -240,7 +234,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
               ),
               child: AppTextField(
                 controller: _query,
-                hintText: 'Find file…',
+                hintText: QualityStrings.findFileHint,
                 icon: AppIcon.find,
                 clearable: true,
                 // Typing shows the matches in place of the selection's
@@ -257,7 +251,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
           const ArchitectureEdgeStyleButtons(),
         CompactToggleButton.header(
           icon: Icons.polyline_outlined,
-          tooltip: 'Show Every Import',
+          tooltip: QualityStrings.showEveryImport,
           isOn: _showAllImports,
           onChanged: (on) => setState(() => _showAllImports = on),
         ),
@@ -268,7 +262,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
         ),
         CompactIconButton.header(
           icon: Icons.fit_screen_outlined,
-          tooltip: 'Fit to View',
+          tooltip: QualityStrings.fitToView,
           onPressed: () => _viewport.fit(layout),
         ),
         // The graph is drawn from the project overview's analysis

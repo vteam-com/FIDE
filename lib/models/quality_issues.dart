@@ -28,44 +28,21 @@ extension QualityIssues on fcheck.ProjectMetrics {
 
   /// How to localize hardcoded strings.
   static const String _hardcodedStringsGuidance =
-      'Text shown to users belongs in the ARB files so it can be '
-      'translated:\n\n'
-      '1. Add the string to the template ARB file (`lib/l10n/app_en.arb`) '
-      'under a descriptive camelCase key, with a `@key` description.\n'
-      '2. Add the same key to every other ARB file.\n'
-      '3. Read it with `AppLocalizations.of(context)!.yourKey`; a string '
-      'with values uses an ARB placeholder such as `{count}`.\n'
-      '4. Text users never see (data ids such as Firestore collection and '
-      'field names, date formats, map keys, log messages) becomes a named '
-      'constant instead.';
+      QualityStrings.textShownToUsersBelongs;
 
   /// What to do before [_hardcodedStringsGuidance] when the project has no
   /// localization yet.
   static const String _setUpLocalizationGuidance =
-      'The project is not localized yet: set up `flutter_localizations`, '
-      '`generate: true` and `lib/l10n/app_en.arb` first (the Localization '
-      'tab does it for you).\n\n';
+      QualityStrings.theProjectIsNotLocalized;
 
   /// Why a file declares one public class, and how a stateful widget's
   /// two classes count as one.
   static const String _oneClassPerFileGuidance =
-      'A file declares one public class, named as the file, so each class '
-      'is found by its file name and imported alone.\n\n'
-      '${WidgetStateIssues.twoClasses}: it lives in the widget\'s file, '
-      'private (`_FooState`), and the pair counts as one class. A `State` '
-      'stays ${WidgetStateIssues.publicOnlyWhen}; a test reaching into it '
-      'can check the widget itself instead.\n\n'
-      'To keep a file as it is, start it with '
-      '`// ignore: fcheck_one_class_per_file`, before any code: fCheck and '
-      'Split Classes leave it alone, and the score counts it as a bypassed '
-      'check.';
+      QualityStrings.oneClassPerFileGuidance;
 
   /// How to complete translations.
   static const String _localizationGuidance =
-      'Every key of the template ARB file needs a real translation in each '
-      'language: add missing or empty keys, translate text still in the '
-      'base language, keep every `{placeholder}` of the template, and '
-      'remove duplicate or unused keys.';
+      QualityStrings.everyKeyOfTheTemplate;
 
   /// The absolute, normalized path of a finding's [path], which fCheck
   /// gives absolute or relative to the analyzed folder.
@@ -120,7 +97,9 @@ extension QualityIssues on fcheck.ProjectMetrics {
           _issue(analyzer, deductions[analyzer.key]!),
       if (suppressionPenaltyPoints > 0)
         QualityIssue(
-          label: 'Checks bypassed: -${suppressionPenaltyPoints.localized}%',
+          label: QualityStrings.checksBypassedLocalized(
+            suppressionPenaltyPoints.localized,
+          ),
         ),
     ];
   }
@@ -139,16 +118,21 @@ extension QualityIssues on fcheck.ProjectMetrics {
     ];
     return QualityIssue(
       tone: StatusTone.error,
-      label: 'Translations live in $file, not ARB (${parts.join(', ')})',
-      guidance:
-          '`flutter gen-l10n` writes `$file` from the ARB files, so anything '
-          'only in the Dart file is lost the next time it runs: '
-          '${sync.handWrittenMembers.isEmpty ? '' : '`${sync.handWrittenMembers.join('`, `')}`, '}'
-          '${sync.generatedOnlyKeys.take(_maxListedKeys).map((key) => '`$key`').join(', ')}'
-          '${sync.generatedOnlyKeys.length > _maxListedKeys ? '…' : ''}.\n\n'
-          'Move every translation into the ARB files once (one per '
-          'language), keep hand-written helpers in their own file, and edit '
-          'only the ARB files from then on.',
+      label: QualityStrings.translationsLiveInFileNotArb(
+        file,
+        parts.join(', '),
+      ),
+      guidance: QualityStrings.flutterGenL10nWritesFileFrom(
+        file,
+        sync.handWrittenMembers.isEmpty
+            ? ''
+            : '`${sync.handWrittenMembers.join('`, `')}`, ',
+        sync.generatedOnlyKeys
+            .take(_maxListedKeys)
+            .map((key) => '`$key`')
+            .join(', '),
+        sync.generatedOnlyKeys.length > _maxListedKeys ? '…' : '',
+      ),
       rootPath: analysisRootPath,
       quickFixes: const [QuickFix.migrateToArb],
     );
@@ -176,7 +160,7 @@ extension QualityIssues on fcheck.ProjectMetrics {
   String? _aiVerb(fcheck.AnalyzerDomain? domain, List<QuickFix> quickFixes) =>
       switch (domain) {
         fcheck.AnalyzerDomain.hardcodedStrings =>
-          StringFix.anyIn(quickFixes) ? null : AppStrings.localize,
+          StringFix.anyIn(quickFixes) ? null : QualityStrings.localize,
         // Translate with AI asks the model per key instead of the agent
         fcheck.AnalyzerDomain.localization => null,
         // Sorting is mechanical: fCheck's sorter does it at once
@@ -289,7 +273,7 @@ extension QualityIssues on fcheck.ProjectMetrics {
         inTest: true,
         title: WidgetStateIssues.testsTitle,
         guidance: WidgetStateIssues.testsGuidance,
-        counted: 'test line',
+        counted: QualityStrings.testLine,
         tone: StatusTone.error,
       ),
     ];
@@ -319,7 +303,9 @@ extension QualityIssues on fcheck.ProjectMetrics {
               _finding(
                 file.path,
                 null,
-                '${file.classCount.localized} public classes',
+                QualityStrings.classCountPublicClasses(
+                  file.classCount.localized,
+                ),
               ),
         ],
         fcheck.AnalyzerDomain.magicNumbers => [
@@ -348,8 +334,11 @@ extension QualityIssues on fcheck.ProjectMetrics {
             _finding(
               issue.firstFilePath,
               issue.firstLineNumber,
-              '${issue.firstSymbol} duplicates ${issue.secondSymbol} in '
-              '${p.basename(issue.secondFilePath)}',
+              QualityStrings.symbolDuplicatesSymbol(
+                issue.firstSymbol,
+                issue.secondSymbol,
+                p.basename(issue.secondFilePath),
+              ),
             ),
         ],
         fcheck.AnalyzerDomain.documentation => [

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/status_tone.dart';
 
 /// Progress of a panel action (build, run, test...).
@@ -54,8 +55,8 @@ extension ActionStatusResult on ActionStatus {
 
   /// A one-word name of the result; null while idle or in progress.
   String? get resultLabel => switch (this) {
-    ActionStatus.success => 'Success',
-    ActionStatus.error => 'Failed',
+    ActionStatus.success => AppStrings.success,
+    ActionStatus.error => AppStrings.failedStatus,
     _ => null,
   };
 }

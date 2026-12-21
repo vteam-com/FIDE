@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/byte_size.dart';
@@ -8,6 +7,8 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_tree_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'test_files.dart';
 
 void main() {
   group('AssetKind.of', () {
@@ -32,21 +33,16 @@ void main() {
   });
 
   group('AssetCategorizer', () {
-    late Directory project;
-
-    setUp(() => project = Directory.systemTemp.createTempSync('fide_assets_'));
-    tearDown(() => project.deleteSync(recursive: true));
+    final project = useTempDir('fide_assets_');
 
     void write(String relativePath, [String content = '']) {
-      File(p.join(project.path, relativePath))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
+      writeFile(p.join(project().path, relativePath), content);
     }
 
     Future<ProjectNode> loadedRoot() async {
       final root = ProjectNode(
-        name: p.basename(project.path),
-        path: project.path,
+        name: p.basename(project().path),
+        path: project().path,
         type: ProjectNodeType.directory,
       );
       await const ProjectTreeReader().loadChildren(root);

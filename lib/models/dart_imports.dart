@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 const String packageScheme = 'package:';
 
 /// The scheme of the Dart SDK's libraries.
-const String _dartScheme = 'dart:';
+const String dartScheme = 'dart:';
 
 /// The keyword starting an export directive.
 const String _exportKeyword = 'export';
@@ -219,7 +219,7 @@ String _lineOrder(String line) =>
 
 /// Sort key of [uri] in [withDirective]'s order: its group, then the URI.
 String _uriOrder(String uri) {
-  final group = uri.startsWith(_dartScheme)
+  final group = uri.startsWith(dartScheme)
       ? _dartUriGroup
       : uri.startsWith(packageScheme)
       ? _packageUriGroup

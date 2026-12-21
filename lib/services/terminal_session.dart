@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:fide/services/generations.dart';
 import 'package:fide/services/login_shell_environment.dart';
 import 'package:flutter_pty2/flutter_pty2.dart';
+import 'package:logging/logging.dart';
 
 /// Spawns a pseudo-terminal running [options]; [Pty.spawn] outside tests.
 typedef PtySpawner = Future<PtySession> Function(PtySpawnOptions options);
@@ -13,6 +14,8 @@ typedef PtySpawner = Future<PtySession> Function(PtySpawnOptions options);
 /// A shell in a pseudo-terminal: [start]ed in a folder, its [output]
 /// decoded as UTF-8 text and the user's keystrokes [write]n to it.
 class TerminalSession {
+  static final Logger _logger = Logger('TerminalSession');
+
   /// Creates a session spawning shells with the spawner given, [Pty.spawn]
   /// by default, setting the variables [_environment] reads on them, such
   /// as the login shell's `PATH` ([LoginShellEnvironment.load]).
@@ -105,8 +108,11 @@ class TerminalSession {
     if (session == null) return;
     try {
       await session.input.write(Uint8List.fromList(utf8.encode(text)));
-    } catch (_) {
-      // The shell exited
+    } on PtyException catch (e) {
+      _logger.fine('Input dropped: the shell exited', e);
+    } on StateError catch (e) {
+      // Its input closed
+      _logger.fine('Input dropped: the shell exited', e);
     }
   }
 
@@ -114,8 +120,8 @@ class TerminalSession {
   static void _release(PtySession session) {
     try {
       session.kill();
-    } catch (_) {
-      // The shell already exited
+    } on PtyException catch (e) {
+      _logger.fine('The shell already exited', e);
     }
     unawaited(session.close());
   }

@@ -5,26 +5,15 @@ import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/ollama_model_catalog.dart';
-import 'package:fide/services/ollama_installer.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_ollama.dart';
+
 /// Tag of the model picked by default.
 final String _mimo = LocalModel.defaultModel.tag;
-
-/// An installed and running Ollama.
-class _FakeInstaller extends OllamaInstaller {
-  _FakeInstaller() : super(const ProcessRunner());
-
-  @override
-  Future<bool> isInstalled() async => true;
-
-  @override
-  Future<bool> isRunning() async => true;
-}
 
 /// An Ollama client whose resolved model is set by the test.
 class _FakeAi extends OllamaModelCatalog {
@@ -83,7 +72,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         ollamaModelCatalogProvider.overrideWithValue(ai),
-        ollamaInstallerProvider.overrideWithValue(_FakeInstaller()),
+        ollamaInstallerProvider.overrideWithValue(
+          FakeOllamaInstaller(installed: true, running: true),
+        ),
       ],
     );
     addTearDown(container.dispose);

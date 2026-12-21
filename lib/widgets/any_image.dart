@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widgets/any_image.styled_svg_loader.dart';
 import 'package:fide/widgets/empty_state.dart';
@@ -53,8 +54,8 @@ class AnyImage extends StatelessWidget {
   /// Shown in place of an image that can't be decoded.
   Widget _error(BuildContext _) {
     return const EmptyState.error(
-      title: 'Failed to load image',
-      message: 'The image file may be corrupted or unsupported',
+      title: EditorStrings.failedToLoadImage,
+      message: EditorStrings.theImageFileMayBe,
     );
   }
 }

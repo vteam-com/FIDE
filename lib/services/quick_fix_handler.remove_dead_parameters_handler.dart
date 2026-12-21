@@ -22,26 +22,29 @@ class RemoveDeadParametersHandler implements QuickFixHandler {
     if (writer == null || runner == null) {
       return _nothingToDo(AppStrings.noProjectIsOpen);
     }
-    request.onProgress?.call('Finding the dead parameters');
+    request.onProgress?.call(QualityStrings.findingTheDeadParameters);
     final report = await _analyzer.analyze(request.projectPath, runner);
     if (report.fixes.isEmpty) {
-      return _nothingToDo('No dead parameter code can remove');
+      return _nothingToDo(QualityStrings.noDeadParameterCodeCan);
     }
     final batch = report.batch;
-    request.onProgress?.call('Removing the dead parameters');
+    request.onProgress?.call(QualityStrings.removingTheDeadParameters);
     final changed = await writer.writeFix(
       request.projectPath,
       batch.fix,
-      'Removing dead parameters',
+      QualityStrings.removingDeadParameters,
     );
     request.onFilesDone?.call(changed, succeeded: true);
     return (
       summary: [
-        'Removed ${batch.parameters.count(AppStrings.parameterNoun)} from '
-            '${batch.functions.count(AppStrings.functionNoun)}',
+        QualityStrings.removedNamesFromFunctionValue(
+          batch.parameters.count(AppStrings.parameterNoun),
+          batch.functions.count(AppStrings.functionNoun),
+        ),
         if (batch.deferred > 0)
-          'Run it again for ${batch.deferred.count(AppStrings.functionNoun)} '
-              'more',
+          QualityStrings.runItAgainForFunctionsMore(
+            batch.deferred.count(AppStrings.functionNoun),
+          ),
       ].join(AppStrings.factSeparator),
       changedFiles: changed,
     );

@@ -62,7 +62,7 @@ class PackagesHealth {
   List<SdkNeed> get sdks => [
     for (final (name, declared, needed) in [
       (AppStrings.dart, dartDeclared, dartRequired),
-      ('Flutter', flutterDeclared, flutterRequired),
+      (PackageStrings.flutter, flutterDeclared, flutterRequired),
     ])
       if (SemanticVersion.lowerBound(declared) case final allowed
           when allowed != null || needed != null)

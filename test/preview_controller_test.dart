@@ -3,22 +3,11 @@ import 'package:fide/models/project_node.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/preview_controller.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_file_content_reader.dart';
 import 'open_project_helper.dart';
-
-/// Reads every file as code without previews, recording the paths read.
-class _RecordingReader extends FileContentReader {
-  final List<String> reads = [];
-
-  @override
-  Future<String> read(String filePath) async {
-    reads.add(filePath);
-    return 'class A {}\n';
-  }
-}
 
 /// The Dart file [name] of the project at `/p`.
 FileSystemItem _file(String name) => FileSystemItem(
@@ -31,10 +20,15 @@ FileSystemItem _file(String name) => FileSystemItem(
 
 void main() {
   late ProviderContainer container;
-  late _RecordingReader reader;
+  late FakeFileContentReader reader;
 
   setUp(() {
-    reader = _RecordingReader();
+    // Every file code without previews
+    reader = FakeFileContentReader()
+      ..files.addAll({
+        for (final name in ['a.dart', 'b.dart', 'c.dart'])
+          _file(name).path: 'class A {}\n',
+      });
     container = ProviderContainer(
       overrides: [fileContentReaderProvider.overrideWithValue(reader)],
     );

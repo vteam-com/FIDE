@@ -19,8 +19,9 @@ import 'package:fide/widget_services/coverage_view.dart';
 import 'package:fide/widget_services/project_quality_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'widget_test_support.dart';
 
 void main() {
   const root = '/project';
@@ -61,26 +62,22 @@ void main() {
     _FakeTestRunner tests, {
     ProjectQuality? quality,
   }) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          projectQualityProvider.overrideWithValue(quality),
-          coverageProvider.overrideWith((_) async => report),
-          testRunnerProvider.overrideWithValue(tests),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(body: TestPanel(projectPath: root)),
-        ),
-      ),
+    final container = await pumpApp(
+      tester,
+      const TestPanel(projectPath: root),
+      overrides: [
+        projectQualityProvider.overrideWithValue(quality),
+        coverageProvider.overrideWith((_) async => report),
+        testRunnerProvider.overrideWithValue(tests),
+      ],
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(TestPanel)));
+    return container;
   }
 
-  /// Runs the action whose run button's tooltip is [tooltip].
-  Future<void> run(WidgetTester tester, String tooltip) async {
-    // The row lays its button out twice, the narrow row's spare hidden
-    await tester.tap(find.byTooltip(tooltip).hitTestable().first);
+  /// Runs the action whose button is labeled [label].
+  Future<void> run(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label).hitTestable().first);
     await tester.pumpAndSettle();
   }
 
@@ -139,10 +136,10 @@ void main() {
     expect(find.text('Widget Tests'), findsOneWidget);
     expect(find.text('Validate Tests'), findsOneWidget);
 
-    await run(tester, 'Run All Tests: Run every test and measure coverage');
+    await run(tester, TestStrings.runAllTests);
     expect(tests.runs, 1);
     expect(tests.selection, isNull);
-    expect(find.text(AppStrings.testsCompletedSuccessfully), findsWidgets);
+    expect(find.text(TestStrings.testsCompletedSuccessfully), findsWidgets);
 
     await finish(tester);
   });
@@ -155,10 +152,10 @@ void main() {
     await tester.tap(find.text('Tests'));
     await tester.pumpAndSettle();
 
-    await run(tester, 'Unit Tests: Run only unit tests');
+    await run(tester, TestStrings.unitTests);
     expect(tests.selection?.call(suite), [unitTest]);
 
-    await run(tester, 'Widget Tests: Run Flutter widget tests');
+    await run(tester, TestStrings.widgetTests);
     expect(tests.selection?.call(suite), [widgetTest]);
 
     await finish(tester);
@@ -170,7 +167,7 @@ void main() {
     await tester.tap(find.text('Tests'));
     await tester.pumpAndSettle();
 
-    await run(tester, 'Unit Tests: Run only unit tests');
+    await run(tester, TestStrings.unitTests);
 
     expect(find.text('Some tests failed'), findsOneWidget);
 
@@ -185,7 +182,7 @@ void main() {
     await tester.tap(find.text('Tests'));
     await tester.pumpAndSettle();
 
-    await run(tester, 'Validate Tests: Check test file structure and naming');
+    await run(tester, TestStrings.validateTests);
 
     expect(find.textContaining(structureLine), findsOneWidget);
     expect(tests.runs, 0);
@@ -201,12 +198,9 @@ void main() {
     await tester.tap(find.text('Tests'));
     await tester.pumpAndSettle();
 
-    await run(tester, 'Validate Tests: Check test file structure and naming');
+    await run(tester, TestStrings.validateTests);
 
-    expect(
-      find.textContaining('No test directory found: create test/ to add tests'),
-      findsOneWidget,
-    );
+    expect(find.textContaining(TestStrings.noTestDirectory), findsOneWidget);
 
     await finish(tester);
   });

@@ -22,6 +22,10 @@ class AppTextStyle {
     'monospace',
   ];
 
+  /// Line numbers drawn a little tighter than other text, so a long
+  /// file's numbers take less of the gutter.
+  static const double _lineNumberLetterSpacing = -1;
+
   /// Small text: badges, counters, tab labels, status bars, notes and
   /// buttons inside rows.
   static const TextStyle caption = TextStyle(fontSize: AppFontSize.caption);
@@ -30,17 +34,14 @@ class AppTextStyle {
   /// so the tag's border hugs it, its leading shared evenly above and
   /// below, so digits and capitals, which have no descender, sit in the
   /// middle rather than high.
-  static const TextStyle tag = TextStyle(
-    fontSize: AppFontSize.caption,
+  static final TextStyle tag = caption.copyWith(
     height: AppLineHeight.tight,
     leadingDistribution: TextLeadingDistribution.even,
   );
 
   /// A large tag's text, a card's headline value or a page's version:
   /// [title] in [AppLineHeight.tight], centered as [tag].
-  static const TextStyle tagLarge = TextStyle(
-    fontSize: AppFontSize.title,
-    fontWeight: _strong,
+  static final TextStyle tagLarge = title.copyWith(
     height: AppLineHeight.tight,
     leadingDistribution: TextLeadingDistribution.even,
   );
@@ -139,7 +140,8 @@ class AppTextStyle {
 
   /// Text drawn in a font file's own [family] at [fontSize] by the font
   /// viewer, in its [bold] and [italic] faces, [underline]d and
-  /// [strikethrough] as toggled, in [color].
+  /// [strikethrough] as toggled, in [color]. Its bold is the font's own bold
+  /// face, not the UI's strong weight, as the viewer shows the font's faces.
   static TextStyle fontSample({
     required String family,
     required double fontSize,
@@ -164,6 +166,11 @@ class AppTextStyle {
   /// Secondary lines: descriptions, details, metadata.
   static TextStyle secondary(BuildContext context) =>
       caption.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+
+  /// Secondary reading text: [body] dimmed, such as a step not done yet
+  /// or a project's version after its name.
+  static TextStyle secondaryBody(BuildContext context) =>
+      body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
   /// Secondary code: a value shown for reference, such as a detail's
   /// value or a translation's template text.
@@ -196,7 +203,7 @@ class AppTextStyle {
   /// The line numbers of the code editor and of a diff, in the secondary
   /// text color: dimmer than the code, yet readable.
   static TextStyle lineNumber(BuildContext context) => TextStyle(
-    letterSpacing: -1,
+    letterSpacing: _lineNumberLetterSpacing,
     color: Theme.of(context).colorScheme.onSurfaceVariant,
   );
 

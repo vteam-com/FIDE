@@ -5,7 +5,8 @@ import 'package:fide/providers/active_editor.dart';
 import 'package:fide/widget_services/search_result_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 /// An editor recording where it is asked to move the caret.
 class _RecordingEditor extends ActiveEditor {
@@ -31,13 +32,10 @@ void main() {
       matchStart: 7,
       matchEnd: 11,
     );
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-          home: Scaffold(body: SearchResultRow(result: place)),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const SearchResultRow(result: place),
+      container: container,
     );
 
     await tester.tap(find.byType(SearchResultRow));

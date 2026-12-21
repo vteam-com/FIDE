@@ -140,7 +140,7 @@ void main() {
               QualityFinding(
                 location: SourceLocation(cart, gapLine),
                 text: 'total() · count · never passed',
-                fix: SourceFix(AppStrings.removeParameter, []),
+                fix: SourceFix(QualityStrings.removeParameter, []),
               ),
               QualityFinding(
                 location: SourceLocation(cart, coveredLine),
@@ -172,8 +172,11 @@ void main() {
         (item.child! as IconMenuRow).label,
     ];
     // The finding's own fix, not the whole issue's quick fix
-    expect(labels.take(2), [AppStrings.removeParameter, AppStrings.howToFix]);
-    expect(labels, isNot(contains(AppStrings.removeDeadParameters)));
+    expect(labels.take(2), [
+      QualityStrings.removeParameter,
+      AppStrings.howToFix,
+    ]);
+    expect(labels, isNot(contains(QualityStrings.removeDeadParameters)));
   });
 
   /// The quote Ask AI puts in the AI panel's prompt for [caret], in the

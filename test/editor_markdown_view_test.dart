@@ -1,18 +1,16 @@
 import 'dart:io';
 
 import 'package:code_forge/code_forge.dart';
-import 'package:fide/constants/core_constants.dart';
-import 'package:fide/panels/center/center_panel.dart';
 import 'package:fide/panels/center/editor/editor_screen_markdown_view.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/git_diff_stats_provider.dart';
 import 'package:fide/providers/markdown_preview_notifier.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'editor_test_support.dart';
 
 void main() {
   late Directory folder;
@@ -23,31 +21,14 @@ void main() {
   final toggle = find.byKey(const Key('keyEditorMarkdown'));
 
   setUp(() {
-    // The toggle saves its choice
-    SharedPreferences.setMockInitialValues({});
     folder = Directory.systemTemp.createTempSync('editor_markdown_');
     path = '${folder.path}/notes.md';
     File(path).writeAsStringSync('# Title\n\nSome text\n');
-    container = ProviderContainer(
-      overrides: [
-        // No git: the header shows no change counts
-        gitDiffStatsProvider.overrideWith((_, _) async => null),
-      ],
-    );
+    // The toggle saves its choice, in no saved preferences
+    container = editorContainer();
   });
 
-  tearDown(() {
-    container.dispose();
-    folder.deleteSync(recursive: true);
-  });
-
-  /// Lets the fonts a view loads for real arrive, then relayouts for them.
-  Future<void> settleFonts(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(AppDuration.updateDebounce),
-    );
-    await tester.pump();
-  }
+  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Taps the header's Markdown toggle and lets the view it shows settle.
   Future<void> tapToggle(WidgetTester tester) async {
@@ -57,19 +38,8 @@ void main() {
   }
 
   /// Shows the center panel with [filePath] open in the editor.
-  Future<void> pumpEditor(WidgetTester tester, String filePath) async {
-    await tester.runAsync(
-      () => container.read(openDocumentsProvider.notifier).open(filePath),
-    );
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: Scaffold(body: CenterPanel())),
-      ),
-    );
-    // The editor loads its icon fonts from the assets
-    await settleFonts(tester);
-  }
+  Future<void> show(WidgetTester tester, String filePath) =>
+      pumpEditor(tester, container, filePath);
 
   /// Opens [filePath] as another tab and shows it.
   Future<void> openOther(WidgetTester tester, String filePath) async {
@@ -83,7 +53,7 @@ void main() {
   testWidgets('the toggle shows the Markdown rendered, then its text', (
     tester,
   ) async {
-    await pumpEditor(tester, path);
+    await show(tester, path);
     expect(find.byType(CodeForge), findsOneWidget);
     expect(find.byType(EditorScreenMarkdownView), findsNothing);
 
@@ -106,7 +76,7 @@ void main() {
   ) async {
     final other = '${folder.path}/other.md';
     File(other).writeAsStringSync('# Other\n');
-    await pumpEditor(tester, path);
+    await show(tester, path);
     await tapToggle(tester);
 
     await openOther(tester, other);
@@ -126,7 +96,7 @@ void main() {
     await container.read(markdownPreviewProvider.notifier).setPreview(true);
     final text = '${folder.path}/notes.txt';
     File(text).writeAsStringSync('# Not Markdown\n');
-    await pumpEditor(tester, text);
+    await show(tester, text);
 
     expect(toggle, findsNothing);
     expect(find.byType(CodeForge), findsOneWidget);
@@ -135,7 +105,7 @@ void main() {
   testWidgets('going to a line shows that file\'s text only', (tester) async {
     final other = '${folder.path}/other.md';
     File(other).writeAsStringSync('# Other\n');
-    await pumpEditor(tester, path);
+    await show(tester, path);
     await tapToggle(tester);
 
     container.read(activeEditorProvider).navigateToLine(3);

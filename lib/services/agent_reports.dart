@@ -7,12 +7,23 @@ import 'package:fide/models/git_changes.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/test_run_outcome.dart';
 import 'package:fide/models/text_truncation.dart';
-import 'package:path/path.dart' as p;
 
 /// The text the AI agent's tools answer with for what FIDE's services
 /// find, bounded, so the services return their findings as data and
 /// tell the model nothing themselves.
 abstract final class AgentReports {
+  /// The first [limit] of [items], then `… and N more` counting the
+  /// others when there are some: every list a tool answers with, bounded.
+  static List<String> listed(Iterable<String> items, int limit) {
+    final all = items.toList();
+    return [...all.take(limit), ?moreThan(all.length, listed: limit)];
+  }
+
+  /// `… and N more`, counting the [total] items a list leaves out past
+  /// the [listed] first; null when it leaves none out.
+  static String? moreThan(int total, {required int listed}) =>
+      total > listed ? '… and ${total - listed} more' : null;
+
   /// What `dart analyze` [found] under [path], relative to the project at
   /// [projectPath]: the errors, then the warnings, then the infos, one
   /// `path:line: severity: message (code)` per line, at most
@@ -32,15 +43,12 @@ abstract final class AgentReports {
     }
 
     final sorted = [...found]..sort((a, b) => rank(a) - rank(b));
-    final listed = sorted.take(AppMetric.aiDiagnosticsListed);
-    return [
-      for (final diagnostic in listed)
-        '${p.relative(diagnostic.path, from: projectPath)}:${diagnostic.line}: '
+    return listed([
+      for (final diagnostic in sorted)
+        '${diagnostic.location.shownIn(projectPath)}: '
             '${_severityOf(diagnostic.tone)}: ${diagnostic.message} '
             '(${diagnostic.code})',
-      if (sorted.length > listed.length)
-        '… and ${sorted.length - listed.length} more.',
-    ].join('\n');
+    ], AppMetric.aiDiagnosticsListed).join('\n');
   }
 
   /// What [changes] git printed: the last commits, the files changed

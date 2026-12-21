@@ -53,7 +53,7 @@ class _Backdrop {
     }
     return _Backdrop(
       theme.schemeOf(isDark)['surface']!,
-      'the surface',
+      QualityStrings.theSurface,
       isAssumed: true,
       role: _surfaceRole,
     );
@@ -70,7 +70,7 @@ class _Backdrop {
     final (color, label, role) = switch (fill) {
       _Fill(kind: _FillKind.role, :final role?, :final widget?) => (
         theme.schemeOf(isDark)[role],
-        'the $widget background',
+        QualityStrings.theWidgetBackground(widget),
         role,
       ),
       _Fill(kind: _FillKind.color, :final expression?) => (

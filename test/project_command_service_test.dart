@@ -9,52 +9,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
-
-/// Answers `runUntil` with [result] after running [effect], recording each
-/// command and the folder it ran in; throws [error] instead when given.
-class _ScriptedRunner extends ProcessRunner {
-  _ScriptedRunner({ProcessResult? result, this.effect, this.error})
-    : result = result ?? ProcessResult(0, 0, '', '');
-
-  final ProcessResult result;
-
-  final void Function()? effect;
-
-  final Object? error;
-
-  /// Each command run, with its folder.
-  final List<(String, String?)> ran = [];
-
-  /// The stop of each run.
-  final List<Future<void>?> stops = [];
-
-  @override
-  Future<ProcessResult> runUntil(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    Future<void>? stop,
-  }) async {
-    ran.add(([executable, ...arguments].join(' '), workingDirectory));
-    stops.add(stop);
-    if (error case final error?) throw error;
-    effect?.call();
-    return result;
-  }
-}
+import 'fake_process_runner.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_command_');
   late File lock;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_command_');
-    lock = File(p.join(project.path, 'pubspec.lock'))
+    lock = File(p.join(project().path, 'pubspec.lock'))
       ..writeAsStringSync('google_sign_in_ios: 6.3.6');
-    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('name: a');
+    File(p.join(project().path, 'pubspec.yaml')).writeAsStringSync('name: a');
   });
-
-  tearDown(() => project.deleteSync(recursive: true));
 
   /// Runs [line] in the project root with [runner].
   Future<ProjectCommandOutcome> run(
@@ -63,20 +29,20 @@ void main() {
     Future<void>? stop,
   }) => ProjectCommandService(runner, diskWalker).run(
     ProjectCommand.parse(line),
-    projectPath: project.path,
-    directory: project.path,
+    projectPath: project().path,
+    directory: project().path,
     stop: stop,
   );
 
   test('tells how the command went and the files it changed', () async {
-    final runner = _ScriptedRunner(
+    final runner = ScriptedProcessRunner(
       result: ProcessResult(
         0,
         0,
         '> google_sign_in_ios 6.4.0 (was 6.3.6)\nChanged 1 dependency!',
         '',
       ),
-      effect: () => lock
+      onRun: (_) => lock
         ..writeAsStringSync('google_sign_in_ios: 6.4.0')
         ..setLastModifiedSync(DateTime(2030)),
     );
@@ -90,7 +56,7 @@ void main() {
 
     expect(runner.ran.single, (
       'flutter pub upgrade google_sign_in_ios',
-      project.path,
+      project().path,
     ));
     expect(runner.stops.single, same(stop));
     expect(outcome.changedFiles, [lock.path]);
@@ -106,7 +72,7 @@ void main() {
   test('a failure keeps the end of its output, where the error is', () async {
     final noise =
         'Resolving dependencies...\n' * AppMetric.aiCommandOutputChars;
-    final runner = _ScriptedRunner(
+    final runner = ScriptedProcessRunner(
       result: ProcessResult(0, 1, noise, 'version solving failed.'),
     );
 
@@ -126,7 +92,7 @@ void main() {
   test(
     'runs dart as resolved, so pub uses the SDK the project builds with',
     () async {
-      final runner = _ScriptedRunner();
+      final runner = ScriptedProcessRunner();
 
       await ProjectCommandService(
         runner,
@@ -134,8 +100,8 @@ void main() {
         () async => '/sdk/bin/dart',
       ).run(
         ProjectCommand.parse('dart pub get'),
-        projectPath: project.path,
-        directory: project.path,
+        projectPath: project().path,
+        directory: project().path,
       );
 
       expect(runner.ran.single.$1, '/sdk/bin/dart pub get');
@@ -143,7 +109,7 @@ void main() {
   );
 
   test('a command that cannot start says so', () async {
-    final runner = _ScriptedRunner(
+    final runner = ScriptedProcessRunner(
       error: const ProcessException('pod', ['install'], 'No such file'),
     );
 

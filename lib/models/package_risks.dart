@@ -43,37 +43,16 @@ class PackageRisks {
   );
 
   /// The kind of problem the issue names.
-  static const String title = 'Risky packages';
+  static const String title = PackageStrings.riskyPackages;
 
   /// The kind of problem the weak packages' issue names.
-  static const String weakTitle = 'Weak packages';
+  static const String weakTitle = PackageStrings.weakPackages;
 
   /// Why weak packages matter and what to do, as Markdown.
-  static const String _weakGuidance =
-      'A package with no release in a year may be losing its authors; '
-      'after two, it is likely unmaintained, so a bug, a security flaw or '
-      'a new Flutter release may find it without a fix. Few pub points '
-      'tell of missing documentation, tests, platforms or analysis '
-      'findings. Each package scores out of 100 in the Packages view, its '
-      'review telling its strengths and weaknesses:\n\n'
-      '- Look for a maintained package doing the same job, such as one '
-      'its users moved to, or a fork.\n'
-      '- When the package is small, consider writing what the app uses of '
-      'it into the project.\n'
-      '- When none of these fits, keep it, aware of the risk.';
+  static const String _weakGuidance = PackageStrings.aPackageWithNoRelease;
 
   /// Why such packages matter and what to do, as Markdown.
-  static const String _guidance =
-      'A discontinued package gets no more fixes, security ones included; '
-      'a retracted version was withdrawn by its authors for a defect; a '
-      'security advisory names a known vulnerability. Each puts the app '
-      'and its users at risk:\n\n'
-      '- Under an advisory or retracted: upgrade the package to a version '
-      'without it.\n'
-      '- Discontinued: move to the package its authors name in its place, '
-      'or to another maintained one, then remove it from pubspec.yaml.\n\n'
-      'Review the Packages view, from the overview\'s Packages card, to '
-      'read what each newer version changes before upgrading.';
+  static const String _guidance = PackageStrings.aDiscontinuedPackageGetsNo;
 
   /// The 1-based line declaring each package in the pubspec, by name.
   final Map<String, int> lines;
@@ -122,9 +101,10 @@ class PackageRisks {
           label: QualityIssue.deductionLabel(
             weakTitle,
             _weakDeduction,
-            '${weak.length.count(AppStrings.packageNoun)} scoring under '
-            '${AppMetric.weakPackageScore.localized}: aging or stale, and '
-            'short of pub points',
+            PackageStrings.weakPackagesScoringUnder(
+              weak.length.count(AppStrings.packageNoun),
+              AppMetric.weakPackageScore.localized,
+            ),
           ),
           title: weakTitle,
           tone: StatusTone.warning,
@@ -151,8 +131,9 @@ class PackageRisks {
           label: QualityIssue.deductionLabel(
             title,
             _riskDeduction,
-            '${packages.length.count(AppStrings.packageNoun)} discontinued, retracted '
-            'or under a security advisory',
+            PackageStrings.packagesDiscontinuedRetractedOrUnderA(
+              packages.length.count(AppStrings.packageNoun),
+            ),
           ),
           title: title,
           tone: StatusTone.error,

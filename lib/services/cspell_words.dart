@@ -150,9 +150,9 @@ class CspellWords {
 
   /// The YAML configuration [text] with [words] added to its `words`.
   static String _addToYaml(String text, Iterable<String> words) {
-    final yaml = loadYaml(text);
+    final yaml = yamlMapOf(text);
     final editor = YamlEditor(text);
-    if (yaml is! YamlMap) {
+    if (yaml == null) {
       editor.update([], {
         _configWords.key: JsoncWordList.merged([...words]),
       });

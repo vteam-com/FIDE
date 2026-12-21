@@ -4,6 +4,8 @@ import 'package:fide/widgets/action_time.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   final start = DateTime(2026);
 
@@ -15,17 +17,9 @@ void main() {
     RunTiming? timing,
     Duration? expected,
     required DateTime Function() now,
-  }) => tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: ActionTime(
-          status: status,
-          timing: timing,
-          expected: expected,
-          clock: now,
-        ),
-      ),
-    ),
+  }) => pumpApp(
+    tester,
+    ActionTime(status: status, timing: timing, expected: expected, clock: now),
   );
 
   testWidgets('ticks while running, with the time left', (tester) async {

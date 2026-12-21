@@ -56,7 +56,7 @@ class DeadParameterReport {
       }
     }
     return (
-      fix: SourceFix.all(AppStrings.removeDeadParameters, taken),
+      fix: SourceFix.all(QualityStrings.removeDeadParameters, taken),
       parameters: removable
           .where((parameter) => keys.contains(parameter.functionKey))
           .length,

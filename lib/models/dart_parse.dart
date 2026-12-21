@@ -30,6 +30,13 @@ bool isPartFile(CompilationUnit unit) =>
 String? partOfUriIn(CompilationUnit unit) =>
     unit.directives.whereType<PartOfDirective>().firstOrNull?.uri?.stringValue;
 
+/// The URI literals of [directive], an import or export: its own, then
+/// each of its conditional ones (`if (dart.library.io) 'io.dart'`).
+List<StringLiteral> uriLiteralsOf(NamespaceDirective directive) => [
+  directive.uri,
+  for (final configuration in directive.configurations) configuration.uri,
+];
+
 /// The names [declaration] declares at the top level: a class's, enum's,
 /// extension type's, mixin's, named extension's, function's or type
 /// alias's, or each of its variables'; none for an unnamed extension.

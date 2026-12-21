@@ -73,8 +73,8 @@ class _WidgetTreeViewState extends ConsumerState<WidgetTreeView> {
     if (tree == null) {
       return EmptyLabel(
         inspector.isLoading
-            ? AppStrings.inspectorReading
-            : AppStrings.inspectorNoWidgets,
+            ? RunStrings.inspectorReading
+            : RunStrings.inspectorNoWidgets,
       );
     }
     final query = _filter.text.trim().toLowerCase();
@@ -91,7 +91,7 @@ class _WidgetTreeViewState extends ConsumerState<WidgetTreeView> {
       children: [
         Expanded(
           child: rows.isEmpty
-              ? const EmptyLabel(AppStrings.inspectorNoMatch)
+              ? const EmptyLabel(RunStrings.inspectorNoMatch)
               : TreeListView(
                   rows: rows,
                   controller: _scroll,
@@ -180,7 +180,7 @@ class _WidgetRow extends ConsumerWidget {
       // with the name when the row narrows
       name: text == null
           ? node.type
-          : AppStrings.widgetWithText(node.type, text),
+          : RunStrings.widgetWithText(node.type, text),
       nameStyle: AppTextStyle.code,
       highlighted: isPicked,
       // The place creating it, as `lib/a.dart:12`

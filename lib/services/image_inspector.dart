@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:fcheck/fcheck.dart' show AppIconFileInfo;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_stamp.dart';
@@ -33,8 +34,8 @@ class ImageInspector {
 
   /// Color modes by number of channels.
   static const Map<int, String> _channelModes = {
-    1: 'Gray',
-    2: 'Gray + alpha',
+    1: RunStrings.gray,
+    2: RunStrings.grayAlpha,
     3: 'RGB',
     4: 'RGBA',
   };
@@ -131,7 +132,7 @@ class ImageInspector {
     final decoder = img.findDecoderForData(bytes);
     final image = decoder?.decode(bytes);
     if (decoder == null || image == null) {
-      throw const FormatException('Not an image FIDE can read');
+      throw const FormatException(RunStrings.notAnImageFideCan);
     }
     final format = img.findFormatForData(bytes);
     final palette = image.palette;
@@ -144,8 +145,9 @@ class ImageInspector {
       width: image.width,
       height: image.height,
       colorMode: palette != null
-          ? 'Indexed (${palette.numColors} colors)'
-          : _channelModes[image.numChannels] ?? '${image.numChannels} channels',
+          ? RunStrings.indexedNumColorsColors(palette.numColors)
+          : _channelModes[image.numChannels] ??
+                RunStrings.numChannelsChannels(image.numChannels),
       bitsPerChannel: image.bitsPerChannel,
       frames: image.numFrames,
       transparentShare:
@@ -231,15 +233,20 @@ class ImageInspector {
     final info = decoder.info;
     final dimensions = info.pixelDimensions;
     return {
-      'Interlaced': info.interlaceMethod == 0 ? 'No' : 'Adam7',
+      RunStrings.interlaced: info.interlaceMethod == 0
+          ? RunStrings.no
+          : 'Adam7',
       if (dimensions != null &&
           dimensions.unitSpecifier == img.PngPhysicalPixelDimensions.unitMeter)
-        'Resolution':
-            '${(dimensions.xPxPerUnit * _inchesPerMeter).round()} DPI',
-      'Gamma': ?info.gamma?.toStringAsFixed(_gammaDecimals),
-      if (info.iccpName.isNotEmpty) 'Color profile': info.iccpName,
+        RunStrings.resolution: RunStrings.valueDpi(
+          (dimensions.xPxPerUnit * _inchesPerMeter).round(),
+        ),
+      RunStrings.gamma: ?info.gamma?.toStringAsFixed(_gammaDecimals),
+      if (info.iccpName.isNotEmpty) RunStrings.colorProfile: info.iccpName,
       if (info.isAnimated)
-        'Loops': info.repeat == 0 ? 'Forever' : '${info.repeat}',
+        RunStrings.loops: info.repeat == 0
+            ? RunStrings.forever
+            : '${info.repeat}',
       for (final MapEntry(:key, :value) in info.textData.entries) key: value,
     };
   }
@@ -249,8 +256,9 @@ class ImageInspector {
     if (decoder is! img.IcoDecoder) return const {};
     final sizes = AppIconFileInfo.read(file)?.icoSizes ?? const <int>{};
     return {
-      'Sizes': [for (final size in sizes.toList()..sort()) '$size px']
-          .join(', '),
+      RunStrings.sizes: [
+        for (final size in sizes.toList()..sort()) RunStrings.sizePx(size),
+      ].join(', '),
     };
   }
 
@@ -259,12 +267,12 @@ class ImageInspector {
     final ifd = image.exif.imageIfd;
     final camera = [ifd.make, ifd.model].whereType<String>().join(' ').trim();
     return {
-      if (camera.isNotEmpty) 'Camera': camera,
-      'Software': ?ifd.software,
-      'Description': ?ifd.imageDescription,
-      'Copyright': ?ifd.copyright,
+      if (camera.isNotEmpty) RunStrings.camera: camera,
+      RunStrings.software: ?ifd.software,
+      RunStrings.description: ?ifd.imageDescription,
+      RunStrings.copyright: ?ifd.copyright,
       if (ifd.orientation case final orientation?)
-        'Orientation': '$orientation',
+        RunStrings.orientation: '$orientation',
     };
   }
 
@@ -309,9 +317,9 @@ class ImageInspector {
           (argb: argb, share: counts[argb]! / total),
       ],
       formatDetails: {
-        'Vector': 'Scales to any size',
-        'View box': ?viewBox,
-        'Elements': '${_svgElement.allMatches(text).length}',
+        RunStrings.vector: RunStrings.scalesToAnySize,
+        RunStrings.viewBox: ?viewBox,
+        RunStrings.elements: '${_svgElement.allMatches(text).length}',
       },
     );
   }

@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
+import 'test_files.dart';
 
 // Scaffolds a minimal project for `flutter create`, fails the commands in
 // [failing], and succeeds everything else
@@ -41,14 +42,11 @@ class FakeToolsRunner extends ProcessRunner {
     if (failing.contains(command)) return ProcessResult(0, 1, '', 'failed');
     if (executable == 'flutter' && arguments.first == 'create') {
       final project = arguments.last;
-      File('$project/pubspec.yaml')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(
-          'name: demo\nflutter:\n  uses-material-design: true\n',
-        );
-      File('$project/lib/main.dart')
-        ..createSync(recursive: true)
-        ..writeAsStringSync('void main() {}\n');
+      writeFile(
+        '$project/pubspec.yaml',
+        'name: demo\nflutter:\n  uses-material-design: true\n',
+      );
+      writeFile('$project/lib/main.dart', 'void main() {}\n');
       Directory('$project/android').createSync();
       Directory('$project/ios').createSync();
     }
@@ -57,15 +55,12 @@ class FakeToolsRunner extends ProcessRunner {
 }
 
 void main() {
-  late Directory parent;
+  final parent = useTempDir('fide_create_');
   late List<(CreationStep, LoadingStatus)> progress;
 
   setUp(() {
-    parent = Directory.systemTemp.createTempSync('fide_create_');
     progress = [];
   });
-
-  tearDown(() => parent.deleteSync(recursive: true));
 
   ProjectCreationService serviceFor(
     FakeToolsRunner runner, [
@@ -100,7 +95,7 @@ void main() {
     bool initGit = false,
   }) => ProjectCreationRequest(
     name: 'demo',
-    parentDirectory: parent.path,
+    parentDirectory: parent().path,
     flutterAvailable: flutterAvailable,
     languages: languages,
     defaultLanguage: defaultLanguage,
@@ -121,7 +116,10 @@ void main() {
       everyElement(LoadingStatus.success),
     );
     expect(progress.last.$1, CreationStep.verification);
-    expect(File('${parent.path}/demo/lib/l10n/app_fr.arb').existsSync(), true);
+    expect(
+      File('${parent().path}/demo/lib/l10n/app_fr.arb').existsSync(),
+      true,
+    );
     expect(runner.commands, contains('git commit -m Initial commit'));
   });
 
@@ -157,7 +155,7 @@ void main() {
     ).create(request(languages: {'en', 'es'}, defaultLanguage: 'es'), record);
 
     expect(created, true);
-    final project = '${parent.path}/demo';
+    final project = '${parent().path}/demo';
     expect(
       File('$project/l10n.yaml').readAsStringSync(),
       contains('template-arb-file: app_es.arb'),
@@ -178,7 +176,7 @@ void main() {
 
     await serviceFor(runner).create(request(languages: {'en', 'fr'}), record);
 
-    expect(File('${parent.path}/demo/l10n.yaml').existsSync(), false);
+    expect(File('${parent().path}/demo/l10n.yaml').existsSync(), false);
   });
 
   test('AI generation describes the app in the user\'s words', () async {
@@ -191,7 +189,7 @@ void main() {
 
     expect(created, true);
     expect(model.prompts.single, contains('"A recipe book"'));
-    final project = '${parent.path}/demo';
+    final project = '${parent().path}/demo';
     expect(
       File('$project/pubspec.yaml').readAsStringSync(),
       contains('description: A recipe book'),
@@ -209,7 +207,8 @@ void main() {
     );
 
     expect(created, true);
-    final pubspec = File('${parent.path}/demo/pubspec.yaml').readAsStringSync();
+    final pubspec = File('${parent().path}/demo/pubspec.yaml')
+        .readAsStringSync();
     expect(pubspec, contains('generate: true'));
     expect(pubspec, contains('description: Quotes "x"'));
   });

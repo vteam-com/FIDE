@@ -3,6 +3,7 @@ import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_type_text.dart';
 import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/text_case.dart';
+import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/preview_scopes.dart';
 import 'package:fide/services/preview_type_resolver.dart';
 
@@ -33,10 +34,9 @@ class PreviewSampler {
   static const String _materialImport = 'package:flutter/material.dart';
 
   static const String _dynamic = 'dynamic';
-  static const String _void = 'void';
 
   /// The type parameter of the callback types of [_callbacks].
-  static final RegExp _typeParameter = RegExp(r'\bT\b');
+  static final RegExp _typeParameter = wholeIdentifier('T');
 
   /// The Flutter callback types, as the function types they name.
   static const Map<String, String> _callbacks = {
@@ -327,7 +327,7 @@ class PreviewSampler {
     if (plain != null) return plain;
     return switch (type.name) {
       'String' => _constant("'${_words(name)}'"),
-      _dynamic || _void => _null,
+      _dynamic || CodeTaxonomy.voidType => _null,
       CodeTaxonomy.widgetClass => _constructed("Text('${_words(name)}')"),
       'List' || 'Iterable' => collection('[', ']'),
       'Set' => collection('{', '}'),
@@ -483,7 +483,9 @@ class PreviewSampler {
 
   /// Whether a function returning [type] returns nothing.
   static bool _returnsNothing(DartTypeText type) =>
-      type.name.isEmpty || type.name == _void || type.name == _dynamic;
+      type.name.isEmpty ||
+      type.name == CodeTaxonomy.voidType ||
+      type.name == _dynamic;
 
   /// [sample]'s code, with `const` when it needs it.
   static String _withConst(PreviewSample sample) =>

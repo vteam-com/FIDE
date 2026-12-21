@@ -22,15 +22,15 @@ class LocalizationSetupWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return PanelScrollView(
       children: [
-        const SectionTitle('Setup Localization'),
+        const SectionTitle(LocalizationStrings.setupLocalization),
         Text(
-          'Your Flutter project needs localization setup.',
+          LocalizationStrings.yourFlutterProjectNeedsLocalization,
           style: AppTextStyle.body,
         ),
         initializeCard(onInitializeLocalization),
-        const SectionTitle(AppStrings.nextSteps),
+        const SectionTitle(LocalizationStrings.nextSteps),
         Text(
-          'After setup, use AppLocalizations.of(context) to display localized strings in your widgets.',
+          LocalizationStrings.afterSetupUseAppLocalizationsOf,
           style: AppTextStyle.body,
         ),
       ],
@@ -41,14 +41,15 @@ class LocalizationSetupWidget extends StatelessWidget {
   /// and as the next step of a project missing its ARB files, alike.
   static Widget initializeCard(VoidCallback onPressed) {
     return ActionCard.fix(
-      title: AppStrings.initializeLocalization,
-      description: 'Automatically configure everything needed for localization',
+      title: LocalizationStrings.initializeLocalization,
+      description:
+          LocalizationStrings.automaticallyConfigureEverythingNeededFor,
       steps: const [
-        'Add flutter_localizations & intl packages',
-        'Create l10n directory and ARB files',
-        'Generate AppLocalizations class',
+        LocalizationStrings.addFlutterLocalizationsIntlPackages,
+        LocalizationStrings.createL10nDirectoryAndArb,
+        LocalizationStrings.generateAppLocalizationsClass,
       ],
-      label: 'Initialize',
+      label: LocalizationStrings.initialize,
       onPressed: onPressed,
     );
   }

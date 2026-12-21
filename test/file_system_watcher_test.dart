@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'project_node_test_support.dart';
+import 'test_files.dart';
 
 /// Long enough for file system events to arrive and the tree update after
 /// them to fire.
@@ -53,9 +54,7 @@ void main() {
     }
     await Future<void>.delayed(AppDuration.updateDebounce);
     for (final file in ['build/app/out.o', '.dart_tool/cache/x.json']) {
-      File(p.join(root.path, file))
-        ..createSync(recursive: true)
-        ..writeAsStringSync('x');
+      writeFile(p.join(root.path, file), 'x');
     }
     await Future<void>.delayed(_settle);
 

@@ -71,10 +71,10 @@ class QuickFixController {
   });
 
   /// Label of the action reviewing hardcoded strings.
-  static const String reviewStringsLabel = 'Review strings';
+  static const String reviewStringsLabel = QualityStrings.reviewStrings;
 
   /// Tells a fix asking the model that the AI is busy.
-  static const String _aiBusy = 'The AI is busy: wait for it or stop it';
+  static const String _aiBusy = QualityStrings.theAiIsBusyWait;
 
   final AiChatNotifier _chat;
 

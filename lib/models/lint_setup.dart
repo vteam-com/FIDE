@@ -1,3 +1,4 @@
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/yaml_map.dart';
 import 'package:yaml/yaml.dart';
@@ -27,9 +28,6 @@ class LintSetup {
 
   /// The Dart team's recommended lints, for plain Dart projects.
   static const String dartLints = 'lints';
-
-  /// The key including another options file, such as a set of rules.
-  static const String _includeKey = 'include';
 
   /// The key of the linter's section.
   static const String _linterKey = 'linter';
@@ -63,7 +61,7 @@ class LintSetup {
   /// line that isn't a comment or blank, so a header comment stays on
   /// top, everything else kept as written.
   String withInclude(String? options) {
-    final line = '$_includeKey: $include\n';
+    final line = '${DataKeys.include}: $include\n';
     if (options == null || options.trim().isEmpty) return line;
     final lines = options.split('\n');
     final first = lines.indexWhere(_isSetting);
@@ -83,7 +81,7 @@ class LintSetup {
     if (map == null) return true;
     final linter = map[_linterKey];
     final rules = linter is YamlMap ? linter[_rulesKey] : null;
-    return map[_includeKey] != null ||
+    return map[DataKeys.include] != null ||
         (rules is YamlList && rules.isNotEmpty) ||
         (rules is YamlMap && rules.isNotEmpty);
   }

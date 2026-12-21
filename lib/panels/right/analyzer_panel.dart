@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/analyzer_review.dart';
 import 'package:fide/models/file_layout_review.dart';
 import 'package:fide/models/repeated_settings_review.dart';
@@ -35,12 +36,6 @@ class AnalyzerPanel extends ConsumerStatefulWidget {
 }
 
 class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
-  /// Hover text of the button copying the review's findings.
-  static const String copyTooltip = 'Copy Findings as Markdown';
-
-  /// Shown once the findings are copied.
-  static const String copiedConfirmation = 'Findings copied as Markdown';
-
   @override
   void initState() {
     super.initState();
@@ -54,7 +49,7 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
       AnalyzerReview.layout => _review<FileLayoutReview>(
         AnalyzerReview.layout,
         fileLayoutReviewProvider,
-        loadingMessage: 'Placing the files of lib…',
+        loadingMessage: AnalyzerStrings.placingFilesOfLib,
         markdown: (review) => review.moves.isEmpty ? null : review.markdown,
         builder: (review) =>
             FileLayoutList(projectPath: projectPath, review: review),
@@ -62,7 +57,7 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
       AnalyzerReview.repeated => _review<RepeatedSettingsReview>(
         AnalyzerReview.repeated,
         repeatedSettingsReviewProvider,
-        loadingMessage: 'Comparing the widgets of lib…',
+        loadingMessage: AnalyzerStrings.comparingWidgetsOfLib,
         markdown: (review) => review.findings.isEmpty ? null : review.markdown,
         builder: (review) =>
             RepeatedSettingsList(projectPath: projectPath, review: review),
@@ -70,7 +65,7 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
       AnalyzerReview.dialogs => _review<ViewDialogReview>(
         AnalyzerReview.dialogs,
         viewDialogReviewProvider,
-        loadingMessage: 'Reading the views of lib…',
+        loadingMessage: AnalyzerStrings.readingViewsOfLib,
         markdown: (review) => review.dialogs.isEmpty ? null : review.markdown,
         builder: (review) =>
             ViewDialogList(projectPath: projectPath, review: review),
@@ -104,12 +99,7 @@ class _AnalyzerPanelState extends ConsumerState<AnalyzerPanel> {
           count: (choice) => counts[choice] ?? 0,
           onSelected: ref.read(analyzerReviewProvider.notifier).select,
           actions: [
-            if (findings != null)
-              CopyButton(
-                text: () => findings,
-                tooltip: copyTooltip,
-                confirmation: copiedConfirmation,
-              ),
+            if (findings != null) CopyButton.findings(text: () => findings),
             // The Analyzer tab's ring shows the review running
             AnalysisRefreshButton(provider, isRinged: true),
           ],

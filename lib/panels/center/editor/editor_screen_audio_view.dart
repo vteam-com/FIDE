@@ -104,7 +104,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
       _reportSave(_controller.canSave ? _controller.save : null);
       if (_controller.error case final error?) {
         return EmptyState.error(
-          title: "Can't open this sound",
+          title: EditorStrings.cantOpenThisSound,
           message: ReadableError.describe(error),
         );
       }
@@ -130,8 +130,8 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
         TaskButton(
           key: const Key('keyAudioPlay'),
           icon: AppIcon.play,
-          tooltip: 'Play',
-          stopTooltip: 'Stop',
+          tooltip: EditorStrings.play,
+          stopTooltip: AppStrings.stop,
           running: playing || _controller.isBusy,
           live: _controller.isLive,
           onRun: _togglePlay,
@@ -181,12 +181,12 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           _buildLabel(
-            'Trim',
+            EditorStrings.trim,
             '${(clip.duration * edit.start).clockLabel}'
-                ' – ${(clip.duration * edit.end).clockLabel}',
+            ' – ${(clip.duration * edit.end).clockLabel}',
           ),
           _buildLabel(
-            'Speed',
+            EditorStrings.speed,
             '${(edit.tempo * AppMetric.percent).round()}%',
             CompactSlider(
               value: edit.tempo * AppMetric.percent,
@@ -204,8 +204,10 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
             ),
           ),
           _buildLabel(
-            'Pitch',
-            '${edit.semitones > 0 ? '+' : ''}${edit.semitones} st',
+            EditorStrings.pitch,
+            EditorStrings.semitones(
+              '${edit.semitones > 0 ? '+' : ''}${edit.semitones}',
+            ),
             CompactSlider(
               value: edit.semitones.toDouble(),
               min: -EditorConfig.audioMaxSemitones.toDouble(),
@@ -222,7 +224,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
           CompactTextButton(
             icon: AppIcon.discard,
             label: AppStrings.discard,
-            tooltip: 'Discard every change not saved',
+            tooltip: AppStrings.discardChanges,
             onPressed: canEdit && !edit.isNone
                 ? () => _controller.change(AudioEdit.none)
                 : null,
@@ -249,9 +251,9 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
   /// "Mono", "Stereo" or the number of channels of [clip].
   static String _channelsLabel(AudioClip clip) =>
       switch (clip.channels.length) {
-        1 => 'Mono',
-        _stereoChannels => 'Stereo',
-        final count => '$count channels',
+        1 => EditorStrings.mono,
+        _stereoChannels => EditorStrings.stereo,
+        final count => EditorStrings.channels(count),
       };
 
   /// Reports [save] to [EditorScreenAudioView.onSaveChanged] once this
@@ -270,7 +272,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
     final text = kilohertz == kilohertz.roundToDouble()
         ? '${kilohertz.round()}'
         : '$kilohertz';
-    return '$text kHz';
+    return EditorStrings.kilohertz(text);
   }
 
   /// Plays the edited sound, telling why when it can't.
@@ -279,7 +281,10 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
       await _controller.togglePlay();
     } on Exception catch (error) {
       if (mounted) {
-        MessageBox.showError(context, ReadableError.failed('play', error));
+        MessageBox.showError(
+          context,
+          ReadableError.failed(EditorStrings.playTheSound, error),
+        );
       }
     }
   }

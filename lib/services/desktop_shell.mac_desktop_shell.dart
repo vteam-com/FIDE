@@ -6,7 +6,7 @@ class MacDesktopShell extends DesktopShell {
   const MacDesktopShell(super.runner);
 
   @override
-  String get fileManagerName => 'Finder';
+  String get fileManagerName => EditorStrings.finder;
 
   @override
   Future<void> openWithDefaultApp(String file) =>

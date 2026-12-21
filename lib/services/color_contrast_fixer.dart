@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/file_content_reader.dart';
@@ -27,7 +28,10 @@ class ColorContrastFixer {
           fixes,
         ),
     };
-    final checked = await _writer.checked(contents, 'Fixing color contrast');
+    final checked = await _writer.checked(
+      contents,
+      QualityStrings.fixingColorContrast,
+    );
     await _writer.write(checked);
     return checked.keys.toList();
   }

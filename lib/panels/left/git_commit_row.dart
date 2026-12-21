@@ -12,6 +12,7 @@ import 'package:fide/providers/git_commit_providers.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/empty_label.dart';
+import 'package:fide/widgets/facts_label.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/open_on_site_button.dart';
 import 'package:fide/widgets/status_indicator.dart';
@@ -35,9 +36,6 @@ class CommitRow extends ConsumerWidget {
     required this.isExpanded,
     required this.onToggle,
   });
-
-  /// What the tooltip says of a commit the upstream branch lacks.
-  static const String _notPushed = 'Not pushed yet';
 
   /// The commit shown.
   final GitCommit commit;
@@ -84,12 +82,9 @@ class CommitRow extends ConsumerWidget {
             Icons.arrow_circle_up,
             size: AppIconSize.small,
             color: primary,
-            semanticLabel: _notPushed,
+            semanticLabel: GitStrings.notPushedYet,
           ),
-        Text(
-          '${commit.date.timeAgo()}${AppStrings.factSeparator}$shortHash',
-          style: AppTextStyle.secondary(context),
-        ),
+        FactsLabel.only([commit.date.timeAgo(), shortHash]),
       ],
       actions: [
         if (remote != null)
@@ -110,10 +105,11 @@ class CommitRow extends ConsumerWidget {
       spacing: AppSpacing.tiny,
       children: [
         SelectableText(commit.message, style: AppTextStyle.body),
-        DetailRow('Author', commit.author),
-        DetailRow('Date', commit.date.toSecond),
-        DetailRow(AppStrings.commit, commit.hash),
-        if (commit.isUnpushed) DetailRow('Status', _notPushed),
+        DetailRow(GitStrings.author, commit.author),
+        DetailRow(AppStrings.date, commit.date.toSecond),
+        DetailRow(GitStrings.commit, commit.hash),
+        if (commit.isUnpushed)
+          DetailRow(GitStrings.status, GitStrings.notPushedYet),
       ],
     ),
   );
@@ -126,7 +122,7 @@ class CommitRow extends ConsumerWidget {
     );
     return switch (files) {
       AsyncData(:final value) when value.isEmpty => const EmptyLabel(
-        'No files changed',
+        GitStrings.noFilesChanged,
       ),
       AsyncData(:final value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,11 +131,11 @@ class CommitRow extends ConsumerWidget {
       AsyncError(:final error) => TreeIndent(
         child: StatusIndicator.tone(
           StatusTone.error,
-          label: ReadableError.failed('read the files changed', error),
+          label: ReadableError.failed(GitStrings.readTheFilesChanged, error),
         ),
       ),
       _ => const TreeIndent(
-        child: LoadingPlaceholder(message: 'Reading the files changed…'),
+        child: LoadingPlaceholder(message: GitStrings.readingTheFilesChanged),
       ),
     };
   }

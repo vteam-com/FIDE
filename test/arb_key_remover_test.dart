@@ -9,18 +9,17 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'localization_setup_test.dart' show FakeFlutterRunner;
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
-
-  setUp(() => project = Directory.systemTemp.createTempSync('fide_unused_'));
-  tearDown(() => project.deleteSync(recursive: true));
+  final project = useTempDir('fide_unused_');
 
   /// Writes [arb] as `lib/l10n/[name]`, returning its path.
   String writeArb(String name, Map<String, Object> arb) {
-    final file = File(p.join(project.path, 'lib', 'l10n', name))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(jsonEncode(arb));
+    final file = writeFile(
+      p.join(project().path, 'lib', 'l10n', name),
+      jsonEncode(arb),
+    );
     return file.path;
   }
 
@@ -42,7 +41,7 @@ void main() {
       const ProjectConfigReader(),
       L10nGenerator(runner, arb: diskArb),
       arb: diskArb,
-    ).apply(project.path, ['noNote', 'helloWorld']);
+    ).apply(project().path, ['noNote', 'helloWorld']);
 
     expect(result.rewritten, 1);
     expect(result.changedFiles, unorderedEquals([english, french]));

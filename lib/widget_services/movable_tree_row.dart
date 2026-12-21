@@ -35,13 +35,13 @@ class MovableTreeRow extends StatelessWidget {
       maxSimultaneousDrags: 1,
       feedback: Card(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.medium),
+          padding: AppPadding.compact,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpacing.medium,
             children: [
               if (node.isDirectory)
-                const Icon(Icons.folder)
+                FileIconUtils.folder()
               else
                 FileIconUtils.ofPath(node.path),
               Text(node.name, style: AppTextStyle.body),

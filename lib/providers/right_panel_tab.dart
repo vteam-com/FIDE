@@ -6,10 +6,14 @@ import 'package:material_ui/material_ui.dart';
 /// The right panel's tabs, in display order; each value's `index` is its
 /// position in the tab bar.
 enum RightPanelTab implements PanelTab {
-  info(Key('keyTabInfo'), 'Info', icon: Icons.info_outline),
-  preview(Key('keyTabPreview'), 'Preview', icon: Icons.preview_outlined),
+  info(Key('keyTabInfo'), AppStrings.info, icon: Icons.info_outline),
+  preview(
+    Key('keyTabPreview'),
+    AppStrings.preview,
+    icon: Icons.preview_outlined,
+  ),
   strings(Key('keyTabStrings'), AppStrings.strings, icon: Icons.text_fields),
-  analyzer(Key('keyTabAnalyzer'), 'Analyzer', icon: Icons.repeat),
+  analyzer(Key('keyTabAnalyzer'), AppStrings.analyzer, icon: Icons.repeat),
   ai(Key('keyTabAI'), 'AI', svgAsset: 'assets/ollama.svg');
 
   @override

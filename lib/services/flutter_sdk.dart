@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/json_map.dart';
 
 part 'flutter_sdk.flutter_sdk_not_found_exception.dart';
 
@@ -48,13 +48,9 @@ class FlutterSdk {
       '--machine',
     ]);
     if (output == null) return null;
-    try {
-      final flutterRoot = (jsonDecode(output) as Map)['flutterRoot'];
-      if (flutterRoot is! String) return null;
-      return p.joinAll([flutterRoot, _sdkBinFolder, ..._bundledDartSdk]);
-    } on FormatException {
-      return null;
-    }
+    final flutterRoot = jsonMapOf(output)?['flutterRoot'];
+    if (flutterRoot is! String) return null;
+    return p.joinAll([flutterRoot, _sdkBinFolder, ..._bundledDartSdk]);
   }
 
   /// The root of the Flutter SDK bundling the Dart SDK at [dartSdkPath],

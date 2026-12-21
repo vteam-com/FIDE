@@ -1,9 +1,11 @@
+import 'package:fide/constants/app_strings.dart';
+
 /// What a project's build output looks like for one platform, ready to show.
 class BuildArtifacts {
   /// Shown while the build directory is still being inspected.
   static const BuildArtifacts pending = BuildArtifacts(
-    size: '…',
-    lastBuildTime: '…',
+    size: AppStrings.pendingValue,
+    lastBuildTime: AppStrings.pendingValue,
   );
 
   /// Directory holding this platform's output; null when nothing has been

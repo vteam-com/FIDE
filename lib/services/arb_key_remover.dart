@@ -59,7 +59,7 @@ class ArbKeyRemover {
       await _generator.generateClasses(projectPath);
     }
     return StringRewrite(
-      action: AppStrings.removed,
+      action: LocalizationStrings.removed,
       rewritten: removed.length,
       changedFiles: changedFiles,
       skipped: const {},

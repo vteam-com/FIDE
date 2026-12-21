@@ -55,7 +55,7 @@ class FileNameWidget extends StatelessWidget {
     final dimmedColor = fileItem.isHidden ? colorScheme.onSurfaceVariant : null;
 
     return TreeRow(
-      icon: _getIcon(colorScheme, dimmedColor),
+      icon: _getIcon(dimmedColor),
       name: fileItem.name,
       path: fileItem.path,
       movedFrom: fileItem.movedFrom,
@@ -87,13 +87,9 @@ class FileNameWidget extends StatelessWidget {
 
   /// Returns the file-type icon widget for this entry, using the file
   /// extension or item type, in [dimmedColor] when the entry is hidden.
-  Widget _getIcon(ColorScheme colorScheme, Color? dimmedColor) {
+  Widget _getIcon(Color? dimmedColor) {
     if (fileItem.isDirectory) {
-      return Icon(
-        Icons.folder,
-        color: dimmedColor ?? colorScheme.primary,
-        size: AppIconSize.medium,
-      );
+      return FileIconUtils.folder(color: dimmedColor);
     }
 
     // For files, use the shared icon utility

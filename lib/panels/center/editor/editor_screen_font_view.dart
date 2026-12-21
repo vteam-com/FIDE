@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/font_sample_colors.dart';
 import 'package:fide/models/readable_error.dart';
@@ -53,7 +54,7 @@ class _EditorScreenFontViewState extends ConsumerState<EditorScreenFontView> {
   bool _italic = false;
 
   /// The sentence shown at each of [EditorConfig.fontSampleSizes].
-  static const String _sentence = 'The quick brown fox jumps over the lazy dog';
+  static const String _sentence = EditorStrings.theQuickBrownFoxJumps;
 
   /// Whether the samples are struck through.
   bool _strikethrough = false;
@@ -82,25 +83,25 @@ class _EditorScreenFontViewState extends ConsumerState<EditorScreenFontView> {
           leading: [
             CompactToggleButton(
               icon: Icons.format_bold,
-              tooltip: 'Bold',
+              tooltip: EditorStrings.bold,
               isOn: _bold,
               onChanged: (on) => setState(() => _bold = on),
             ),
             CompactToggleButton(
               icon: Icons.format_italic,
-              tooltip: 'Italic',
+              tooltip: EditorStrings.italic,
               isOn: _italic,
               onChanged: (on) => setState(() => _italic = on),
             ),
             CompactToggleButton(
               icon: Icons.format_underlined,
-              tooltip: 'Underline',
+              tooltip: EditorStrings.underline,
               isOn: _underline,
               onChanged: (on) => setState(() => _underline = on),
             ),
             CompactToggleButton(
               icon: Icons.format_strikethrough,
-              tooltip: 'Strikethrough',
+              tooltip: EditorStrings.strikethrough,
               isOn: _strikethrough,
               onChanged: (on) => setState(() => _strikethrough = on),
             ),
@@ -121,7 +122,7 @@ class _EditorScreenFontViewState extends ConsumerState<EditorScreenFontView> {
               final error = snapshot.error;
               if (error != null) {
                 return EmptyState.error(
-                  title: "Can't open this font",
+                  title: EditorStrings.cantOpenThisFont,
                   message: ReadableError.describe(error),
                 );
               }
@@ -165,7 +166,10 @@ class _EditorScreenFontViewState extends ConsumerState<EditorScreenFontView> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${fontSize.round()} pt', style: sizeStyle),
+                    Text(
+                      EditorStrings.fontSizePt(fontSize.round()),
+                      style: sizeStyle,
+                    ),
                     Text(_sentence, style: sample(fontSize)),
                   ],
                 ),

@@ -4,6 +4,8 @@ import 'package:fide/services/ai_assistant.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_files.dart';
+
 /// A function long enough for fcheck to compare as duplicate code.
 String _sumFunction(String name) =>
     '''
@@ -24,21 +26,18 @@ int $name(List<int> values) {
 ''';
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_review_');
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_review_');
-    File('${project.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
-    File('${project.path}/lib/a.dart')
-      ..createSync(recursive: true)
-      ..writeAsStringSync(_sumFunction('sumA'));
-    File('${project.path}/lib/b.dart').writeAsStringSync(_sumFunction('sumB'));
+    File('${project().path}/pubspec.yaml').writeAsStringSync('name: sample\n');
+    writeFile('${project().path}/lib/a.dart', _sumFunction('sumA'));
+    File('${project().path}/lib/b.dart')
+        .writeAsStringSync(_sumFunction('sumB'));
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('quotes both sides of the duplicates fcheck finds', () async {
     const review = CodeReview();
-    final metrics = await review.analyze(project.path);
+    final metrics = await review.analyze(project().path);
     final findings = await const ReviewFindings().duplicates(metrics);
 
     expect(findings, contains('fcheck found 1 duplicate code pairs.'));
@@ -51,7 +50,7 @@ void main() {
   test('lists files and their imports for the design review', () async {
     const review = CodeReview();
     final findings = await const ReviewFindings().design(
-      await review.analyze(project.path),
+      await review.analyze(project().path),
     );
 
     expect(findings, contains('## Largest classes'));
@@ -60,9 +59,10 @@ void main() {
   });
 
   test('sorts members with fcheck and lists the files it rewrote', () async {
-    final unsorted = File('${project.path}/lib/c.dart')
+    final unsorted = File('${project().path}/lib/c.dart')
       ..writeAsStringSync('''
 import 'package:flutter/widgets.dart';
+
 
 /// A sample.
 class Sample extends StatelessWidget {
@@ -74,7 +74,7 @@ class Sample extends StatelessWidget {
 }
 ''');
 
-    final changed = await const CodeReview().sortMembers(project.path);
+    final changed = await const CodeReview().sortMembers(project().path);
 
     expect(changed, [unsorted.path]);
     final sorted = unsorted.readAsStringSync();

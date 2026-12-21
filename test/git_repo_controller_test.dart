@@ -20,6 +20,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 
+import 'fake_process_runner.dart';
+import 'test_files.dart';
+
 // Runs git in [dir], failing the test on a non-zero exit
 void _git(String dir, List<String> args) {
   final result = Process.runSync('git', args, workingDirectory: dir);
@@ -70,81 +73,38 @@ ProviderContainer _counting(
   ],
 );
 
-/// Runs real processes and counts them, by their arguments.
-class _CountingRunner extends ProcessRunner {
-  final List<String> launched = [];
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) {
-    launched.add('$executable ${arguments.join(' ')}');
-    return super.run(
-      executable,
-      arguments,
-      workingDirectory: workingDirectory,
-      runInShell: runInShell,
-      environment: environment,
-    );
-  }
-
-  @override
-  Future<Process> start(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    ProcessStartMode mode = ProcessStartMode.normal,
-  }) {
-    launched.add('$executable ${arguments.join(' ')}');
-    return super.start(
-      executable,
-      arguments,
-      workingDirectory: workingDirectory,
-      runInShell: runInShell,
-      mode: mode,
-    );
-  }
-}
-
 /// Longer than a debounced reload takes to start and finish.
 const _settle = Duration(seconds: 2);
 
 void main() {
-  late Directory repo;
+  final repo = useTempDir('fide_git_repo_');
   late ProviderContainer container;
   late String file;
 
   setUp(() {
-    repo = Directory.systemTemp.createTempSync('fide_git_repo_');
-    _git(repo.path, ['init', '-q']);
-    _git(repo.path, ['config', 'user.email', 'test@example.com']);
-    _git(repo.path, ['config', 'user.name', 'Test']);
-    file = path.join(repo.path, 'a.txt');
+    _git(repo().path, ['init', '-q']);
+    _git(repo().path, ['config', 'user.email', 'test@example.com']);
+    _git(repo().path, ['config', 'user.name', 'Test']);
+    file = path.join(repo().path, 'a.txt');
     File(file).writeAsStringSync('one\n');
-    _git(repo.path, ['add', '.']);
-    _git(repo.path, ['commit', '-q', '-m', 'init']);
+    _git(repo().path, ['add', '.']);
+    _git(repo().path, ['commit', '-q', '-m', 'init']);
     container = ProviderContainer();
   });
 
   tearDown(() {
     container.dispose();
-    repo.deleteSync(recursive: true);
   });
 
   /// The repository's state once loaded, kept alive by a listener.
   Future<GitRepoState> load() {
-    final provider = gitRepoControllerProvider(repo.path);
+    final provider = gitRepoControllerProvider(repo().path);
     container.listen(provider, (_, _) {});
     return container.read(provider.future);
   }
 
   GitRepoController controller() =>
-      container.read(gitRepoControllerProvider(repo.path).notifier);
+      container.read(gitRepoControllerProvider(repo().path).notifier);
 
   group('GitRepoController', () {
     test('loads changes, their line counts and recent commits', () async {
@@ -166,7 +126,7 @@ void main() {
       await controller().stage(['a.txt']);
       expect(
         container
-            .read(gitRepoControllerProvider(repo.path))
+            .read(gitRepoControllerProvider(repo().path))
             .value!
             .status
             .staged,
@@ -174,16 +134,18 @@ void main() {
       );
 
       await controller().commit('second');
-      final state = container.read(gitRepoControllerProvider(repo.path)).value!;
+      final state = container
+          .read(gitRepoControllerProvider(repo().path))
+          .value!;
       expect(state.status.hasChanges, isFalse);
       expect(state.commits.first.message, 'second');
     });
 
     test('stage, unstage and discard act on both ends of a move', () async {
-      final moved = path.join(repo.path, 'b.txt');
+      final moved = path.join(repo().path, 'b.txt');
       File(file).renameSync(moved);
       GitStatus current() =>
-          container.read(gitRepoControllerProvider(repo.path)).value!.status;
+          container.read(gitRepoControllerProvider(repo().path)).value!.status;
       expect((await load()).status.unstagedMovedFrom, {'b.txt': 'a.txt'});
 
       await controller().stage(['b.txt']);
@@ -201,13 +163,13 @@ void main() {
     });
 
     test('acts at the top of the repository a project sits below', () async {
-      final project = path.join(repo.path, 'example');
+      final project = path.join(repo().path, 'example');
       final lib = Directory(path.join(project, 'lib'))
         ..createSync(recursive: true);
       final changed = File(path.join(lib.path, 'b.dart'))
         ..writeAsStringSync('one\n');
-      _git(repo.path, ['add', '.']);
-      _git(repo.path, ['commit', '-q', '-m', 'example']);
+      _git(repo().path, ['add', '.']);
+      _git(repo().path, ['commit', '-q', '-m', 'example']);
       changed.writeAsStringSync('two\n');
       final untracked = File(path.join(lib.path, 'c.dart'))
         ..writeAsStringSync('one\ntwo\n');
@@ -216,7 +178,7 @@ void main() {
       GitRepoState current() => container.read(provider).value!;
 
       final state = await container.read(provider.future);
-      expect(path.equals(state.root, repo.path), isTrue);
+      expect(path.equals(state.root, repo().path), isTrue);
       expect(state.status.untracked, ['example/lib/c.dart']);
       expect(state.unstagedStats['example/lib/c.dart']!.added, isPositive);
 
@@ -233,15 +195,17 @@ void main() {
 
       await expectLater(controller().push(), throwsA(isA<GitException>()));
       expect(
-        container.read(gitRepoControllerProvider(repo.path)).hasValue,
+        container.read(gitRepoControllerProvider(repo().path)).hasValue,
         isTrue,
       );
     });
 
     test('shows the network action running, one at a time', () async {
       await load();
-      GitActivity? activity() =>
-          container.read(gitRepoControllerProvider(repo.path)).value!.activity;
+      GitActivity? activity() => container
+          .read(gitRepoControllerProvider(repo().path))
+          .value!
+          .activity;
 
       final refreshing = controller().refresh();
       expect(activity(), GitActivity.refresh);
@@ -257,7 +221,7 @@ void main() {
       await load();
       File(file).writeAsStringSync('changed\n');
       final reloaded = Completer<GitRepoState>();
-      container.listen(gitRepoControllerProvider(repo.path), (_, next) {
+      container.listen(gitRepoControllerProvider(repo().path), (_, next) {
         if (next.hasValue && !reloaded.isCompleted) {
           reloaded.complete(next.value);
         }
@@ -269,12 +233,12 @@ void main() {
     });
 
     test('reloads asked for while one runs share the next one', () async {
-      final runner = _CountingRunner();
+      final runner = SpyProcessRunner();
       final counting = ProviderContainer(
         overrides: [processRunnerProvider.overrideWithValue(runner)],
       );
       addTearDown(counting.dispose);
-      final provider = gitRepoControllerProvider(repo.path);
+      final provider = gitRepoControllerProvider(repo().path);
       counting.listen(provider, (_, _) {});
       await counting.read(provider.future);
       runner.launched.clear();
@@ -283,7 +247,7 @@ void main() {
       await Future.wait([for (var i = 0; i < 5; i++) notifier.reload()]);
 
       // The first reload, then one for the four asked for meanwhile
-      expect(runner.launched.where((c) => c.startsWith('git status')), [
+      expect(runner.commandLines.where((c) => c.startsWith('git status')), [
         for (var i = 0; i < 2; i++) startsWith('git status'),
       ]);
     });
@@ -291,21 +255,21 @@ void main() {
     test(
       'a save, its tree update and the open tabs read Git a few times',
       () async {
-        final runner = _CountingRunner();
+        final runner = SpyProcessRunner();
         final counting = ProviderContainer(
           overrides: [processRunnerProvider.overrideWithValue(runner)],
         );
         addTearDown(counting.dispose);
         const openTabs = 10;
         final files = [
-          for (var i = 0; i < openTabs; i++) path.join(repo.path, 'f$i.txt'),
+          for (var i = 0; i < openTabs; i++) path.join(repo().path, 'f$i.txt'),
         ];
         for (final tab in files) {
           File(tab).writeAsStringSync('line\n');
         }
-        _git(repo.path, ['add', '.']);
-        _git(repo.path, ['commit', '-q', '-m', 'tabs']);
-        final controller = gitRepoControllerProvider(repo.path);
+        _git(repo().path, ['add', '.']);
+        _git(repo().path, ['commit', '-q', '-m', 'tabs']);
+        final controller = gitRepoControllerProvider(repo().path);
         counting.listen(controller, (_, _) {});
         await counting.read(controller.future);
         for (final tab in files) {

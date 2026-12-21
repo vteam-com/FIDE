@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/project_info_state.dart';
 import 'package:fide/providers/keep_while_open.dart';
@@ -48,7 +49,9 @@ class ProjectInfoController extends Notifier<ProjectInfoState>
   Future<ActionOutcome?> analyze() {
     final analyzer = ref.read(projectAnalyzerProvider);
     final metrics = ref.read(projectMetricsProvider.notifier);
-    return runAction('analyze the project', _analyzing, (projectPath) async {
+    return runAction(AppStrings.analyzeTheProject, _analyzing, (
+      projectPath,
+    ) async {
       await metrics.updateMetrics(
         projectPath,
         await analyzer.analyze(projectPath),

@@ -4,6 +4,7 @@ import 'package:analyzer/dart/analysis/session.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:path/path.dart' as p;
 
@@ -97,8 +98,7 @@ class OverlayAnalysis {
     }
     if (problems.isNotEmpty) {
       throw failure(
-        '$action would break the build, so nothing was changed:\n'
-        '${problems.join('\n')}',
+        AppStrings.actionWouldBreakTheBuildSo(action, problems.join('\n')),
       );
     }
   }

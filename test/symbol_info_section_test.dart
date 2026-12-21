@@ -8,36 +8,13 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/outline_controller.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
-import 'package:fide/services/flutter_sdk.dart';
-import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Finds one caller of everything, and [calls] as what it calls.
-class _FakeFinder extends ReferenceFinder {
-  _FakeFinder(this.calls)
-    : super(
-        projectPath: '',
-        dartSdkPath: () async => throw const FlutterSdkNotFoundException(),
-      );
-
-  final List<SearchResult> calls;
-
-  @override
-  Future<List<SearchResult>> find({
-    required String filePath,
-    required int line,
-    required int column,
-  }) async => [_place('/p/lib/home.dart', 'a.run();', 'run')];
-
-  @override
-  Future<List<SearchResult>> callees({
-    required String filePath,
-    required int line,
-    required int column,
-  }) async => calls;
-}
+import 'fake_reference_finder.dart';
+import 'test_files.dart';
+import 'widget_test_support.dart';
 
 /// The line [content] of [path], marking [name] in it.
 SearchResult _place(String path, String content, String name) {
@@ -51,17 +28,14 @@ SearchResult _place(String path, String content, String name) {
 }
 
 void main() {
-  late Directory folder;
+  final folder = useTempDir('symbol_info_');
   late String path;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('symbol_info_');
-    path = '${folder.path}/a.dart';
+    path = '${folder().path}/a.dart';
     File(path)
         .writeAsStringSync('class A {\n  void run() {}\n}\n\nclass B {}\n');
   });
-
-  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Shows the section about what the cursor, on [line] of the file, is
   /// in, the finder answering [calls]; returns its provider container.
@@ -72,33 +46,31 @@ void main() {
   }) async {
     final container = ProviderContainer(
       overrides: [
-        referenceFinderProvider.overrideWithValue(_FakeFinder(calls)),
+        referenceFinderProvider.overrideWithValue(
+          FakeReferenceFinder(
+            references: [_place('/p/lib/home.dart', 'a.run();', 'run')],
+            calls: calls,
+          ),
+        ),
       ],
     );
     addTearDown(container.dispose);
     await tester.runAsync(
       () => container.read(openDocumentsProvider.notifier).open(path),
     );
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: Consumer(
-                builder: (_, ref, _) {
-                  final node = ref
-                      .watch(outlineControllerProvider(path))
-                      .selected;
-                  return node == null
-                      ? const SizedBox()
-                      : SymbolInfoSection(path: path, node: node);
-                },
-              ),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      SingleChildScrollView(
+        child: Consumer(
+          builder: (_, ref, _) {
+            final node = ref.watch(outlineControllerProvider(path)).selected;
+            return node == null
+                ? const SizedBox()
+                : SymbolInfoSection(path: path, node: node);
+          },
         ),
       ),
+      container: container,
     );
     await tester.pump();
     container.read(editorCursorLineProvider.notifier).set(line);

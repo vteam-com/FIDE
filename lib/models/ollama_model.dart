@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:flutter/foundation.dart';
 
@@ -31,7 +32,7 @@ class OllamaModel {
   String get label {
     final shown = LocalModel.labelOf(name);
     return isFallback
-        ? '$shown (${LocalModel.labelOf(preferred)} not available)'
+        ? AiStrings.shownModelNotAvailable(shown, LocalModel.labelOf(preferred))
         : shown;
   }
 

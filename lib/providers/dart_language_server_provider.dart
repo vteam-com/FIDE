@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 
 /// Logs why the Dart language server couldn't start.
-final Logger _logger = Logger(AppStrings.dartLanguageServer);
+final Logger _logger = Logger(LocalizationStrings.dartLanguageServer);
 
 /// The open project's Dart language server, started when an editor first
 /// shows and kept until the project closes; null without a project, or

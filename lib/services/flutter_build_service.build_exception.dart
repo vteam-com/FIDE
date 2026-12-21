@@ -13,5 +13,6 @@ class BuildException implements Exception {
   const BuildException(this.arguments, this.exitCode);
 
   @override
-  String toString() => 'flutter $arguments exited with $exitCode';
+  String toString() =>
+      RunStrings.flutterArgumentsExitedWithExitCode(arguments, exitCode);
 }

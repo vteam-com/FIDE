@@ -226,11 +226,13 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
         final count = _changeStarts.length;
         final reached = _changeStarts.where((s) => s <= _anchorLine).length;
         return PreviousNextButtons(
-          label: reached == 0 ? count.count('change') : '$reached of $count',
+          label: reached == 0
+              ? count.count(AppStrings.changeNoun)
+              : EditorStrings.positionOf(reached, count),
           onPrevious: previous == null ? null : () => _jumpTo(previous),
           onNext: next == null ? null : () => _jumpTo(next),
-          previousTooltip: 'Previous change',
-          nextTooltip: 'Next change',
+          previousTooltip: EditorStrings.previousChange,
+          nextTooltip: EditorStrings.nextChange,
         );
       },
     );
@@ -263,7 +265,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
             child: _changeStartSet.contains(index)
                 ? CompactIconButton(
                     icon: AppIcon.discard,
-                    tooltip: AppStrings.discardChange,
+                    tooltip: EditorStrings.discardChange,
                     onPressed: () =>
                         onDiscardChange(LineDiff.discardChange(lines, index)),
                   )
@@ -339,7 +341,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
               width: AppSize.diffMarkWidth,
               child: Text(
                 switch (tone) {
-                  StatusTone.error => AppStrings.diffDeletedMark,
+                  StatusTone.error => EditorStrings.diffDeletedMark,
                   StatusTone.success => DiffLine.addedSign,
                   _ => '',
                 },

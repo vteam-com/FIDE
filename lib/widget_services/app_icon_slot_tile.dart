@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/image_backdrop.dart';
@@ -49,8 +50,8 @@ class AppIconSlotTile extends StatelessWidget {
             min(AppSize.appIconSlot, size.toDouble()),
           );
     final notes = [
-      if (!slot.isFilled) 'Empty',
-      if (slot.isFlutterDefault) "Flutter's default icon",
+      if (!slot.isFilled) QualityStrings.empty,
+      if (slot.isFlutterDefault) QualityStrings.fluttersDefaultIcon,
       ...slot.problems,
     ];
     final empty = Icon(
@@ -60,7 +61,10 @@ class AppIconSlotTile extends StatelessWidget {
     );
 
     return Tooltip(
-      message: [slot.filePath ?? 'No file assigned', ...notes].join('\n'),
+      message: [
+        slot.filePath ?? QualityStrings.noFileAssigned,
+        ...notes,
+      ].join('\n'),
       child: Clickable(
         onTap: onTap,
         onDoubleTap: onDoubleTap,
@@ -110,9 +114,12 @@ class AppIconSlotTile extends StatelessWidget {
                   Text(
                     size == null
                         ? slot.isReadable
-                              ? '${slot.fileWidth}×${slot.fileHeight} px'
-                              : 'any size'
-                        : '$size×$size px',
+                              ? AppStrings.widthHeightPx(
+                                  slot.fileWidth,
+                                  slot.fileHeight,
+                                )
+                              : QualityStrings.anySize
+                        : AppStrings.widthHeightPx(size, size),
                     style: AppTextStyle.secondary(context),
                   ),
                 ],

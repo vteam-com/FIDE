@@ -43,9 +43,6 @@ class DataKeys {
   /// The `add` command of git and pub.
   static const String add = 'add';
 
-  /// The `arb` extension of a localization file, a quick fix topic.
-  static const String arb = 'arb';
-
   /// The `branch` command of git.
   static const String branch = 'branch';
 
@@ -84,9 +81,6 @@ class DataKeys {
 
   /// The `index` file of git.
   static const String index = 'index';
-
-  /// The `json` extension and named group.
-  static const String json = 'json';
 
   /// The `line` named group of a location pattern.
   static const String line = 'line';
@@ -132,6 +126,10 @@ class DataKeys {
 
   /// The `powershell` executable of Windows.
   static const String powershell = 'powershell';
+
+  /// The `analysis_options.yaml` key including another options file,
+  /// such as a package's set of lint rules.
+  static const String include = 'include';
 
   /// The `file` scheme of a URI.
   static const String fileScheme = 'file';

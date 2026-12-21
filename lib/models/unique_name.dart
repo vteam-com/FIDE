@@ -12,8 +12,12 @@ const String identifierPattern = r'[A-Za-z_$][\w$]*';
 
 /// A pattern matching [name] as a whole identifier: not part of a longer
 /// one, which may hold `$` as well as letters, digits and `_`.
-RegExp wholeIdentifier(String name) =>
-    RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])');
+RegExp wholeIdentifier(String name) => anyWholeIdentifier([name]);
+
+/// A pattern matching any of [names] as a whole identifier, as
+/// [wholeIdentifier] matches one.
+RegExp anyWholeIdentifier(Iterable<String> names) =>
+    RegExp('(?<![\\w\$])(?:${names.map(RegExp.escape).join('|')})(?![\\w\$])');
 
 /// The members every Dart object has, which a generated member can't be
 /// named after.

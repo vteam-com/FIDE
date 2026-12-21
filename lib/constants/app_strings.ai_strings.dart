@@ -1,0 +1,331 @@
+// ignore: fcheck_hardcoded_strings
+
+part of 'app_strings.dart';
+
+/// Text of the AI panel and the local model: Ollama, the models, the chat and
+/// its actions.
+class AiStrings {
+  AiStrings._();
+
+  /// The `Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.` text.
+  static const String aiReviewDuplicates =
+      'Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.';
+
+  /// The `Below are the largest classes, the most coupled files and the layer violations fcheck found, with the source of the largest classes. Check them against the SOLID principles: single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion. For each violation, name the principle, the file and class, and the change that fixes it.` text.
+  static const String aiReviewSolid =
+      'Below are the largest classes, the most coupled files and the layer violations fcheck found, with the source of the largest classes. Check them against the SOLID principles: single responsibility, open/closed, Liskov substitution, interface segregation and dependency inversion. For each violation, name the principle, the file and class, and the change that fixes it.';
+
+  /// The `Fix the cause of these errors from …` text: the request Fix
+  /// Errors sends the AI, before the errors.
+  static String aiFixErrorsRequest(String source) =>
+      'Fix the cause of these errors from $source in the project\'s code. '
+      'Find where each comes from in the stack trace, read that code, and '
+      'change what is wrong, not the test checking it unless the test is '
+      'wrong.';
+
+  /// The `No answer: the AI repeated itself. Ask again, or narrow the question.` text.
+  static const String aiRepeatedNoAnswer =
+      'No answer: the AI repeated itself. Ask again, or narrow the question.';
+
+  /// The `No answer: the AI stopped before finding one. Ask again, or narrow the question.` text.
+  static const String aiStoppedNoAnswer =
+      'No answer: the AI stopped before finding one. Ask again, or narrow the question.';
+
+  /// The action downloading an Ollama model.
+  static const String downloadModel = 'Download Model';
+
+  /// The AI's reply when the model answered nothing.
+  static const String aiNoSuggestion = 'No suggestion available';
+
+  /// The AI's note that a model can't edit files, after its name.
+  static const String aiCannotCallTools =
+      " can't call tools, so it can only suggest changes. "
+      'Pick one of the models under the prompt to let it edit files.';
+
+  /// The AI's progress note while fCheck analyzes the project.
+  static const String aiAnalyzingProject =
+      '🔍 Analyzing the project with fcheck…';
+
+  /// The `: the model may be too large for the memory free, or the prompt too long` text.
+  static const String aiSlowHint =
+      ': the model may be too large for the memory free, or the prompt too long';
+
+  /// The `This Flutter/Dart build failed. Find the root cause of each error and show the code changes that fix it, naming the file each change belongs to.` text.
+  static const String aiFixBuildInstruction =
+      'This Flutter/Dart build failed. Find the root cause of each error and show the code changes that fix it, naming the file each change belongs to.';
+
+  /// The `You are a Flutter/Dart expert answering questions. Answer directly and concisely. Only when the question is about this project's code, look it up first with the tools you are given, which read it; never change files. For a question about the whole project, list its folders first, then search for words taken from the question or from the names you listed, never words you guess. Finish with the answer itself, never a plan or what you will do next. State only what you checked in the files, and never think aloud or correct yourself in the answer. Earlier messages may be out of date: before saying what the project contains, look it up with the tools, and never report changes made in earlier turns as if they were made now. Paths are relative to the project root.` text.
+  static const String aiAnswerSystem =
+      'You are a Flutter/Dart expert answering questions. Answer directly and concisely. Only when the question is about this project\'s code, look it up first with the tools you are given, which read it; never change files. For a question about the whole project, list its folders first, then search for words taken from the question or from the names you listed, never words you guess. Finish with the answer itself, never a plan or what you will do next. State only what you checked in the files, and never think aloud or correct yourself in the answer. Earlier messages may be out of date: before saying what the project contains, look it up with the tools, and never report changes made in earlier turns as if they were made now. Paths are relative to the project root.';
+
+  /// The `Your reply was empty: answer the question now from what the tools returned.` text.
+  static const String aiEmptyReply =
+      'Your reply was empty: answer the question now from what the tools returned.';
+
+  /// The `You are out of steps: answer the question now from the files you have read. Call no more tools, and claim nothing about files you did not read.` text.
+  static const String aiOutOfSteps =
+      'You are out of steps: answer the question now from the files you have read. Call no more tools, and claim nothing about files you did not read.';
+
+  /// The `You fix broken Flutter/Dart builds by editing the project with the tools you are given. Read each file before you change it, make the smallest change that fixes the root cause, then call check_build. Repeat until the build succeeds, then reply with a short summary of what you changed. Paths are relative to the project root.` text.
+  static const String aiFixBuildSystem =
+      'You fix broken Flutter/Dart builds by editing the project with the tools you are given. Read each file before you change it, make the smallest change that fixes the root cause, then call check_build. Repeat until the build succeeds, then reply with a short summary of what you changed. Paths are relative to the project root.';
+
+  /// The `Checks the project for compile errors and returns them, or says the build succeeded.` text.
+  static const String checkBuildTool =
+      'Checks the project for compile errors and returns them, or says the build succeeded.';
+
+  /// The `File relative to the project root` text.
+  static const String toolPathParameter = 'File relative to the project root';
+
+  /// The `Finds the lines of the project files holding a text, whatever its case, as path:line: text. Plain text, not a pattern. Faster than reading files to find where something is.` text.
+  static const String searchTool =
+      'Finds the lines of the project files holding a text, whatever its case, as path:line: text. Plain text, not a pattern. Faster than reading files to find where something is.';
+
+  /// The `Project folder to run it in, such as ios; the root by default` text.
+  static const String toolFolderParameter =
+      'Project folder to run it in, such as ios; the root by default';
+
+  /// The `Renames or moves a project file or folder, and points every import, export and part naming a Dart file it moves at its new path, in lib and test alike. Use it to rename a file: never write a copy, and never edit those imports yourself.` text.
+  static const String renameFileTool =
+      'Renames or moves a project file or folder, and points every import, export and part naming a Dart file it moves at its new path, in lib and test alike. Use it to rename a file: never write a copy, and never edit those imports yourself.';
+
+  /// The `Renames a class, function, method, field or variable …` text.
+  static const String renameSymbolTool =
+      'Renames a class, enum, function, method, field or variable and every use of it across lib and test, resolved by the Dart analyzer, checked to compile: one call does the whole rename, so never use replace_in_file for it, nor read the files first. Not for files: use rename_file.';
+
+  /// The `Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.` text.
+  static const String replaceInFileTool =
+      'Replaces text that occurs exactly once in a project file, or every occurrence with replace_all. Prefer it to write_file for small fixes. Answers with the lines it changed.';
+
+  /// The `Tells how much of a package the project uses: …` text.
+  static const String packageUsageTool =
+      'Tells how much of a package the project uses: the files importing it, the names they use and where, and how many of the package\'s lines those names reach. Use it for any question about how much a package is used, or whether it could be replaced or rewritten.';
+
+  /// The `Tells where the project's Dart code declares a name: …` text.
+  static const String findDeclarationTool =
+      'Tells where the project\'s Dart code declares a name: each file and lines of its declaration, what it is and its first line. Use it to find where a class, function or member is defined; search finds every file using it instead.';
+
+  /// The `Reads every declaration of the project's Dart code: …` text.
+  static const String projectDeclarationsTool =
+      'Reads every declaration of the project\'s Dart code at once: how many of a kind there are, then those with the longest names and those with the most lines, each with its file and line. Use it for any question about the code as a whole, such as the longest function name, the biggest class or how many widgets there are, instead of reading files one by one.';
+
+  /// The `Lists the declarations of a Dart file: …` text.
+  static const String outlineFileTool =
+      'Lists the declarations of a Dart file: its classes, functions and their members, each with the lines it spans. Call it before reading a long file, then read only the part you need with read_file and start_line.';
+
+  /// The `Lists where the project uses a declaration: …` text.
+  static const String findReferencesTool =
+      'Lists where the project uses a class, function, method or field, resolved by the Dart analyzer: each use with its file, line and the declaration holding it. Use it for who calls or uses something, what a change to it would affect, or whether it is used at all; search matches text instead, other names alike.';
+
+  /// The `Lists what dart analyze finds in a file or folder: …` text.
+  static const String diagnosticsTool =
+      'Lists what dart analyze finds in a project file or folder: its errors, warnings and lints, each with its line and code. Use it for what is wrong with some code or why it does not compile.';
+
+  /// The `Tells what changed in a file or folder: …` text.
+  static const String gitChangesTool =
+      'Tells what changed in a project file or folder: its last commits, the files changed since the last commit, and their diff. Use it for what was changed recently, what a change did, or why something broke since it last worked.';
+
+  /// The `Runs flutter test on a test file or folder: …` text.
+  static const String runTestsTool =
+      'Runs flutter test on a test file or folder and returns whether the tests pass, or each failure with its stack trace. Use it when the request is about tests or behavior, to check the change works, not only compiles.';
+
+  /// The `File or folder relative to the project root, or "." for the whole project` text.
+  static const String toolScopeParameter =
+      'File or folder relative to the project root, or "." for the whole project';
+
+  /// The `Returns the content of a project file; a long one in parts, saying how to read on.` text.
+  static const String readFileTool =
+      'Returns the content of a project file; a long one in parts, saying how to read on.';
+
+  /// Sending the AI prompt.
+  static const String send = 'Send';
+
+  /// Showing the AI's tools.
+  static const String tools = 'Tools';
+
+  /// Emptying the AI chat.
+  static const String clearChat = 'Clear Chat';
+
+  /// The AI panel's pick of what to do.
+  static const String aiAction = 'Action';
+
+  /// The AI panel with no conversation yet.
+  static const String startConversation =
+      'Start a conversation with the AI assistant';
+
+  /// Shown while the AI works on a reply.
+  static const String aiWorking = 'Working… Esc to stop';
+
+  /// The `Ollama installed, {model} downloaded, and service started.` text, given its values.
+  static String ollamaInstalledAndStarted(String model) =>
+      'Ollama installed, $model downloaded, and service started.';
+
+  /// The `Ollama started.` text.
+  static const String ollamaStarted = 'Ollama started.';
+
+  /// The `{model} downloaded.` text, given its values.
+  static String modelDownloaded(String model) => '$model downloaded.';
+
+  /// The `Switched to {askLabel}: say what to fix, e.g. "fix 1 and…` text, given its values.
+  static String switchedToAskLabelSayWhatTo(String askLabel) =>
+      'Switched to $askLabel: say what to fix, e.g. "fix 1 and 3", and '
+      'the changes are made in the files.';
+
+  /// The `FIDE gives the local model these tools, run by FIDE insid…` text.
+  static const String fideGivesTheLocalModel =
+      'FIDE gives the local model these tools, run by FIDE inside the '
+      'project. FIDE runs no MCP server: nothing leaves the computer.';
+
+  /// The `Questions and Changes` text.
+  static const String questionsAndChanges = 'Questions and Changes';
+
+  /// The `Changes Only` text.
+  static const String changesOnly = 'Changes Only';
+
+  /// The `Quick Fixes` text.
+  static const String quickFixes = 'Quick Fixes';
+
+  /// The `{fixLabel} ({fixName}): when the request says {topics}` text, given its values.
+  static String fixLabelFixNameWhenTheRequestSays(
+    String fixLabel,
+    String fixName,
+    String topics,
+  ) => '$fixLabel ($fixName): when the request says $topics';
+
+  /// The `{name} (optional): {about}` text, given its values.
+  static String nameOptionalAbout(String name, String about) =>
+      '$name (optional): $about';
+
+  /// The `{shown} ({model} not available)` text, given its values.
+  static String shownModelNotAvailable(String shown, String model) =>
+      '$shown ($model not available)';
+
+  /// The `Ollama is not installed.` text.
+  static const String ollamaIsNotInstalled = 'Ollama is not installed.';
+
+  /// The `Install Ollama` text.
+  static const String installOllama = 'Install Ollama';
+
+  /// The `Error installing Ollama` text.
+  static const String errorInstallingOllama = 'Error installing Ollama';
+
+  /// The `Ollama is installed but not running.` text.
+  static const String ollamaIsInstalledButNot =
+      'Ollama is installed but not running.';
+
+  /// The `Run Ollama` text.
+  static const String runOllama = 'Run Ollama';
+
+  /// The `start Ollama` text.
+  static const String startOllama = 'start Ollama';
+
+  /// The `Ollama is running but no model is downloaded.` text.
+  static const String ollamaIsRunningButNo =
+      'Ollama is running but no model is downloaded.';
+
+  /// The `download the model` text.
+  static const String downloadTheModel = 'download the model';
+
+  /// The `Ollama is ready to use!` text.
+  static const String ollamaIsReadyToUse = 'Ollama is ready to use!';
+
+  /// The `Ask me anything about your code…` text.
+  static const String askMeAnythingAboutYour =
+      'Ask me anything about your code…';
+
+  /// The `Fix Build` text.
+  static const String fixBuild = 'Fix Build';
+
+  /// The `Send to fix the last failed build, or paste build errors…` text.
+  static const String sendToFixTheLast =
+      'Send to fix the last failed build, or paste build errors…';
+
+  /// The `Send to review duplicated code, or add what to focus on…` text.
+  static const String sendToReviewDuplicatedCode =
+      'Send to review duplicated code, or add what to focus on…';
+
+  /// The `Send to review the design against SOLID, or add what to f…` text.
+  static const String sendToReviewTheDesign =
+      'Send to review the design against SOLID, or add what to focus '
+      'on…';
+
+  /// The `MiMo 9B` text.
+  static const String miMo9b = 'MiMo 9B';
+
+  /// The `Qwen 3.8 27B` text.
+  static const String qwen3827b = 'Qwen 3.8 27B';
+
+  /// The `Setting up Ollama…` text.
+  static const String settingUpOllama = 'Setting up Ollama…';
+
+  /// The `Search Models…` text.
+  static const String searchModels = 'Search Models…';
+
+  /// The `Setting up {model}…` text, given its values.
+  static String settingUpModel(String model) => 'Setting up $model…';
+
+  /// The `Model name` text.
+  static const String modelName = 'Model name';
+
+  /// The `As ollama.com shows it, such as qwen3-coder:30b` text.
+  static const String asOllamaComShowsIt =
+      'As ollama.com shows it, such as qwen3-coder:30b';
+
+  /// The `Download` text.
+  static const String download = 'Download';
+
+  /// The `"{input}" is not an Ollama model name` text, given its values.
+  static String inputIsNotAnOllamaModel(String input) =>
+      '"$input" is not an Ollama model name';
+
+  /// The `{memory} GB+ RAM` text, given its values.
+  static String memoryGbRam(int memory) => '$memory GB+ RAM';
+
+  /// The `download {model} model` text, given its values.
+  static String downloadModelModel(String model) => 'download $model model';
+
+  /// The `Ollama` text.
+  static const String ollama = 'Ollama';
+
+  /// The `Make sure Ollama is installed and running on {ollamaHost}` text, given its values.
+  static String makeSureOllamaIsInstalledAnd(String ollamaHost) =>
+      'Make sure Ollama is installed and running on $ollamaHost';
+
+  /// The `install Ollama` text.
+  static const String installOllamaAction = 'install Ollama';
+
+  /// The `D.R.Y. Review` text.
+  static const String dRYReview = 'D.R.Y. Review';
+
+  /// The `S.O.L.I.D. Review` text.
+  static const String sOLID = 'S.O.L.I.D. Review';
+
+  /// The `Qwen3 Coder 30B` text.
+  static const String qwen3Coder30b = 'Qwen3 Coder 30B';
+
+  /// The `Model` text.
+  static const String model = 'Model';
+
+  /// The `Please install Ollama manually from https://ollama.ai/dow…` text.
+  static const String pleaseInstallOllamaManuallyFrom =
+      'Please install Ollama manually from https://ollama.ai/download '
+      'for Windows.';
+
+  /// The `Unsupported platform. Please install Ollama manually.` text.
+  static const String unsupportedPlatformPleaseInstallOllama =
+      'Unsupported platform. Please install Ollama manually.';
+
+  /// The `{service} answered {statusCode}: {errorIn}` text, given its values.
+  static String serviceAnsweredStatusCodeErrorIn(
+    String service,
+    int statusCode,
+    String errorIn,
+  ) => '$service answered $statusCode: $errorIn';
+
+  /// The `{service} gave no answer within {inSeconds} s{slowHint}.` text, given its values.
+  static String serviceGaveNoAnswerWithinInSeconds(
+    String service,
+    int inSeconds,
+    String slowHint,
+  ) => '$service gave no answer within $inSeconds s$slowHint.';
+}

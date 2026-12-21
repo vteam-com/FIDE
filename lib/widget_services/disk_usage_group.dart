@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// A group of the Packages tab's Disk Usage: its [title] then the total
 /// [totalOf] reads from [usage] once measured, over the rows [rowsOf]
-/// builds; [AppStrings.measuring] until first measured, the last rows
+/// builds; [PackageStrings.measuring] until first measured, the last rows
 /// kept while measured again, as the tab's ring shows it, and the failure
 /// when it fails.
 class DiskUsageGroup<T> extends StatelessWidget {
@@ -48,11 +48,11 @@ class DiskUsageGroup<T> extends StatelessWidget {
       children: usage.when(
         skipLoadingOnReload: true,
         data: rowsOf,
-        loading: () => const [EmptyLabel(AppStrings.measuring)],
+        loading: () => const [EmptyLabel(PackageStrings.measuring)],
         error: (error, _) => [
           StatusIndicator.tone(
             StatusTone.error,
-            label: ReadableError.failed(AppStrings.measureDiskUsage, error),
+            label: ReadableError.failed(PackageStrings.measureDiskUsage, error),
           ),
         ],
       ),

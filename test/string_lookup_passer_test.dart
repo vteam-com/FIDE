@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 import 'disk_services.dart';
 import 'fake_code_formatter.dart';
 import 'fake_source_writer.dart';
+import 'test_files.dart';
 
 /// The import of the generated localizations class.
 const String _importUri = 'package:sample/l10n/app_localizations.dart';
@@ -90,7 +91,7 @@ class _CountingGenerator extends L10nGenerator {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_lookup_passer_');
   late String headerPath;
 
   /// The string [literal] of [_header], with [role] and [contextName].
@@ -144,7 +145,7 @@ void main() {
 
   LocalizationPlan planOf(Map<HardcodedString, String> rejected) =>
       LocalizationPlan(
-        projectPath: project.path,
+        projectPath: project().path,
         config: const L10nConfig(),
         importUri: _importUri,
         candidates: const [],
@@ -163,18 +164,15 @@ void main() {
   );
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_lookup_passer_');
-    headerPath = p.join(project.path, 'lib', 'header.dart');
-    File(p.join(project.path, 'pubspec.yaml'))
+    headerPath = p.join(project().path, 'lib', 'header.dart');
+    File(p.join(project().path, 'pubspec.yaml'))
         .writeAsStringSync('name: sample\n');
-    File(headerPath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync(_header);
-    File(p.join(project.path, 'lib', 'l10n', 'app_en.arb'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('{"@@locale": "en"}\n');
+    writeFile(headerPath, _header);
+    writeFile(
+      p.join(project().path, 'lib', 'l10n', 'app_en.arb'),
+      '{"@@locale": "en"}\n',
+    );
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   group('plan', () {
     test('asks only for text shown without a BuildContext', () async {
@@ -256,7 +254,7 @@ void main() {
       [shown],
     );
 
-    expect(rewrite.action, AppStrings.localized);
+    expect(rewrite.action, LocalizationStrings.localized);
     expect(rewrite.rewritten, 1);
     expect(rewrite.changedFiles, [headerPath]);
     expect(rewrite.skipped, isEmpty);
@@ -272,7 +270,7 @@ void main() {
     expect(content, contains('title: (l10n) => l10n.welcomeHome'));
 
     final arb = jsonDecode(
-      File(p.join(project.path, 'lib', 'l10n', 'app_en.arb'))
+      File(p.join(project().path, 'lib', 'l10n', 'app_en.arb'))
           .readAsStringSync(),
     ) as Map<String, dynamic>;
     expect(arb['welcomeHome'], 'Welcome home');

@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_update_notifier.dart';
@@ -20,7 +21,7 @@ class UpdateButton extends ConsumerWidget {
     if (release == null) return const SizedBox.shrink();
     return TaskButton(
       icon: Icons.system_update_alt,
-      tooltip: 'Update to ${AppName.short} ${release.version} and restart',
+      tooltip: ProjectStrings.updateAndRestart(AppName.short, release.version),
       running: ref.watch(appUpdateInstallingProvider),
       onRun: () => _install(context, ref),
       prominent: true,

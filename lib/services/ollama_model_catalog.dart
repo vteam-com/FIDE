@@ -50,9 +50,9 @@ class OllamaModelCatalog {
   /// Ollama's HTTP API through [client], its failures explained.
   static ModelHttp httpOf(http.Client client) => ModelHttp(
     client,
-    service: 'Ollama',
-    unreachableHint: 'Make sure Ollama is installed and running on $ollamaHost',
-    slowHint: AppStrings.aiSlowHint,
+    service: AiStrings.ollama,
+    unreachableHint: AiStrings.makeSureOllamaIsInstalledAnd(ollamaHost),
+    slowHint: AiStrings.aiSlowHint,
   );
 
   /// The model [resolveModel] picks first when it is downloaded: the

@@ -235,10 +235,7 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
             if (constraints.maxHeight.isFinite)
               Expanded(child: target)
             else
-              SizedBox(
-                height: AppSize.folderPanelFallbackHeight,
-                child: target,
-              ),
+              SizedBox(height: AppSize.panelFallbackHeight, child: target),
             FilterField(controller: _filter.controller),
           ],
         );

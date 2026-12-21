@@ -84,7 +84,7 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
         setState(() {});
       }
     } catch (e) {
-      showError(ReadableError.failed('refresh the project tree', e));
+      showError(ReadableError.failed(EditorStrings.refreshTheProjectTree, e));
     }
   }
 
@@ -169,10 +169,10 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
       case LoadChildrenResult.success:
         setState(() {});
       case LoadChildrenResult.accessDenied:
-        showError('Access denied: ${node.name}');
+        showError(EditorStrings.accessDeniedNodeName(node.name));
       case LoadChildrenResult.fileSystemError ||
           LoadChildrenResult.unknownError:
-        showError('Failed to load directory: ${node.name}');
+        showError(EditorStrings.failedToLoadDirectoryNodeName(node.name));
     }
   }
 

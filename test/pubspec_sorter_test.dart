@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 /// A pubspec whose dependencies and dev dependencies are out of order,
 /// with comments above entries, nested entries, blank lines and a
@@ -62,23 +63,21 @@ flutter:
 
 void main() {
   group('PubspecSorter.sortProject', () {
-    late Directory project;
-
-    setUp(() => project = Directory.systemTemp.createTempSync('fide_sort_'));
-    tearDown(() => project.deleteSync(recursive: true));
+    final project = useTempDir('fide_sort_');
 
     test('rewrites each unsorted pubspec, its examples too', () async {
-      final root = File(p.join(project.path, 'pubspec.yaml'))
+      final root = File(p.join(project().path, 'pubspec.yaml'))
         ..writeAsStringSync(_unsorted);
-      final example = File(p.join(project.path, 'example', 'pubspec.yaml'))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(_sorted);
+      final example = writeFile(
+        p.join(project().path, 'example', 'pubspec.yaml'),
+        _sorted,
+      );
       final started = <String>[];
 
       final changed = await const PubspecSorter(
         files: diskReader,
         walker: diskWalker,
-      ).sortProject(project.path, onFileStart: started.add);
+      ).sortProject(project().path, onFileStart: started.add);
 
       expect(changed, [root.path]);
       expect(started, [root.path]);
@@ -88,7 +87,7 @@ void main() {
         await const PubspecSorter(
           files: diskReader,
           walker: diskWalker,
-        ).sortProject(project.path),
+        ).sortProject(project().path),
         isEmpty,
       );
     });

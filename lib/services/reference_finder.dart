@@ -74,7 +74,7 @@ class ReferenceFinder
         ResolvedCodeRunner {
   /// The error message of a [find] or [callees] a newer one replaced
   /// before it started.
-  static const String superseded = 'A newer lookup replaced this one';
+  static const String superseded = EditorStrings.aNewerLookupReplacedThis;
 
   /// Creates a finder for the project at `projectPath`, resolving against
   /// the Dart SDK `dartSdkPath` finds, such as the session's
@@ -160,7 +160,7 @@ class ReferenceFinder
     final replied = await reply.first as _ReferenceReply?;
     isolate?.removeOnExitListener(reply.sendPort);
     reply.close();
-    if (replied == null) throw StateError(AppStrings.analysisEnded);
+    if (replied == null) throw StateError(EditorStrings.analysisEnded);
     final (:answer, :error) = replied;
     if (error != null) throw Exception(error);
     return request.answerFrom(answer);
@@ -189,7 +189,7 @@ class ReferenceFinder
     if (started is SendPort) return started;
     _worker = null;
     throw Exception(
-      '${AppStrings.cantAnalyze(_projectPath)}: '
+      '${EditorStrings.cantAnalyze(_projectPath)}: '
       '${started is List ? started.first : 'the analysis stopped'}',
     );
   }

@@ -73,7 +73,7 @@ class GitCommitDraftController extends Notifier<GitCommitDraft> {
     if (!state.hasMessage) {
       throw const GitException(
         '${DataKeys.git} ${DataKeys.commit}',
-        AppStrings.commitMessageMissing,
+        GitStrings.commitMessageMissing,
       );
     }
     await _runCommit((repo, message) => repo.commit(message));

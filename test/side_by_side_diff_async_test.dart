@@ -4,7 +4,8 @@ import 'package:fide/services/line_diff.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 /// How long each wait for the background diff lasts.
 const Duration _waitStep = Duration(milliseconds: 50);
@@ -64,13 +65,7 @@ void main() {
   testWidgets('waits for long texts diffed in the background', (tester) async {
     final oldText = _text('line ', LineDiff.maxInlineDiffLength);
     final newText = '$oldText\nadded';
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SideBySideDiff(oldText: oldText, newText: newText),
-        ),
-      ),
-    );
+    await pumpApp(tester, SideBySideDiff(oldText: oldText, newText: newText));
     expect(find.byType(LoadingPlaceholder), findsOneWidget);
     expect(find.text('line 0'), findsNothing);
 
@@ -92,13 +87,7 @@ void main() {
     const changed = 50;
     final oldText = _text('line ', changed * 2);
     final newText = oldText.replaceFirst('line $changed\n', 'edited\n');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SideBySideDiff(oldText: oldText, newText: newText),
-        ),
-      ),
-    );
+    await pumpApp(tester, SideBySideDiff(oldText: oldText, newText: newText));
     await tester.pump();
 
     expect(find.text('line 0'), findsNothing);
@@ -107,13 +96,7 @@ void main() {
   });
 
   testWidgets('diffs short texts right away', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: SideBySideDiff(oldText: 'a', newText: 'b'),
-        ),
-      ),
-    );
+    await pumpApp(tester, const SideBySideDiff(oldText: 'a', newText: 'b'));
     expect(find.byType(LoadingPlaceholder), findsNothing);
     expect(find.text('a'), findsOneWidget);
     expect(find.text('b'), findsOneWidget);

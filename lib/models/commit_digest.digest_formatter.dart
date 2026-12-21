@@ -120,7 +120,7 @@ class _DigestFormatter {
         if (_TestChanges.isTest(file) && file.added.isNotEmpty) file.path,
     ];
     return 'Main change: tests added to ${tests.join(', ')}'
-        '${gained > 0 ? ', raising code coverage by $gained lines' : ''}.';
+        '${gained > 0 ? ', raising code coverage by ${gained.count(AppStrings.lineNoun)}' : ''}.';
   }
 
   /// `git diff --stat` without its bar graph, the files a tool writes
@@ -139,10 +139,15 @@ class _DigestFormatter {
   /// many more lines the tests run, or fewer.
   String _toolWritten() {
     final gained = _digest.linesRunGained;
+    final lines = gained.abs();
+    final change =
+        '${lines.localized} ${gained > 0 ? 'more' : 'fewer'} '
+        '${lines.choose(AppStrings.lineNoun, '${AppStrings.lineNoun}s')} '
+        'run by tests';
     return [
       for (final file in _digest._toolWritten)
         '- ${file.path}'
-            '${_TestChanges.isCoverageReport(file) && gained != 0 ? ': ${gained.abs()} ${gained > 0 ? 'more' : 'fewer'} lines run by tests' : ''}',
+            '${_TestChanges.isCoverageReport(file) && gained != 0 ? ': $change' : ''}',
     ].join('\n');
   }
 

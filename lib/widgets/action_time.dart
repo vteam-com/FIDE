@@ -85,31 +85,37 @@ class _ActionTimeState extends State<ActionTime> {
     final expected = widget.expected;
     final last = expected == null
         ? null
-        : 'the last run took ${expected.elapsedLabel}';
+        : AppStrings.theLastRunTookElapsedLabel(expected.elapsedLabel);
     final timing = widget.timing;
     if (_running) {
       final elapsed = timing!.elapsedAt(widget.clock());
       final ran = elapsed.elapsedLabel;
-      if (expected == null) return (ran, 'Running for $ran');
+      if (expected == null) return (ran, AppStrings.runningForRan(ran));
       final left = expected - elapsed;
       if (left.isNegative) {
         return (
           '$ran / ~${expected.elapsedLabel}',
-          'Running for $ran, longer than $last',
+          AppStrings.runningForRanLongerThanLast(ran, last),
         );
       }
       return (
-        '$ran${AppStrings.factSeparator}~${left.elapsedLabel} left',
-        'Running for $ran; about ${left.elapsedLabel} left, as $last',
+        AppStrings.ranAndTimeLeft(
+          ran,
+          AppStrings.factSeparator,
+          left.elapsedLabel,
+        ),
+        AppStrings.runningForAboutLeft(ran, left.elapsedLabel, last),
       );
     }
     final took = timing?.took;
     if (took != null && widget.status != ActionStatus.idle) {
-      final verb = widget.status.isLive ? 'Launched in' : 'Took';
+      final verb = widget.status.isLive
+          ? AppStrings.launchedIn
+          : AppStrings.took;
       return (took.elapsedLabel, '$verb ${took.elapsedLabel}');
     }
     if (expected != null) {
-      return ('~${expected.elapsedLabel}', 'Expected, as $last');
+      return ('~${expected.elapsedLabel}', AppStrings.expectedAsLast(last));
     }
     return (null, '');
   }

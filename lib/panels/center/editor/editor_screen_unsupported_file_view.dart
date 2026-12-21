@@ -1,5 +1,6 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/services/file_type_utils.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/widgets/clickable.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/open_url.dart';
@@ -27,25 +28,25 @@ class EditorScreenUnsupportedFileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final extension = FileTypeUtils.extensionOf(filePath).toUpperCase();
+    final extension = fileExtensionOf(filePath).toUpperCase();
     return EmptyState(
       icon: Icons.insert_drive_file_outlined,
       title: extension.isEmpty
-          ? 'Files without an extension are not yet supported'
-          : 'The file type .$extension is not yet supported',
-      message: 'Open it as plain text to view and edit it without highlighting',
+          ? EditorStrings.filesWithoutAnExtensionAre
+          : EditorStrings.theFileTypeExtensionIsNot(extension),
+      message: EditorStrings.openItAsPlainText,
       child: Column(
         spacing: AppSpacing.xLarge,
         children: [
           PrimaryButton(
-            label: 'Open as Plain Text',
+            label: EditorStrings.openAsPlainText,
             icon: Icons.notes,
             onPressed: onOpenAsPlainText,
           ),
           Clickable(
             onTap: () => openUrl(context, _issuesUrl),
             child: Text(
-              'Request support for this type at $_issuesUrl',
+              EditorStrings.requestSupportForThisTypeAt(_issuesUrl),
               textAlign: TextAlign.center,
               style: AppTextStyle.link(context),
             ),

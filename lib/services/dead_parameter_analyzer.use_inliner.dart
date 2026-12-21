@@ -69,7 +69,7 @@ class _UseInliner {
     ]..sort((a, b) => a.edit.length.compareTo(b.edit.length));
     for (final a in byLength) {
       if (byLength.any((b) => a.contains(b) && b.contains(a))) {
-        throw const _NoFix('its changes meet: fix the others first');
+        throw const _NoFix(QualityStrings.itsChangesMeetFixThe);
       }
     }
     final outer = <_InlineEdit, _InlineEdit>{};
@@ -107,7 +107,7 @@ class _UseInliner {
       for (final edit in inner) ?merged[edit]!.importUri,
     };
     if (imports.length > 1) {
-      throw const _NoFix('its values need several imports');
+      throw const _NoFix(QualityStrings.itsValuesNeedSeveralImports);
     }
     final edit = container.edit;
     return SourceEdit(
@@ -130,7 +130,7 @@ class _UseInliner {
   /// parameter; throws a [_NoFix] when the read can't take it.
   List<_InlineEdit> _inline(SimpleIdentifier use, _ValueCode value) {
     if (_isAssigned(use)) {
-      throw _NoFix('its function assigns `${use.name}`');
+      throw _NoFix(QualityStrings.itsFunctionAssignsUseName(use.name));
     }
     return switch (value.shape) {
       _ValueShape.isTrue => _fold(use, value: true),
@@ -154,7 +154,9 @@ class _UseInliner {
       return switch (parent.operator.type) {
         TokenType.EQ_EQ => _fold(parent, value: true),
         TokenType.BANG_EQ => _fold(parent, value: false),
-        _ => throw _NoFix('code can\'t settle `${parent.toSource()}`'),
+        _ => throw _NoFix(
+          QualityStrings.codeCantSettleParent(parent.toSource()),
+        ),
       };
     }
     if (parent is PropertyAccess ||
@@ -164,7 +166,9 @@ class _UseInliner {
         parent is PrefixedIdentifier ||
         parent is CascadeExpression ||
         parent is VariableDeclaration) {
-      throw _NoFix('code can\'t settle `${parent!.toSource()}` with null');
+      throw _NoFix(
+        QualityStrings.codeCantSettleParentWithNull(parent!.toSource()),
+      );
     }
     return [_InlineEdit(_replace(use, 'null'))];
   }
@@ -246,7 +250,7 @@ class _UseInliner {
         elements,
         rightBracket,
       ),
-      _ => throw const _NoFix('a collection `if` code can\'t remove'),
+      _ => throw const _NoFix(QualityStrings.aCollectionIfCodeCant),
     };
     final index = elements.indexOf(element);
     final (start, end) = elements.length == 1

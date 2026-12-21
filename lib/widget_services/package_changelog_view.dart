@@ -62,16 +62,19 @@ class PackageChangelogView extends ConsumerWidget {
           if (package.canUpgrade && package.isBreaking)
             StatusIndicator.tone(
               StatusTone.warning,
-              label:
-                  '${package.resolvable} is a breaking release: its changes '
-                  'may need code changes',
+              label: PackageStrings.resolvableIsABreakingReleaseIts(
+                package.resolvable,
+              ),
             ),
           if (package.isLatestIncompatible)
             incompatibleNote(
               context,
-              '${package.latest} ${AppStrings.mayNotBeMutuallyCompatible} '
-              'with the other dependencies, which keep $name at '
-              '${package.resolvable ?? current}',
+              PackageStrings.latestMayNotBeMutuallyCompatibleWithTheOtherDependencies(
+                package.latest,
+                PackageStrings.mayNotBeMutuallyCompatible,
+                name,
+                package.resolvable ?? current,
+              ),
             ),
           if (current != null &&
               target != null &&
@@ -83,11 +86,14 @@ class PackageChangelogView extends ConsumerWidget {
                   data: (changelog) =>
                       _changes(context, changelog, current, target),
                   loading: () => const LoadingPlaceholder(
-                    message: 'Reading the changelog…',
+                    message: PackageStrings.readingTheChangelog,
                   ),
                   error: (error, _) => StatusIndicator.tone(
                     StatusTone.error,
-                    label: ReadableError.failed('read the changelog', error),
+                    label: ReadableError.failed(
+                      PackageStrings.readTheChangelog,
+                      error,
+                    ),
                   ),
                 ),
         ],
@@ -110,16 +116,18 @@ class PackageChangelogView extends ConsumerWidget {
     String target,
   ) {
     if (changelog == null) {
-      return EmptyLabel('${package.name} has no changelog');
+      return EmptyLabel(PackageStrings.packageNameHasNoChangelog(package.name));
     }
     final changes = changelog.between(current, target);
     if (changes == null) {
       return EmptyLabel(
-        'Versions $current and $target are not semantic versions',
+        PackageStrings.versionsCurrentAndTargetAreNot(current, target),
       );
     }
     if (changes.isEmpty) {
-      return EmptyLabel('The changelog names no release after $current');
+      return EmptyLabel(
+        PackageStrings.theChangelogNamesNoReleaseAfter(current),
+      );
     }
     return MarkdownText(
       data: changes.markdown,

@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/ollama_step.dart';
+import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/panels/right/ai_panel.ai_tools_view.dart';
 import 'package:fide/panels/right/ai_panel.ai_transcript_entry.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
@@ -20,7 +22,6 @@ import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/task_button.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -146,7 +147,7 @@ class _AIPanelState extends ConsumerState<AIPanel> {
           Padding(
             padding: AppPadding.panelContent,
             child: ActionCard(
-              title: 'Setup',
+              title: AppStrings.setup,
               icon: Icons.info_outline,
               child: const OllamaSetupAction(),
             ),
@@ -156,9 +157,7 @@ class _AIPanelState extends ConsumerState<AIPanel> {
         if (!_showsTools)
           Expanded(
             child: messages.isEmpty && !isBusy
-                ? const EmptyState(
-                    message: 'Start a conversation with the AI assistant',
-                  )
+                ? const EmptyState(message: AiStrings.startConversation)
                 : SelectionArea(
                     child: PanelScrollView.builder(
                       controller: _scrollController,
@@ -194,11 +193,11 @@ class _AIPanelState extends ConsumerState<AIPanel> {
         // Apart from the model menu, so it can't be taken for deleting it
         CompactIconButton(
           icon: AppIcon.clear,
-          tooltip: 'Clear Chat',
+          tooltip: AiStrings.clearChat,
           onPressed: notifier.clear,
         ),
         DropdownMenuButton<AiAction>.choice(
-          tooltip: 'Action',
+          tooltip: AiStrings.aiAction,
           values: AiAction.values,
           selected: selected,
           labelOf: (action) => action.label,
@@ -206,7 +205,10 @@ class _AIPanelState extends ConsumerState<AIPanel> {
         ),
         CompactToggleButton(
           icon: Icons.build_outlined,
-          tooltip: 'Tools (/)',
+          tooltip: ShortcutHelpEntry.tooltip(
+            AiStrings.tools,
+            AppShortcut.aiTools,
+          ),
           isOn: _showsTools,
           onChanged: _showTools,
         ),
@@ -222,7 +224,7 @@ class _AIPanelState extends ConsumerState<AIPanel> {
     final notifier = ref.read(aiChatProvider.notifier);
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.enter): _send,
+        AppShortcut.submit: _send,
         AppShortcut.dismiss: notifier.cancel,
       },
       child: AppTextField(
@@ -232,8 +234,11 @@ class _AIPanelState extends ConsumerState<AIPanel> {
         maxLines: AppMetric.aiInputMaxLines,
         minLines: 1,
         trailing: TaskButton(
-          icon: Icons.arrow_upward,
-          tooltip: 'Send (Enter)',
+          icon: AppIcon.send,
+          tooltip: ShortcutHelpEntry.tooltip(
+            AiStrings.send,
+            AppShortcut.submit,
+          ),
           running: isBusy,
           onRun: _send,
           onStop: notifier.cancel,
@@ -336,10 +341,7 @@ class _WorkingEntry extends ConsumerWidget {
       );
     }
     return SelectionContainer.disabled(
-      child: Text(
-        'Working… Esc to stop',
-        style: AppTextStyle.secondary(context),
-      ),
+      child: Text(AiStrings.aiWorking, style: AppTextStyle.secondary(context)),
     );
   }
 }

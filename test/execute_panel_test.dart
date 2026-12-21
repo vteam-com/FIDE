@@ -26,6 +26,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_files.dart';
+import 'widget_test_support.dart';
+
 /// The platform whose app is debugged.
 const FlutterPlatform _debugged = FlutterPlatform.macos;
 
@@ -97,15 +100,13 @@ class _InspectorOfOne extends WidgetInspectorNotifier {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('execute_panel_test');
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    project = Directory.systemTemp.createTempSync('execute_panel_test');
     for (final platform in [FlutterPlatform.macos, FlutterPlatform.ios]) {
-      Directory('${project.path}/${platform.name}').createSync();
+      Directory('${project().path}/${platform.name}').createSync();
     }
-    addTearDown(() => project.deleteSync(recursive: true));
   });
 
   /// Pumps the tab, [_debugged] picked, its build output [artifacts];
@@ -117,25 +118,19 @@ void main() {
     tester.view.physicalSize = _panelSize;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          hostPlatformProvider.overrideWithValue(FlutterPlatform.macos),
-          appIconReviewProvider.overrideWith((_) async => null),
-          buildArtifactsInspectorProvider.overrideWithValue(
-            _Artifacts(artifacts),
-          ),
-          debuggerProvider.overrideWith2(_DebuggerOfOne.new),
-          widgetInspectorProvider.overrideWith2(_InspectorOfOne.new),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: Scaffold(body: ExecutePanel(projectPath: project.path)),
+    final container = await pumpApp(
+      tester,
+      ExecutePanel(projectPath: project().path),
+      overrides: [
+        hostPlatformProvider.overrideWithValue(FlutterPlatform.macos),
+        appIconReviewProvider.overrideWith((_) async => null),
+        buildArtifactsInspectorProvider.overrideWithValue(
+          _Artifacts(artifacts),
         ),
-      ),
-    );
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ExecutePanel)),
+        debuggerProvider.overrideWith2(_DebuggerOfOne.new),
+        widgetInspectorProvider.overrideWith2(_InspectorOfOne.new),
+      ],
+      theme: AppTheme.darkTheme,
     );
     await container.read(selectedPlatformProvider.notifier).select(_debugged);
     await tester.pumpAndSettle();
@@ -146,7 +141,7 @@ void main() {
   Future<void> pick(WidgetTester tester, FlutterPlatform platform) async {
     await tester.tap(
       find.byTooltip(
-        AppStrings.platformLabel(platform.displayName, configured: true),
+        RunStrings.platformLabel(platform.displayName, configured: true),
       ),
     );
     await tester.pumpAndSettle();
@@ -183,7 +178,7 @@ void main() {
     );
     expect(find.text('maxLines: 2'), findsOneWidget);
     expect(
-      find.byTooltip('${AppStrings.selectWidgetMode} (OFF)'),
+      find.byTooltip('${RunStrings.selectWidgetMode} (OFF)'),
       findsWidgets,
     );
 
@@ -228,7 +223,7 @@ void main() {
     await pumpPanel(
       tester,
       artifacts: BuildArtifacts(
-        location: '${project.path}/$app',
+        location: '${project().path}/$app',
         size: '2.0 KB',
         lastBuildTime: '2026-12-15 12:51:26',
       ),
@@ -236,14 +231,14 @@ void main() {
 
     expect(find.text('2.0 KB'), findsOneWidget);
     expect(find.textContaining('Demo.app', findRichText: true), findsWidgets);
-    expect(find.textContaining(AppStrings.revealIn), findsNothing);
+    expect(find.textContaining(EditorStrings.revealIn), findsNothing);
 
     await tester.tap(find.byTooltip(AppStrings.moreActions));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining(AppStrings.revealIn), findsOneWidget);
-    expect(find.text(AppStrings.copyFullPath), findsOneWidget);
-    expect(find.text(AppStrings.copyRelativePath), findsOneWidget);
+    expect(find.textContaining(EditorStrings.revealIn), findsOneWidget);
+    expect(find.text(EditorStrings.copyFullPath), findsOneWidget);
+    expect(find.text(EditorStrings.copyRelativePath), findsOneWidget);
     expect(find.text(AppStrings.openInFide), findsNothing);
   });
 

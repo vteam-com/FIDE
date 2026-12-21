@@ -44,10 +44,13 @@ class _MovePlanner {
     String? blockerOf(FileMove move) {
       for (final target in move.paths.values) {
         if (File(ProjectPaths(projectPath).absoluteOf(target)).existsSync()) {
-          return '$target already exists';
+          return AnalyzerStrings.targetAlreadyExists(target);
         }
         if (writers[target]! > 1) {
-          return '${writers[target]} files would move to $target';
+          return AnalyzerStrings.valueFilesWouldMoveToTarget(
+            writers[target],
+            target,
+          );
         }
       }
       return null;

@@ -8,34 +8,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_icons_');
   late String master;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_icons_');
-    master = p.join(project.path, 'master.png');
+    master = p.join(project().path, 'master.png');
     // Wider than tall, with alpha: the fix crops it square and flattens iOS
     final image = img.Image(width: 1100, height: 1024, numChannels: 4)
       ..clear(img.ColorRgba8(30, 120, 200, 128));
     File(master).writeAsBytesSync(img.encodePng(image));
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   void write(String path, String content) {
-    File(p.join(project.path, path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    writeFile(p.join(project().path, path), content);
   }
 
   String read(String path) =>
-      File(p.join(project.path, path)).readAsStringSync();
+      File(p.join(project().path, path)).readAsStringSync();
 
   Future<List<String>> fixThenCheck(AppIconPlatform platform) async {
     await const AppIconFixer(ProjectConfigReader())
-        .fix(project.path, platform, master);
+        .fix(project().path, platform, master);
     return [
-      for (final issue in const AppIconChecker().check(project))
+      for (final issue in const AppIconChecker().check(project()))
         if (issue.platform == platform) issue.format(),
     ];
   }
@@ -55,13 +53,13 @@ void main() {
   });
 
   test('iOS: Flutter default icon set, opaque', () async {
-    Directory(p.join(project.path, 'ios')).createSync();
+    Directory(p.join(project().path, 'ios')).createSync();
 
     expect(await fixThenCheck(AppIconPlatform.ios), isEmpty);
     final store = AppIconFileInfo.read(
       File(
         p.join(
-          project.path,
+          project().path,
           AppIconChecker.appleIconSetPath(AppIconPlatform.ios, 'AppIcon'),
           'app_icon_1024.png',
         ),
@@ -94,7 +92,7 @@ void main() {
 
     expect(await fixThenCheck(AppIconPlatform.ios), isEmpty);
     AppIconFileInfo info(String name) =>
-        AppIconFileInfo.read(File(p.join(project.path, set, name)))!;
+        AppIconFileInfo.read(File(p.join(project().path, set, name)))!;
     expect(info('shared.png').hasAlpha, isFalse);
     expect(info('dark.png').hasAlpha, isTrue);
   });
@@ -166,7 +164,7 @@ void main() {
     // A second fix leaves the runner and the install rule as they are
     final fixed = read(source);
     await const AppIconFixer(ProjectConfigReader())
-        .fix(project.path, AppIconPlatform.linux, master);
+        .fix(project().path, AppIconPlatform.linux, master);
     expect(read(source), fixed);
     expect('app_icon.png'.allMatches(read('linux/CMakeLists.txt')).length, 1);
   });
@@ -203,14 +201,14 @@ void main() {
   });
 
   test('fixes the master: centered square, upscaled, as a PNG', () async {
-    final jpeg = p.join(project.path, 'small.jpg');
+    final jpeg = p.join(project().path, 'small.jpg');
     File(jpeg)
         .writeAsBytesSync(img.encodeJpg(img.Image(width: 623, height: 629)));
 
     final written = await const AppIconFixer(ProjectConfigReader())
         .fixMaster(jpeg);
 
-    expect(written, p.join(project.path, 'small.png'));
+    expect(written, p.join(project().path, 'small.png'));
     final fixed = img.decodePng(File(written).readAsBytesSync())!;
     expect(fixed.width, AppIconChecker.appStoreIconSize);
     expect(fixed.height, AppIconChecker.appStoreIconSize);
@@ -227,11 +225,11 @@ void main() {
 
   test('refuses a master that is not an image', () async {
     write('master.png', 'text');
-    Directory(p.join(project.path, 'ios')).createSync();
+    Directory(p.join(project().path, 'ios')).createSync();
 
     expect(
       const AppIconFixer(ProjectConfigReader())
-          .fix(project.path, AppIconPlatform.ios, master),
+          .fix(project().path, AppIconPlatform.ios, master),
       throwsA(isA<AppIconFixException>()),
     );
   });
@@ -246,8 +244,8 @@ void main() {
 
     expect(
       await const AppIconFixer(ProjectConfigReader())
-          .defaultMasterPath(project.path),
-      p.join(project.path, 'assets', 'logo.png'),
+          .defaultMasterPath(project().path),
+      p.join(project().path, 'assets', 'logo.png'),
     );
   });
 }

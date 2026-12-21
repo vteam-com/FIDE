@@ -156,7 +156,7 @@ class ArbTranslator {
     final written = byFile.values.fold(0, (sum, keys) => sum + keys.length);
     if (written > 0) await _generator.generateClasses(projectPath);
     final result = StringRewrite(
-      action: 'Translated',
+      action: LocalizationStrings.translated,
       // A text the same in both languages, such as a name, is translated
       rewritten: written,
       changedFiles: byFile.keys.toList(),
@@ -184,8 +184,12 @@ class ArbTranslator {
         math.min(start + _batchSize, pending.length),
       );
       onProgress?.call(
-        'Translating ${start + 1}–${start + batch.length} of '
-        '${pending.length.count(AppStrings.keyNoun)} into $language…',
+        LocalizationStrings.translatingBatch(
+          start + 1,
+          start + batch.length,
+          pending.length.count(AppStrings.keyNoun),
+          language,
+        ),
       );
       final messages = [
         for (final translation in batch) IcuMessage.parse(translation.source),

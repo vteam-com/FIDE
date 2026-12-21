@@ -31,7 +31,10 @@ class AppPadding {
   static const EdgeInsets selectedBadgeMargin = EdgeInsets.only(
     left: AppSpacing.tiny,
   );
-  static const EdgeInsets messageMargin = EdgeInsets.symmetric(
+
+  /// Inset of a message from what surrounds it: a message bar's margin,
+  /// the editor header's Unsaved Changes note.
+  static const EdgeInsets message = EdgeInsets.symmetric(
     horizontal: AppSpacing.xLarge,
     vertical: AppSpacing.medium,
   );
@@ -53,7 +56,16 @@ class AppPadding {
   /// as a section in a card: tighter than [panelSections] and
   /// [panelContent], as the outer box's inset already parts it from the
   /// panel, so nested boxes show more of their content.
-  static const EdgeInsets nestedBox = EdgeInsets.all(AppSpacing.medium);
+  static const EdgeInsets nestedBox = compact;
+
+  /// Inset of small content needing little room: a drag's feedback card,
+  /// a caption under a canvas, and a box inside another ([nestedBox]).
+  static const EdgeInsets compact = EdgeInsets.all(AppSpacing.medium);
+
+  /// Inset of the title bar's content from the window's sides.
+  static const EdgeInsets titleBar = EdgeInsets.symmetric(
+    horizontal: AppSpacing.medium,
+  );
 
   /// Inset of a chip's or a segment's label, such as `ChoiceButtons`'.
   static const EdgeInsets chipLabel = EdgeInsets.symmetric(

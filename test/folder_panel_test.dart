@@ -17,6 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 /// Folders in the project, each holding [_filesPerFolder] files.
 const int _folderCount = 20;
 
@@ -76,23 +78,22 @@ Future<ProviderContainer> _pumpExplorer(
   WidgetTester tester, {
   String? modifiedPath,
 }) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        gitFileStatusProvider.overrideWith(
-          (_, file) => file.path == modifiedPath
-              ? GitFileStatus.modified
-              : GitFileStatus.clean,
-        ),
-        currentProjectRootProvider.overrideWith((_) => _project()),
-        projectLoadedProvider.overrideWith((_) => true),
-        architectureGraphProvider.overrideWith((_) => _graph),
-      ],
-      child: const MaterialApp(home: Scaffold(body: FolderPanel())),
-    ),
+  final container = await pumpApp(
+    tester,
+    const FolderPanel(),
+    overrides: [
+      gitFileStatusProvider.overrideWith(
+        (_, file) => file.path == modifiedPath
+            ? GitFileStatus.modified
+            : GitFileStatus.clean,
+      ),
+      currentProjectRootProvider.overrideWith((_) => _project()),
+      projectLoadedProvider.overrideWith((_) => true),
+      architectureGraphProvider.overrideWith((_) => _graph),
+    ],
   );
   await tester.pump();
-  return ProviderScope.containerOf(tester.element(find.byType(FolderPanel)));
+  return container;
 }
 
 void main() {

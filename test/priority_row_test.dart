@@ -10,6 +10,8 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 /// Indentation deep enough to outgrow [_tinyWidth] on its own.
 const _deepDepth = 12;
 
@@ -70,14 +72,11 @@ PriorityRow _titleAndMenus() {
 
 /// Pumps [child] in a panel [width] wide.
 Future<void> _pumpIn(WidgetTester tester, double width, Widget child) {
-  return tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(width: width, child: child),
-        ),
-      ),
+  return pumpApp(
+    tester,
+    Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(width: width, child: child),
     ),
   );
 }

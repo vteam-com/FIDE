@@ -97,8 +97,11 @@ class EditorSearch {
   static String replacedMessage(int count, {int fileCount = 1}) {
     final occurrences = count.count(AppStrings.occurrenceNoun);
     return fileCount == 1
-        ? 'Replaced $occurrences'
-        : 'Replaced $occurrences in ${fileCount.count(AppStrings.fileNoun)}';
+        ? EditorStrings.replacedOccurrences(occurrences)
+        : EditorStrings.replacedOccurrencesInFiles(
+            occurrences,
+            fileCount.count(AppStrings.fileNoun),
+          );
   }
 
   /// Start offsets of every occurrence of [query] in [text], as [options]

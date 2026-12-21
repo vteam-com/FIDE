@@ -14,9 +14,7 @@ class OverlappingEditsException implements Exception {
   final TextEdit second;
 
   /// Why the fix was refused, as people read it.
-  static const String message =
-      'Two of the changes this fix plans touch the same code, so it was '
-      'not applied: no file changed';
+  static const String message = AppStrings.twoOfTheChangesThis;
 
   @override
   String toString() => message;

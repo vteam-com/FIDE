@@ -10,6 +10,8 @@ import 'package:fide/widgets/location_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 /// How many strings users read the review holds.
 const int _shownCount = 600;
 
@@ -79,28 +81,22 @@ void main() {
       'builds the rows out of view', (tester) async {
     final strings = review();
     var opened = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              height: 600,
-              child: StringReviewDialog(
-                review: strings,
-                onOpen: (_) => opened++,
-              ),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      Center(
+        child: SizedBox(
+          height: 600,
+          child: StringReviewDialog(review: strings, onOpen: (_) => opened++),
         ),
       ),
     );
     final localize = StringFix.localizeStrings.label;
     // Built lazily, the group's actions aren't there before scrolling
     expect(
-      find.byTooltip(AppStrings.appliesToStrings('$_shownCount')),
+      find.byTooltip(LocalizationStrings.appliesToStrings('$_shownCount')),
       findsNothing,
     );
-    final unselect = find.byTooltip(AppStrings.unselect);
+    final unselect = find.byTooltip(LocalizationStrings.unselect);
     expect(unselect.evaluate().length, lessThan(_shownCount));
     final calls = strings.candidateCalls;
 
@@ -119,7 +115,7 @@ void main() {
     expect(opened, 0);
 
     expect(strings.candidateCalls, calls);
-    expect(find.byTooltip(AppStrings.select), findsNWidgets(2));
+    expect(find.byTooltip(LocalizationStrings.select), findsNWidgets(2));
 
     // The group's actions, built once scrolled to, count the checked ones
     // in their tooltip, the label naming the action alone
@@ -130,7 +126,9 @@ void main() {
     );
     expect(find.text(localize), findsOneWidget);
     expect(
-      find.byTooltip(AppStrings.appliesToStrings('${_shownCount - 2}')),
+      find.byTooltip(
+        LocalizationStrings.appliesToStrings('${_shownCount - 2}'),
+      ),
       findsOneWidget,
     );
     expect(strings.candidateCalls, calls);

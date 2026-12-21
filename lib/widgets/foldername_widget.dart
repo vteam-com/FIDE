@@ -1,7 +1,9 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/container_counter.dart';
+import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_row.dart';
@@ -67,13 +69,12 @@ class FolderNameWidget extends StatelessWidget {
     }
 
     return TreeRow(
-      icon: Icon(
-        hasError
-            ? (node.isDirectory ? Icons.folder_off : Icons.insert_drive_file)
-            : (isExpanded ? Icons.folder : Icons.folder_outlined),
-        color: iconColor,
-        size: AppIconSize.medium,
-      ),
+      icon: hasError
+          ? Icon(
+              node.isDirectory ? Icons.folder_off : Icons.insert_drive_file,
+              color: iconColor,
+            )
+          : FileIconUtils.folder(isOpen: isExpanded, color: iconColor),
       name: node.name,
       path: node.path,
       rootPath: rootPath,
@@ -89,7 +90,7 @@ class FolderNameWidget extends StatelessWidget {
         if (node.children.isNotEmpty)
           ContainerCounter(
             count: node.children.length,
-            tooltip: 'Files in the folder',
+            tooltip: EditorStrings.filesInTheFolder,
           ),
         if (hasError)
           node.loadResult == LoadChildrenResult.accessDenied

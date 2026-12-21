@@ -27,7 +27,7 @@ void main() {
     expect(readiness.isReady, isTrue);
     expect(
       readiness.tooltip,
-      'Start Debugging on macOS · ${AppStrings.debugReady}',
+      'Start Debugging on macOS · ${RunStrings.debugReady}',
     );
   });
 
@@ -37,7 +37,7 @@ void main() {
     expect(readiness.canStart, isFalse);
     expect(readiness.isReady, isFalse);
     expect(readiness.tooltip, contains('The project has no macOS folder'));
-    expect(readiness.tooltip, contains(AppStrings.debugPickAnotherPlatform));
+    expect(readiness.tooltip, contains(RunStrings.debugPickAnotherPlatform));
   });
 
   test("a platform the computer can't build tells why, on one line", () {
@@ -57,7 +57,7 @@ void main() {
 
     expect(failed.canStart, isTrue);
     expect(failed.isReady, isFalse);
-    expect(failed.problem, AppStrings.debugLastBuildFailed);
+    expect(failed.problem, RunStrings.debugLastBuildFailed);
     expect(errors.isReady, isFalse);
     expect(errors.problem, 'dart analyze found 2 errors');
   });

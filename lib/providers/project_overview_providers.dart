@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/color_contrast_issues.dart';
 import 'package:fide/models/dart_analysis.dart';
@@ -197,7 +198,7 @@ typedef _Settled<T> = ({T? value, Object? error});
 
 /// The issue telling that the analysis [title] failed with [error].
 QualityIssue _didNotRun(String title, Object error) => QualityIssue(
-  label: '$title did not run',
+  label: QualityStrings.titleDidNotRun(title),
   tone: StatusTone.info,
   guidance: ReadableError.describe(error),
 );

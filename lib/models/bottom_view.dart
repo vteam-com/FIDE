@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,10 +6,10 @@ import 'package:material_ui/material_ui.dart';
 /// is how the choice is saved.
 enum BottomView implements SubTabView {
   /// The shell in the project folder.
-  terminal('Terminal', Icons.terminal),
+  terminal(AppStrings.terminal, Icons.terminal),
 
   /// The output of the Run & Debug tab's builds and runs.
-  output('Output', Icons.notes);
+  output(RunStrings.output, Icons.notes);
 
   const BottomView(this.label, this.icon);
 

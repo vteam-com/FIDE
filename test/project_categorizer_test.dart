@@ -1,11 +1,9 @@
-import 'dart:io';
 
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/services/asset_categorizer.dart';
 import 'package:fide/services/code_review.dart';
-import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/project_categorizer.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_tree_reader.dart';
@@ -13,23 +11,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'fake_file_content_reader.dart';
+import 'test_files.dart';
 
 void main() {
-  late Directory project;
-
-  setUp(() => project = Directory.systemTemp.createTempSync('fide_categ_'));
-  tearDown(() => project.deleteSync(recursive: true));
+  final project = useTempDir('fide_categ_');
 
   void write(String relativePath, String content) {
-    File(p.join(project.path, relativePath))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    writeFile(p.join(project().path, relativePath), content);
   }
 
   Future<ProjectNode> loadedRoot() async {
     final root = ProjectNode(
-      name: p.basename(project.path),
-      path: project.path,
+      name: p.basename(project().path),
+      path: project().path,
       type: ProjectNodeType.directory,
     );
     await const ProjectTreeReader().loadTree(root);
@@ -45,7 +40,7 @@ void main() {
         entries: diskEntries,
       ).categorize(
         await loadedRoot(),
-        await const CodeReview().analyze(project.path),
+        await const CodeReview().analyze(project().path),
       );
 
   List<String> names(List<ProjectNode> nodes) => [
@@ -128,7 +123,7 @@ void main() {
     final categories = await categorize();
 
     expect(categories.multiClassFiles, {
-      p.join(project.path, 'lib', 'models', 'chord.dart'): 2,
+      p.join(project().path, 'lib', 'models', 'chord.dart'): 2,
     });
   });
 
@@ -140,9 +135,9 @@ void main() {
     final categories = await categorize();
 
     expect(categories.multiClassFolders, {
-      p.join(project.path, 'lib'): 3,
-      p.join(project.path, 'lib', 'models'): 3,
-      p.join(project.path, 'lib', 'models', 'music'): 2,
+      p.join(project().path, 'lib'): 3,
+      p.join(project().path, 'lib', 'models'): 3,
+      p.join(project().path, 'lib', 'models', 'music'): 2,
     });
   });
 
@@ -200,20 +195,22 @@ void main() {
     write('lib/card.dart', 'class Card extends StatelessWidget {}');
     write('lib/widgets/ask.dart', 'void ask() => showDialog();');
     write('lib/l10n/app_en.arb', '{"@@locale": "en", "a": "A"}');
-    final reads = <String>[];
+    final reader = FakeFileContentReader(readsDisk: true);
+    // The files read, from the project folder
+    List<String> reads() => [
+      for (final path in reader.reads) p.relative(path, from: project().path),
+    ];
     final categorizer = ProjectCategorizer(
       const ProjectTreeReader(),
       const AssetCategorizer(ProjectTreeReader(), ProjectConfigReader()),
-      contents: _CountingReader(
-        (path) => reads.add(p.relative(path, from: project.path)),
-      ),
+      contents: reader,
       entries: diskEntries,
     );
 
     final first = await categorizer.categorize(await loadedRoot());
-    expect(reads, hasLength(reads.toSet().length));
+    expect(reads(), hasLength(reads().toSet().length));
     expect(
-      reads,
+      reads(),
       containsAll([
         'lib/main.dart',
         'lib/card.dart',
@@ -223,26 +220,13 @@ void main() {
     );
     expect(names(first.nodes[CodeCategory.dialogs]!), ['ask.dart']);
 
-    reads.clear();
+    reader.reads.clear();
     await categorizer.categorize(await loadedRoot());
-    expect(reads, isEmpty);
+    expect(reads(), isEmpty);
 
     write('lib/card.dart', 'class Card extends StatelessWidget { int a; }');
     final again = await categorizer.categorize(await loadedRoot());
-    expect(reads, ['lib/card.dart']);
+    expect(reads(), ['lib/card.dart']);
     expect(names(again.nodes[CodeCategory.widgets]!), ['card.dart']);
   });
-}
-
-/// Reads files from disk, telling [onRead] about each.
-class _CountingReader extends FileContentReader {
-  _CountingReader(this.onRead);
-
-  final void Function(String path) onRead;
-
-  @override
-  Future<String> read(String filePath) {
-    onRead(filePath);
-    return super.read(filePath);
-  }
 }

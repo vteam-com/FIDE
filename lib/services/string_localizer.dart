@@ -37,13 +37,13 @@ class StringLocalizer {
   });
 
   /// Reason for strings with no `BuildContext` to look them up with.
-  static const String noContext = 'without a BuildContext';
+  static const String noContext = LocalizationStrings.withoutABuildContext;
 
   /// Reason for strings with braces, read as ARB placeholders.
-  static const String braces = 'with braces';
+  static const String braces = LocalizationStrings.withBraces;
 
   /// The change a failed compile check names.
-  static const String _action = 'Localizing strings';
+  static const String _action = LocalizationStrings.localizingStrings;
 
   final SourceWriter? Function() _writer;
 
@@ -67,8 +67,9 @@ class StringLocalizer {
     final sync = metrics.localizationSync;
     if (sync != null && !sync.isInSync) {
       throw Exception(
-        'Translations live in ${p.basename(sync.generatedFilePath)}, '
-        'not in the ARB files: migrate them to ARB first',
+        LocalizationStrings.translationsLiveOutsideArb(
+          p.basename(sync.generatedFilePath),
+        ),
       );
     }
 
@@ -97,7 +98,7 @@ class StringLocalizer {
     LocalizationPlan plan,
     Iterable<HardcodedString> selected,
   ) async {
-    final writer = _writer() ?? (throw StateError('No project is open'));
+    final writer = _writer() ?? (throw StateError(AppStrings.noProjectIsOpen));
     final config = plan.config;
     final arb = await readTemplate(plan.projectPath, config, arb: _arb);
     final keys = ArbKeys(arb);
@@ -138,7 +139,7 @@ class StringLocalizer {
     // Once for all files, rather than a write and format per file
     await writer.write(contents);
     return StringRewrite(
-      action: AppStrings.localized,
+      action: LocalizationStrings.localized,
       rewritten: localized,
       changedFiles: contents.keys.toList(),
       skipped: skipped,
@@ -203,8 +204,9 @@ class StringLocalizer {
     final template = await arb.read(templatePath);
     if (template == null) {
       throw Exception(
-        'No valid ${p.relative(templatePath, from: projectPath)}: '
-        'set up localization first',
+        LocalizationStrings.noValidTemplatePathSetUpLocalization(
+          p.relative(templatePath, from: projectPath),
+        ),
       );
     }
     return template;

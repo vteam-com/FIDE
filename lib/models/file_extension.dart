@@ -11,6 +11,10 @@ String fileExtensionOf(String filePath) {
   return extension.isEmpty ? '' : extension.substring(1).toLowerCase();
 }
 
+/// Whether [filePath] names Dart source, by its extension.
+bool isDartPath(String filePath) =>
+    fileExtensionOf(filePath) == FileExtension.dart;
+
 /// The file extensions FIDE names in more than one place, lowercase and
 /// without their dot, as [fileExtensionOf] gives them: the one registry
 /// `AssetKind` groups assets by and `FileTypeUtils` opens files by.
@@ -41,6 +45,9 @@ abstract final class FileExtension {
 
   /// Markdown.
   static const String md = 'md';
+
+  /// Markdown, long form.
+  static const String markdown = 'markdown';
 
   /// PNG image.
   static const String png = 'png';

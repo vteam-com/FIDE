@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/lookup_field.dart';
 
@@ -6,7 +7,7 @@ import 'package:fide/models/lookup_field.dart';
 /// and why the others cannot.
 class LookupPlan {
   /// Reason for strings other fixes take or no field was looked for.
-  static const String notAsked = 'only takes strings without a BuildContext';
+  static const String notAsked = LocalizationStrings.onlyTakesStringsWithoutA;
 
   /// Creates the plan of [candidates] and [rejected].
   const LookupPlan({this.candidates = const {}, this.rejected = const {}});

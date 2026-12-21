@@ -24,18 +24,18 @@ class RecentFilesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final paths = ref.watch(recentFilesProvider);
     if (paths.isEmpty) {
-      return const EmptyState(message: AppStrings.noFileSelected);
+      return const EmptyState(message: EditorStrings.noFileSelected);
     }
     final rootPath = ref.watch(currentProjectPathProvider);
     return PanelScrollView(
       children: [
         SectionPanel(
-          title: AppStrings.recentFiles,
+          title: EditorStrings.recentFiles,
           icon: Icons.history,
           count: paths.length,
           isExpanded: true,
           rightWidget: CompactTextButton(
-            label: AppStrings.reopenAll,
+            label: EditorStrings.reopenAll,
             onPressed: () => unawaited(reopenFiles(ref.read, paths)),
           ),
           child: Column(

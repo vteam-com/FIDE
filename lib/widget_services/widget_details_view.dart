@@ -32,7 +32,7 @@ class WidgetDetailsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final inspector = ref.watch(widgetInspectorProvider(platform));
     final node = inspector.selected;
-    if (node == null) return const EmptyLabel(AppStrings.inspectorNoPick);
+    if (node == null) return const EmptyLabel(RunStrings.inspectorNoPick);
     final location = node.location;
     final details = inspector.details;
     final layout = details == null ? const <String>[] : _layoutOf(details);
@@ -56,7 +56,7 @@ class WidgetDetailsView extends ConsumerWidget {
             IssueRow(issue),
         ],
         if (details == null)
-          const EmptyLabel(AppStrings.inspectorReadingDetails)
+          const EmptyLabel(RunStrings.inspectorReadingDetails)
         else ...[
           if (layout.isNotEmpty)
             TreeRow(
@@ -79,17 +79,17 @@ class WidgetDetailsView extends ConsumerWidget {
     final flexFactor = details.flexFactor;
     return [
       if (width != null && height != null)
-        AppStrings.widgetSize(_dimension(width), _dimension(height)),
+        RunStrings.widgetSize(_dimension(width), _dimension(height)),
       ?details.constraints,
       if (flexFactor != null)
-        AppStrings.widgetFlex(flexFactor, details.flexFit ?? ''),
+        RunStrings.widgetFlex(flexFactor, details.flexFit ?? ''),
     ];
   }
 
   /// [value] in logical pixels, without a decimal when whole, `∞` when
   /// unbounded.
   static String _dimension(double value) => !value.isFinite
-      ? AppStrings.unbounded
+      ? RunStrings.unbounded
       : value == value.roundToDouble()
       ? value.toInt().toString()
       : value.toStringAsFixed(_sizeDecimals);

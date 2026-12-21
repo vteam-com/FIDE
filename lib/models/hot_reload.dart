@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_status.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
@@ -9,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 enum HotReload {
   /// Hot reload: the app runs the saved code and keeps its state.
   reload(
-    'Hot Reload',
+    RunStrings.hotReload,
     Icons.bolt,
     AppShortcut.hotReload,
     ActionStatus.reloading,
@@ -17,7 +18,7 @@ enum HotReload {
 
   /// Hot restart: the app starts over on the saved code, its state reset.
   restart(
-    'Hot Restart',
+    RunStrings.hotRestart,
     AppIcon.restart,
     AppShortcut.hotRestart,
     ActionStatus.restarting,

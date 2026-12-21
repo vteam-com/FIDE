@@ -86,11 +86,13 @@ abstract final class CoverageActions {
     return _run(context, ref, label, (runner, task) async {
       final names = [
         for (final gap in gaps)
-          '${gap.name} in ${p.relative(gap.location.path, from: root)}',
+          AppStrings.findingsInFiles(
+            gap.name,
+            p.relative(gap.location.path, from: root),
+          ),
       ].join(', ');
       final confirmed = await task.confirm(
-        'Wraps $names in coverage:ignore comments, so coverage reports '
-        'leave them out: only the running app calls an entry point.',
+        TestStrings.wrapsNamesInCoverageIgnoreComments(names),
         confirmLabel: label,
       );
       if (!confirmed || task.isCancelled) return null;
@@ -110,10 +112,9 @@ abstract final class CoverageActions {
     final label = CoverageGapKind.untestedWidget.actionLabel;
     return _run(context, ref, label, (runner, task) async {
       final confirmed = await task.confirm(
-        'Writes a test pumping each widget of ${files.length.count(AppStrings.fileNoun)} '
-        'no test imports, built with sample arguments as its preview is, '
-        "checking it builds. The tests go in each file's mirror under "
-        'test/.',
+        TestStrings.writesATestPumpingEachWidget(
+          files.length.count(AppStrings.fileNoun),
+        ),
         confirmLabel: label,
       );
       if (!confirmed || task.isCancelled) return null;

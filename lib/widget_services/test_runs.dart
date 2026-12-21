@@ -66,7 +66,7 @@ abstract final class TestRuns {
   }) async {
     final runner = ref.read(commandRunnerProvider.notifier);
     if (ref.read(commandRunnerProvider).isAnyRunning(ids)) {
-      MessageBox.showInfo(context, 'Tests are already running');
+      MessageBox.showInfo(context, TestStrings.testsAreAlreadyRunning);
       return;
     }
     final tests = ref.read(testRunnerProvider);
@@ -77,20 +77,23 @@ abstract final class TestRuns {
       id,
       logKey: logKey,
       startMessages: [
-        'Running flutter test${select == null ? ' with coverage' : ''}',
+        TestStrings.runningFlutterTestValue(
+          select == null ? TestStrings.withCoverage : '',
+        ),
       ],
       command: (output) => tests.run(projectPath, output, select: select),
-      successMessage: AppStrings.testsCompletedSuccessfully,
-      failureMessage: (exitCode) => 'Tests failed with exit code $exitCode',
-      errorPrefix: 'Test error: ',
+      successMessage: TestStrings.testsCompletedSuccessfully,
+      failureMessage: (exitCode) =>
+          TestStrings.testsFailedWithExitCodeExitCode(exitCode),
+      errorPrefix: TestStrings.testError,
     );
     // Even a failed run writes the report
     if (select == null) container.invalidate(coverageProvider);
     if (!context.mounted) return;
     if (succeeded) {
-      MessageBox.showSuccess(context, AppStrings.testsCompletedSuccessfully);
+      MessageBox.showSuccess(context, TestStrings.testsCompletedSuccessfully);
     } else {
-      MessageBox.showError(context, 'Some tests failed');
+      MessageBox.showError(context, TestStrings.someTestsFailed);
     }
   }
 

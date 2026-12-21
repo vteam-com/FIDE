@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/status_tone.dart';
@@ -40,7 +41,7 @@ class DebugBreakpointList extends ConsumerWidget {
             actions: [
               CompactIconButton(
                 icon: AppIcon.remove,
-                tooltip: 'Remove Breakpoint',
+                tooltip: RunStrings.removeBreakpoint,
                 onPressed: () => ref
                     .read(breakpointsProvider.notifier)
                     .remove(location.path, location.line),

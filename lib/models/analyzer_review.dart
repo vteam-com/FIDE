@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 /// is how the choice is saved.
 enum AnalyzerReview implements SubTabView {
   /// The files outside the folder their kind belongs in.
-  layout('File Layout', Icons.drive_file_move_outline),
+  layout(AnalyzerStrings.fileLayout, Icons.drive_file_move_outline),
 
   /// The widget settings the project writes more than once.
-  repeated('Repeated Widget Settings', Icons.repeat),
+  repeated(AnalyzerStrings.repeatedWidgetSettings, Icons.repeat),
 
   /// The dialogs the views build themselves.
-  dialogs('Dialogs in Views', Icons.chat_bubble_outline);
+  dialogs(AnalyzerStrings.dialogsInViews, Icons.chat_bubble_outline);
 
   const AnalyzerReview(this.label, this.icon);
 

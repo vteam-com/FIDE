@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/file_type_utils.dart';
@@ -20,7 +21,7 @@ class CodeFormatter {
   static const String jsonIndent = '  ';
 
   /// The file types [format] handles, for messages.
-  static const String supportedDescription = 'Dart, JSON, and ARB';
+  static const String supportedDescription = EditorStrings.dartJsonAndArb;
 
   /// Name start of the hidden copy [formatAllOrKeep] formats beside a file,
   /// where `dart format` finds the same language version and settings.
@@ -52,7 +53,7 @@ class CodeFormatter {
 
   /// Whether [filePath] is formatted as JSON.
   static bool _isJson(String filePath) =>
-      _jsonExtensions.contains(FileTypeUtils.extensionOf(filePath));
+      _jsonExtensions.contains(fileExtensionOf(filePath));
 
   /// Returns [content] formatted as the kind of file [filePath] names;
   /// throws with the tool's message when it can't be formatted.

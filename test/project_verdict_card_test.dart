@@ -9,9 +9,10 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widget_services/project_verdict_card.dart';
 import 'package:fide/widgets/score_ring.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 /// A column narrower than the verdict beside the ring, as when both side
 /// panels are expanded.
@@ -42,16 +43,11 @@ const ProjectVerdict _verdict = ProjectVerdict(
 
 /// Pumps [child] in a column [width] wide.
 Future<void> _pumpAt(WidgetTester tester, double width, Widget child) =>
-    tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(width: width, child: child),
-            ),
-          ),
-        ),
+    pumpApp(
+      tester,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: width, child: child),
       ),
     );
 
@@ -61,7 +57,7 @@ void main() {
     await _pumpAt(tester, _narrowWidth, const ProjectVerdictCard(_verdict));
 
     final ring = tester.getRect(find.byType(ScoreRing));
-    final verdict = tester.getRect(find.text(AppStrings.needsAttention));
+    final verdict = tester.getRect(find.text(QualityStrings.needsAttention));
     expect(verdict.top, greaterThanOrEqualTo(ring.bottom));
     // The headline fits on its line
     expect(verdict.height, lessThan(ring.height));
@@ -71,7 +67,7 @@ void main() {
     await _pumpAt(tester, _wideWidth, const ProjectVerdictCard(_verdict));
 
     final ring = tester.getRect(find.byType(ScoreRing));
-    final verdict = tester.getRect(find.text(AppStrings.needsAttention));
+    final verdict = tester.getRect(find.text(QualityStrings.needsAttention));
     expect(verdict.left, greaterThanOrEqualTo(ring.right));
   });
 

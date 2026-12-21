@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 /// Where the reply's file reference points.
 const SourceLocation _place = SourceLocation('/project/lib/cart.dart', 12);
 
@@ -31,15 +33,10 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Scaffold(
-            body: AiReplyText(reply: reply, linksCode: linksCode),
-          ),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      AiReplyText(reply: reply, linksCode: linksCode),
+      container: container,
     );
     await tester.pumpAndSettle();
     return container;

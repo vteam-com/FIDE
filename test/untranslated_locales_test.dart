@@ -6,19 +6,20 @@ import 'package:fide/services/code_review.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_untranslated_');
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_untranslated_');
-    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync(
+    File(p.join(project().path, 'pubspec.yaml')).writeAsStringSync(
       'name: demo\ndependencies:\n  flutter:\n    sdk: flutter\n'
       'flutter:\n  generate: true\n',
     );
-    void arb(String locale, Map<String, Object> content) =>
-        File(p.join(project.path, 'lib', 'l10n', 'app_$locale.arb'))
-          ..createSync(recursive: true)
-          ..writeAsStringSync(jsonEncode(content));
+    void arb(String locale, Map<String, Object> content) => writeFile(
+      p.join(project().path, 'lib', 'l10n', 'app_$locale.arb'),
+      jsonEncode(content),
+    );
     arb('en', {
       '@@locale': 'en',
       'appTitle': 'Fala',
@@ -30,10 +31,8 @@ void main() {
     arb('es', {'@@locale': 'es', 'hello': 'Hello'});
   });
 
-  tearDown(() => project.deleteSync(recursive: true));
-
   test('fCheck leaves out the keys marked not to translate', () async {
-    final metrics = await const CodeReview().analyze(project.path);
+    final metrics = await const CodeReview().analyze(project().path);
 
     expect(untranslatedLocalesByKey(metrics), {
       'hello': {'es'},

@@ -39,7 +39,7 @@ class AppIconsPanel extends ConsumerWidget {
   final String projectPath;
 
   /// The title of the task regenerating the icons.
-  static const String _regenerateTitle = 'Regenerate App Icons';
+  static const String _regenerateTitle = QualityStrings.regenerateAppIcons;
 
   /// Image formats the fixer reads.
   static const List<String> _masterExtensions = [
@@ -63,9 +63,11 @@ class AppIconsPanel extends ConsumerWidget {
           CenterView.appIcons,
           analysis: appIconReviewProvider,
           subTitle: issues.isEmpty
-              ? 'Every platform icon checks out'
-              : '${issues.length.count(AppStrings.problemNoun)} on '
-                    '${review!.brokenPlatformCount.count('platform')}',
+              ? QualityStrings.everyPlatformIconChecksOut
+              : AppStrings.problemsOnPlatforms(
+                  issues.length.count(AppStrings.problemNoun),
+                  review!.brokenPlatformCount.count('platform'),
+                ),
         ),
         _masterCard(
           context,
@@ -95,11 +97,11 @@ class AppIconsPanel extends ConsumerWidget {
     final readable = master != null && master.isReadable ? master.path : null;
     return ActionCard(
       icon: Icons.image_outlined,
-      title: 'Master image',
-      description:
-          'Fixes generate every icon from this image: at least '
-          '${AppIconMaster.recommendedSize}×'
-          '${AppIconMaster.recommendedSize} px, square, PNG.',
+      title: QualityStrings.masterImage,
+      description: QualityStrings.fixesGenerateEveryIconFromThis(
+        AppIconMaster.recommendedSize,
+        AppIconMaster.recommendedSize,
+      ),
       action: ButtonWrap(
         children: [
           SecondaryButton(
@@ -150,23 +152,26 @@ class AppIconsPanel extends ConsumerWidget {
     spacing: AppSpacing.tiny,
     children: [
       if (master == null)
-        Text('No image yet: choose one', style: AppTextStyle.secondary(context))
+        Text(
+          QualityStrings.noImageYetChooseOne,
+          style: AppTextStyle.secondary(context),
+        )
       else
         PathText(master.path, rootPath: projectPath, selectable: true),
       if (master != null && master.isReadable)
         Text(
-          '${master.width}×${master.height} px',
+          AppStrings.widthHeightPx(master.width, master.height),
           style: AppTextStyle.secondary(context),
         ),
       if (master?.isTooSmall ?? false)
         StatusIndicator.tone(
           StatusTone.warning,
-          label: 'Smaller than the largest icons: they will blur',
+          label: QualityStrings.smallerThanTheLargestIcons,
         ),
       if (master?.isNotSquare ?? false)
         StatusIndicator.tone(
           StatusTone.warning,
-          label: 'Not square: the center square is used',
+          label: QualityStrings.notSquareTheCenterSquare,
         ),
     ],
   );
@@ -202,7 +207,10 @@ class AppIconsPanel extends ConsumerWidget {
         spacing: AppSpacing.large,
         children: [
           if (!platform.hasIssues)
-            StatusIndicator.tone(StatusTone.success, label: 'No issues')
+            StatusIndicator.tone(
+              StatusTone.success,
+              label: QualityStrings.noIssues,
+            )
           else
             for (final issue in platform.issues)
               StatusIndicator.tone(
@@ -265,7 +273,7 @@ class AppIconsPanel extends ConsumerWidget {
   /// Lets the user pick the master image, starting in the project folder.
   Future<void> _chooseMaster(WidgetRef ref, String projectPath) async {
     final picked = await FilePicker.pickFile(
-      dialogTitle: 'Master image for the app icons',
+      dialogTitle: QualityStrings.masterImageForTheApp,
       initialDirectory: projectPath,
       type: FileType.custom,
       allowedExtensions: _masterExtensions,
@@ -292,7 +300,7 @@ class AppIconsPanel extends ConsumerWidget {
     await BlockingTaskDialog.runToOutcome(
       context,
       title: _regenerateTitle,
-      step: 'Reading the master image…',
+      step: QualityStrings.readingTheMasterImage,
       run: (task) => controller.fix(
         projectPath,
         platforms,

@@ -16,7 +16,9 @@ class FixStatesHandler implements QuickFixHandler {
   Future<QuickFixOutcome?> run(QuickFixRequest request) async {
     final metrics = await request.metrics();
     final findings = metrics.widgetStateIssues;
-    if (findings.isEmpty) return _nothingToDo('Every State is in place');
+    if (findings.isEmpty) {
+      return _nothingToDo(QualityStrings.everyStateIsInPlace);
+    }
     final widgetFiles = {
       for (final finding in findings)
         if (finding.isFixableByCode)
@@ -26,25 +28,29 @@ class FixStatesHandler implements QuickFixHandler {
     splits.skipped.addAll([
       for (final finding in findings)
         if (!finding.isFixableByCode && !finding.isInTest)
-          '${p.basename(finding.filePath)}: ${finding.state} is in another '
-              'library than ${finding.widget}; move it by hand',
+          QualityStrings.filePathStateIsInAnotherLibrary(
+            p.basename(finding.filePath),
+            finding.state,
+            finding.widget,
+          ),
     ]);
     if (widgetFiles.isNotEmpty &&
         !await request.confirm(
-          'Fix the States of ${widgetFiles.length.count('widget file')}, '
-          'and the tests reaching into them? '
-          '${QuickFix.fixStates.purpose.capitalized}.',
+          QualityStrings.fixTheStatesOfWidgetFilesAnd(
+            widgetFiles.length.count(QualityStrings.widgetFile),
+            QuickFix.fixStates.purpose.capitalized,
+          ),
         )) {
       return null;
     }
     await splits.run(
       widgetFiles,
-      verb: 'Fixing the States of',
+      verb: QualityStrings.fixingTheStatesOf,
       statesOnly: true,
     );
     return splits.outcome(
       splits.results.isEmpty
-          ? 'Fixed no State'
+          ? QualityStrings.fixedNoState
           : splits.results.map((result) => result.summary).join('; '),
     );
   }

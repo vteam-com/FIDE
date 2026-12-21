@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/widget_services/app_icon_slot_tile.dart';
 import 'package:fide/widget_services/ico_frame_image.dart';
@@ -5,9 +6,10 @@ import 'package:fide/widgets/app_icon_image.dart';
 import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 void main() {
   const iconPath = 'ios/Runner/Assets.xcassets/AppIcon.appiconset/40.png';
@@ -24,19 +26,14 @@ void main() {
     bool isSelected = false,
     VoidCallback? onTap,
     VoidCallback? onDoubleTap,
-  }) => tester.pumpWidget(
-    ProviderScope(
-      child: MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: AppIconSlotTile(
-              slot: slot,
-              isSelected: isSelected,
-              onTap: onTap,
-              onDoubleTap: onDoubleTap,
-            ),
-          ),
-        ),
+  }) => pumpApp(
+    tester,
+    Center(
+      child: AppIconSlotTile(
+        slot: slot,
+        isSelected: isSelected,
+        onTap: onTap,
+        onDoubleTap: onDoubleTap,
       ),
     ),
   );
@@ -49,7 +46,10 @@ void main() {
     );
 
     expect(find.text('20pt @2x'), findsOneWidget);
-    expect(find.text('$slotSize×$slotSize px'), findsOneWidget);
+    expect(
+      find.text(AppStrings.widthHeightPx(slotSize, slotSize)),
+      findsOneWidget,
+    );
     expect(find.byIcon(emptyGlyph), findsOneWidget);
     expect(find.byType(StatusIndicator), findsOneWidget);
     expect(find.byTooltip('No file assigned\nEmpty'), findsOneWidget);
@@ -91,7 +91,10 @@ void main() {
         isFilled: true,
       ),
     );
-    expect(find.text('$fileSize×$fileSize px'), findsOneWidget);
+    expect(
+      find.text(AppStrings.widthHeightPx(fileSize, fileSize)),
+      findsOneWidget,
+    );
 
     await pump(
       tester,

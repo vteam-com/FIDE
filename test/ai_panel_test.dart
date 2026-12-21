@@ -9,7 +9,6 @@ import 'package:fide/widgets/message_box.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:fide/models/ollama_model.dart';
-import 'package:fide/models/ollama_step.dart';
 import 'package:fide/panels/right/ai_panel.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
 import 'package:fide/providers/ai_prompt_quote.dart';
@@ -23,22 +22,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_chat_model.dart';
-
-/// An Ollama setup found ready, without checking the machine, recording
-/// the models picked instead of downloading them.
-class _Ready extends OllamaStatusNotifier {
-  /// Tags of the models picked, in order.
-  static final List<String> picked = [];
-
-  @override
-  Future<OllamaStep> build() async => OllamaStep.ready;
-
-  @override
-  Future<String?> use(String tag) async {
-    picked.add(tag);
-    return null;
-  }
-}
+import 'fake_ollama.dart';
+import 'widget_test_support.dart';
 
 /// Tag of the model the panel answers with.
 final String _mimo = LocalModel.defaultModel.tag;
@@ -58,7 +43,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         chatModelProvider.overrideWithValue(model),
-        ollamaStatusProvider.overrideWith(_Ready.new),
+        ollamaStatusProvider.overrideWith(ReadyOllamaStatus.new),
         ollamaModelProvider.overrideWithValue(
           OllamaModel(
             name: _mimo,
@@ -70,12 +55,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: Scaffold(body: AIPanel())),
-      ),
-    );
+    await pumpApp(tester, const AIPanel(), container: container);
     await tester.pumpAndSettle();
     return container;
   }
@@ -142,7 +122,7 @@ void main() {
   testWidgets('downloads the model named, as pasted from ollama.com', (
     tester,
   ) async {
-    _Ready.picked.clear();
+    ReadyOllamaStatus.picked.clear();
     await pump(tester, FakeChatModel());
 
     await tester.tap(find.text(LocalModel.mimo.label));
@@ -159,12 +139,12 @@ void main() {
     await tester.tap(find.text('Download'));
     await tester.pumpAndSettle();
 
-    expect(_Ready.picked, ['flint-1.1']);
+    expect(ReadyOllamaStatus.picked, ['flint-1.1']);
   });
 
   testWidgets('lists the model in use, the others downloaded, then those '
       'recommended', (tester) async {
-    _Ready.picked.clear();
+    ReadyOllamaStatus.picked.clear();
     await pump(tester, FakeChatModel());
 
     await tester.tap(find.text(LocalModel.mimo.label));
@@ -193,7 +173,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(LocalModel.qwen38.label));
     await tester.pumpAndSettle();
-    expect(_Ready.picked, [_llama, LocalModel.qwen38.tag]);
+    expect(ReadyOllamaStatus.picked, [_llama, LocalModel.qwen38.tag]);
   });
 
   testWidgets('shows the reply as it streams in', (tester) async {
@@ -236,15 +216,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: AiTranscriptEntry(
-            message: ChatMessage(
-              content: '🔧 check_build',
-              isUser: false,
-              isProgress: true,
-              timestamp: DateTime.now(),
-            ),
+      appOf(
+        AiTranscriptEntry(
+          message: ChatMessage(
+            content: '🔧 check_build',
+            isUser: false,
+            isProgress: true,
+            timestamp: DateTime.now(),
           ),
         ),
       ),

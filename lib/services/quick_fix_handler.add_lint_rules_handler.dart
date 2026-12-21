@@ -17,12 +17,12 @@ class AddLintRulesHandler implements QuickFixHandler {
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
     final projectPath = request.projectPath;
-    request.onProgress?.call(AppStrings.addingLintRules);
+    request.onProgress?.call(QualityStrings.addingLintRules);
     final package = await _add(projectPath);
     if (package == null) {
-      return _nothingToDo(AppStrings.projectLintsAlready);
+      return _nothingToDo(QualityStrings.projectLintsAlready);
     }
-    request.onProgress?.call(AppStrings.applyingDartFixes);
+    request.onProgress?.call(QualityStrings.applyingDartFixes);
     final codes = await _unclaimedFixableCodes(_fixer, projectPath);
     // No code is every code to `dart fix`: never run it so
     final fixed = codes.isEmpty
@@ -32,9 +32,11 @@ class AddLintRulesHandler implements QuickFixHandler {
     final paths = ProjectPaths(projectPath);
     return (
       summary: [
-        'Added $package',
+        QualityStrings.addedPackage(package),
         if (fixed.isNotEmpty)
-          'dart fix fixed ${fixed.length.count(AppStrings.fileNoun)}',
+          QualityStrings.dartFixFixedFiles(
+            fixed.length.count(AppStrings.fileNoun),
+          ),
       ].join(AppStrings.factSeparator),
       changedFiles: [
         paths.analysisOptions,

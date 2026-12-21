@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/image_diff.dart';
@@ -56,7 +57,10 @@ class _EditorScreenImageDiffViewState
         final versions = snapshot.data;
         if (snapshot.hasError) {
           return EmptyState.error(
-            message: ReadableError.failed('get the diff', snapshot.error!),
+            message: ReadableError.failed(
+              EditorStrings.getTheDiff,
+              snapshot.error!,
+            ),
           );
         }
         if (versions == null) return const LoadingPlaceholder();

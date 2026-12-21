@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'notifier_container.dart';
+import 'test_files.dart';
 
 /// Checks for a fully set up project.
 const LocalizationChecks _complete = LocalizationChecks(
@@ -110,7 +111,7 @@ class FakeL10nGenerator extends L10nGenerator {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_l10n_ctrl_');
   late FakeActions actions;
   late FakeLocalizationSetup service;
   late LocalizationController controller;
@@ -139,20 +140,17 @@ void main() {
   }
 
   setUp(() async {
-    project = Directory.systemTemp.createTempSync('fide_l10n_ctrl_');
-    Directory('${project.path}/lib/l10n').createSync(recursive: true);
-    File('${project.path}/lib/l10n/app_en.arb').writeAsStringSync(
+    Directory('${project().path}/lib/l10n').createSync(recursive: true);
+    File('${project().path}/lib/l10n/app_en.arb').writeAsStringSync(
       '{"hello": "Hello", "hi": "Hello", '
       '"@hi": {"description": "A greeting"}}',
     );
-    File('${project.path}/lib/l10n/app_fr.arb')
+    File('${project().path}/lib/l10n/app_fr.arb')
         .writeAsStringSync('{"hello": "Bonjour"}');
     actions = FakeActions();
     service = FakeLocalizationSetup(actions);
-    controller = await controllerFor(project.path);
+    controller = await controllerFor(project().path);
   });
-
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('reload inspects once and loads the ARB files', () async {
     await controller.reload();
@@ -249,7 +247,7 @@ void main() {
     expect(controller.state.locales, ['en']);
   });
 
-  test('without a project, actions do nothing', () async {
+  test('without a project(), actions do nothing', () async {
     final idle = await controllerFor(null);
 
     expect(await idle.wireApp(), isNull);

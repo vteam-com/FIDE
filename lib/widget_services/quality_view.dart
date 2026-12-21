@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/widget_services/output_panel.dart';
 import 'package:fide/widget_services/project_quality_card.dart';
@@ -19,7 +20,9 @@ class QualityView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final quality = ref.watch(projectQualityProvider);
     if (quality == null) {
-      return const EmptyState(message: 'Analyzing the project’s quality…');
+      return const EmptyState(
+        message: QualityStrings.analyzingTheProjectSQuality,
+      );
     }
     return PanelScrollView(
       children: [
@@ -27,7 +30,7 @@ class QualityView extends ConsumerWidget {
         if (ref.watch(dartAnalysisProvider).value case final analysis?
             when !identical(analysis, ref.watch(clearedDartAnalysisProvider)))
           OutputPanel(
-            title: 'dart analyze',
+            title: QualityStrings.dartAnalyze,
             text: analysis.output,
             onClear: () =>
                 ref.read(clearedDartAnalysisProvider.notifier).set(analysis),

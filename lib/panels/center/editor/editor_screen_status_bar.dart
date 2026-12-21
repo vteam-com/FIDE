@@ -73,14 +73,14 @@ class EditorScreenStatusBar extends StatelessWidget {
       child: Row(
         children: [
           if (showDiffView)
-            const Text('Diff View', style: AppTextStyle.caption)
+            const Text(EditorStrings.diffView, style: AppTextStyle.caption)
           else ...[
             CompactIconButton(
               icon: regionsExpanded ? Icons.unfold_less : Icons.unfold_more,
               onPressed: onToggleAllRegions,
               tooltip: regionsExpanded
-                  ? 'Collapse All Regions'
-                  : 'Expand All Regions',
+                  ? EditorStrings.collapseAllRegions
+                  : EditorStrings.expandAllRegions,
             ),
             const SizedBox(width: AppSpacing.medium),
             Text(_caretFacts, style: AppTextStyle.caption),
@@ -108,9 +108,10 @@ class EditorScreenStatusBar extends StatelessWidget {
 
   /// The caret's place, then the selected match among the search's.
   String get _caretFacts => [
-    'Ln $currentLineNumber',
-    'Col $currentColumnNumber',
-    if (matchCount > 0) '${currentMatchIndex + 1} of $matchCount',
+    EditorStrings.lnCurrentLineNumber(currentLineNumber),
+    EditorStrings.colCurrentColumnNumber(currentColumnNumber),
+    if (matchCount > 0)
+      EditorStrings.valueOfMatchCount(currentMatchIndex + 1, matchCount),
   ].join(AppStrings.factSeparator);
 
   /// [findings] on one line, ellipsized, in full on hover; empty space

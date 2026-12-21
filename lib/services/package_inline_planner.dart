@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_imports.dart';
@@ -49,16 +50,18 @@ class PackageInlinePlanner {
   /// thread.
   String? blockerOf(String projectPath, PackageUsage usage) {
     final name = usage.package;
-    final project = _pubspecIn(projectPath);
-    final package = _pubspecIn(usage.root);
-    if (project == null || package == null) return 'its pubspec is missing';
-    if (!project.dependencies.containsKey(name)) {
-      return 'it is not a dependency of the app';
+    final project = ProjectConfigReader.pubspecIn(projectPath);
+    final package = ProjectConfigReader.pubspecIn(usage.root);
+    if (project == null || package == null) {
+      return PackageStrings.itsPubspecIsMissing;
     }
-    if (usage.isUnused) return 'no file of the project imports it';
-    if (package.isPlugin) return 'it is a plugin, with native code';
-    if (package.bundlesFiles) return 'it bundles assets or fonts';
-    if (package.hasExecutables) return 'it has commands';
+    if (!project.dependencies.containsKey(name)) {
+      return PackageStrings.itIsNotADependency;
+    }
+    if (usage.isUnused) return PackageStrings.noFileOfTheProjectImportsIt;
+    if (package.isPlugin) return PackageStrings.itIsAPluginWith;
+    if (package.bundlesFiles) return PackageStrings.itBundlesAssetsOrFonts;
+    if (package.hasExecutables) return PackageStrings.itHasCommands;
     final missing = [
       for (final dependency in package.dependencies.keys)
         if (dependency != Pubspec.flutterKey &&
@@ -66,16 +69,18 @@ class PackageInlinePlanner {
           dependency,
     ];
     if (missing.isNotEmpty) {
-      return 'it depends on ${missing.join(', ')}, which the app does not';
+      return PackageStrings.itDependsOnMissingWhichThe(missing.join(', '));
     }
     if (_licenseOf(usage.root) case final license?
         when _permissiveLicenses.any(license.value.contains)) {
       return usage.reachedLines > AppMetric.inlinePackageMaxLines
-          ? 'the project uses ${usage.reachedLines} of its lines, over '
-                '${AppMetric.inlinePackageMaxLines}'
+          ? PackageStrings.theProjectUsesReachedLinesOfIts(
+              usage.reachedLines,
+              AppMetric.inlinePackageMaxLines,
+            )
           : null;
     }
-    return 'its license is not MIT, BSD or Apache';
+    return PackageStrings.itsLicenseIsNotMit;
   }
 
   /// The plan inlining the package [usage] describes into the project at
@@ -85,10 +90,12 @@ class PackageInlinePlanner {
   /// [blockerOf] says, or when the copy would add a Layers issue.
   PackageInlinePlan plan(String projectPath, PackageUsage usage) {
     if (blockerOf(projectPath, usage) case final reason?) {
-      throw PackageInlineException('${usage.package} is not inlined: $reason.');
+      throw PackageInlineException(
+        PackageStrings.packageIsNotInlinedReason(usage.package, reason),
+      );
     }
-    final app = _pubspecIn(projectPath)!;
-    final package = _pubspecIn(usage.root)!;
+    final app = ProjectConfigReader.pubspecIn(projectPath)!;
+    final package = ProjectConfigReader.pubspecIn(usage.root)!;
     final name = usage.package;
     final paths = ProjectPaths(projectPath);
     final relativeFolder = p.posix.join(DataKeys.thirdPartyFolder, name);
@@ -162,7 +169,7 @@ class PackageInlinePlanner {
     ).added;
     if (added.isNotEmpty) {
       throw PackageInlineException(
-        'Inlining would add a Layers issue: ${added.first.message}',
+        PackageStrings.inliningWouldAddALayersIssue(added.first.message),
       );
     }
   }
@@ -170,25 +177,14 @@ class PackageInlinePlanner {
   /// The URIs of [unit]'s imports and exports, their conditional ones
   /// included.
   static Iterable<StringLiteral> _directiveUris(CompilationUnit unit) => [
-    for (final directive
-        in unit.directives.whereType<NamespaceDirective>()) ...[
-      directive.uri,
-      for (final configuration in directive.configurations) configuration.uri,
-    ],
+    for (final directive in unit.directives.whereType<NamespaceDirective>())
+      ...uriLiteralsOf(directive),
   ];
 
   /// The edit writing [to] in place of the URI [uri] holds, its quotes
   /// kept.
   static TextEdit uriEdit(StringLiteral uri, String to) =>
       TextEdit.range(uri.offset + 1, uri.end - 1, to);
-
-  /// The pubspec.yaml in [folder]; null when it is missing.
-  static Pubspec? _pubspecIn(String folder) {
-    final yaml = ProjectConfigReader.readIfExistsSync(
-      p.join(folder, Pubspec.fileName),
-    );
-    return yaml == null ? null : Pubspec.parse(yaml);
-  }
 
   /// The license file of the package at [root], its text by its path;
   /// null when it has none.

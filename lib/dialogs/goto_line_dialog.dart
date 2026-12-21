@@ -13,9 +13,9 @@ class GotoLineDialog {
     final value = await MessageBox.promptForText(
       context,
       title: AppStrings.goToLine,
-      labelText: 'Line number',
-      hintText: 'Enter line number',
-      confirmLabel: 'Go',
+      labelText: EditorStrings.lineNumber,
+      hintText: EditorStrings.enterLineNumber,
+      confirmLabel: EditorStrings.go,
       keyboardType: TextInputType.number,
     );
     if (value == null || value.isEmpty) return;
@@ -24,7 +24,7 @@ class GotoLineDialog {
     if (lineNumber != null && lineNumber > 0) {
       editor.navigateToLine(lineNumber);
     } else if (context.mounted) {
-      MessageBox.showError(context, 'Please enter a valid line number');
+      MessageBox.showError(context, EditorStrings.pleaseEnterAValidLine);
     }
   }
 }

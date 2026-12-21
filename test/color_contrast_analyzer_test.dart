@@ -8,6 +8,8 @@ import 'package:fide/services/color_contrast_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// An app with a light theme only.
 const String _lightApp = '''
 void main() => runApp(MaterialApp(theme: ThemeData(), home: const Home()));
@@ -25,9 +27,7 @@ void main() => runApp(
 ColorContrastReport _analyze(String body, {String app = _lightApp}) {
   final folder = Directory.systemTemp.createTempSync('color_contrast_');
   addTearDown(() => folder.deleteSync(recursive: true));
-  File(p.join(folder.path, 'lib', 'main.dart'))
-    ..createSync(recursive: true)
-    ..writeAsStringSync('''
+  writeFile(p.join(folder.path, 'lib', 'main.dart'), '''
 $app
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -474,9 +474,7 @@ Container(
     test("reads a State's own context", () {
       final folder = Directory.systemTemp.createTempSync('color_contrast_');
       addTearDown(() => folder.deleteSync(recursive: true));
-      File(p.join(folder.path, 'lib', 'main.dart'))
-        ..createSync(recursive: true)
-        ..writeAsStringSync('''
+      writeFile(p.join(folder.path, 'lib', 'main.dart'), '''
 $_bothThemesApp
 class Home extends StatefulWidget {
   const Home({super.key});

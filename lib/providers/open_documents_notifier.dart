@@ -227,7 +227,7 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
   /// whose text couldn't be read.
   Future<void> save(String filePath, String content) async {
     if (_isUnreadable(filePath)) {
-      throw FileSystemException(AppStrings.unreadableNotSaved, filePath);
+      throw FileSystemException(EditorStrings.unreadableNotSaved, filePath);
     }
     await _reader.write(filePath, content);
     update(filePath, content: content, isDirty: false);
@@ -320,7 +320,7 @@ class OpenDocumentsNotifier extends Notifier<OpenDocuments> {
     } on IOException catch (e) {
       // Unreadable, or not UTF-8 text (a FileSystemException too)
       _logger.warning('File not read: $e');
-      return (content: AppStrings.fileNotLoaded, isUnreadable: true);
+      return (content: EditorStrings.fileNotLoaded, isUnreadable: true);
     }
   }
 

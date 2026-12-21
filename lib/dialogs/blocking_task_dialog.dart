@@ -40,7 +40,7 @@ class BlockingTaskDialog extends StatefulWidget {
   final QualityBaseline baseline;
 
   /// The step shown once Cancel was pressed, until the task stops.
-  static const String cancellingStep = 'Cancelling after this step…';
+  static const String cancellingStep = AppStrings.cancellingAfterThisStep;
 
   /// The task running.
   final BlockingTask task;

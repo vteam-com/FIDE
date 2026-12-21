@@ -52,10 +52,11 @@ class RepeatedSettingsList
     return ActionCard.finding(
       icon: _iconOf(finding.kind),
       title: finding.title,
-      description:
-          '${finding.locationCount.count(AppStrings.placeNoun)} in '
-          '${finding.fileCount.count(AppStrings.fileNoun)}'
-          '${finding.suggestion == null ? '' : ': ${finding.suggestion}'}',
+      description: AnalyzerStrings.placesInFilesValue(
+        finding.locationCount.count(AppStrings.placeNoun),
+        finding.fileCount.count(AppStrings.fileNoun),
+        finding.suggestion == null ? '' : ': ${finding.suggestion}',
+      ),
       fixes: [
         for (final fix in finding.fixes)
           FixAction(fix.label, () => _fix(context, ref, fix)),
@@ -77,8 +78,8 @@ class RepeatedSettingsList
   /// its tooltip.
   Widget _rowOf(RepeatedSettingsLocation location) {
     final (kind, note) = location.isInView
-        ? (CodeCategory.views, 'In a view')
-        : (CodeCategory.widgets, 'In a widget');
+        ? (CodeCategory.views, AnalyzerStrings.inAView)
+        : (CodeCategory.widgets, AnalyzerStrings.inAWidget);
     return FileLocationRow(
       name: location.className ?? p.basename(location.location.path),
       path: p.join(projectPath, location.location.path),
@@ -93,7 +94,7 @@ class RepeatedSettingsList
   String describe(RepeatedSettingsFindingKind kind) => kind.description;
 
   @override
-  String get emptyMessage => 'No repeated widget settings found';
+  String get emptyMessage => AnalyzerStrings.noRepeatedWidgetSettingsFound;
 
   @override
   Iterable<String> pathsOf(RepeatedSettingsFinding finding) => [
@@ -151,8 +152,8 @@ class RepeatedSettingsList
     ref,
     fix,
     key: key,
-    title: 'Extract Widget',
-    nameLabel: 'Widget name',
+    title: AnalyzerStrings.extractWidget,
+    nameLabel: AnalyzerStrings.widgetName,
     takenNames: review.takenNames,
     layers: review.graph,
     packageName: review.packageName,

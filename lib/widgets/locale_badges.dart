@@ -1,6 +1,8 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/language_catalog.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/locale_badge.dart';
@@ -24,7 +26,7 @@ class LocaleBadges extends StatelessWidget {
   });
 
   /// Label of the menu adding a locale.
-  static const String addLabel = 'Add locale';
+  static const String addLabel = LocalizationStrings.addLocale;
 
   /// The locale the app falls back to, which can't be removed, such as the
   /// template ARB file's; none when null.
@@ -48,10 +50,7 @@ class LocaleBadges extends StatelessWidget {
       for (final language in LanguageCatalog.names.keys)
         if (!locales.contains(language)) language,
     ];
-    return Wrap(
-      spacing: AppSpacing.medium,
-      runSpacing: AppSpacing.medium,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return ButtonWrap(
       children: [
         for (final locale in locales) _badge(locale),
         if (onAdd != null && missing.isNotEmpty)
@@ -84,7 +83,9 @@ class LocaleBadges extends StatelessWidget {
         badge,
         CompactIconButton(
           icon: AppIcon.delete,
-          tooltip: 'Remove ${LanguageCatalog.nameOf(locale)}',
+          tooltip: LocalizationStrings.removeNamed(
+            LanguageCatalog.nameOf(locale),
+          ),
           onPressed: () => onRemove(locale),
         ),
       ],

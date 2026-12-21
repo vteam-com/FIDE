@@ -5,6 +5,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_code_plan.dart';
@@ -50,7 +51,10 @@ class DeadCodeRemover {
   /// unused and formats them again; returns the changed files. Throws, writing nothing, when
   /// they don't compile.
   Future<List<String>> apply(DeadCodePlan plan) async {
-    final edited = await _writer.checked(plan.edited, 'Removing dead code');
+    final edited = await _writer.checked(
+      plan.edited,
+      QualityStrings.removingDeadCode,
+    );
     for (final path in plan.deleted) {
       await File(path).delete();
     }
@@ -149,7 +153,7 @@ class DeadCodeRemover {
         final user = names.userOf(removal.name, removal.path);
         if (user == null) continue;
         removals.remove(removal);
-        kept.add('${removal.where}: $user names it');
+        kept.add(QualityStrings.whereUserNamesIt(removal.where, user));
         changed = true;
       }
       if (changed) {
@@ -207,7 +211,7 @@ class DeadCodeRemover {
             .firstOrNull;
         if (keeping == null) continue;
         deleted.remove(path);
-        kept.add('$path: $keeping imports it');
+        kept.add(QualityStrings.pathKeepingImportsIt(path, keeping));
         changed = true;
       }
     }
@@ -231,20 +235,20 @@ class DeadCodeRemover {
       unit.accept(finder);
       final node = finder.found;
       if (node == null) {
-        kept.add('$where: not found');
+        kept.add(QualityStrings.whereNotFound(where));
         continue;
       }
       if (node is FormalParameter) {
-        kept.add('$where: a parameter, which its callers pass');
+        kept.add(QualityStrings.keptAsParameter(where));
         continue;
       }
       if (node is MethodDeclaration && _overrides(node)) {
-        kept.add('$where: an override');
+        kept.add(QualityStrings.whereAnOverride(where));
         continue;
       }
       final cut = DeadDeclarationCut.of(node, content);
       if (cut == null) {
-        kept.add('$where: declared with other variables');
+        kept.add(QualityStrings.keptWithOtherVariables(where));
         continue;
       }
       removals.add((

@@ -112,7 +112,7 @@ Future<void> applyFindingFix(
   await BlockingTaskDialog.runToOutcome(
     context,
     title: fix.label,
-    step: AppStrings.applyingTheFix,
+    step: QualityStrings.applyingTheFix,
     run: (task) async {
       if (!await task.confirm(finding.text, confirmLabel: fix.label)) {
         return null;

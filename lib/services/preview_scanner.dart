@@ -24,9 +24,6 @@ class PreviewScanner {
   /// The `Preview` argument setting a preview's size.
   static const String sizeArgument = 'size';
 
-  /// The return type of a function type alias that writes none.
-  static const String _void = 'void';
-
   /// Scans Dart [content]; [PreviewScan.empty] when it can't be parsed.
   PreviewScan scan(String content) {
     final CompilationUnit unit;
@@ -61,7 +58,7 @@ class PreviewScanner {
           typedefs[member.name.lexeme] = member.type.toSource();
         case FunctionTypeAlias():
           typedefs[member.name.lexeme] =
-              '${member.returnType?.toSource() ?? _void} '
+              '${member.returnType?.toSource() ?? CodeTaxonomy.voidType} '
               'Function${member.parameters.toSource()}';
         default:
       }
@@ -259,10 +256,7 @@ class PreviewScanner {
   /// its prefix and the names its `show` and `hide` combinators list.
   PreviewDirective _directive(String content, NamespaceDirective directive) {
     final start = directive.offset;
-    final literals = [
-      directive.uri,
-      for (final configuration in directive.configurations) configuration.uri,
-    ];
+    final literals = uriLiteralsOf(directive);
     final combinators = directive.combinators;
     final shows = combinators.whereType<ShowCombinator>();
     return PreviewDirective(

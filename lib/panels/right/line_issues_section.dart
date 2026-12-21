@@ -27,7 +27,7 @@ class LineIssuesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SectionPanel(
-      title: AppStrings.onThisLine,
+      title: QualityStrings.onThisLine,
       count: issues.fold<int>(0, (sum, issue) => sum + issue.findings.length),
       isExpanded: true,
       child: Column(

@@ -16,13 +16,15 @@ class DartFixHandler implements QuickFixHandler {
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
     final codes = await _codesFor(request.projectPath);
     // No code is every code to `dart fix`: never run it so
-    if (codes.isEmpty) return _nothingToDo(AppStrings.nothingLeftToFix);
+    if (codes.isEmpty) return _nothingToDo(QualityStrings.nothingLeftToFix);
     final changed = await _fixer.apply(request.projectPath, codes);
-    if (changed.isEmpty) return _nothingToDo(AppStrings.nothingLeftToFix);
+    if (changed.isEmpty) return _nothingToDo(QualityStrings.nothingLeftToFix);
     request.onFilesDone?.call(changed, succeeded: true);
     return (
-      summary:
-          '${_fix.label}: fixed ${changed.length.count(AppStrings.fileNoun)}',
+      summary: QualityStrings.fixLabelFixedFiles(
+        _fix.label,
+        changed.length.count(AppStrings.fileNoun),
+      ),
       changedFiles: changed,
     );
   }
@@ -44,6 +46,6 @@ Future<Set<String>> _unclaimedFixableCodes(
   String projectPath,
 ) async {
   final fixable = await fixer.fixableCodes(projectPath);
-  if (fixable == null) throw Exception('dart fix --dry-run failed');
+  if (fixable == null) throw Exception(QualityStrings.dartFixDryRunFailed);
   return fixable.difference(QuickFix.claimedDartCodes);
 }

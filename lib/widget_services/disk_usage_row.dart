@@ -1,9 +1,9 @@
-import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/byte_size.dart';
 import 'package:fide/models/percent_of.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
+import 'package:fide/widgets/facts_label.dart';
+import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +20,7 @@ class DiskUsageRow extends ConsumerWidget {
     required this.name,
     required this.bytes,
     required this.path,
-    this.icon = Icons.folder,
+    this.icon,
     this.wholeBytes,
     this.facts = const [],
     this.note,
@@ -38,8 +38,9 @@ class DiskUsageRow extends ConsumerWidget {
   /// absolute path: its tooltip and menu.
   final String path;
 
-  /// Its glyph: a folder's, unless it sums files.
-  final IconData icon;
+  /// Its glyph, such as a file's when it sums files; a folder's when
+  /// null.
+  final Widget? icon;
 
   /// The bytes of the whole the row is part of, telling its share; none
   /// when null.
@@ -61,20 +62,17 @@ class DiskUsageRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final whole = wholeBytes;
     return TreeRow(
-      icon: Icon(icon),
+      icon: icon ?? FileIconUtils.folder(),
       name: name,
       path: path,
       note: note,
       depth: depth,
       trailing: [
-        Text(
-          [
-            bytes.readableSize,
-            if (whole != null) '${percentOf(bytes, whole)}%',
-            ...facts,
-          ].join(AppStrings.factSeparator),
-          style: AppTextStyle.secondary(context),
-        ),
+        FactsLabel.only([
+          bytes.readableSize,
+          if (whole != null) '${percentOf(bytes, whole)}%',
+          ...facts,
+        ]),
       ],
       actions: actions,
       showMenuButton: true,

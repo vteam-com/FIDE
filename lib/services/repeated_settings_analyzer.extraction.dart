@@ -102,7 +102,7 @@ class _Extraction {
     };
     final importUri = WidgetExtraction.importUriIn(package, _widgetsFolder);
     return SourceFix(
-      'Extract widget…',
+      AnalyzerStrings.extractWidgetEllipsis,
       [for (final call in _group) _rewrite(call, fields, importUri)],
       created: {
         WidgetExtraction.pathIn(_widgetsFolder): _widgetCode(

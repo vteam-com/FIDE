@@ -66,7 +66,7 @@ class _ProjectTheme {
     // theme's scheme that can't be read is kept to tell where it is
     final themeSchemes = [
       for (final (theme, file) in collector.themes)
-        if (theme['colorScheme'] ??
+        if (theme[CodeTaxonomy.colorSchemeProperty] ??
                 (theme['colorSchemeSeed'] == null ? null : theme.node)
             case final Expression scheme)
           (scheme, fileOf[defaults.resolve(scheme).root] ?? file),
@@ -163,14 +163,14 @@ class _ProjectTheme {
               [(final file, final node), ...] => ColorSchemeSummary(
                 theme: themeName(isDark),
                 roles: ColorRoles.material3(isDark: isDark),
-                origin: "Can't be read here: Material 3's default is assumed",
+                origin: QualityStrings.cantBeReadHereMaterial,
                 path: file.path,
                 line: file.lineOf(node),
               ),
               [] => ColorSchemeSummary(
                 theme: themeName(isDark),
                 roles: ColorRoles.material3(isDark: isDark),
-                origin: "Material 3's default",
+                origin: QualityStrings.material3sDefault,
               ),
             },
           },
@@ -262,7 +262,7 @@ class _ProjectTheme {
         null => const [false, true],
       };
     }
-    final scheme = call['colorScheme'];
+    final scheme = call[CodeTaxonomy.colorSchemeProperty];
     final schemes = scheme == null
         ? const <_SchemeDefinition>[]
         : _SchemeDefinition.readAll(scheme, colors);

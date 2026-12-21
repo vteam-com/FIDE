@@ -1,18 +1,16 @@
 import 'dart:io';
 
 import 'package:code_forge/code_forge.dart';
-import 'package:fide/constants/core_constants.dart';
-import 'package:fide/panels/center/center_panel.dart';
 import 'package:fide/panels/center/editor/editor_screen.dart';
 import 'package:fide/panels/center/editor/editor_screen_header.dart';
 import 'package:fide/panels/center/editor/editor_screen_status_bar.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/git_diff_stats_provider.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'editor_test_support.dart';
 
 void main() {
   late Directory folder;
@@ -20,42 +18,17 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
-    // The editor reads the saved View as Markdown choice
-    SharedPreferences.setMockInitialValues({});
     folder = Directory.systemTemp.createTempSync('editor_rebuilds_');
     path = '${folder.path}/notes.md';
     File(path).writeAsStringSync('# Title\n\nSome text\n');
-    container = ProviderContainer(
-      overrides: [
-        // No git: the header shows no change counts
-        gitDiffStatsProvider.overrideWith((_, _) async => null),
-      ],
-    );
+    container = editorContainer();
   });
 
-  tearDown(() {
-    container.dispose();
-    folder.deleteSync(recursive: true);
-  });
+  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Shows the center panel with [path] open in the editor.
-  Future<void> pumpEditor(WidgetTester tester) async {
-    await tester.runAsync(
-      () => container.read(openDocumentsProvider.notifier).open(path),
-    );
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: Scaffold(body: CenterPanel())),
-      ),
-    );
-    // The editor loads its icon fonts from the assets for real, then
-    // relayouts for them
-    await tester.runAsync(
-      () => Future<void>.delayed(AppDuration.updateDebounce),
-    );
-    await tester.pump();
-  }
+  Future<void> showNotes(WidgetTester tester) =>
+      pumpEditor(tester, container, path);
 
   CodeForgeController code(WidgetTester tester) =>
       tester.widget<CodeForge>(find.byType(CodeForge)).controller!;
@@ -63,7 +36,7 @@ void main() {
   testWidgets('typing rebuilds neither the center panel nor the header', (
     tester,
   ) async {
-    await pumpEditor(tester);
+    await showNotes(tester);
 
     // The first edit marks the file unsaved, which the header shows
     code(tester).text = '# Title\n\nSome text!\n';
@@ -86,7 +59,7 @@ void main() {
   testWidgets('a caret move publishes nothing and updates the status bar', (
     tester,
   ) async {
-    await pumpEditor(tester);
+    await showNotes(tester);
     final states = <Object>[];
     container.listen(openDocumentsProvider, (_, next) => states.add(next));
     final header = tester.widget(find.byType(EditorScreenHeader));
@@ -111,7 +84,7 @@ void main() {
   ) async {
     final other = '${folder.path}/other.md';
     File(other).writeAsStringSync('# Other\n');
-    await pumpEditor(tester);
+    await showNotes(tester);
     code(tester).selection = const TextSelection.collapsed(offset: 11);
     await tester.pump();
 

@@ -20,9 +20,11 @@ class WidgetTestOutcome {
   /// One line for the user.
   String get summary => [
     if (written.isNotEmpty)
-      'Wrote tests for ${widgets.count(AppStrings.widgetNoun)} in '
-          '${written.length.count(AppStrings.fileNoun)}: Refresh to measure them.',
-    if (skipped.isNotEmpty) 'Skipped ${skipped.join(', ')}.',
-    if (failed.isNotEmpty) "Didn't compile: ${failed.join('; ')}.",
+      TestStrings.wroteTestsForWidgetsInFiles(
+        widgets.count(AppStrings.widgetNoun),
+        written.length.count(AppStrings.fileNoun),
+      ),
+    if (skipped.isNotEmpty) TestStrings.skippedSkipped(skipped.join(', ')),
+    if (failed.isNotEmpty) TestStrings.didntCompileFailed(failed.join('; ')),
   ].join(' ');
 }

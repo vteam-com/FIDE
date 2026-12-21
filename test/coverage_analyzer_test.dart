@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
@@ -8,25 +7,20 @@ import 'package:fide/services/coverage_harness.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-void main() {
-  late Directory project;
+import 'test_files.dart';
 
-  setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_coverage_');
-  });
-  tearDown(() => project.deleteSync(recursive: true));
+void main() {
+  final project = useTempDir('fide_coverage_');
 
   /// Writes [content] at the project-relative [path], modified at [at]
   /// when given.
   void write(String path, String content, {DateTime? at}) {
-    final file = File(p.join(project.path, path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    final file = writeFile(p.join(project().path, path), content);
     if (at != null) file.setLastModifiedSync(at);
   }
 
   /// The absolute path of the project-relative [path].
-  String pathOf(String path) => p.normalize(p.join(project.path, path));
+  String pathOf(String path) => p.normalize(p.join(project().path, path));
 
   final before = DateTime(2026);
   final after = DateTime(2026, 2);
@@ -34,7 +28,7 @@ void main() {
   test('without a report every file is not measured', () {
     write('lib/a.dart', 'int a() => 1;\n');
 
-    final report = const CoverageAnalyzer().analyze(project.path);
+    final report = const CoverageAnalyzer().analyze(project().path);
 
     expect(report.hasReport, isFalse);
     expect(report.notMeasured.map((file) => file.path), [pathOf('lib/a.dart')]);
@@ -64,7 +58,7 @@ DA:1,0
 end_of_record
 ''', at: DateTime(2026, 1, 2));
 
-    final report = const CoverageAnalyzer().analyze(project.path);
+    final report = const CoverageAnalyzer().analyze(project().path);
 
     expect(report.files.map((file) => (p.basename(file.path), file.state)), [
       ('a.dart', CoverageState.measured),
@@ -93,7 +87,7 @@ int c() => 1;
 ''');
     write('coverage/lcov.info', 'SF:lib/b.dart\nDA:1,1\nend_of_record\n');
 
-    final report = const CoverageAnalyzer().analyze(project.path);
+    final report = const CoverageAnalyzer().analyze(project().path);
 
     expect(report.ignoredPlaces, 3);
     expect(report.files.map((file) => p.basename(file.path)), ['b.dart']);
@@ -121,7 +115,7 @@ DA:7,0
 end_of_record
 ''', at: after);
 
-    final report = const CoverageAnalyzer().analyze(project.path);
+    final report = const CoverageAnalyzer().analyze(project().path);
 
     expect(report.gaps.map((gap) => gap.name), ['main', 'used']);
     expect(
@@ -140,10 +134,10 @@ end_of_record
     write('lib/a.dart', "part 'a_part.dart';\n", at: before);
     write('lib/a_part.dart', "part of 'a.dart';\n", at: before);
     write('lib/web.dart', "import 'dart:html';\n", at: before);
-    expect(const CoverageHarness().write(project.path), isNotNull);
+    expect(const CoverageHarness().write(project().path), isNotNull);
     write('coverage/lcov.info', '', at: after);
 
-    final report = const CoverageAnalyzer().analyze(project.path);
+    final report = const CoverageAnalyzer().analyze(project().path);
 
     expect(report.files.map((file) => (p.basename(file.path), file.state)), [
       ('a.dart', CoverageState.measured),

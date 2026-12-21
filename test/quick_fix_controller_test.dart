@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
 import 'open_project_helper.dart';
+import 'test_files.dart';
 
 /// A handler confirming once, then reporting [summary].
 class _ConfirmingHandler implements QuickFixHandler {
@@ -71,17 +72,14 @@ class _FakeTranslator extends ArbTranslator {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_quick_fix_');
   late ProviderContainer container;
   late List<(String, StatusTone)> notices;
   late _FakeTranslator translator;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_quick_fix_');
-    File('${project.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
-    File('${project.path}/lib/a.dart')
-      ..createSync(recursive: true)
-      ..writeAsStringSync('/// A.\nclass A {}\n');
+    File('${project().path}/pubspec.yaml').writeAsStringSync('name: sample\n');
+    writeFile('${project().path}/lib/a.dart', '/// A.\nclass A {}\n');
     notices = [];
     translator = _FakeTranslator();
     container = ProviderContainer(
@@ -103,12 +101,11 @@ void main() {
         ),
       ],
     );
-    openProjectAt(container, project.path);
+    openProjectAt(container, project().path);
   });
 
   tearDown(() {
     container.dispose();
-    project.deleteSync(recursive: true);
   });
 
   /// Applies [fix], confirming it, recording the messages in [notices].

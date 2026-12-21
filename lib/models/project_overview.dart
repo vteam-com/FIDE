@@ -1,8 +1,8 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
-import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/localization_data.dart';
+import 'package:fide/models/percent_of.dart';
 import 'package:fide/models/untranslated_locales.dart';
 
 /// What the center panel shows about the project when no file is open:
@@ -53,8 +53,5 @@ class ProjectOverview {
   /// estimate, no tests run.
   int get testReachPercent => code.totalLinesOfCode == 0
       ? 0
-      : (code.testConsumedLinesOfCode *
-                AppMetric.percent /
-                code.totalLinesOfCode)
-            .round();
+      : percentOf(code.testConsumedLinesOfCode, code.totalLinesOfCode);
 }

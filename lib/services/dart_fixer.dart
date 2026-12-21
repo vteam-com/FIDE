@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
@@ -95,7 +96,9 @@ class DartFixer {
       workingDirectory: projectPath,
     );
     if (result.exitCode != 0) {
-      throw Exception('dart fix failed: ${'${result.stderr}'.trim()}');
+      throw Exception(
+        QualityStrings.dartFixFailedValue('${result.stderr}'.trim()),
+      );
     }
     final changed = [
       for (final match in _fixedFile.allMatches('${result.stdout}'))

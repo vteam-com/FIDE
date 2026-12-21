@@ -4,18 +4,14 @@ import 'package:fide/services/coverage_harness.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-void main() {
-  late Directory project;
+import 'test_files.dart';
 
-  setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_harness_');
-  });
-  tearDown(() => project.deleteSync(recursive: true));
+void main() {
+  final project = useTempDir('fide_harness_');
 
   /// Writes [content] at the project-relative [path].
-  void write(String path, String content) => File(p.join(project.path, path))
-    ..createSync(recursive: true)
-    ..writeAsStringSync(content);
+  void write(String path, String content) =>
+      writeFile(p.join(project().path, path), content);
 
   test('imports every library the Dart VM loads, leaving out part files, '
       'generated code and what imports web-only libraries', () {
@@ -28,9 +24,9 @@ void main() {
     write('lib/uses_uses_web.dart', "import 'uses_web.dart';\n");
     write('lib/c.g.dart', 'int c() => 1;\n');
 
-    final path = const CoverageHarness().write(project.path);
+    final path = const CoverageHarness().write(project().path);
 
-    expect(path, CoverageHarness.pathIn(project.path));
+    expect(path, CoverageHarness.pathIn(project().path));
     final imports = [
       for (final line in File(path!).readAsLinesSync())
         if (line.startsWith("import 'package:app/")) line,
@@ -44,7 +40,7 @@ void main() {
   test('writes nothing without a package name', () {
     write('lib/a.dart', 'int a() => 1;\n');
 
-    expect(const CoverageHarness().write(project.path), isNull);
-    expect(File(CoverageHarness.pathIn(project.path)).existsSync(), isFalse);
+    expect(const CoverageHarness().write(project().path), isNull);
+    expect(File(CoverageHarness.pathIn(project().path)).existsSync(), isFalse);
   });
 }

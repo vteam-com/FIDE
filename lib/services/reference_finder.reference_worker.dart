@@ -149,7 +149,9 @@ class _ReferenceWorker {
     String content,
   ) async {
     if (!p.isWithin(_projectPath, filePath)) {
-      throw StateError('${p.basename(filePath)} isn\'t in the project');
+      throw StateError(
+        EditorStrings.filePathIsntInTheProject(p.basename(filePath)),
+      );
     }
     // Unsaved edits are analyzed as the file, so the offset lands on them
     final edited = content == _analysis.read(filePath)
@@ -157,15 +159,17 @@ class _ReferenceWorker {
         : {filePath: content};
     return _overlaid(edited, () async {
       final unit = await _resolvedUnit(filePath);
-      if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
+      if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
       final element = NameLocator.elementAt(unit.unit, offset);
-      if (element == null) throw StateError('No name to go to at the caret');
+      if (element == null) throw StateError(EditorStrings.noNameToGoTo);
       final place = _declarationOf(element);
       if (place != null) return place;
       final library = element.library?.uri;
       throw StateError(
-        '${element.displayName} is declared outside the project'
-        '${library == null ? '' : ', in $library'}',
+        EditorStrings.declaredOutsideTheProject(
+          element.displayName,
+          library == null ? '' : ', in $library',
+        ),
       );
     });
   }
@@ -207,9 +211,9 @@ class _ReferenceWorker {
   /// name there, or the project doesn't declare it as an outline entry.
   Future<_Target> _targetAtCaret(String filePath, int offset) async {
     final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
+    if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
     final element = NameLocator.elementAt(unit.unit, offset);
-    if (element == null) throw StateError('No name to rename at the caret');
+    if (element == null) throw StateError(EditorStrings.noNameToRenameAt);
     final declared = _declaredOf(element);
     final path = declared.firstFragment.libraryFragment?.source.fullName;
     final declaringUnit = path == null || !p.isWithin(_projectPath, path)
@@ -221,8 +225,7 @@ class _ReferenceWorker {
     final name = declared.name;
     if (declaringUnit == null || declaration == null || name == null) {
       throw StateError(
-        '${element.displayName} isn\'t declared in the project as a class, '
-        'function, method or variable',
+        EditorStrings.notDeclaredInTheProject(element.displayName),
       );
     }
     return (
@@ -263,7 +266,7 @@ class _ReferenceWorker {
   /// See [ReferenceFinder.rename].
   Future<Map<String, String>> _rename(_Target target, String newName) async {
     if (!_identifier.hasMatch(newName)) {
-      throw ArgumentError('"$newName" isn\'t a valid Dart name');
+      throw ArgumentError(EditorStrings.newNameIsntAValidDartName(newName));
     }
     if (newName == target.name) return const {};
 
@@ -294,7 +297,7 @@ class _ReferenceWorker {
           newName,
         ),
     };
-    await _checkCompiles(renamed, 'Renaming');
+    await _checkCompiles(renamed, EditorStrings.renaming);
     return renamed;
   }
 
@@ -317,7 +320,9 @@ class _ReferenceWorker {
     FunctionDeclaration(:final name) => name.offset,
     MethodDeclaration(:final name) => name.offset,
     VariableDeclaration(:final name) => name.offset,
-    _ => throw StateError('Can\'t rename a ${declaration.runtimeType}'),
+    _ => throw StateError(
+      EditorStrings.cantRenameARuntimeType(declaration.runtimeType),
+    ),
   };
 
   /// Throws, leaving the analysis as it was, when [contents] would give any
@@ -355,13 +360,15 @@ class _ReferenceWorker {
   /// since no count beats a wrong zero.
   Future<_Target> _targetAt(String filePath, int line, int column) async {
     final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
+    if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
     final offset = unit.lineInfo.getOffsetOfLine(line - 1) + column - 1;
     final declaration = NameUses.declarationAt(unit.unit, offset);
     final element = declaration?.declaredFragment?.element;
     final name = element?.name;
     if (declaration == null || element == null || name == null) {
-      throw StateError('No declaration at $line:$column of $filePath');
+      throw StateError(
+        EditorStrings.noDeclarationAtLineColumnOf(line, column, filePath),
+      );
     }
     return (unit: unit, declaration: declaration, element: element, name: name);
   }

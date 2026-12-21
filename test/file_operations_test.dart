@@ -8,14 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+import 'widget_test_support.dart';
+
 void main() {
-  late Directory folder;
+  final folder = useTempDir('fide_file_operations_');
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('fide_file_operations_');
-    File(p.join(folder.path, 'old.dart')).createSync();
-    File(p.join(folder.path, 'taken.dart')).createSync();
+    File(p.join(folder().path, 'old.dart')).createSync();
+    File(p.join(folder().path, 'taken.dart')).createSync();
   });
-  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Renames `old.dart` to [newName] through the tree's Rename, recording
   /// each rename asked and each refresh.
@@ -35,28 +36,25 @@ void main() {
     });
     final node = ProjectNode(
       name: 'old.dart',
-      path: p.join(folder.path, 'old.dart'),
+      path: p.join(folder().path, 'old.dart'),
       type: ProjectNodeType.file,
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () =>
-                  operations.renameFile(context, node, () => refreshes++),
-              child: const Text('Go'),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () =>
+              operations.renameFile(context, node, () => refreshes++),
+          child: const Text('Go'),
         ),
       ),
     );
     await tester.tap(find.text('Go'));
     await tester.pumpAndSettle();
     expect(find.text('Rename old.dart'), findsOneWidget);
-    expect(find.text(AppStrings.newName), findsOneWidget);
+    expect(find.text(EditorStrings.newName), findsOneWidget);
     await tester.enterText(find.byType(TextField), newName);
-    await tester.tap(find.text(AppStrings.renameAction));
+    await tester.tap(find.text(EditorStrings.renameAction));
     await tester.pumpAndSettle();
     return (renamed, refreshes);
   }

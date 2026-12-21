@@ -9,7 +9,7 @@ enum DependencySource {
   sdk(AppStrings.flutterSdk),
 
   /// Anything else: git, path, a custom host or no constraint.
-  complex('Complex dependency');
+  complex(PackageStrings.complexDependency);
 
   /// What the Info panel shows instead of a version; null for [hosted],
   /// which shows its constraint.

@@ -59,7 +59,7 @@ class ViewDialog {
   /// SettingsScreen`.
   String get summary => [
     shows,
-    if (builds case final widget?) 'builds $widget',
-    if (owner case final name?) 'in $name',
+    if (builds case final widget?) AnalyzerStrings.buildsWidget(widget),
+    if (owner case final name?) AnalyzerStrings.inName(name),
   ].join(' ');
 }

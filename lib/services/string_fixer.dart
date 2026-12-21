@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/string_review.dart';
@@ -41,7 +42,9 @@ class StringFixer {
     List<HardcodedString> selected,
   ) async {
     final rewriter = rewriters[fix];
-    if (rewriter == null) throw StateError('${fix.label} has no rewriter');
+    if (rewriter == null) {
+      throw StateError(LocalizationStrings.fixLabelHasNoRewriter(fix.label));
+    }
     final result = await rewriter.apply(strings, selected);
     return (summary: result.summary, changedFiles: result.changedFiles);
   }

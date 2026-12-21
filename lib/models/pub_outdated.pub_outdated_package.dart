@@ -147,11 +147,12 @@ class PubOutdatedPackage {
   /// doesn't.
   List<String> get warnings => [
     if (isCurrentAffectedByAdvisory)
-      'A security advisory affects $name $current',
-    if (isCurrentRetracted) '$name $current was retracted by its authors',
+      PackageStrings.aSecurityAdvisoryAffectsNameCurrent(name, current),
+    if (isCurrentRetracted)
+      PackageStrings.nameCurrentWasRetractedByIts(name, current),
     if (isDiscontinued)
       replacedBy == null
-          ? '$name is discontinued'
-          : '$name is discontinued, replaced by $replacedBy',
+          ? PackageStrings.nameIsDiscontinued(name)
+          : PackageStrings.discontinuedReplacedBy(name, replacedBy),
   ];
 }

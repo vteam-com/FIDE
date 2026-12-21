@@ -1,6 +1,7 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/file_extension.dart';
 
 /// What a quick fix did: one line for the user and the files it wrote.
 typedef QuickFixOutcome = ({String summary, List<String> changedFiles});
@@ -14,8 +15,8 @@ enum QuickFix {
   /// template ARB file and look them up through the generated
   /// localizations class.
   localizeStrings(
-    'Localize Strings',
-    AppStrings.localizeStringsPurpose,
+    QualityStrings.localizeStrings,
+    QualityStrings.localizeStringsPurpose,
     topics: {DataKeys.locali, 'l10n', 'hardcoded'},
     domain: fcheck.AnalyzerDomain.hardcodedStrings,
     appliesTo: _canLocalize,
@@ -25,24 +26,24 @@ enum QuickFix {
   /// widget's `String` field, by making the field a lookup function the
   /// widget calls with its context.
   passLookup(
-    'Pass a Lookup',
-    AppStrings.passLookupPurpose,
+    QualityStrings.passALookup,
+    QualityStrings.passLookupPurpose,
     topics: {DataKeys.locali, 'l10n', 'lookup'},
   ),
 
   /// Move translations written as Dart localizations classes into ARB
   /// files, once, so gen-l10n owns the classes again.
   migrateToArb(
-    'Migrate to ARB',
-    AppStrings.migrateToArbPurpose,
-    topics: {DataKeys.arb},
+    QualityStrings.migrateToArb,
+    QualityStrings.migrateToArbPurpose,
+    topics: {FileExtension.arb},
   ),
 
   /// Make hardcoded strings the code compares or looks up, such as
   /// Firestore collection and field names, named constants in one class.
   makeConstants(
-    'Make String Constants',
-    AppStrings.makeConstantsPurpose,
+    QualityStrings.makeStringConstants,
+    QualityStrings.makeConstantsPurpose,
     topics: {'constant'},
     domain: fcheck.AnalyzerDomain.hardcodedStrings,
     appliesTo: _hasConstantStrings,
@@ -51,17 +52,17 @@ enum QuickFix {
   /// Make each magic number fCheck finds a named constant of its file,
   /// typed and named after where it is written.
   makeNumberConstants(
-    'Make Number Constants',
-    AppStrings.makeNumberConstantsPurpose,
+    QualityStrings.makeNumberConstants,
+    QualityStrings.makeNumberConstantsPurpose,
     topics: {'magic number', 'number constant'},
     domain: fcheck.AnalyzerDomain.magicNumbers,
   ),
 
   /// Remove the ARB keys the code never uses from every ARB file.
   removeUnusedKeys(
-    'Remove Unused Keys',
-    AppStrings.removeUnusedKeysPurpose,
-    topics: {'unused key', DataKeys.arb},
+    QualityStrings.removeUnusedKeys,
+    QualityStrings.removeUnusedKeysPurpose,
+    topics: {'unused key', FileExtension.arb},
     domain: fcheck.AnalyzerDomain.localization,
     appliesTo: _solvesLocalizationProblems,
     localizationProblems: {'unusedKey'},
@@ -71,7 +72,7 @@ enum QuickFix {
   /// the tests testing only them, and the declarations nothing uses.
   removeDeadCode(
     AppStrings.removeDeadCode,
-    AppStrings.removeDeadCodePurpose,
+    QualityStrings.removeDeadCodePurpose,
     topics: {'dead code', 'unused code', 'dead file'},
     domain: fcheck.AnalyzerDomain.deadCode,
   ),
@@ -79,16 +80,16 @@ enum QuickFix {
   /// Remove the parameters every call gives the same value, writing that
   /// value where their function reads it, and the arguments passing them.
   removeDeadParameters(
-    AppStrings.removeDeadParameters,
-    AppStrings.removeDeadParametersPurpose,
+    QualityStrings.removeDeadParameters,
+    QualityStrings.removeDeadParametersPurpose,
     topics: {'dead parameter', 'unused parameter', 'unused argument'},
   ),
 
   /// Sort the members of widget and `State` classes, and imports, in the
   /// order fCheck checks, with fCheck's own sorter.
   sortMembers(
-    'Sort Members',
-    AppStrings.sortMembersPurpose,
+    QualityStrings.sortMembers,
+    QualityStrings.sortMembersPurpose,
     topics: {'sort'},
     domain: fcheck.AnalyzerDomain.sourceSorting,
   ),
@@ -97,8 +98,8 @@ enum QuickFix {
   /// name, as the `sort_pub_dependencies` lint asks, keeping each entry's
   /// comments.
   sortDependencies(
-    'Sort Dependencies',
-    'sorts the dependencies of each pubspec.yaml by package name',
+    QualityStrings.sortDependencies,
+    QualityStrings.sortsTheDependenciesOfEach,
     topics: {'sort_pub', 'sort dependenc', 'dependencies not sorted'},
     dartCodes: {fcheck.PubspecDependencySorter.lintRule},
   ),
@@ -106,8 +107,8 @@ enum QuickFix {
   /// Write the types the `always_specify_types` lint asks for, with
   /// `dart fix`, without the imports of their own file it adds.
   specifyTypes(
-    'Add Types',
-    'adds the type annotations the always_specify_types lint asks for',
+    QualityStrings.addTypes,
+    QualityStrings.addsTheTypeAnnotationsThe,
     topics: {'always_specify', 'type annotation', 'missing type'},
     dartCodes: {'always_specify_types'},
   ),
@@ -115,8 +116,8 @@ enum QuickFix {
   /// Remove the imports `dart analyze` finds unused, unnecessary or
   /// duplicated, with `dart fix`.
   removeUnusedImports(
-    'Remove Unused Imports',
-    'removes the imports dart analyze finds unused, unnecessary or duplicated',
+    QualityStrings.removeUnusedImports,
+    QualityStrings.removesTheImportsDartAnalyze,
     topics: {'unused import', 'unnecessary import', 'duplicate import'},
     dartCodes: {'unused_import', 'unnecessary_import', 'duplicate_import'},
   ),
@@ -125,8 +126,8 @@ enum QuickFix {
   /// lists, such as a `final` modifier a newer language version refuses,
   /// for the codes no other fix claims ([claimedDartCodes]).
   applyDartFixes(
-    'Apply Dart Fixes',
-    AppStrings.applyDartFixesPurpose,
+    QualityStrings.applyDartFixes,
+    QualityStrings.applyDartFixesPurpose,
     topics: {'dart fix', 'automatic fix'},
   ),
 
@@ -134,8 +135,8 @@ enum QuickFix {
   /// reads on its fill: the on-color of the scheme role it is drawn on,
   /// or black or white on a fixed fill.
   fixContrast(
-    'Fix Contrast',
-    'draws each text and icon below WCAG AA with a color reading on its fill',
+    QualityStrings.fixContrast,
+    QualityStrings.drawsEachTextAndIcon,
     topics: {'contrast', 'wcag'},
   ),
 
@@ -144,8 +145,8 @@ enum QuickFix {
   /// private, and every other public class but one moves into its own
   /// file.
   splitClasses(
-    'Split Classes',
-    AppStrings.splitClassesPurpose,
+    QualityStrings.splitClasses,
+    QualityStrings.splitClassesPurpose,
     topics: {'split', 'class per file'},
     domain: fcheck.AnalyzerDomain.oneClassPerFile,
   ),
@@ -154,24 +155,24 @@ enum QuickFix {
   /// its widget, in its file, private unless other files of the app name
   /// it, no test reaching into it.
   fixStates(
-    'Fix States',
-    AppStrings.fixStatesPurpose,
+    QualityStrings.fixStates,
+    QualityStrings.fixStatesPurpose,
     topics: {'widget state', 'state class'},
   ),
 
   /// Raise the dependency constraints to their latest resolvable
   /// versions, which often bring Swift Package Manager support.
   upgradePackages(
-    'Upgrade Packages',
-    AppStrings.upgradePackagesPurpose,
+    QualityStrings.upgradePackages,
+    QualityStrings.upgradePackagesPurpose,
     topics: {'upgrade', DataKeys.outdated, 'dependenc'},
   ),
 
   /// Raise the Dart and Flutter SDK constraints of an app's pubspec.yaml
   /// to the oldest SDKs its locked packages accept, as pubspec.lock tells.
   raiseSdkConstraint(
-    'Raise SDK Constraint',
-    'raises the SDK constraints of pubspec.yaml to what its packages need',
+    QualityStrings.raiseSdkConstraint,
+    QualityStrings.raisesTheSdkConstraintsOf,
     topics: {'sdk constraint', 'minimum sdk', 'environment'},
   ),
 
@@ -179,33 +180,32 @@ enum QuickFix {
   /// for plain Dart) as a dev dependency, include its rules in
   /// `analysis_options.yaml`, then apply what `dart fix` fixes of them.
   addLintRules(
-    'Add Lint Rules',
-    'adds the recommended lint rules to analysis_options.yaml, then '
-        'applies the fixes dart fix offers',
+    QualityStrings.addLintRules,
+    QualityStrings.addsTheRecommendedLintRules,
     topics: {'lint', 'analysis_options', 'analysis options'},
   ),
 
   /// Remove the dependencies nothing of the project uses from its
   /// pubspec.yaml, plugins left to the user.
   removeDeadPackages(
-    'Remove Dead Packages',
-    'removes the packages nothing imports from pubspec.yaml',
+    QualityStrings.removeDeadPackages,
+    QualityStrings.removesThePackagesNothingImports,
     topics: {'dead package', 'unused package', 'unused dependenc'},
   ),
 
   /// Remove CocoaPods from the iOS and macOS projects once no plugin
   /// needs it, leaving Swift Package Manager alone.
   removeCocoaPods(
-    'Remove CocoaPods',
-    AppStrings.removeCocoaPodsPurpose,
+    QualityStrings.removeCocoaPods,
+    QualityStrings.removeCocoaPodsPurpose,
     topics: {'cocoapod', 'podfile'},
   ),
 
   /// Translate missing, empty or untranslated ARB keys one short prompt at
   /// a time, FIDE writing the ARB files.
   translateKeys(
-    'Translate',
-    AppStrings.translateKeysPurpose,
+    QualityStrings.translate,
+    QualityStrings.translateKeysPurpose,
     usesAi: true,
     topics: {'translat'},
     domain: fcheck.AnalyzerDomain.localization,

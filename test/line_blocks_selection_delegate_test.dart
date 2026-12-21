@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   testWidgets('copies a selection across paragraphs line by line', (
     tester,
@@ -20,17 +22,14 @@ void main() {
         return null;
       },
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SelectionArea(
-            child: SelectionContainer(
-              delegate: delegate,
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [Text('one\ntwo'), Text('three')],
-              ),
-            ),
+    await pumpApp(
+      tester,
+      SelectionArea(
+        child: SelectionContainer(
+          delegate: delegate,
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text('one\ntwo'), Text('three')],
           ),
         ),
       ),

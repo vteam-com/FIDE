@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,15 +6,15 @@ import 'package:material_ui/material_ui.dart';
 /// how the choice is saved.
 enum FolderView implements SubTabView {
   /// The project's folders and files as they are on disk.
-  tree('Folders', Icons.folder_outlined),
+  tree(EditorStrings.folders, Icons.folder_outlined),
 
   /// The project's files grouped by what they are (views, models,
   /// services, assets...).
-  organized('Organized', Icons.category_outlined),
+  organized(EditorStrings.organized, Icons.category_outlined),
 
   /// fCheck's folder layers: the folders nested and ranked by their
   /// dependencies, with the imports between their files.
-  layers('Layers', Icons.account_tree_outlined);
+  layers(EditorStrings.layers, Icons.account_tree_outlined);
 
   const FolderView(this.label, this.icon);
 

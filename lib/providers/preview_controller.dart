@@ -432,7 +432,7 @@ class PreviewController extends Notifier<PreviewState> {
     if (!ref.mounted) return;
     state = state.copyWith(
       status: PreviewStatus.failed,
-      message: '${AppStrings.previewHostStopped}\n$output',
+      message: '${EditorStrings.previewHostStopped}\n$output',
     );
   }
 }

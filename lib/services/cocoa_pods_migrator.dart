@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -108,8 +109,10 @@ class CocoaPodsMigrator {
         workingDirectory: folder,
         runInShell: true,
         error: (result) => MaintenanceException(
-          'pod deintegrate failed for ${platform.displayName}: '
-          '${result.stderr}',
+          PackageStrings.podDeintegrateFailed(
+            platform.displayName,
+            result.stderr,
+          ),
         ),
       );
       for (final name in _podArtifacts) {

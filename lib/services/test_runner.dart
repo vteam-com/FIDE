@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/output_log.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/test_run_outcome.dart';
@@ -70,7 +71,7 @@ class TestRunner {
     final suite = await _inspector.inspect(projectPath) ?? const TestSuite();
     final paths = select(suite);
     if (paths.isEmpty) {
-      output.onError('No matching test files found under test/');
+      output.onError(TestStrings.noMatchingTestFilesFound);
       return noTestsExitCode;
     }
     return _builds.test(projectPath, output, paths: paths);

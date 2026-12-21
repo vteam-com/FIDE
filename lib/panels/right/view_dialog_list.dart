@@ -50,8 +50,8 @@ class ViewDialogList extends AnalyzerFindingsList<CodeCategory, ViewDialog> {
               context,
               ref,
               fix,
-              title: AppStrings.extractDialog,
-              nameLabel: 'Dialog name',
+              title: AnalyzerStrings.extractDialog,
+              nameLabel: AnalyzerStrings.dialogName,
               takenNames: review.takenNames,
               layers: review.graph,
               packageName: review.packageName,
@@ -75,14 +75,15 @@ class ViewDialogList extends AnalyzerFindingsList<CodeCategory, ViewDialog> {
   bool isActionable(ViewDialog finding) => finding.canExtract;
 
   @override
-  String shelvedLabel(int count) =>
-      "${count.count(AppStrings.dialogNoun)} FIDE can't extract";
+  String shelvedLabel(int count) => AnalyzerStrings.dialogsFideCantExtract(
+    count.count(AppStrings.dialogNoun),
+  );
 
   @override
   String describe(CodeCategory kind) => ViewDialogReview.description;
 
   @override
-  String get emptyMessage => 'No view builds a dialog';
+  String get emptyMessage => AnalyzerStrings.noViewBuildsADialog;
 
   @override
   List<ViewDialog> findingsOf(CodeCategory kind) => review.dialogs;

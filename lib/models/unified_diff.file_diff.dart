@@ -75,9 +75,9 @@ class FileDiff {
 
   /// The path, saying when the change deletes or adds the file.
   String get label => isDeleted
-      ? '$path (deleted)'
+      ? EditorStrings.pathDeleted(path)
       : isNew
-      ? '$path (new)'
+      ? EditorStrings.pathNew(path)
       : path;
 
   /// Reads [line], the next line of the file's diff.

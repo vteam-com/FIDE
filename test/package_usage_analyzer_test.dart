@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'test_files.dart';
 
 /// The stub package's files, by path in its folder.
 const Map<String, String> _package = {
@@ -39,29 +39,23 @@ int other() => 2;
   'lib/src/unused.dart': 'class Unused {}\n',
 };
 
-/// Writes [content] at [path], making its folders.
-void _write(String path, String content) => File(path)
-  ..createSync(recursive: true)
-  ..writeAsStringSync(content);
-
 void main() {
-  late Directory root;
+  final root = useTempDir('fide_package_usage_');
   late String project;
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('fide_package_usage_');
-    project = p.join(root.path, 'app');
-    _write(p.join(project, 'lib', 'main.dart'), '''
+    project = p.join(root().path, 'app');
+    writeFile(p.join(project, 'lib', 'main.dart'), '''
 import 'package:dots/dots.dart';
 
 final Dot dot = Dot();
 final String loud = 'a'.shout();
 ''');
-    _write(p.join(project, 'lib', 'other.dart'), 'class Line {}\n');
+    writeFile(p.join(project, 'lib', 'other.dart'), 'class Line {}\n');
     for (final MapEntry(key: path, value: content) in _package.entries) {
-      _write(p.join(root.path, 'dots', path), content);
+      writeFile(p.join(root().path, 'dots', path), content);
     }
-    _write(
+    writeFile(
       p.join(project, '.dart_tool', 'package_config.json'),
       jsonEncode({
         'configVersion': 2,
@@ -71,8 +65,6 @@ final String loud = 'a'.shout();
       }),
     );
   });
-
-  tearDown(() => root.deleteSync(recursive: true));
 
   group('PackageUsageAnalyzer', () {
     test('finds the names used, where, and the code they reach', () {

@@ -1,0 +1,562 @@
+// ignore: fcheck_hardcoded_strings
+
+part of 'app_strings.dart';
+
+/// Text of the Run & Debug tab: platforms, builds, runs, the debugger, the
+/// widget inspector and the output.
+class RunStrings {
+  RunStrings._();
+
+  /// The last build of a platform never built.
+  static const String never = 'Never';
+
+  /// The `Fix Errors` text: the console's AI button on errors other than
+  /// a failed build's.
+  static const String fixErrors = 'Fix Errors';
+
+  /// Where the errors Fix Errors sends come from, in the Run tab.
+  static const String aiErrorsOfApp = 'running the app';
+
+  /// The `Not built` text.
+  static const String notBuilt = 'Not built';
+
+  /// The platform named [name], marked as not configured unless the
+  /// project [configured] it.
+  static String platformLabel(String name, {required bool configured}) =>
+      configured ? name : '$name (not configured)';
+
+  /// The `Run` text.
+  static const String run = 'Run';
+
+  /// What the Call Stack and Variables panes show while the app debugged
+  /// runs.
+  static const String debugNotPaused = 'Pause the app to see its state';
+
+  /// What the Breakpoints pane shows without any.
+  static const String noBreakpoints =
+      'No breakpoints: click a line number to add one';
+
+  /// What the Watch pane shows without any expression.
+  static const String noWatchExpressions = 'No watch expressions';
+
+  /// The Watch pane's placeholder for a new expression.
+  static const String addWatchExpression = 'Add Expression…';
+
+  /// What the bottom panel's Output shows before any build or run.
+  static const String noRunOutput =
+      'No output yet: build or run the app from Run & Debug';
+
+  /// The widget inspector's toggle of the app's select mode, where a tap
+  /// picks the widget under it.
+  static const String selectWidgetMode = 'Select Widget Mode';
+
+  /// What the Widgets pane shows while it reads the app's widgets.
+  static const String inspectorReading = 'Reading the app\'s widgets…';
+
+  /// What the Widgets pane shows when the app shows no widget the
+  /// project's code creates.
+  static const String inspectorNoWidgets = 'No widget of the project shown yet';
+
+  /// What the Widgets pane shows when its filter matches no widget.
+  static const String inspectorNoMatch = 'No widget matches';
+
+  /// What the Widget Details pane shows before a widget is picked.
+  static const String inspectorNoPick =
+      'Pick a widget in the tree, in the app (Select Widget Mode) or with '
+      'the caret on the line creating it';
+
+  /// What the Widget Details pane shows while it reads a widget's
+  /// properties.
+  static const String inspectorReadingDetails = 'Reading the widget…';
+
+  /// A widget of class [type] drawing [text], on one line.
+  static String widgetWithText(String type, String text) =>
+      '$type "${text.replaceAll('\n', ' ')}"';
+
+  /// An unbounded size or constraint.
+  static const String unbounded = '∞';
+
+  /// A widget's size in logical pixels.
+  static String widgetSize(String width, String height) => '$width × $height';
+
+  /// The share of its `Row` or `Column`'s room a widget takes, and how it
+  /// fills it.
+  static String widgetFlex(int factor, String fit) => 'flex $factor, $fit';
+
+  /// The Run menu's item adding or removing a breakpoint at the caret.
+  static const String toggleBreakpoint = 'Toggle Breakpoint';
+
+  /// Why the debugged app paused: a breakpoint.
+  static const String debugPausedOnBreakpoint = 'Paused on breakpoint';
+
+  /// Why the debugged app paused: an exception nothing caught.
+  static const String debugPausedOnException = 'Paused on exception';
+
+  /// Why the debugged app paused: the user paused it.
+  static const String debugPaused = 'Paused';
+
+  /// A paused stack's frame where an asynchronous call was awaited.
+  static const String debugAsyncGap = '<asynchronous gap>';
+
+  /// The title bar's Play tooltip: what pressing it does on [platform].
+  static String startDebuggingOn(String platform) =>
+      'Start Debugging on $platform';
+
+  /// The Play tooltip's state when no problem is known.
+  static const String debugReady = 'Ready: no known problem';
+
+  /// The Play tooltip's state while the debug run starts.
+  static const String debugStarting = 'Starting the app in debug mode…';
+
+  /// Why [platform] can't build when the project lacks its folder: in
+  /// the Play tooltip and the Run & Debug tab's warning.
+  static String debugPlatformMissing(String platform) =>
+      'The project has no $platform folder';
+
+  /// The Play tooltip's state when the last build failed.
+  static const String debugLastBuildFailed = 'The last build failed';
+
+  /// The Play tooltip's state when `dart analyze` found [errors].
+  static String debugAnalyzeErrors(String errors) =>
+      'dart analyze found $errors';
+
+  /// The Play tooltip's advice when the platform picked can't be debugged.
+  static const String debugPickAnotherPlatform =
+      'Pick another platform in Run & Debug';
+
+  /// The tooltip of the Stop a running task named [title] turns into.
+  static String stopTask(String title) => '${AppStrings.stop} $title';
+
+  /// What the share of comment lines counts, after it: `12% comment lines`.
+  static const String commentLines = 'comment lines';
+
+  /// What the share of code tests reach counts, after it.
+  static const String reachableFromTests = 'reachable from tests';
+
+  /// What a count of [tests] counts, in [files], counted: `tests in 3
+  /// files`, after the figure `12`.
+  static String testsIn(int tests, String files) =>
+      '${tests == 1 ? AppStrings.testNoun : '${AppStrings.testNoun}s'} in $files';
+
+  /// The Run & Debug tab's action running the app in debug mode.
+  static const String debug = 'Debug';
+
+  /// What [run] does in the Run & Debug tab.
+  static const String runDescription = 'Run application in release mode';
+
+  /// What [debug] does.
+  static const String debugDescription =
+      'Run application in debug mode with hot reload';
+
+  /// The first line of a build's output, for target [label].
+  static String buildingFor(String label) => 'Building for $label…';
+
+  /// A build's outcome once it succeeded, for target [label].
+  static String buildSucceededFor(String label) =>
+      'Build completed successfully for $label';
+
+  /// A build's outcome once it failed with [exitCode].
+  static String buildFailedWith(int exitCode) =>
+      'Build failed with exit code $exitCode';
+
+  /// The prefix of a build's error.
+  static const String buildError = 'Build error: ';
+
+  /// The first line of Clean's output.
+  static const String cleaningProject = 'Cleaning Flutter project…';
+
+  /// Clean's outcome once it succeeded.
+  static const String projectCleaned = 'Project cleaned successfully';
+
+  /// Clean's outcome once it failed with [exitCode].
+  static String cleanFailedWith(int exitCode) =>
+      'Clean failed with exit code $exitCode';
+
+  /// The prefix of Clean's error.
+  static const String cleanError = 'Clean error: ';
+
+  /// The first line of a run's output, debugged when [isDebug].
+  static String startingApp({required bool isDebug}) =>
+      '${isDebug ? 'Debugging' : 'Running'} Flutter app…';
+
+  /// A run's outcome once it ended well, debugged when [isDebug].
+  static String appRunSucceeded({required bool isDebug}) =>
+      'App ${isDebug ? 'debugged' : 'ran'} successfully';
+
+  /// A run's outcome once it failed with [exitCode], debugged when
+  /// [isDebug].
+  static String appRunFailedWith(int exitCode, {required bool isDebug}) =>
+      'App ${isDebug ? 'debug' : 'run'} failed with exit code $exitCode';
+
+  /// The prefix of a run's error.
+  static const String runError = 'Run error: ';
+
+  /// The File menu's item creating a Git repository in the project.
+  static const String initializeRepository = 'Initialize Repository';
+
+  /// The FIDE menu's item showing the About dialog.
+  static const String about = 'About';
+
+  /// The Edit menu.
+  static const String edit = 'Edit';
+
+  /// The View menu.
+  static const String view = 'View';
+
+  /// The Edit menu's item clearing the terminal.
+  static const String clearTerminal = 'Clear Terminal';
+
+  /// The View menu's item showing the left panel's next tab.
+  static const String nextLeftPanelTab = 'Next Left Panel Tab';
+
+  /// The View menu's item showing the right panel's next tab.
+  static const String nextRightPanelTab = 'Next Right Panel Tab';
+
+  /// The File menu's Go to File.
+  static const String goToFileCommand = 'Go to File…';
+
+  /// The File menu's Open File.
+  static const String openFileCommand = 'Open File…';
+
+  /// The File menu's Open Existing Project, wherever offered.
+  static const String openProjectCommand = 'Open Existing Project…';
+
+  /// The File menu's Create New Project.
+  static const String createProjectCommand = 'Create New Project…';
+
+  /// The File menu's Close Project.
+  static const String closeProject = 'Close Project';
+
+  /// The `Flutter {arguments} failed with exit code {exitCode}` text, given its values.
+  static String flutterArgumentsFailedWithExitCode(
+    String arguments,
+    int exitCode,
+  ) => 'Flutter $arguments failed with exit code $exitCode';
+
+  /// The `Last build` text.
+  static const String lastBuild = 'Last build';
+
+  /// The `All Output` text.
+  static const String allOutput = 'All Output';
+
+  /// The `Errors` text.
+  static const String errors = 'Errors';
+
+  /// The `Warnings` text.
+  static const String warnings = 'Warnings';
+
+  /// The `Continue` text.
+  static const String continueText = 'Continue';
+
+  /// The `Pause` text.
+  static const String pause = 'Pause';
+
+  /// The `Step Over` text.
+  static const String stepOver = 'Step Over';
+
+  /// The `Step Into` text.
+  static const String stepInto = 'Step Into';
+
+  /// The `Step Out` text.
+  static const String stepOut = 'Step Out';
+
+  /// The `… {dropped} earlier lines dropped` text, given its values.
+  static String droppedEarlierLinesDropped(int dropped) =>
+      '… $dropped earlier lines dropped';
+
+  /// The `Android` text.
+  static const String android = 'Android';
+
+  /// The `Web` text.
+  static const String web = 'Web';
+
+  /// The `Linux` text.
+  static const String linux = 'Linux';
+
+  /// The `Windows` text.
+  static const String windows = 'Windows';
+
+  /// The `Run in the project folder: flutter create --platforms={na…` text, given its values.
+  static String runInTheProjectFolderFlutter(String name) =>
+      'Run in the project folder:\nflutter create --platforms=$name .';
+
+  /// The `{create}  Requires Android Studio or the Android SDK.` text, given its values.
+  static String createRequiresAndroidStudioOrThe(String create) =>
+      '$create\n\nRequires Android Studio or the Android SDK.';
+
+  /// The `{create}  Requires macOS and Xcode.` text, given its values.
+  static String createRequiresMacOSAndXcode(String create) =>
+      '$create\n\nRequires macOS and Xcode.';
+
+  /// The `If Flutter web is disabled, first run: flutter config --e…` text, given its values.
+  static String ifFlutterWebIsDisabledFirst(String create) =>
+      'If Flutter web is disabled, first run:\nflutter config '
+      '--enable-web\n\n$create';
+
+  /// The `If Flutter {displayName} desktop is disabled, first run:…` text, given its values.
+  static String ifFlutterDisplayNameDesktopIsDisabled(
+    String displayName,
+    String name,
+    String create,
+  ) =>
+      'If Flutter $displayName desktop is disabled, first run:\n'
+      'flutter config --enable-$name-desktop\n\n$create';
+
+  /// The `this operating system` text.
+  static const String thisOperatingSystem = 'this operating system';
+
+  /// The `You cannot build {displayName} apps from {hostName}.` text, given its values.
+  static String youCannotBuildDisplayNameAppsFrom(
+    String displayName,
+    String hostName,
+  ) => 'You cannot build $displayName apps from $hostName.';
+
+  /// The `Build APK` text.
+  static const String buildApk = 'Build APK';
+
+  /// The `Build an installable Android package (APK)` text.
+  static const String buildAnInstallableAndroidPackage =
+      'Build an installable Android package (APK)';
+
+  /// The `Builds an Android app package (APK) for the selected plat…` text.
+  static const String buildsAnAndroidAppPackage =
+      'Builds an Android app package (APK) for the selected platform';
+
+  /// The `Compiles Dart code to native ARM/x86 binaries` text.
+  static const String compilesDartCodeToNative =
+      'Compiles Dart code to native ARM/x86 binaries';
+
+  /// The `Bundles Flutter engine and assets` text.
+  static const String bundlesFlutterEngineAndAssets =
+      'Bundles Flutter engine and assets';
+
+  /// The `Creates installable .apk file` text.
+  static const String createsInstallableApkFile =
+      'Creates installable .apk file';
+
+  /// The `Targets debug or release configurations` text.
+  static const String targetsDebugOrReleaseConfigurations =
+      'Targets debug or release configurations';
+
+  /// The `Build AAB` text.
+  static const String buildAab = 'Build AAB';
+
+  /// The `Build Android App Bundle for Play Store` text.
+  static const String buildAndroidAppBundleFor =
+      'Build Android App Bundle for Play Store';
+
+  /// The `Builds an Android App Bundle (AAB) for Google Play Store` text.
+  static const String buildsAnAndroidAppBundle =
+      'Builds an Android App Bundle (AAB) for Google Play Store';
+
+  /// The `Contains optimized app binaries for multiple ABIs` text.
+  static const String containsOptimizedAppBinariesFor =
+      'Contains optimized app binaries for multiple ABIs';
+
+  /// The `Includes assets and Flutter engine` text.
+  static const String includesAssetsAndFlutterEngine =
+      'Includes assets and Flutter engine';
+
+  /// The `Smaller downloads through dynamic feature delivery` text.
+  static const String smallerDownloadsThroughDynamicFeature =
+      'Smaller downloads through dynamic feature delivery';
+
+  /// The `Required format for Play Store submissions` text.
+  static const String requiredFormatForPlayStore =
+      'Required format for Play Store submissions';
+
+  /// The `Build` text.
+  static const String build = 'Build';
+
+  /// The `Build application for {displayName} platform` text, given its values.
+  static String buildApplicationForDisplayNamePlatform(String displayName) =>
+      'Build application for $displayName platform';
+
+  /// The `Builds the Flutter application for the selected platform` text.
+  static const String buildsTheFlutterApplicationFor =
+      'Builds the Flutter application for the selected platform';
+
+  /// The `Compiles Dart code to native platform binaries` text.
+  static const String compilesDartCodeToPlatformBinaries =
+      'Compiles Dart code to native platform binaries';
+
+  /// The `Bundles Flutter engine and platform-specific files` text.
+  static const String bundlesFlutterEngineAndPlatform =
+      'Bundles Flutter engine and platform-specific files';
+
+  /// The `Creates platform-specific application bundle` text.
+  static const String createsPlatformSpecificApplicationBundle =
+      'Creates platform-specific application bundle';
+
+  /// The `Optimizes for target platform requirements` text.
+  static const String optimizesForTargetPlatformRequirements =
+      'Optimizes for target platform requirements';
+
+  /// The `Output` text.
+  static const String output = 'Output';
+
+  /// The `Hot Reload` text.
+  static const String hotReload = 'Hot Reload';
+
+  /// The `Hot Restart` text.
+  static const String hotRestart = 'Hot Restart';
+
+  /// The `Remove All` text.
+  static const String removeAll = 'Remove All';
+
+  /// The `Exited with {exitCode}` text, given its values.
+  static String exitedWithExitCode(int exitCode) => 'Exited with $exitCode';
+
+  /// The `Indexed ({numColors} colors)` text, given its values.
+  static String indexedNumColorsColors(int numColors) =>
+      'Indexed ($numColors colors)';
+
+  /// The `{numChannels} channels` text, given its values.
+  static String numChannelsChannels(int numChannels) => '$numChannels channels';
+
+  /// The `No` text.
+  static const String no = 'No';
+
+  /// The `{value} DPI` text, given its values.
+  static String valueDpi(int value) => '$value DPI';
+
+  /// The `Forever` text.
+  static const String forever = 'Forever';
+
+  /// The `{size} px` text, given its values.
+  static String sizePx(int size) => '$size px';
+
+  /// The `Scales to any size` text.
+  static const String scalesToAnySize = 'Scales to any size';
+
+  /// The `{lines} never run` text, given its values.
+  static String linesNeverRun(String lines) => '$lines never run';
+
+  /// The `{lines} all run` text, given its values.
+  static String linesAllRun(String lines) => '$lines all run';
+
+  /// The `{words} not in the word lists` text, given its values.
+  static String wordsNotInTheWordLists(String words) =>
+      '$words not in the word lists';
+
+  /// The `{words} known` text, given its values.
+  static String wordsKnown(String words) => '$words known';
+
+  /// The `{localized} more in tests` text, given its values.
+  static String localizedMoreInTests(String localized) =>
+      '$localized more in tests';
+
+  /// The `{judged} at WCAG AA` text, given its values.
+  static String judgedAtWcagAa(String judged) => '$judged at WCAG AA';
+
+  /// The `{localized} of {judged} below WCAG AA` text, given its values.
+  static String localizedOfJudgedBelowWcagAa(String localized, String judged) =>
+      '$localized of $judged below WCAG AA';
+
+  /// The `{platformsCount} of {valuesCount}` text, given its values.
+  static String platformsCountOfValuesCount(
+    String platformsCount,
+    String valuesCount,
+  ) => '$platformsCount of $valuesCount';
+
+  /// The menu entry quitting the app named [appName].
+  static String quitApp(String appName) => 'Quit $appName';
+
+  /// The About dialog's legal line for the app named [appName].
+  static String copyrightOf(String appName) => '© 2025 $appName';
+
+  /// The `This project is the running app; cleaning it would delete…` text.
+  static const String thisProjectIsTheRunning =
+      "This project is the running app; cleaning it would delete the "
+      "app's own files. Quit the app and clean from a terminal instead.";
+
+  /// The `Clear Output` text.
+  static const String clearOutput = 'Clear Output';
+
+  /// The `Show in Context` text.
+  static const String showInContext = 'Show in Context';
+
+  /// The `Call Stack` text.
+  static const String callStack = 'Call Stack';
+
+  /// The `Variables` text.
+  static const String variables = 'Variables';
+
+  /// The `Watch` text.
+  static const String watch = 'Watch';
+
+  /// The `Breakpoints` text.
+  static const String breakpoints = 'Breakpoints';
+
+  /// The `Widget Details` text.
+  static const String widgetDetails = 'Widget Details';
+
+  /// The `Remove Expression` text.
+  static const String removeExpression = 'Remove Expression';
+
+  /// The `Remove Breakpoint` text.
+  static const String removeBreakpoint = 'Remove Breakpoint';
+
+  /// The `flutter {arguments} exited with {exitCode}` text, given its values.
+  static String flutterArgumentsExitedWithExitCode(
+    String arguments,
+    int exitCode,
+  ) => 'flutter $arguments exited with $exitCode';
+
+  /// The `The app is not running` text.
+  static const String theAppIsNotRunning = 'The app is not running';
+
+  /// The `: Error:` text.
+  static const String error = ': Error: ';
+
+  /// The `Gray` text.
+  static const String gray = 'Gray';
+
+  /// The `Gray + alpha` text.
+  static const String grayAlpha = 'Gray + alpha';
+
+  /// The `Not an image FIDE can read` text.
+  static const String notAnImageFideCan = 'Not an image FIDE can read';
+
+  /// The `Interlaced` text.
+  static const String interlaced = 'Interlaced';
+
+  /// The `Resolution` text.
+  static const String resolution = 'Resolution';
+
+  /// The `Gamma` text.
+  static const String gamma = 'Gamma';
+
+  /// The `Color profile` text.
+  static const String colorProfile = 'Color profile';
+
+  /// The `Loops` text.
+  static const String loops = 'Loops';
+
+  /// The `Sizes` text.
+  static const String sizes = 'Sizes';
+
+  /// The `Camera` text.
+  static const String camera = 'Camera';
+
+  /// The `Software` text.
+  static const String software = 'Software';
+
+  /// The `Description` text.
+  static const String description = 'Description';
+
+  /// The `Copyright` text.
+  static const String copyright = 'Copyright';
+
+  /// The `Orientation` text.
+  static const String orientation = 'Orientation';
+
+  /// The `Vector` text.
+  static const String vector = 'Vector';
+
+  /// The `View box` text.
+  static const String viewBox = 'View box';
+
+  /// The `Elements` text.
+  static const String elements = 'Elements';
+}

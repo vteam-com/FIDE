@@ -36,7 +36,7 @@ class ResolvedUnits {
     final byFolder = {for (final folder in folders) folder: <String>[]};
     for (final context in collection.contexts) {
       for (final path in context.contextRoot.analyzedFiles()) {
-        if (fileExtensionOf(path) != FileExtension.dart) continue;
+        if (!isDartPath(path)) continue;
         for (final folder in folders) {
           if (p.isWithin(folder, path)) byFolder[folder]!.add(path);
         }

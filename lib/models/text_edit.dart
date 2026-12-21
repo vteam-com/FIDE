@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:flutter/foundation.dart';
 

@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Dart file shows.
 void toggleBreakpointAtCaret(ProviderRead read) {
   final path = read(activeFilePathProvider);
-  if (path == null || fileExtensionOf(path) != FileExtension.dart) return;
+  if (path == null || !isDartPath(path)) return;
   unawaited(
     read(breakpointsProvider.notifier)
         .toggle(path, read(editorCursorLineProvider)),

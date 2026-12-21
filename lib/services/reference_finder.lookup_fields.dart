@@ -13,11 +13,24 @@ extension _LookupFields on _ReferenceWorker {
     final found = <String, Future<LookupField>>{};
     return [
       for (final (:filePath, :offset) in sites)
-        await _lookupField(filePath, offset, found).then<LookupSiteField>(
-          (field) => (field: field, error: null),
-          onError: (Object e) => (field: null, error: '$e'),
-        ),
+        await _siteField(filePath, offset, found),
     ];
+  }
+
+  /// [_lookupField] at [offset] of the file at [filePath], or why it has
+  /// none, worded as every failure shown is ([ReadableError.describe]).
+  Future<LookupSiteField> _siteField(
+    String filePath,
+    int offset,
+    Map<String, Future<LookupField>> found,
+  ) async {
+    try {
+      return (field: await _lookupField(filePath, offset, found), error: null);
+    } on StateError catch (e) {
+      return (field: null, error: ReadableError.describe(e));
+    } on Exception catch (e) {
+      return (field: null, error: ReadableError.describe(e));
+    }
   }
 
   /// See [ReferenceFinder.lookupField]; [found] holds the fields already
@@ -28,11 +41,11 @@ extension _LookupFields on _ReferenceWorker {
     Map<String, Future<LookupField>> found,
   ) async {
     final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError(AppStrings.cantAnalyze(filePath));
+    if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
     final argument = _argumentAt(unit.unit, offset);
     final field = _fieldFilledBy(argument);
     if (field == null) {
-      throw StateError('it is not passed to a field of a class');
+      throw StateError(EditorStrings.itIsNotPassedTo);
     }
     return found.putIfAbsent(_fieldKey(field), () => _lookupOf(field));
   }
@@ -42,18 +55,20 @@ extension _LookupFields on _ReferenceWorker {
   Future<LookupField> _lookupOf(FieldElement field) async {
     final name = field.name ?? '';
     if (!field.isFinal || field.isStatic) {
-      throw StateError('$name is not a final instance field');
+      throw StateError(EditorStrings.nameIsNotAFinalInstance(name));
     }
     if (!field.type.isDartCoreString ||
         field.type.nullabilitySuffix != NullabilitySuffix.none) {
-      throw StateError('$name is not a String');
+      throw StateError(EditorStrings.nameIsNotAString(name));
     }
     final declarationPath = field.firstFragment.libraryFragment.source.fullName;
     final declarationUnit = await _resolvedUnit(declarationPath);
     final type = declarationUnit == null
         ? null
         : _FieldUseVisitor.typeOf(declarationUnit.unit, field);
-    if (type == null) throw StateError('$name has no String type to change');
+    if (type == null) {
+      throw StateError(EditorStrings.nameHasNoStringTypeTo(name));
+    }
 
     final arguments = <LookupFieldArgument>[];
     final reads = <LookupFieldRead>[];
@@ -65,14 +80,21 @@ extension _LookupFields on _ReferenceWorker {
       final noContext = uses.readsWithoutContext;
       if (noContext.isNotEmpty) {
         throw StateError(
-          '$name is read without a BuildContext at '
-          '${p.basename(path)}:${noContext.first}',
+          EditorStrings.nameIsReadWithoutABuildContext(
+            name,
+            p.basename(path),
+            noContext.first,
+          ),
         );
       }
       final assigned = uses.assignments;
       if (assigned.isNotEmpty) {
         throw StateError(
-          '$name is assigned at ${p.basename(path)}:${assigned.first}',
+          EditorStrings.nameIsAssignedAtPathFirst(
+            name,
+            p.basename(path),
+            assigned.first,
+          ),
         );
       }
       arguments.addAll(uses.arguments);
@@ -110,7 +132,7 @@ extension _LookupFields on _ReferenceWorker {
     }
 
     visit(unit);
-    return found ?? (throw StateError('it is not passed as an argument'));
+    return found ?? (throw StateError(EditorStrings.itIsNotPassedAs));
   }
 
   /// The field [argument] fills through a `this.` parameter, following

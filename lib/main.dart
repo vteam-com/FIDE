@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fide/app_bootstrap.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_view_state.dart';
 import 'package:fide/models/locale_number.dart';
@@ -88,7 +89,7 @@ class _FIDEState extends ConsumerState<FIDE> {
       projectCreationErrorProvider,
       (context, error) => MessageBox.showDetails(
         context,
-        title: const Text('Project Creation Error'),
+        title: const Text(ProjectStrings.projectCreationError),
         content: Text(error),
       ),
     );
@@ -173,8 +174,7 @@ class _FIDEState extends ConsumerState<FIDE> {
       if (version == null || context == null) return;
       MessageBox.showInfo(
         context,
-        '${AppName.short} $version is available: update and restart with '
-        'the button atop the window, beside Settings',
+        ProjectStrings.appUpdateAvailable(AppName.short, version),
       );
     });
   }

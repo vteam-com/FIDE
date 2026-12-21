@@ -10,7 +10,7 @@ enum AiAction {
   /// other prompt is answered, the selected file as context.
   ask(
     AppStrings.askAi,
-    'Ask me anything about your code…',
+    AiStrings.askMeAnythingAboutYour,
     editsFiles: true,
     editsOnlyWhenAsked: true,
     context: AiContext.selectedFile,
@@ -20,30 +20,30 @@ enum AiAction {
   /// thinking model reasons first, as tracing errors to their cause needs
   /// it.
   fixBuild(
-    'Fix Build',
-    'Send to fix the last failed build, or paste build errors…',
+    AiStrings.fixBuild,
+    AiStrings.sendToFixTheLast,
     editsFiles: true,
     think: true,
     context: AiContext.buildErrors,
-    instruction: AppStrings.aiFixBuildInstruction,
+    instruction: AiStrings.aiFixBuildInstruction,
   ),
 
   /// Review the duplicate code fcheck finds in the project.
   dryReview(
-    'D.R.Y. Review',
-    'Send to review duplicated code, or add what to focus on…',
+    AiStrings.dRYReview,
+    AiStrings.sendToReviewDuplicatedCode,
     think: true,
     context: AiContext.duplicates,
-    instruction: AppStrings.aiReviewDuplicates,
+    instruction: AiStrings.aiReviewDuplicates,
   ),
 
   /// Review fcheck's largest and most coupled code against SOLID.
   solidReview(
-    'S.O.L.I.D. Review',
-    'Send to review the design against SOLID, or add what to focus on…',
+    AiStrings.sOLID,
+    AiStrings.sendToReviewTheDesign,
     think: true,
     context: AiContext.design,
-    instruction: AppStrings.aiReviewSolid,
+    instruction: AiStrings.aiReviewSolid,
   );
 
   /// Menu label.

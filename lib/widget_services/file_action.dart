@@ -25,28 +25,28 @@ enum FileAction {
   open(AppStrings.openInFide),
 
   /// Opens the file in the app the system opens its type with.
-  openWithDefaultApp(AppStrings.openInDefaultApp),
+  openWithDefaultApp(EditorStrings.openInDefaultApp),
 
   /// Shows the file in FIDE's Explorer.
-  revealInExplorer(AppStrings.revealInFideExplorer),
+  revealInExplorer(EditorStrings.revealInFideExplorer),
 
   /// Shows the file in FIDE's Explorer, in its Organized view.
-  revealInOrganized(AppStrings.revealInFideOrganized),
+  revealInOrganized(EditorStrings.revealInFideOrganized),
 
   /// Shows the file's first finding in FIDE's Analyzer tab.
-  revealInAnalyzer(AppStrings.revealInFideAnalyzer),
+  revealInAnalyzer(EditorStrings.revealInFideAnalyzer),
 
   /// Shows the file or folder in the system's file manager.
-  revealInFileManager(AppStrings.revealIn),
+  revealInFileManager(EditorStrings.revealIn),
 
   /// Copies the full path.
-  copyFullPath(AppStrings.copyFullPath, isCopy: true),
+  copyFullPath(EditorStrings.copyFullPath, isCopy: true),
 
   /// Copies the path from the project's folder.
-  copyRelativePath(AppStrings.copyRelativePath, isCopy: true),
+  copyRelativePath(EditorStrings.copyRelativePath, isCopy: true),
 
   /// Copies the name.
-  copyName(AppStrings.copyName, isCopy: true);
+  copyName(EditorStrings.copyName, isCopy: true);
 
   const FileAction(this._label, {this.isCopy = false});
 
@@ -150,7 +150,7 @@ enum FileAction {
         await _orShowError(
           context,
           path,
-          AppStrings.openVerb,
+          EditorStrings.openVerb,
           () => ref.read(desktopShellProvider).openWithDefaultApp(path),
         );
       case revealInExplorer:
@@ -164,7 +164,7 @@ enum FileAction {
         await _orShowError(
           context,
           path,
-          AppStrings.revealVerb,
+          EditorStrings.revealVerb,
           () => isDirectory
               ? shell.revealInFileManager(path)
               : shell.revealFile(path),
@@ -173,7 +173,7 @@ enum FileAction {
         MessageBox.copyToClipboard(
           context,
           path,
-          confirmation: AppStrings.fullPathCopied,
+          confirmation: EditorStrings.fullPathCopied,
         );
       case copyRelativePath:
         final projectPath = ref.read(currentProjectPathProvider);
@@ -181,13 +181,13 @@ enum FileAction {
         MessageBox.copyToClipboard(
           context,
           p.relative(path, from: projectPath),
-          confirmation: AppStrings.relativePathCopied,
+          confirmation: EditorStrings.relativePathCopied,
         );
       case copyName:
         MessageBox.copyToClipboard(
           context,
           p.basename(path),
-          confirmation: AppStrings.nameCopied,
+          confirmation: EditorStrings.nameCopied,
         );
     }
   }

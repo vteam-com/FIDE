@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 class IconMenuItem<T> extends PopupMenuItem<T> {
   /// Creates the entry, which can't be picked unless [enabled]; [isError],
   /// [leading], [labelWidget] and [trailing] are passed to its
-  /// [IconMenuRow].
+  /// [IconMenuRow], [width] fixing its width when given, for an entry
+  /// that can't report one, such as a path fitting its width.
   IconMenuItem({
     super.key,
     required T super.value,
@@ -17,16 +18,24 @@ class IconMenuItem<T> extends PopupMenuItem<T> {
     Widget? leading,
     Widget? labelWidget,
     Widget? trailing,
+    double? width,
   }) : super(
-         child: IconMenuRow(
-           icon: icon,
-           label: label,
-           isError: isError,
-           leading: leading,
-           labelWidget: labelWidget,
-           trailing: trailing,
+         child: _sized(
+           width,
+           IconMenuRow(
+             icon: icon,
+             label: label,
+             isError: isError,
+             leading: leading,
+             labelWidget: labelWidget,
+             trailing: trailing,
+           ),
          ),
        );
+
+  /// [row] at [width] when given, else as wide as it reports.
+  static Widget _sized(double? width, IconMenuRow row) =>
+      width == null ? row : SizedBox(width: width, child: row);
 }
 
 /// Shows the popup menu of [items] at global [position], completing with

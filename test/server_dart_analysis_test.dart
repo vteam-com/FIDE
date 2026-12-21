@@ -13,7 +13,6 @@ import 'package:fide/providers/dart_language_server_provider.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/settable.dart';
-import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/project_diagnostics_source.dart';
 import 'package:fide/services/project_diagnostics_source.diagnostics_checkpoint.dart';
@@ -22,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'fake_dart_analyzer.dart';
 import 'fake_file_content_reader.dart';
 import 'notifier_container.dart';
 import 'open_project_helper.dart';
@@ -101,21 +101,6 @@ class _FakeSource implements ProjectDiagnosticsSource {
     settles++;
     whileSettling?.call();
     return diagnostics;
-  }
-}
-
-/// A `dart analyze` counting its runs, finding nothing.
-class _CountingAnalyzer implements DartAnalyzer {
-  /// How many times it ran.
-  int runs = 0;
-
-  @override
-  Future<DartAnalysis> analyze(String projectPath, {Future<void>? stop}) async {
-    runs++;
-    return DartAnalysis.parse(
-      'Analyzing demo...\nNo issues found!',
-      rootPath: projectPath,
-    );
   }
 }
 
@@ -275,7 +260,7 @@ void main() {
 
   group('dartAnalysisProvider', () {
     late ProviderContainer container;
-    late _CountingAnalyzer analyzer;
+    late FakeDartAnalyzer analyzer;
     late _FakeSource source;
     late _CountingFixer fixer;
 
@@ -287,7 +272,9 @@ void main() {
     }
 
     setUp(() async {
-      analyzer = _CountingAnalyzer();
+      analyzer = FakeDartAnalyzer.printing(
+        'Analyzing demo...\nNo issues found!',
+      );
       source = _FakeSource();
       fixer = _CountingFixer();
       container = ProviderContainer(

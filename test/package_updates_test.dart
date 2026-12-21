@@ -38,11 +38,12 @@ import 'package:http/testing.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 import 'disk_services.dart';
 import 'disk_usage_test_support.dart';
+import 'test_files.dart';
+import 'widget_test_support.dart';
 
 /// A changelog listing releases newest first, as most packages do.
 const String _changelog = '''
@@ -537,20 +538,18 @@ void main() {
   });
 
   group('PackageChangelogService', () {
-    late Directory cache;
-
-    setUp(() => cache = Directory.systemTemp.createTempSync('fide_pub_'));
-    tearDown(() => cache.deleteSync(recursive: true));
+    final cache = useTempDir('fide_pub_');
 
     test('reads the pub cache when pub downloaded the version', () async {
-      File('${cache.path}/hosted/pub.dev/http-2.0.0/CHANGELOG.md')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(_changelog);
+      writeFile(
+        '${cache().path}/hosted/pub.dev/http-2.0.0/CHANGELOG.md',
+        _changelog,
+      );
       final client = MockClient((_) async => http.Response('', 500));
 
       final changelog = await PackageChangelogService(
         client,
-        pubCache: cache.path,
+        pubCache: cache().path,
       ).read('http', '2.0.0');
 
       expect(changelog!.entries.first.version.toString(), '2.0.0');
@@ -575,7 +574,7 @@ void main() {
 
       final changelog = await PackageChangelogService(
         client,
-        pubCache: cache.path,
+        pubCache: cache().path,
       ).read('http', '2.0.0');
 
       expect(changelog!.entries, hasLength(4));
@@ -583,7 +582,7 @@ void main() {
       expect(
         PackageChangelogService(
           MockClient((_) async => http.Response('', 404)),
-          pubCache: cache.path,
+          pubCache: cache().path,
         ).read('http', '9.0.0'),
         throwsA(isA<HttpException>()),
       );
@@ -591,22 +590,18 @@ void main() {
   });
 
   group('PackageHealthService', () {
-    late Directory cache;
-
-    setUp(() => cache = Directory.systemTemp.createTempSync('fide_pub_'));
-    tearDown(() => cache.deleteSync(recursive: true));
+    final cache = useTempDir('fide_pub_');
 
     test('reads the listing pub keeps, then the score on pub.dev', () async {
-      File('${cache.path}/hosted/pub.dev/.cache/http-versions.json')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(
-          jsonEncode(
-            _listing({
-              '1.0.0': DateTime.utc(2025, 6),
-              '1.1.0': DateTime.utc(2026, 9),
-            }),
-          ),
-        );
+      writeFile(
+        '${cache().path}/hosted/pub.dev/.cache/http-versions.json',
+        jsonEncode(
+          _listing({
+            '1.0.0': DateTime.utc(2025, 6),
+            '1.1.0': DateTime.utc(2026, 9),
+          }),
+        ),
+      );
       final requests = <String>[];
       final client = MockClient((request) async {
         requests.add(request.url.path);
@@ -615,7 +610,7 @@ void main() {
 
       final [health] = await PackageHealthService(
         client,
-        pubCache: cache.path,
+        pubCache: cache().path,
       ).read([_package('1.0.0', '1.1.0', '1.1.0')]);
 
       expect(requests, ['/api/packages/http/score']);
@@ -631,7 +626,7 @@ void main() {
 
       final [health] = await PackageHealthService(
         client,
-        pubCache: cache.path,
+        pubCache: cache().path,
       ).read([_package('1.0.0', '1.0.0', '1.0.0')]);
 
       expect((health.lastRelease, health.grantedPoints), (null, null));
@@ -745,61 +740,56 @@ void main() {
       ),
       _package('7.0.1', '7.0.1', '7.2.0', name: 'xml'),
     ]);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          currentProjectPathProvider.overrideWith((_) => '/demo'),
-          ...fakeDiskUsageOverrides(),
-          projectMaintenanceServiceProvider.overrideWithValue(
-            _Maintenance(report),
-          ),
-          packageChangelogProvider.overrideWith(
-            (ref, _) async => Changelog.parse(_changelog),
-          ),
-          packageUsageProvider.overrideWith(
-            (ref, name) async => PackageUsage(
-              package: name,
-              root: '/pub/$name',
-              files: const ['/demo/lib/main.dart'],
-              names: const [
-                PackageNameUse('get', [
-                  SourceLocation('/demo/lib/main.dart', 3),
-                ]),
-              ],
-              exportedNames: 3,
-              reached: const [
-                PackageDeclaration(
-                  'get',
-                  SourceLocation('/pub/http/lib/http.dart', 9),
-                  40,
-                ),
-              ],
-              totalLines: 900,
-            ),
-          ),
-          packageInlineOfferedProvider.overrideWith(
-            (ref, name) async => name == 'http',
-          ),
-          packageHealthProvider.overrideWith(
-            (ref) async => PackagesHealth(
-              [
-                _health(
-                  report.packages.first,
-                  lastRelease: DateTime.utc(2023),
-                  granted: 120,
-                  flutter: '>=3.22.0',
-                ),
-                _health(report.packages[1], lastRelease: DateTime.utc(2026, 9)),
-              ],
-              dartDeclared: '>=3.14.0',
-              flutterDeclared: '>=3.50.0',
-            ),
-          ),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(body: PackagesPanel(projectPath: '/demo')),
+    await pumpApp(
+      tester,
+      const PackagesPanel(projectPath: '/demo'),
+      overrides: [
+        currentProjectPathProvider.overrideWith((_) => '/demo'),
+        ...fakeDiskUsageOverrides(),
+        projectMaintenanceServiceProvider.overrideWithValue(
+          _Maintenance(report),
         ),
-      ),
+        packageChangelogProvider.overrideWith(
+          (ref, _) async => Changelog.parse(_changelog),
+        ),
+        packageUsageProvider.overrideWith(
+          (ref, name) async => PackageUsage(
+            package: name,
+            root: '/pub/$name',
+            files: const ['/demo/lib/main.dart'],
+            names: const [
+              PackageNameUse('get', [SourceLocation('/demo/lib/main.dart', 3)]),
+            ],
+            exportedNames: 3,
+            reached: const [
+              PackageDeclaration(
+                'get',
+                SourceLocation('/pub/http/lib/http.dart', 9),
+                40,
+              ),
+            ],
+            totalLines: 900,
+          ),
+        ),
+        packageInlineOfferedProvider.overrideWith(
+          (ref, name) async => name == 'http',
+        ),
+        packageHealthProvider.overrideWith(
+          (ref) async => PackagesHealth(
+            [
+              _health(
+                report.packages.first,
+                lastRelease: DateTime.utc(2023),
+                granted: 120,
+                flutter: '>=3.22.0',
+              ),
+              _health(report.packages[1], lastRelease: DateTime.utc(2026, 9)),
+            ],
+            dartDeclared: '>=3.14.0',
+            flutterDeclared: '>=3.50.0',
+          ),
+        ),
+      ],
     );
     await tester.pumpAndSettle();
 
@@ -893,19 +883,16 @@ void main() {
         _package('3.0.0', '3.0.0', '3.0.0', name: 'path'),
       ]),
     );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          currentProjectPathProvider.overrideWith((_) => '/demo'),
-          ...fakeDiskUsageOverrides(),
-          projectMaintenanceServiceProvider.overrideWithValue(maintenance),
-          packageHealthProvider.overrideWith((ref) async => null),
-          deadPackagesProvider.overrideWith((ref) async => _dead('path')),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(body: PackagesPanel(projectPath: '/demo')),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const PackagesPanel(projectPath: '/demo'),
+      overrides: [
+        currentProjectPathProvider.overrideWith((_) => '/demo'),
+        ...fakeDiskUsageOverrides(),
+        projectMaintenanceServiceProvider.overrideWithValue(maintenance),
+        packageHealthProvider.overrideWith((ref) async => null),
+        deadPackagesProvider.overrideWith((ref) async => _dead('path')),
+      ],
     );
     await tester.pumpAndSettle();
 

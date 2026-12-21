@@ -14,29 +14,20 @@ import 'package:fide/models/status_tone.dart';
 /// under evaluation.
 extension DeadParameterIssues on DeadParameterReport {
   /// The kind of problem the issue names.
-  static const String title = 'Dead parameters';
+  static const String title = QualityStrings.deadParameters;
 
   /// Why dead parameters matter and what to do, as Markdown.
-  static const String _guidance =
-      'A parameter every call gives the same value offers a choice no one '
-      'makes: each reader still wonders what else it could be, and each '
-      'caller still passes or skips it. Remove it, and write its value '
-      'where the function reads it.\n\n'
-      'Only the project\'s own calls count: an app has no other, and a '
-      'package\'s public API, which other packages call, is never judged. '
-      'A test passing another value keeps the parameter, as it is a seam '
-      'the test uses.\n\n'
-      'End the parameter\'s line, or its function\'s, with '
-      '`// ignore: fcheck_dead_parameter` to keep it.';
+  static const String _guidance = QualityStrings.aParameterEveryCallGives;
 
   /// The issue listing every dead parameter at its line; null when there
   /// is none.
   QualityIssue? issue(String rootPath) => parameters.isEmpty
       ? null
       : QualityIssue(
-          label:
-              '$title: ${parameters.length.count(AppStrings.parameterNoun)} '
-              'every call gives the same value',
+          label: QualityStrings.titleParametersEveryCallGivesThe(
+            title,
+            parameters.length.count(AppStrings.parameterNoun),
+          ),
           title: title,
           tone: StatusTone.warning,
           guidance: _guidance,
@@ -60,8 +51,10 @@ extension DeadParameterIssues on DeadParameterReport {
     parameter.function,
     parameter.name,
     switch (parameter.kind) {
-      DeadParameterKind.neverPassed => 'never passed',
-      DeadParameterKind.sameValue => 'always ${parameter.value}',
+      DeadParameterKind.neverPassed => QualityStrings.neverPassed,
+      DeadParameterKind.sameValue => QualityStrings.alwaysValue(
+        parameter.value,
+      ),
     },
     parameter.callCount.count(AppStrings.callNoun),
     ?parameter.noFix,

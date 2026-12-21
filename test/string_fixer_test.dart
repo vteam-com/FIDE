@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'fake_source_writer.dart';
+import 'test_files.dart';
 
 /// Records the fixes planned, in order, in [planned], and answers [apply]
 /// with [rewritten] strings rewritten.
@@ -55,18 +56,14 @@ class _RecordingRewriter implements StringRewriter {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_string_fixer_');
   late fcheck.ProjectMetrics metrics;
 
   setUp(() async {
-    project = Directory.systemTemp.createTempSync('fide_string_fixer_');
-    File('${project.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
-    File('${project.path}/lib/a.dart')
-      ..createSync(recursive: true)
-      ..writeAsStringSync('/// A.\nclass A {}\n');
-    metrics = await const CodeReview().analyze(project.path);
+    File('${project().path}/pubspec.yaml').writeAsStringSync('name: sample\n');
+    writeFile('${project().path}/lib/a.dart', '/// A.\nclass A {}\n');
+    metrics = await const CodeReview().analyze(project().path);
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('review plans each registered fix in declaration order', () async {
     final planned = <StringFix>[];
@@ -81,7 +78,7 @@ void main() {
       ),
     });
 
-    final review = await fixer.review(project.path, metrics);
+    final review = await fixer.review(project().path, metrics);
 
     expect(planned, [StringFix.localizeStrings, StringFix.makeConstants]);
     expect(review.localizationBlocker, 'planned Make String Constants');
@@ -121,7 +118,7 @@ void main() {
 
     setUp(() {
       finder = ReferenceFinder(
-        projectPath: project.path,
+        projectPath: project().path,
         dartSdkPath: () async =>
             await const FlutterSdk(ProcessRunner()).dartSdkPath() ??
             (throw const FlutterSdkNotFoundException()),
@@ -133,7 +130,7 @@ void main() {
       final rewriter = LocalizeStringsRewriter(localizer);
 
       final review = await rewriter.plan(
-        project.path,
+        project().path,
         metrics,
         StringReview.empty,
       );
@@ -168,7 +165,7 @@ void main() {
       );
       final blocked = StringReview.empty.copyWith(localizationBlocker: 'no');
 
-      final review = await rewriter.plan(project.path, metrics, blocked);
+      final review = await rewriter.plan(project().path, metrics, blocked);
 
       expect(review.lookups.candidates, isEmpty);
       await expectLater(
@@ -188,7 +185,7 @@ void main() {
       );
 
       final review = await rewriter.plan(
-        project.path,
+        project().path,
         metrics,
         StringReview.empty,
       );

@@ -8,6 +8,8 @@ import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_files.dart';
+
 /// A graph of `main` importing `home`, which imports `model`, and `main`
 /// importing `model` too; [layered] gives them fCheck's layers 1 to 3.
 ArchitectureGraph _graph({bool layered = true}) => ArchitectureGraph(
@@ -64,9 +66,8 @@ void main() {
       final project = Directory.systemTemp.createTempSync('fide_architecture_');
       addTearDown(() => project.deleteSync(recursive: true));
       File('${project.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
-      void write(String path, String content) => File('${project.path}/$path')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
+      void write(String path, String content) =>
+          writeFile('${project.path}/$path', content);
       write('lib/main.dart', "import 'package:sample/ui/home.dart';\n");
       write('lib/ui/home.dart', "import 'package:sample/core/model.dart';\n");
       write('lib/core/model.dart', '/// A model.\nclass Model {}\n');

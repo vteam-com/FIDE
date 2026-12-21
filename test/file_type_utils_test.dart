@@ -1,3 +1,4 @@
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/services/file_type_utils.dart';
@@ -19,28 +20,34 @@ class TestCase {
 
 void main() {
   group('FileTypeUtils', () {
-    group('extensionOf', () {
+    group('fileExtensionOf', () {
       test('is the lowercase text after the file name\'s last dot', () {
-        expect(FileTypeUtils.extensionOf('/p/lib/main.DART'), 'dart');
-        expect(FileTypeUtils.extensionOf('archive.tar.gz'), 'gz');
+        expect(fileExtensionOf('/p/lib/main.DART'), 'dart');
+        expect(fileExtensionOf('archive.tar.gz'), 'gz');
       });
 
       test('ignores dots in folder names', () {
-        expect(FileTypeUtils.extensionOf('/a.b/Makefile'), '');
-        expect(FileTypeUtils.extensionOf('/a.b/c.d/notes.txt'), 'txt');
+        expect(fileExtensionOf('/a.b/Makefile'), '');
+        expect(fileExtensionOf('/a.b/c.d/notes.txt'), 'txt');
       });
 
       test('is empty without a dot or after a trailing one', () {
-        expect(FileTypeUtils.extensionOf('Makefile'), '');
-        expect(FileTypeUtils.extensionOf('name.'), '');
-        expect(FileTypeUtils.extensionOf(''), '');
+        expect(fileExtensionOf('Makefile'), '');
+        expect(fileExtensionOf('name.'), '');
+        expect(fileExtensionOf(''), '');
       });
 
       test('types a dotfile without another dot by its name', () {
-        expect(FileTypeUtils.extensionOf('/p/.gitignore'), 'gitignore');
-        expect(FileTypeUtils.extensionOf('.ENV'), 'env');
-        expect(FileTypeUtils.extensionOf('.env.local'), 'local');
+        expect(fileExtensionOf('/p/.gitignore'), 'gitignore');
+        expect(fileExtensionOf('.ENV'), 'env');
+        expect(fileExtensionOf('.env.local'), 'local');
       });
+    });
+
+    test('isDartPath tells Dart source by its extension, any case', () {
+      expect(isDartPath('/p/lib/main.DART'), isTrue);
+      expect(isDartPath('/p/lib/main.dart.txt'), isFalse);
+      expect(isDartPath('/a.dart/Makefile'), isFalse);
     });
 
     group('viewKindOf', () {

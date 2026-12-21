@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/hardcoded_string.dart';
@@ -12,16 +13,16 @@ class HardcodedStringFinder {
   const HardcodedStringFinder._();
 
   /// Reason for strings fCheck found without parsing their file.
-  static const String unparsed = 'in files that do not parse';
+  static const String unparsed = LocalizationStrings.inFilesThatDoNot;
 
   /// Reason for strings in `part of` files, which cannot import.
-  static const String partFile = 'in part files';
+  static const String partFile = LocalizationStrings.inPartFiles;
 
   /// Reason for strings whose file changed since fCheck read it.
-  static const String changedFile = 'in files changed since the analysis';
+  static const String changedFile = LocalizationStrings.inFilesChangedSinceThe;
 
   /// Reason for strings the user did not select.
-  static const String unchecked = 'left unchecked';
+  static const String unchecked = LocalizationStrings.leftUnchecked;
 
   /// The strings in [metrics] that can be rewritten, in file order, the
   /// others located with their reason when parsed, and all others counted

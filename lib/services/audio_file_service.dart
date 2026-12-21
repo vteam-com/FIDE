@@ -2,10 +2,10 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/audio_clip.dart';
 import 'package:fide/models/file_extension.dart';
-import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/wav_codec.dart';
 import 'package:path/path.dart' as p;
@@ -55,7 +55,7 @@ class AudioFileService {
   /// Throws a [ProcessException] when no converter reads its format, and a
   /// [FormatException] when its samples can't be read.
   Future<LoadedAudio> load(String path, {required int peakCount}) async {
-    if (FileTypeUtils.extensionOf(path) == FileExtension.wav) {
+    if (fileExtensionOf(path) == FileExtension.wav) {
       try {
         return await _decode(await File(path).readAsBytes(), peakCount);
       } on FormatException {
@@ -82,7 +82,7 @@ class AudioFileService {
       '.${p.basename(path)}.${DataKeys.partialFile}',
     );
     try {
-      await _write(clip, partial, FileTypeUtils.extensionOf(path));
+      await _write(clip, partial, fileExtensionOf(path));
       await File(partial).rename(path);
     } finally {
       final left = File(partial);
@@ -111,7 +111,7 @@ class AudioFileService {
   /// Converts the sound file [source] to [target], in the format of
   /// [target]'s extension, with the first converter that can.
   Future<void> _convert(String source, String target) async {
-    final extension = FileTypeUtils.extensionOf(target);
+    final extension = fileExtensionOf(target);
     final afconvertFormat = _afconvertFormats[extension];
     final commands = [
       if (afconvertFormat != null)
@@ -129,8 +129,10 @@ class AudioFileService {
     throw ProcessException(
       _ffmpeg,
       const [],
-      'Converting .${FileTypeUtils.extensionOf(source)} to .$extension '
-      'audio needs ffmpeg',
+      EditorStrings.audioConversionNeedsFfmpeg(
+        fileExtensionOf(source),
+        extension,
+      ),
     );
   }
 

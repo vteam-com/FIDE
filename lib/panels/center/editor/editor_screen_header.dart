@@ -11,6 +11,7 @@ import 'package:fide/widgets/diff_counter.dart';
 import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/header_bar.dart';
+import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/icon_menu_row.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -98,7 +99,7 @@ class EditorScreenHeader extends ConsumerWidget {
       CompactToggleButton.header(
         key: const Key('keyEditorDiff'),
         icon: Icons.difference,
-        tooltip: 'Show Diff View',
+        tooltip: EditorStrings.showDiffView,
         isOn: showDiffView,
         onChanged: (_) => onToggleDiffView(),
       ),
@@ -106,7 +107,7 @@ class EditorScreenHeader extends ConsumerWidget {
       CompactToggleButton.header(
         key: const Key('keyEditorMarkdown'),
         icon: Icons.preview,
-        tooltip: 'View as Markdown',
+        tooltip: EditorStrings.viewAsMarkdown,
         isOn: showMarkdown,
         onChanged: onShowMarkdown,
       ),
@@ -150,7 +151,7 @@ class _HistoryButtons extends ConsumerWidget {
       children: [
         CompactIconButton.header(
           key: const Key('keyEditorGoBack'),
-          icon: Icons.chevron_left,
+          icon: AppIcon.goBack,
           onPressed: history.canGoBack ? documents.goBack : null,
           tooltip: ShortcutHelpEntry.tooltip(
             AppStrings.goBack,
@@ -159,7 +160,7 @@ class _HistoryButtons extends ConsumerWidget {
         ),
         CompactIconButton.header(
           key: const Key('keyEditorGoForward'),
-          icon: Icons.chevron_right,
+          icon: AppIcon.goForward,
           onPressed: history.canGoForward ? documents.goForward : null,
           tooltip: ShortcutHelpEntry.tooltip(
             AppStrings.goForward,
@@ -197,33 +198,41 @@ class _DocumentPicker extends ConsumerWidget {
       for (final filePath in filePaths)
         filePath: ref.watch(gitDiffStatsProvider(filePath)).value,
     };
-    Widget row(String filePath) => IconMenuRow(
-      icon: null,
-      leading: FileIconUtils.ofPath(filePath),
-      label: p.basename(filePath),
-      labelWidget: PathText(
-        filePath,
-        rootPath: projectPath,
-        style: AppTextStyle.body,
-      ),
-      trailing: DiffCounter(gitStats: diffStats[filePath]),
-    );
+
+    /// The label of [filePath]: its path from the project, fitting its
+    /// width.
+    Widget pathOf(String filePath) =>
+        PathText(filePath, rootPath: projectPath, style: AppTextStyle.body);
+    final active = activeIndex < filePaths.length
+        ? filePaths[activeIndex]
+        : null;
     return DropdownMenuButton<int>(
       key: const Key('keyMruForFiles'),
       initialValue: activeIndex,
       itemBuilder: (_ /*context*/) => [
         for (final (index, filePath) in filePaths.indexed)
-          PopupMenuItem<int>(
+          IconMenuItem<int>(
             value: index,
+            icon: null,
+            leading: FileIconUtils.ofPath(filePath),
+            label: p.basename(filePath),
+            labelWidget: pathOf(filePath),
+            trailing: DiffCounter(gitStats: diffStats[filePath]),
             // A fixed width: menus measure their entries, which a one-line
             // path can't report
-            child: SizedBox(width: AppSize.fileMenuWidth, child: row(filePath)),
+            width: AppSize.fileMenuWidth,
           ),
       ],
       onSelected: onSelected,
-      label: activeIndex < filePaths.length
-          ? row(filePaths[activeIndex])
-          : const SizedBox.shrink(),
+      label: active == null
+          ? const SizedBox.shrink()
+          : IconMenuRow(
+              icon: null,
+              leading: FileIconUtils.ofPath(active),
+              label: p.basename(active),
+              labelWidget: pathOf(active),
+              trailing: DiffCounter(gitStats: diffStats[active]),
+            ),
     );
   }
 }
@@ -234,12 +243,9 @@ class _UnsavedNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.xLarge,
-      vertical: AppSpacing.medium,
-    ),
+    padding: AppPadding.message,
     child: Text(
-      'Unsaved Changes',
+      EditorStrings.unsavedChanges,
       overflow: TextOverflow.ellipsis,
       maxLines: 1,
       style: StatusTone.warning.toned(context),

@@ -27,42 +27,19 @@ class CocoaPodsMigration {
   static final RegExp _podLine = RegExp(r'''^\s*pod\s+['"]([^'"]+)['"]''');
 
   /// How to replace the packages still on CocoaPods.
-  static const String _blockersGuidance =
-      'These packages ship an iOS plugin without a Swift Package Manager '
-      'manifest (`ios/<package>/Package.swift` or '
-      '`darwin/<package>/Package.swift`), so Flutter falls back to '
-      'CocoaPods for the whole app. Apple and Flutter have moved to Swift '
-      'Package Manager, and the CocoaPods trunk becomes read-only on '
-      'December 2, 2026.\n\n'
-      'For each package:\n\n'
-      '1. Upgrade it: newer versions often add Swift Package Manager '
-      'support.\n'
-      '2. When its latest version still lacks it, replace it with a '
-      'maintained package that has it, or ask its maintainers.\n'
-      '3. A package listed "through" another one goes away once that '
-      'direct dependency is upgraded or replaced.';
+  static const String _blockersGuidance = PackageStrings.thesePackagesShipAnIOS;
 
   /// How to move pods added by hand.
   static const String _handAddedGuidance =
-      'Flutter only migrates plugins: add these libraries as Swift packages '
-      'in Xcode (File › Add Package Dependencies…) or through a plugin '
-      'that supports Swift Package Manager, then remove them from the '
-      'Podfile.';
+      PackageStrings.flutterOnlyMigratesPluginsAdd;
 
   /// Why turning Swift Package Manager off is a dead end.
   static const String _swiftPackageManagerOffGuidance =
-      'Flutter uses Swift Package Manager by default since 3.44 and will '
-      'stop allowing it to be turned off. Remove '
-      '`enable-swift-package-manager: false` from the pubspec.';
+      PackageStrings.flutterUsesSwiftPackageManager;
 
   /// What removing CocoaPods does.
   static const String _removeGuidance =
-      'Every plugin supports Swift Package Manager, so CocoaPods is no '
-      'longer needed. Removing it runs `pod deintegrate`, deletes the '
-      'Podfile, Podfile.lock, `Pods/` and `.symlinks/`, and drops the '
-      'CocoaPods `#include` lines of the `Flutter/*.xcconfig` files. Build '
-      'each Apple platform afterwards: Flutter re-creates a Podfile if a '
-      'plugin still needs CocoaPods.';
+      PackageStrings.everyPluginSupportsSwiftPackage;
 
   /// Creates the migration state of the project at [projectPath].
   const CocoaPodsMigration({
@@ -109,7 +86,7 @@ class CocoaPodsMigration {
     if (swiftPackageManagerOffLine case final line?)
       QualityIssue(
         tone: StatusTone.error,
-        label: 'Swift Package Manager is turned off',
+        label: PackageStrings.swiftPackageManagerIsTurned,
         guidance: _swiftPackageManagerOffGuidance,
         findings: [
           QualityFinding(
@@ -122,9 +99,10 @@ class CocoaPodsMigration {
       ),
     if (blockers.isNotEmpty)
       QualityIssue(
-        label:
-            '${blockers.length.count(AppStrings.packageNoun)} still on CocoaPods',
-        title: AppStrings.stillOnCocoapods,
+        label: PackageStrings.packagesStillOnCocoaPods(
+          blockers.length.count(AppStrings.packageNoun),
+        ),
+        title: PackageStrings.stillOnCocoapods,
         guidance: _blockersGuidance,
         findings: [
           for (final blocker in blockers)
@@ -139,9 +117,10 @@ class CocoaPodsMigration {
       ),
     if (handAddedPods.isNotEmpty)
       QualityIssue(
-        label:
-            '${handAddedPods.length.count(AppStrings.podNoun)} added by hand',
-        title: 'Pod added by hand',
+        label: PackageStrings.podsAddedByHand(
+          handAddedPods.length.count(AppStrings.podNoun),
+        ),
+        title: PackageStrings.podAddedByHand,
         guidance: _handAddedGuidance,
         findings: [
           for (final pod in handAddedPods)
@@ -156,9 +135,9 @@ class CocoaPodsMigration {
     if (canRemove)
       QualityIssue(
         tone: StatusTone.info,
-        label:
-            'CocoaPods still set up for '
-            '${podPlatforms.map((platform) => platform.displayName).join(', ')}',
+        label: PackageStrings.cocoaPodsStillSetUpForPodPlatforms(
+          podPlatforms.map((platform) => platform.displayName).join(', '),
+        ),
         guidance: _removeGuidance,
         rootPath: projectPath,
         quickFixes: const [QuickFix.removeCocoaPods],

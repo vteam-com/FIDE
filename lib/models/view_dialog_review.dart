@@ -41,17 +41,18 @@ class ViewDialogReview {
   final int viewCount;
 
   /// What the review is about, and where such a dialog belongs.
-  static String get description =>
-      'A dialog built inside a view belongs in its own widget in '
-      '${CodeCategory.dialogs.directories.first}, so the view only opens '
-      'it.';
+  static String get description => AnalyzerStrings.aDialogBuiltInsideAView(
+    CodeCategory.dialogs.directories.first,
+  );
 
   /// The dialogs as Markdown, to share with a team or another AI: what
   /// the review is about, then each dialog with where it is built.
   String get markdown => [
-    '# Dialogs in Views',
-    '${dialogs.length.count(AppStrings.dialogNoun)} built in '
-        '${viewCount.count(AppStrings.viewNoun)}',
+    AnalyzerStrings.dialogsInViewsHeading,
+    AnalyzerStrings.dialogsBuiltInViews(
+      dialogs.length.count(AppStrings.dialogNoun),
+      viewCount.count(AppStrings.viewNoun),
+    ),
     description,
     [for (final dialog in dialogs) dialog.markdown].join('\n'),
   ].join('\n\n');

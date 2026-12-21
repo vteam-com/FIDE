@@ -7,11 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'notifier_container.dart';
+import 'test_files.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory root;
+  final root = useTempDir('fide_mru_');
   late MruFoldersNotifier notifier;
   late List<String> Function() notifierState;
 
@@ -21,21 +22,19 @@ void main() {
 
   // Creates [count] real folders so load() keeps them
   List<String> makeFolders(int count) => [
-    for (var i = 0; i < count; i++) Directory('${root.path}/p$i')..createSync(),
+    for (var i = 0; i < count; i++)
+      Directory('${root().path}/p$i')..createSync(),
   ].map((dir) => dir.path).toList();
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('fide_mru_');
     SharedPreferences.setMockInitialValues({});
     (notifier, notifierState) = make();
   });
 
-  tearDown(() => root.deleteSync(recursive: true));
-
   test('load drops folders that no longer exist', () async {
     final folders = makeFolders(1);
     SharedPreferences.setMockInitialValues({
-      PrefKeys.mruFolders: [...folders, '${root.path}/gone'],
+      PrefKeys.mruFolders: [...folders, '${root().path}/gone'],
     });
     (notifier, notifierState) = make();
 
@@ -87,7 +86,7 @@ void main() {
     addTearDown(container.dispose);
     final recent = container.read(mruFoldersProvider.notifier);
     await recent.touch(folders[0]);
-    await recent.touch('${root.path}/gone');
+    await recent.touch('${root().path}/gone');
 
     expect(container.read(accessibleMruFoldersProvider), {folders[0]});
   });

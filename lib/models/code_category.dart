@@ -4,22 +4,22 @@ import 'package:fide/constants/app_strings.dart';
 /// folders whose contents belong to each.
 enum CodeCategory {
   /// Screens and pages.
-  views('Views', ['lib/views', 'lib/screens', 'lib/pages']),
+  views(EditorStrings.views, ['lib/views', 'lib/screens', 'lib/pages']),
 
   /// Dialogs, plus any non-view file that calls `showDialog`.
-  dialogs('Dialogs', ['lib/dialogs']),
+  dialogs(EditorStrings.dialogs, ['lib/dialogs']),
 
   /// Reusable widgets.
-  widgets('Widgets', ['lib/widgets']),
+  widgets(AppStrings.widgets, ['lib/widgets']),
 
   /// Services.
-  services('Services', ['lib/services']),
+  services(EditorStrings.services, ['lib/services']),
 
   /// Providers and controllers.
-  controllers('Controllers', ['lib/providers', 'lib/controls']),
+  controllers(EditorStrings.controllers, ['lib/providers', 'lib/controls']),
 
   /// Data models.
-  models('Models', ['lib/models', 'lib/data']),
+  models(EditorStrings.models, ['lib/models', 'lib/data']),
 
   /// ARB translation files.
   localization(AppStrings.localization, ['lib/l10n', 'l10n']);

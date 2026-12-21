@@ -208,28 +208,31 @@ class EditorSession extends ChangeNotifier {
     if (_isUnreadable) {
       return (
         formatted: null,
-        outcome: const ActionOutcome.info(AppStrings.unreadableNotEdited),
+        outcome: const ActionOutcome.info(EditorStrings.unreadableNotEdited),
       );
     }
     if (!canFormat) {
       return (
         formatted: null,
-        outcome: const ActionOutcome.info(
-          'Formatting is currently only supported for '
-          '${CodeFormatter.supportedDescription} files',
+        outcome: ActionOutcome.info(
+          EditorStrings.formattingOnlySupportedFor(
+            CodeFormatter.supportedDescription,
+          ),
         ),
       );
     }
     try {
       return (
         formatted: await format(),
-        outcome: const ActionOutcome.success('File formatted successfully'),
+        outcome: const ActionOutcome.success(
+          EditorStrings.fileFormattedSuccessfully,
+        ),
       );
     } catch (e) {
       return (
         formatted: null,
         outcome: ActionOutcome.failure(
-          ReadableError.failed('format the file', e),
+          ReadableError.failed(EditorStrings.formatTheFile, e),
         ),
       );
     }
@@ -241,21 +244,23 @@ class EditorSession extends ChangeNotifier {
   /// needs no [diff], as its diff view reads both versions itself.
   Future<ActionOutcome?> openDiff() async {
     if (_filePath.isEmpty) {
-      return const ActionOutcome.failure(AppStrings.noFileSelected);
+      return const ActionOutcome.failure(EditorStrings.noFileSelected);
     }
     if (FileTypeUtils.isImageFile(_filePath)) return null;
     try {
       return switch (await loadDiff()) {
         EditorDiffOutcome.notGitRepository => const ActionOutcome.failure(
-          'Not a Git repository',
+          EditorStrings.notAGitRepository,
         ),
         EditorDiffOutcome.unchanged => const ActionOutcome.info(
-          'No changes to show',
+          EditorStrings.noChangesToShow,
         ),
         EditorDiffOutcome.loaded => null,
       };
     } catch (e) {
-      return ActionOutcome.failure(ReadableError.failed('get the diff', e));
+      return ActionOutcome.failure(
+        ReadableError.failed(EditorStrings.getTheDiff, e),
+      );
     }
   }
 
@@ -264,13 +269,15 @@ class EditorSession extends ChangeNotifier {
   Future<ActionOutcome> saveReporting(AsyncCallback save) async {
     final name = p.basename(_filePath);
     if (_isUnreadable) {
-      return const ActionOutcome.info(AppStrings.unreadableNotSaved);
+      return const ActionOutcome.info(EditorStrings.unreadableNotSaved);
     }
     try {
       await save();
-      return ActionOutcome.success('Saved $name');
+      return ActionOutcome.success(EditorStrings.savedName(name));
     } catch (error) {
-      return ActionOutcome.failure(ReadableError.failed('save $name', error));
+      return ActionOutcome.failure(
+        ReadableError.failed(EditorStrings.saveName(name), error),
+      );
     }
   }
 

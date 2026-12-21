@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/providers/git_repo_controller.dart';
@@ -37,7 +38,7 @@ class GitSyncBar extends ConsumerWidget {
       children: [
         _syncButton(
           activity: GitActivity.pull,
-          label: 'Pull',
+          label: GitStrings.pull,
           pending: repo.behind,
           idleIcon: Icons.cloud_download_outlined,
           pendingIcon: Icons.cloud_download,
@@ -46,7 +47,7 @@ class GitSyncBar extends ConsumerWidget {
         ),
         _syncButton(
           activity: GitActivity.push,
-          label: 'Push',
+          label: GitStrings.push,
           pending: repo.ahead,
           idleIcon: Icons.cloud_upload_outlined,
           pendingIcon: Icons.cloud_upload,
@@ -58,6 +59,7 @@ class GitSyncBar extends ConsumerWidget {
           busy: repo.activity == GitActivity.refresh,
           onPressed: repo.activity == null ? onRefresh : null,
           shortcut: AppShortcut.refreshGitStatus,
+          tooltip: AppStrings.refreshGitStatus,
         ),
       ],
     );

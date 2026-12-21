@@ -18,6 +18,7 @@ import 'disk_services.dart';
 import 'fake_code_formatter.dart';
 import 'fake_source_writer.dart';
 import 'notifier_container.dart';
+import 'test_files.dart';
 
 /// The line `main` is declared on in the entry point written.
 const int _mainLine = 3;
@@ -72,7 +73,7 @@ class _CheckingWriter extends FakeSourceWriter {
 }
 
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_coverage_fix_');
   late List<String> reloaded;
 
   /// The runner writing straight to disk, generating through [generator]
@@ -84,9 +85,7 @@ void main() {
     edits: PlannedEdits((edit) async {
       final planned = await edit();
       for (final MapEntry(key: path, value: content) in planned.entries) {
-        File(path)
-          ..createSync(recursive: true)
-          ..writeAsStringSync(content);
+        writeFile(path, content);
       }
       return planned;
     }),
@@ -117,21 +116,16 @@ void main() {
   );
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_coverage_fix_');
     reloaded = [];
   });
-
-  tearDown(() => project.deleteSync(recursive: true));
 
   group('ignore', () {
     late String entry;
     late List<CoverageGap> gaps;
 
     setUp(() {
-      entry = p.join(project.path, 'lib', 'main.dart');
-      File(entry)
-        ..createSync(recursive: true)
-        ..writeAsStringSync('// The app.\n\nvoid main() {\n  run();\n}\n');
+      entry = p.join(project().path, 'lib', 'main.dart');
+      writeFile(entry, '// The app.\n\nvoid main() {\n  run();\n}\n');
       gaps = [
         CoverageGap(
           location: SourceLocation(entry, _mainLine),
@@ -178,8 +172,8 @@ void main() {
     late String brokenTest;
 
     setUp(() {
-      String lib(String name) => p.join(project.path, 'lib', name);
-      String mirror(String name) => p.join(project.path, 'test', name);
+      String lib(String name) => p.join(project().path, 'lib', name);
+      String mirror(String name) => p.join(project().path, 'test', name);
       card = lib('card.dart');
       broken = lib('broken.dart');
       bare = lib('bare.dart');
@@ -193,7 +187,7 @@ void main() {
         card: generation(cardTest, widgets: ['Card', 'CardTitle']),
         broken: generation(brokenTest, widgets: ['Broken']),
         bare: generation(
-          p.join(project.path, 'test', 'bare_test.dart'),
+          p.join(project().path, 'test', 'bare_test.dart'),
           skipped: [(widget: 'Bare', type: 'Socket')],
         ),
       });
@@ -202,7 +196,7 @@ void main() {
       final outcome = await runner(
         generator: generator,
         writer: writer,
-      ).writeWidgetTests(project.path, {card, broken, bare}, task());
+      ).writeWidgetTests(project().path, {card, broken, bare}, task());
 
       expect(outcome.tone, StatusTone.success);
       expect(outcome.message, contains('Wrote tests for 2 widgets in 1 file'));
@@ -222,7 +216,7 @@ void main() {
     test('tells what it skipped when it wrote no test', () async {
       final generator = _CannedGenerator({
         bare: generation(
-          p.join(project.path, 'test', 'bare_test.dart'),
+          p.join(project().path, 'test', 'bare_test.dart'),
           skipped: [(widget: 'Bare', type: 'Socket')],
         ),
       });
@@ -231,7 +225,7 @@ void main() {
       final outcome = await runner(
         generator: generator,
         writer: writer,
-      ).writeWidgetTests(project.path, {bare}, task());
+      ).writeWidgetTests(project().path, {bare}, task());
 
       expect(outcome.tone, StatusTone.info);
       expect(
@@ -248,7 +242,7 @@ void main() {
       });
 
       final outcome = await runner(generator: generator)
-          .writeWidgetTests(project.path, {card}, task()..cancel());
+          .writeWidgetTests(project().path, {card}, task()..cancel());
 
       expect(outcome.succeeded, isFalse);
       expect(generator.asked, isEmpty);

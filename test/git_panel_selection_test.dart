@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_git.dart';
+import 'widget_test_support.dart';
 
 /// Changed files in the repository.
 const int _fileCount = 40;
@@ -24,9 +25,7 @@ GitStatus _changedFiles() => GitStatus(
 /// builds, by default [_changedFiles].
 Widget _panel([GitStatus Function() status = _changedFiles]) => ProviderScope(
   overrides: fakeGitOverrides(status),
-  child: const MaterialApp(
-    home: Scaffold(body: GitPanel(projectPath: '/repo')),
-  ),
+  child: appOf(const GitPanel(projectPath: '/repo')),
 );
 
 void main() {
@@ -82,7 +81,7 @@ void main() {
     );
     expect(commit.onPressed, isNull);
     expect(
-      find.byTooltip(AppStrings.resolveConflictsBeforeCommit),
+      find.byTooltip(GitStrings.resolveConflictsBeforeCommit),
       findsOneWidget,
     );
   });

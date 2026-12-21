@@ -47,10 +47,12 @@ class RepeatedSettingsFinding {
   /// `Icon · color`, or the number written.
   String get title {
     final setting = this.setting;
-    if (kind == RepeatedSettingsFindingKind.literal) return 'Number $widget';
+    if (kind == RepeatedSettingsFindingKind.literal) {
+      return AnalyzerStrings.numberWidget(widget);
+    }
     if (setting == null) return widget;
     final name = setting.startsWith(positionalPrefix)
-        ? 'argument ${int.parse(setting.substring(1)) + 1}'
+        ? AnalyzerStrings.argumentValue(int.parse(setting.substring(1)) + 1)
         : setting;
     return '$widget${AppStrings.factSeparator}$name';
   }
@@ -67,10 +69,14 @@ class RepeatedSettingsFinding {
         '- `${variant.source}` at ${variant.locations.join(', ')}',
     ];
     return [
-      'Repeated widget settings "$title" (${kind.label}): $widget is built '
-          '${setting == null ? 'alike' : 'alike except for `$setting`'} in '
-          '${locationCount.count(AppStrings.placeNoun)} of '
-          '${fileCount.count(AppStrings.fileNoun)}, written as:',
+      AnalyzerStrings.repeatedWidgetSettingsRequest(
+        title,
+        kind.label,
+        widget,
+        setting == null ? 'alike' : 'alike except for `$setting`',
+        locationCount.count(AppStrings.placeNoun),
+        fileCount.count(AppStrings.fileNoun),
+      ),
       ...places,
       '${kind.aiTask}${suggestion == null ? '' : ' Hint: $suggestion.'}',
     ].join('\n');
@@ -90,9 +96,11 @@ class RepeatedSettingsFinding {
   /// is written with where.
   String get markdown => [
     '### $title',
-    '${locationCount.count(AppStrings.placeNoun)} in '
-        '${fileCount.count(AppStrings.fileNoun)}'
-        '${suggestion == null ? '' : ': $suggestion'}',
+    AnalyzerStrings.placesInFilesValue(
+      locationCount.count(AppStrings.placeNoun),
+      fileCount.count(AppStrings.fileNoun),
+      suggestion == null ? '' : ': $suggestion',
+    ),
     if (fixes.isEmpty) noFix,
     for (final variant in variants)
       [

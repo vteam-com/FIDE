@@ -2,6 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/preview_scan.dart';
+import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/preview_type_resolver.dart';
 
 part 'preview_scopes.scope_finder.dart';
@@ -55,9 +56,7 @@ class PreviewScopes {
       }
     }
     if (declared.isEmpty) return const [];
-    final word = RegExp(
-      '\\b(${declared.keys.map(RegExp.escape).join('|')})\\b',
-    );
+    final word = anyWholeIdentifier(declared.keys);
     final scopes = <String, PreviewScope>{};
     for (final path in files) {
       final content = resolver.contentOf(path);

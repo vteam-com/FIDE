@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'paint_layer_support.dart';
+import 'widget_test_support.dart';
 
 /// `main` importing `home`, which imports `model`, in layers 1 to 3.
 final _layout = ArchitectureLayout(
@@ -50,14 +51,11 @@ void main() {
     );
     addTearDown(container.dispose);
     container.read(centerViewProvider.notifier).set(CenterView.architecture);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const Scaffold(body: ArchitecturePanel()),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      const ArchitecturePanel(),
+      container: container,
+      theme: AppTheme.lightTheme,
     );
     await tester.pumpAndSettle();
     return container;
@@ -359,7 +357,9 @@ void main() {
     testWidgets('hovering a file rebuilds neither the toolbar nor the boxes '
         'whose look stays the same', (tester) async {
       await pumpPanel(tester, layout: layout);
-      final title = tester.widget(find.text('Architecture'));
+      // The title, its counts after it
+      final titleFinder = find.textContaining(RegExp('^Architecture '));
+      final title = tester.widget(titleFinder);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: Offset.zero);
@@ -375,7 +375,7 @@ void main() {
       await mouse.moveTo(tester.getCenter(find.text('model.dart')));
       await tester.pump();
 
-      expect(tester.widget(find.text('Architecture')), same(title));
+      expect(tester.widget(titleFinder), same(title));
       expect(node(tester, 'util.dart'), same(util));
       expect(node(tester, 'home.dart'), isNot(same(home)));
       expect(node(tester, 'home.dart').role, ArchitectureRole.caller);

@@ -43,9 +43,6 @@ class _ColorEvaluator {
   /// The class name of Material's colors.
   static const String _colors = 'Colors';
 
-  /// Name of a color scheme, as `Theme.of(context).colorScheme` ends.
-  static const String _colorScheme = 'colorScheme';
-
   /// The scheme roles are read from in the dark theme.
   final ColorRoles dark;
 
@@ -97,10 +94,10 @@ class _ColorEvaluator {
       nameOf(operand),
     PrefixedIdentifier(:final prefix, :final identifier)
         when ColorRoles.isRole(identifier.name) && _isScheme(prefix) =>
-      '$_colorScheme.${identifier.name}',
+      '${CodeTaxonomy.colorSchemeProperty}.${identifier.name}',
     PropertyAccess(:final target?, :final propertyName)
         when ColorRoles.isRole(propertyName.name) && _isScheme(target) =>
-      '$_colorScheme.${propertyName.name}',
+      '${CodeTaxonomy.colorSchemeProperty}.${propertyName.name}',
     MethodInvocation(:final target?, :final methodName, :final argumentList) =>
       '${nameOf(target)}.${methodName.name}${argumentList.toSource()}',
 
@@ -116,7 +113,7 @@ class _ColorEvaluator {
   /// for `Theme.of(context).colorScheme.primary` or a constant naming it;
   /// null when it reads none.
   String? roleOf(Expression expression) {
-    const prefix = '$_colorScheme.';
+    const prefix = '${CodeTaxonomy.colorSchemeProperty}.';
     final name = nameOf(resolve(expression));
     return name.startsWith(prefix) ? name.substring(prefix.length) : null;
   }
@@ -244,7 +241,8 @@ class _ColorEvaluator {
   /// `theme.colorScheme`, or a local holding one.
   bool _isScheme(Expression target) {
     final source = target.toSource();
-    if (source == _colorScheme || source.endsWith('.$_colorScheme')) {
+    if (source == CodeTaxonomy.colorSchemeProperty ||
+        source.endsWith('.${CodeTaxonomy.colorSchemeProperty}')) {
       return true;
     }
     final initializer = target is SimpleIdentifier

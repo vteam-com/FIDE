@@ -41,12 +41,13 @@ class _SharedWidget {
   final List<String> wrappers;
 
   /// What the fix using it says: `Use TruncatedText`.
-  String get label => 'Use $name';
+  String get label => AnalyzerStrings.useName(name);
 
   /// What using it adds around the repeated widget, for the suggestion:
   /// `, which adds its Tooltip`; empty when it adds nothing.
-  String get addition =>
-      wrappers.isEmpty ? '' : ', which adds its ${wrappers.join(', ')}';
+  String get addition => wrappers.isEmpty
+      ? ''
+      : AnalyzerStrings.whichAddsItsWrappers(wrappers.join(', '));
 
   /// The shared widget [element] declares, its `build` returning the
   /// repeated widget inside [wrappers], when its unnamed constructor's

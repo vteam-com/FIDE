@@ -10,8 +10,10 @@ extension RelativeTime on DateTime {
   String timeAgo([DateTime? now]) {
     final current = now ?? DateTime.now();
     final elapsed = current.difference(this);
-    if (elapsed.inMinutes < 1) return 'now';
-    if (elapsed.inHours < 1) return '${elapsed.inMinutes} min ago';
+    if (elapsed.inMinutes < 1) return AppStrings.now;
+    if (elapsed.inHours < 1) {
+      return AppStrings.inMinutesMinAgo(elapsed.inMinutes);
+    }
 
     // Whole calendar days, so last night reads as yesterday
     final days = DateTime(
@@ -19,8 +21,8 @@ extension RelativeTime on DateTime {
       current.month,
       current.day,
     ).difference(DateTime(year, month, day)).inDays;
-    if (days == 0) return 'today';
-    if (days == 1) return 'yesterday';
+    if (days == 0) return AppStrings.today;
+    if (days == 1) return AppStrings.yesterday;
     if (days < DateTime.daysPerWeek) {
       return _ago(days.count(AppStrings.dayNoun));
     }
@@ -45,5 +47,5 @@ extension RelativeTime on DateTime {
       (days ~/ AppMetric.daysPerYear).count(AppStrings.yearNoun);
 
   /// [counted], such as `2 weeks`, ago.
-  static String _ago(String counted) => '$counted ago';
+  static String _ago(String counted) => AppStrings.countedAgo(counted);
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/project_files.dart';
@@ -158,7 +159,7 @@ class ProjectFileStore {
       });
     return [
       for (final (_, hit) in ranked.take(limit))
-        '${p.relative(hit.location.path, from: root)}:${hit.location.line}: '
+        '${hit.location.shownIn(root)}: '
             '${hit.lineContent.trim().truncated(AppMetric.aiSearchLineChars)}',
     ];
   }
@@ -210,7 +211,7 @@ class ProjectFileStore {
   String resolve(String path) {
     final resolved = p.normalize(p.join(root, path));
     if (resolved != p.normalize(root) && !p.isWithin(root, resolved)) {
-      throw FormatException('$path is outside the project');
+      throw FormatException(EditorStrings.pathIsOutsideTheProject(path));
     }
     return resolved;
   }

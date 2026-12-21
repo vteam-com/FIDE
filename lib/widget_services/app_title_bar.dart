@@ -86,7 +86,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
     return Container(
       // Transparent so the window's workspace gradient runs behind it
       color: Colors.transparent,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
+      padding: AppPadding.titleBar,
       // The two sides share the width left by the panel buttons equally,
       // so those buttons sit at the bar's center whatever the sides hold
       child: Row(
@@ -210,14 +210,14 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
 
   /// Builds the centred app title text widget.
   Widget _buildAppTitle() {
-    return TruncatedText('The Flutter IDE', style: AppTextStyle.body);
+    return TruncatedText(AppStrings.appTagline, style: AppTextStyle.body);
   }
 
   /// The buttons showing or hiding each [SidePanel], an ⌥-click showing it
   /// large, each highlighted while its panel shows.
   Widget _buildPanelToggleButtons() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
+      padding: AppPadding.titleBar,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.medium,

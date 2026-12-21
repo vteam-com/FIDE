@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/dialogs/quick_open_dialog.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -36,7 +37,7 @@ Future<void> pickAndOpenFile(WidgetRef ref) async {
   if (projectPath == null) return;
 
   final picked = await FilePicker.pickFile(
-    dialogTitle: 'Open File',
+    dialogTitle: EditorStrings.openFile,
     initialDirectory: projectPath,
   );
   final path = picked?.path;

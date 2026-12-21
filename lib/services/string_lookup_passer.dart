@@ -78,7 +78,7 @@ class StringLookupPasser {
       if (field != null) {
         candidates[string] = field;
       } else {
-        rejected[string] = ReadableError.describe(Exception(error));
+        rejected[string] = error ?? '';
       }
     }
     return LookupPlan(candidates: candidates, rejected: rejected);
@@ -121,13 +121,16 @@ class StringLookupPasser {
       ...localization.rejected.keys,
     ], keys);
     // The lookups compile only once the keys are generated
-    final contents = await _generator.withTemplate(projectPath, config, {
-      ...arb,
-      ...keys.added,
-    }, () => _writer.checked(result.contents, 'Passing lookups'));
+    final contents = await _generator.withTemplate(
+      projectPath,
+      config,
+      {...arb, ...keys.added},
+      () =>
+          _writer.checked(result.contents, LocalizationStrings.passingLookups),
+    );
     await _writer.write(contents);
     return StringRewrite(
-      action: AppStrings.localized,
+      action: LocalizationStrings.localized,
       rewritten: result.localized,
       changedFiles: contents.keys.toList(),
       skipped: const {},

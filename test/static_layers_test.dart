@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'paint_layer_support.dart';
+import 'widget_test_support.dart';
 
 void main() {
   testWidgets('scrolling a diff moves the minimap band, not its marks', (
@@ -14,17 +15,14 @@ void main() {
     final newLines = [
       for (var i = 0; i < 400; i++) i % 25 == 0 ? 'changed $i' : 'line $i',
     ];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 800,
-            height: 300,
-            child: SideBySideDiff(
-              oldText: oldLines.join('\n'),
-              newText: newLines.join('\n'),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      SizedBox(
+        width: 800,
+        height: 300,
+        child: SideBySideDiff(
+          oldText: oldLines.join('\n'),
+          newText: newLines.join('\n'),
         ),
       ),
     );

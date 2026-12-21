@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_declaration_line.dart';
 
 part 'unified_diff.diff_line.dart';

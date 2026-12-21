@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/expansion_chevron.dart';
@@ -64,7 +65,9 @@ class _SearchReplaceFieldState extends State<SearchReplaceField> {
       children: [
         CompactIconButton(
           icon: ExpansionChevron.iconFor(_showReplace),
-          tooltip: _showReplace ? 'Hide Replace' : 'Show Replace',
+          tooltip: _showReplace
+              ? EditorStrings.hideReplace
+              : EditorStrings.showReplace,
           onPressed: _toggleReplace,
         ),
         Expanded(
@@ -82,7 +85,7 @@ class _SearchReplaceFieldState extends State<SearchReplaceField> {
                   AppTextField(
                     controller: widget.replaceController,
                     focusNode: _replaceFocusNode,
-                    hintText: 'Replace with…',
+                    hintText: EditorStrings.replaceWith,
                     icon: Icons.find_replace,
                     onSubmitted: onReplace == null ? null : (_) => onReplace(),
                   ),
@@ -90,12 +93,15 @@ class _SearchReplaceFieldState extends State<SearchReplaceField> {
                     if (onReplace != null)
                       CompactIconButton(
                         icon: Icons.find_replace,
-                        tooltip: 'Replace (Enter)',
+                        tooltip: ShortcutHelpEntry.tooltip(
+                          EditorStrings.replace,
+                          AppShortcut.submit,
+                        ),
                         onPressed: onReplace,
                       ),
                     CompactIconButton(
                       icon: Icons.published_with_changes,
-                      tooltip: AppStrings.replaceAll,
+                      tooltip: EditorStrings.replaceAll,
                       onPressed: widget.onReplaceAll,
                     ),
                   ],

@@ -7,24 +7,14 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_system_watcher.dart';
 import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/loading_progress.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Answers every Git command as failed, so no folder is a repository.
-class _NoGitRunner extends ProcessRunner {
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async => ProcessResult(0, 1, '', '');
-}
+import 'fake_process_runner.dart';
+import 'test_files.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -80,14 +70,13 @@ void main() {
   });
 
   group('ProjectManager', () {
-    late Directory projects;
+    final projects = useTempDir('fide_lifecycle_');
     late ProviderContainer container;
 
     // What the folder picker answers; null cancels
     String? pickedFolder;
 
     setUp(() {
-      projects = Directory.systemTemp.createTempSync('fide_lifecycle_');
       SharedPreferences.setMockInitialValues({});
       pickedFolder = null;
       container = ProviderContainer(
@@ -97,18 +86,19 @@ void main() {
           fileSystemWatcherProvider.overrideWith(
             (_) => FileSystemWatcher(watchEnabled: false),
           ),
-          gitRunnerProvider.overrideWithValue(GitRunner(_NoGitRunner())),
+          gitRunnerProvider.overrideWithValue(
+            GitRunner(ScriptedProcessRunner(exitCode: 1)),
+          ),
         ],
       );
     });
     tearDown(() {
       container.dispose();
-      projects.deleteSync(recursive: true);
     });
 
     /// Creates a Flutter project folder named [name].
     String flutterProject(String name) {
-      final path = p.join(projects.path, name);
+      final path = p.join(projects().path, name);
       Directory(p.join(path, 'lib')).createSync(recursive: true);
       File(p.join(path, 'lib', 'main.dart'))
           .writeAsStringSync('void main() {}');
@@ -165,7 +155,7 @@ void main() {
     });
 
     test('fails on a folder that is no Flutter project', () async {
-      final folder = Directory(p.join(projects.path, 'plain'))..createSync();
+      final folder = Directory(p.join(projects().path, 'plain'))..createSync();
 
       expect(
         await container.read(projectManagerProvider).loadProject(folder.path),
@@ -188,7 +178,7 @@ void main() {
     });
 
     test('the app view returns to welcome when a project fails', () async {
-      final folder = Directory(p.join(projects.path, 'plain'))..createSync();
+      final folder = Directory(p.join(projects().path, 'plain'))..createSync();
       final view = container.read(appViewProvider.notifier);
 
       expect(await view.loadProject(folder.path), false);
@@ -226,7 +216,7 @@ void main() {
       expect(container.read(projectOpenErrorProvider), isNull);
 
       pickedFolder = (Directory(
-        p.join(projects.path, 'plain'),
+        p.join(projects().path, 'plain'),
       )..createSync()).path;
       await view.pickAndOpenProject();
       expect(

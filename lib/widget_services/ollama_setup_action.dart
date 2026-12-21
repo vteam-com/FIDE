@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/ollama_step.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
@@ -29,7 +30,7 @@ class OllamaSetupAction extends ConsumerWidget {
         OllamaStep.ready => StatusTone.success,
         _ => StatusTone.warning,
       },
-      label: isFixing ? 'Setting up Ollama…' : step.message,
+      label: isFixing ? AiStrings.settingUpOllama : step.message,
       action: actionLabel == null || isFixing
           ? null
           : PrimaryButton(

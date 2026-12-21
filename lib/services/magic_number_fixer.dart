@@ -3,6 +3,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/magic_number_plan.dart';
@@ -32,13 +33,13 @@ class MagicNumberFixer {
   const MagicNumberFixer();
 
   /// Reason for numbers in files the resolved code doesn't hold.
-  static const String notAnalyzed = 'not analyzed';
+  static const String notAnalyzed = QualityStrings.notAnalyzed;
 
   /// Reason for numbers no longer at the line fCheck found them on.
-  static const String moved = 'changed since the analysis';
+  static const String moved = QualityStrings.changedSinceTheAnalysis;
 
   /// Reason for numbers whose type the resolved code doesn't tell.
-  static const String untyped = 'of an unknown type';
+  static const String untyped = QualityStrings.ofAnUnknownType;
 
   /// The fix naming the numbers at [sites] in the project at
   /// [projectPath], its code resolved off the UI thread by [runner].
@@ -119,7 +120,7 @@ class MagicNumberFixer {
   }
 
   /// What the fix does, as its outcome says.
-  static const String _label = 'Make number constants';
+  static const String _label = QualityStrings.makeNumberConstantsStep;
 
   /// The edit declaring [declared] in [unit], the file at [path]: after
   /// its last directive, else before its first declaration, so the

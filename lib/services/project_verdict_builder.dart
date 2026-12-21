@@ -10,6 +10,7 @@ import 'package:fide/models/overview_fact.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/models/overview_measure_kind.dart';
 import 'package:fide/models/package_lists.dart';
+import 'package:fide/models/percent_of.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/project_verdict.dart';
@@ -59,7 +60,7 @@ class ProjectVerdictBuilder {
       ],
       facts: [
         OverviewFact.counted(code.totalLinesOfCode, AppStrings.lineNoun),
-        OverviewFact.counted(code.totalDartFiles, 'Dart file'),
+        OverviewFact.counted(code.totalDartFiles, AppStrings.dartFileNoun),
         OverviewFact.counted(
           code.codeSizeClassArtifacts.length,
           AppStrings.classNoun,
@@ -68,17 +69,22 @@ class ProjectVerdictBuilder {
         OverviewFact.counted(code.totalFunctionCount, AppStrings.functionNoun),
         OverviewFact(
           '${(code.commentRatio * AppMetric.percent).round()}%',
-          'comment lines',
+          RunStrings.commentLines,
         ),
         if (code.hasTests) ...[
           OverviewFact(
             code.testCaseCount.localized,
-            '${code.testCaseCount.choose('test', 'tests')} in '
-                '${code.testDartFilesCount.count(AppStrings.fileNoun)}',
+            RunStrings.testsIn(
+              code.testCaseCount,
+              code.testDartFilesCount.count(AppStrings.fileNoun),
+            ),
           ),
-          OverviewFact('${overview.testReachPercent}%', 'reachable from tests'),
+          OverviewFact(
+            '${overview.testReachPercent}%',
+            RunStrings.reachableFromTests,
+          ),
         ] else
-          OverviewFact.counted(0, 'test'),
+          OverviewFact.counted(0, AppStrings.testNoun),
       ],
     );
   }
@@ -117,7 +123,7 @@ class ProjectVerdictBuilder {
       return const OverviewMeasure(
         kind: OverviewMeasureKind.coverage,
         tone: StatusTone.info,
-        facts: ['Run All Tests in the Test panel to measure it'],
+        facts: [AppStrings.runAllTestsToMeasure],
       );
     }
     final percent = coverage.percent;
@@ -136,13 +142,19 @@ class ProjectVerdictBuilder {
       score: percent,
       facts: [
         if (stale > 0)
-          '${stale.count(AppStrings.fileNoun)} changed since: run them again'
+          AppStrings.filesChangedSinceRunThemAgain(
+            stale.count(AppStrings.fileNoun),
+          )
         else if (notMeasured > 0)
-          '${notMeasured.count(AppStrings.fileNoun)} not loaded by any test run'
+          AppStrings.filesNotLoadedByAnyTest(
+            notMeasured.count(AppStrings.fileNoun),
+          )
         else if (notRun > 0)
-          '${notRun.count(AppStrings.lineNoun)} never run'
+          RunStrings.linesNeverRun(notRun.count(AppStrings.lineNoun))
         else
-          '${coverage.linesFound.count(AppStrings.lineNoun)} all run',
+          RunStrings.linesAllRun(
+            coverage.linesFound.count(AppStrings.lineNoun),
+          ),
       ],
     );
   }
@@ -160,10 +172,12 @@ class ProjectVerdictBuilder {
       score: spelling.score,
       facts: [
         if (unknown > 0)
-          '${unknown.count(AppStrings.wordNoun)} not in the word lists'
+          RunStrings.wordsNotInTheWordLists(unknown.count(AppStrings.wordNoun))
         else
-          '${spelling.appDistinctWords.count(AppStrings.wordNoun)} known',
-        if (inTests > 0) '${inTests.localized} more in tests',
+          RunStrings.wordsKnown(
+            spelling.appDistinctWords.count(AppStrings.wordNoun),
+          ),
+        if (inTests > 0) RunStrings.localizedMoreInTests(inTests.localized),
       ],
     );
   }
@@ -180,8 +194,11 @@ class ProjectVerdictBuilder {
       score: contrast.score,
       facts: [
         failing == 0
-            ? '$judged at WCAG AA'
-            : '${failing.localized} of $judged below WCAG AA',
+            ? RunStrings.judgedAtWcagAa(judged)
+            : RunStrings.localizedOfJudgedBelowWcagAa(
+                failing.localized,
+                judged,
+              ),
       ],
     );
   }
@@ -193,12 +210,10 @@ class ProjectVerdictBuilder {
     if (languages.isEmpty) return null;
     final missing = overview.missingTranslations;
     final expected = overview.translations.length * (languages.length - 1);
-    final translated = expected == 0
-        ? AppMetric.maxScore
-        : (AppMetric.maxScore * (expected - missing) / expected).round().clamp(
-            0,
-            AppMetric.maxScore,
-          );
+    final translated = percentOf(
+      (expected - missing).clamp(0, expected),
+      expected,
+    );
     return OverviewMeasure(
       kind: OverviewMeasureKind.localization,
       tone: missing == 0 ? StatusTone.success : StatusTone.warning,
@@ -206,7 +221,7 @@ class ProjectVerdictBuilder {
       facts: [
         languages.map(LanguageCatalog.badgeOf).join(' '),
         if (missing > 0)
-          missing.count('missing translation')
+          missing.count(AppStrings.missingTranslationNoun)
         else
           overview.translations.length.count(AppStrings.stringNoun),
       ],
@@ -231,9 +246,11 @@ class ProjectVerdictBuilder {
           : StatusTone.warning,
       facts: [
         if (review.isEmpty)
-          'All up to date'
+          AppStrings.allUpToDate
         else
-          '${review.length.count(AppStrings.packageNoun)} to review',
+          AppStrings.packagesToReview(
+            review.length.count(AppStrings.packageNoun),
+          ),
       ],
     );
   }
@@ -249,8 +266,10 @@ class ProjectVerdictBuilder {
       kind: OverviewMeasureKind.platforms,
       tone: StatusTone.success,
       facts: [
-        '${platforms.length.localized} of '
-            '${FlutterPlatform.values.length.localized}',
+        RunStrings.platformsCountOfValuesCount(
+          platforms.length.localized,
+          FlutterPlatform.values.length.localized,
+        ),
       ],
     );
   }
@@ -265,10 +284,12 @@ class ProjectVerdictBuilder {
       tone: problems == 0 ? StatusTone.success : StatusTone.warning,
       facts: [
         if (problems == 0)
-          'All good'
+          AppStrings.allGood
         else
-          '${problems.count(AppStrings.problemNoun)} on '
-              '${review.brokenPlatformLabels.join(', ')}',
+          AppStrings.problemsOnPlatforms(
+            problems.count(AppStrings.problemNoun),
+            review.brokenPlatformLabels.join(', '),
+          ),
       ],
     );
   }

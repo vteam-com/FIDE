@@ -103,30 +103,23 @@ void main() {
     ArbFile? template,
     bool usesLocalization = false,
   }) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repeatedStringsProvider.overrideWithValue(repeated),
-          arbRepeatsProvider.overrideWithValue(arbRepeats),
-        ],
-        child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: RepeatedStringsSection(
-                projectPath: root,
-                metrics: metricsOf(usesLocalization: usesLocalization),
-                arbTemplate: template,
-              ),
-            ),
-          ),
+    final container = await pumpApp(
+      tester,
+      SingleChildScrollView(
+        child: RepeatedStringsSection(
+          projectPath: root,
+          metrics: metricsOf(usesLocalization: usesLocalization),
+          arbTemplate: template,
         ),
       ),
+      overrides: [
+        repeatedStringsProvider.overrideWithValue(repeated),
+        arbRepeatsProvider.overrideWithValue(arbRepeats),
+      ],
     );
     await tester.tap(find.text('Repeated Strings'));
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(
-      tester.element(find.byType(RepeatedStringsSection)),
-    );
+    return container;
   }
 
   testWidgets('says no string is repeated, offering no Share Strings', (
@@ -136,16 +129,16 @@ void main() {
 
     expect(find.text('Repeated Strings'), findsOneWidget);
     expect(find.text('No string is written in several places'), findsOneWidget);
-    expect(find.text(AppStrings.shareStrings), findsNothing);
+    expect(find.text(LocalizationStrings.shareStrings), findsNothing);
   });
 
   testWidgets('lists each repeated text with how often and where, its places '
       'shown once opened and opening the file at a tap', (tester) async {
     final container = await pump(tester, repeated: [cancel]);
 
-    expect(find.text(AppStrings.repeatedTexts), findsOneWidget);
+    expect(find.text(LocalizationStrings.repeatedTexts), findsOneWidget);
     expect(find.text("'Cancel' · 2 places in 2 files"), findsOneWidget);
-    expect(find.text(AppStrings.shareStrings), findsOneWidget);
+    expect(find.text(LocalizationStrings.shareStrings), findsOneWidget);
     expect(find.text('lib/home.dart'), findsNothing);
 
     await tester.tap(find.text("'Cancel' · 2 places in 2 files"));
@@ -166,7 +159,7 @@ void main() {
       'localizes', (tester) async {
     await pump(tester, repeated: [userId], usesLocalization: true);
 
-    expect(find.text(AppStrings.repeatedDataIds), findsOneWidget);
+    expect(find.text(LocalizationStrings.repeatedDataIds), findsOneWidget);
     expect(find.text("'userId' · 2 places in 1 file"), findsOneWidget);
   });
 
@@ -196,7 +189,7 @@ void main() {
     expect(find.text("'OK' · 2 keys"), findsOneWidget);
     expect(find.text('No string is written in several places'), findsNothing);
     // Only the hardcoded strings can be shared
-    expect(find.text(AppStrings.shareStrings), findsNothing);
+    expect(find.text(LocalizationStrings.shareStrings), findsNothing);
 
     await tester.tap(find.text("'OK' · 2 keys"));
     await tester.pumpAndSettle();
@@ -222,7 +215,7 @@ void main() {
       'nothing done', (tester) async {
     await pump(tester, repeated: [cancel, userId]);
 
-    await tester.tap(find.text(AppStrings.shareStrings));
+    await tester.tap(find.text(LocalizationStrings.shareStrings));
     await tester.pumpAndSettle();
     expect(find.byType(BlockingTaskDialog), findsOneWidget);
     expect(
@@ -242,10 +235,10 @@ void main() {
       'how it went there, until Close', (tester) async {
     await pump(tester, repeated: [cancel]);
 
-    await tester.tap(find.text(AppStrings.shareStrings));
+    await tester.tap(find.text(LocalizationStrings.shareStrings));
     await tester.pumpAndSettle();
     // The dialog's confirmation, over the section's button
-    await tester.tap(find.text(AppStrings.shareStrings).last);
+    await tester.tap(find.text(LocalizationStrings.shareStrings).last);
     final failed = find.textContaining('Failed to share the strings');
     await settle(tester, until: () => failed.evaluate().isNotEmpty);
     // The project has no pubspec.yaml naming its package

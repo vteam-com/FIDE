@@ -4,26 +4,25 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   testWidgets('a nested row fills the whole width, its content indented '
       'inside its fill', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: TreeBranch(
-            header: const TreeRow(icon: Icon(Icons.folder), name: 'lib'),
+    await pumpApp(
+      tester,
+      TreeBranch(
+        header: const TreeRow(icon: Icon(Icons.folder), name: 'lib'),
+        isExpanded: true,
+        children: [
+          TreeBranch(
+            header: const TreeRow(icon: Icon(Icons.folder), name: 'src'),
             isExpanded: true,
-            children: [
-              TreeBranch(
-                header: const TreeRow(icon: Icon(Icons.folder), name: 'src'),
-                isExpanded: true,
-                children: const [
-                  TreeRow(icon: Icon(Icons.description), name: 'a.dart'),
-                ],
-              ),
+            children: const [
+              TreeRow(icon: Icon(Icons.description), name: 'a.dart'),
             ],
           ),
-        ),
+        ],
       ),
     );
     Rect rowOf(String name) => tester.getRect(

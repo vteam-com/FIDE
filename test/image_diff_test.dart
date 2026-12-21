@@ -3,9 +3,10 @@ import 'dart:typed_data';
 import 'package:fide/models/image_diff_mode.dart';
 import 'package:fide/widget_services/image_diff.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+
+import 'widget_test_support.dart';
 
 /// A 2 by 2 PNG of [color].
 Uint8List _png(img.Color color) =>
@@ -20,14 +21,9 @@ void main() {
       ..physicalSize = const Size(1280, 800)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: ImageDiff(path: 'a.png', oldBytes: oldBytes, newBytes: blue),
-          ),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      ImageDiff(path: 'a.png', oldBytes: oldBytes, newBytes: blue),
     );
   }
 

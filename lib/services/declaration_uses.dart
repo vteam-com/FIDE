@@ -5,6 +5,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_declaration.dart';
 import 'package:fide/models/text_truncation.dart';
+import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/declaration_finder.dart';
 import 'package:fide/services/project_file_store.dart';
@@ -65,8 +66,7 @@ class DeclarationUses {
       '$place has ${uses.length.count(AppStrings.useNoun)} in '
           '${files.length.count(AppStrings.fileNoun)}:',
       for (final use in listed) _lineOf(use, holders[use]),
-      if (uses.length > listed.length)
-        '… and ${uses.length - listed.length} more.',
+      ?AgentReports.moreThan(uses.length, listed: listed.length),
     ].join('\n');
   }
 

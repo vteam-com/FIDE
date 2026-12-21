@@ -4,6 +4,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/code_declaration.dart';
 import 'package:fide/models/code_declaration_kind.dart';
 import 'package:fide/models/source_declaration.dart';
+import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:path/path.dart' as p;
@@ -62,12 +63,10 @@ class DeclarationFinder {
   /// several.
   static String _ambiguous(String name, List<SourceDeclaration> found) => [
     '$name is declared ${found.length} times; call again with one of:',
-    for (final SourceDeclaration(:path, :declaration) in found.take(
-      AppMetric.aiDeclarationsListed,
-    ))
-      '${declaration.qualifiedName} ($path:${declaration.line})',
-    if (found.length > AppMetric.aiDeclarationsListed)
-      '… and ${found.length - AppMetric.aiDeclarationsListed} more.',
+    ...AgentReports.listed([
+      for (final SourceDeclaration(:path, :declaration) in found)
+        '${declaration.qualifiedName} ($path:${declaration.line})',
+    ], AppMetric.aiDeclarationsListed),
   ].join('\n');
 
   /// The declarations of [name], as [find] reads them, when one file alone

@@ -24,7 +24,7 @@ enum OverviewMeasureKind {
   packages(AppStrings.packages),
 
   /// The platforms the project has an app for, and CocoaPods on Apple's.
-  platforms(AppStrings.platforms),
+  platforms(QualityStrings.platforms),
 
   /// How fCheck layers the project's files, a source of the quality, whose
   /// issue tells what fails.
@@ -33,10 +33,7 @@ enum OverviewMeasureKind {
   /// The app icons of every platform.
   appIcons(AppStrings.appIcons);
 
-  const OverviewMeasureKind(
-    this.label, {
-    this.isQualitySource = false,
-  });
+  const OverviewMeasureKind(this.label, {this.isQualitySource = false});
 
   /// Whether what fails here is a quality issue already, listed with the
   /// others, so the measure itself is never listed as worth a look.

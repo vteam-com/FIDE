@@ -1,9 +1,10 @@
 import 'package:fide/widget_services/command_action_buttons.dart';
 import 'package:fide/widgets/panel_action.dart';
 import 'package:fide/widgets/task_button.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 /// An action named [title], run with [onRun].
 PanelAction _action(String title, VoidCallback? onRun) => PanelAction(
@@ -19,19 +20,14 @@ void main() {
   testWidgets('each action is a labeled button, those that cannot run '
       'disabled, telling what they do', (tester) async {
     final ran = <String>[];
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: CommandActionButtons(
-              logKey: 'log',
-              actions: [
-                _action('Clean', () => ran.add('Clean')),
-                _action('Build', null),
-              ],
-            ),
-          ),
-        ),
+    await pumpApp(
+      tester,
+      CommandActionButtons(
+        logKey: 'log',
+        actions: [
+          _action('Clean', () => ran.add('Clean')),
+          _action('Build', null),
+        ],
       ),
     );
 

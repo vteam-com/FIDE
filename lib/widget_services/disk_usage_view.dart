@@ -35,14 +35,14 @@ class DiskUsageView extends ConsumerWidget {
     return PanelScrollView(
       children: [
         DiskUsageGroup<ProjectDiskUsage?>(
-          title: AppStrings.thisProject,
+          title: PackageStrings.thisProject,
           usage: ref.watch(projectDiskUsageProvider),
           totalOf: (usage) => usage?.totalBytes ?? 0,
           rowsOf: (usage) =>
               usage == null ? const [] : _projectRows(context, ref, usage),
         ),
         DiskUsageGroup<SharedDiskUsage>(
-          title: AppStrings.sharedByEveryProject,
+          title: PackageStrings.sharedByEveryProject,
           usage: ref.watch(sharedDiskUsageProvider),
           totalOf: (usage) => usage.totalBytes,
           rowsOf: (usage) => _sharedRows(context, ref, usage),
@@ -65,10 +65,10 @@ class DiskUsageView extends ConsumerWidget {
         _folderRow(context, ref, folder, total, isCleaning: isCleaning),
       if (usage.filesBytes > 0)
         DiskUsageRow(
-          name: AppStrings.filesInProjectFolder,
+          name: PackageStrings.filesInProjectFolder,
           bytes: usage.filesBytes,
           path: usage.root,
-          icon: Icons.insert_drive_file_outlined,
+          icon: const Icon(Icons.insert_drive_file_outlined),
           wholeBytes: total,
         ),
     ];
@@ -92,13 +92,13 @@ class DiskUsageView extends ConsumerWidget {
       bytes: folder.bytes,
       path: folder.path,
       wholeBytes: total,
-      note: isRegenerated ? AppStrings.regeneratedFolderNote : null,
+      note: isRegenerated ? PackageStrings.regeneratedFolderNote : null,
       actions: [
         if (isRegenerated)
           CompactTextButton(
             icon: AppIcon.clean,
             label: AppStrings.clean,
-            tooltip: AppStrings.cleanTooltip,
+            tooltip: AppStrings.cleanDescription,
             onPressed: isCleaning ? null : () => _clean(context, ref),
           ),
       ],
@@ -123,40 +123,40 @@ class DiskUsageView extends ConsumerWidget {
         ),
       if (usage.dartSdk case final dart?)
         DiskUsageRow(
-          name: AppStrings.dartSdk,
+          name: PackageStrings.dartSdk,
           bytes: dart.bytes,
           path: dart.path,
-          note: AppStrings.dartSdkNote,
+          note: PackageStrings.dartSdkNote,
           depth: 1,
         ),
       if (usage.pubCache case final cache?)
         DiskUsageRow(
-          name: AppStrings.pubCache,
+          name: PackageStrings.pubCache,
           bytes: cache.bytes,
           path: cache.path,
           wholeBytes: total,
-          note: AppStrings.pubCacheNote,
+          note: PackageStrings.pubCacheNote,
           facts: [
             if (unused != null && unused.bytes > 0)
-              AppStrings.unusedFact(unused.bytes.readableSize),
+              PackageStrings.unusedFact(unused.bytes.readableSize),
           ],
           actions: [
             if (unused != null && unused.bytes > 0)
               CompactTextButton(
                 icon: AppIcon.delete,
-                label: AppStrings.removeUnused,
-                tooltip: AppStrings.removeUnusedTooltip,
+                label: PackageStrings.removeUnused,
+                tooltip: PackageStrings.removeUnusedTooltip,
                 onPressed: () => _removeUnused(context, ref, unused),
               ),
           ],
         ),
       if (usage.analysisCache case final cache?)
         DiskUsageRow(
-          name: AppStrings.analysisCache,
+          name: PackageStrings.analysisCache,
           bytes: cache.bytes,
           path: cache.path,
           wholeBytes: total,
-          note: AppStrings.analysisCacheNote,
+          note: PackageStrings.analysisCacheNote,
         ),
     ];
   }
@@ -178,15 +178,15 @@ class DiskUsageView extends ConsumerWidget {
     final notifier = ref.read(sharedDiskUsageProvider.notifier);
     await BlockingTaskDialog.runToOutcome(
       context,
-      title: AppStrings.removeUnusedPackages,
-      step: AppStrings.runningPubCacheGc,
+      title: PackageStrings.removeUnusedPackages,
+      step: PackageStrings.runningPubCacheGc,
       run: (task) async {
         final confirmed = await task.confirm(
-          AppStrings.removeUnusedQuestion(
+          PackageStrings.removeUnusedQuestion(
             unused.bytes.readableSize,
             unused.activeProjects.count(AppStrings.projectNoun),
           ),
-          confirmLabel: AppStrings.removeUnused,
+          confirmLabel: PackageStrings.removeUnused,
         );
         return confirmed ? notifier.removeUnused() : null;
       },

@@ -87,7 +87,7 @@ class _MessageWidgetState extends State<MessageWidget> {
     final backgroundColor = widget.type.color;
     final foregroundColor = AppTheme.onFill(backgroundColor);
     return Container(
-      margin: AppPadding.messageMargin,
+      margin: AppPadding.message,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: AppRadius.box,

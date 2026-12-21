@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
@@ -15,9 +16,9 @@ class ProjectAnalysisView<T> extends StatelessWidget {
     super.key,
     required this.analysis,
     required this.builder,
-    this.loadingMessage = 'Analyzing project with fCheck…',
+    this.loadingMessage = AppStrings.analyzingProjectWithFCheck,
     this.isRinged = false,
-    this.failedAction = 'analyze the project',
+    this.failedAction = AppStrings.analyzeTheProject,
   });
 
   /// The analysis, or what the view derives from it.

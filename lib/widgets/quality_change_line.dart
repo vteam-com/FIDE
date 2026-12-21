@@ -80,7 +80,7 @@ class _QualityChangeLineState extends ConsumerState<QualityChangeLine> {
       children: [
         Text(AppStrings.quality, style: style),
         BadgeStatus.score(before),
-        Text(AppStrings.becomes, style: style),
+        Text(QualityStrings.becomes, style: style),
         if (_settled && !busy && after != null)
           BadgeStatus.score(after)
         else

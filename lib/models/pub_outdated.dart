@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/semantic_version.dart';
 

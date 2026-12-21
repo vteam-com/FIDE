@@ -18,6 +18,7 @@ import 'package:path/path.dart' as p;
 import 'disk_services.dart';
 import 'fake_code_formatter.dart';
 import 'fake_source_writer.dart';
+import 'test_files.dart';
 
 /// A screen with a string to localize, one with braces, and one shown
 /// where no `BuildContext` is.
@@ -204,15 +205,14 @@ Widget build(BuildContext context) => Center(child: Text(AppLocalizations.of(con
   });
 
   group('StringLocalizer on a project', () {
-    late Directory project;
+    final project = useTempDir('fide_localizer_');
     late String homePath;
     late _CountingGenerator generator;
 
-    String fileAt(String relative) => p.join(project.path, relative);
+    String fileAt(String relative) => p.join(project().path, relative);
 
-    void write(String relative, String content) => File(fileAt(relative))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
+    void write(String relative, String content) =>
+        writeFile(fileAt(relative), content);
 
     StringLocalizer localizer({bool isOpen = true}) => StringLocalizer(
       diskConfig,
@@ -222,14 +222,13 @@ Widget build(BuildContext context) => Center(child: Text(AppLocalizations.of(con
     );
 
     Future<fcheck.ProjectMetrics> analyze() =>
-        const CodeReview().analyze(project.path);
+        const CodeReview().analyze(project().path);
 
     Map<String, dynamic> template() =>
         jsonDecode(File(fileAt('lib/l10n/app_en.arb')).readAsStringSync())
             as Map<String, dynamic>;
 
     setUp(() {
-      project = Directory.systemTemp.createTempSync('fide_localizer_');
       homePath = fileAt('lib/home.dart');
       generator = _CountingGenerator();
       write(
@@ -239,10 +238,9 @@ Widget build(BuildContext context) => Center(child: Text(AppLocalizations.of(con
       write('lib/l10n/app_en.arb', _templateArb);
       write('lib/home.dart', _home);
     });
-    tearDown(() => project.deleteSync(recursive: true));
 
     test('plans the strings a BuildContext can look up', () async {
-      final plan = await localizer().plan(project.path, await analyze());
+      final plan = await localizer().plan(project().path, await analyze());
 
       expect(plan.importUri, 'package:sample/l10n/app_localizations.dart');
       expect(plan.candidates.map((string) => string.message.text), [
@@ -264,7 +262,7 @@ Widget build(BuildContext context) => Center(child: Text(AppLocalizations.of(con
       File(fileAt('lib/l10n/app_en.arb')).deleteSync();
 
       await expectLater(
-        localizer().plan(project.path, await analyze()),
+        localizer().plan(project().path, await analyze()),
         throwsA(
           isA<Exception>().having(
             (e) => '$e',
@@ -283,7 +281,7 @@ abstract class AppLocalizations {
 ''');
 
       await expectLater(
-        localizer().plan(project.path, await analyze()),
+        localizer().plan(project().path, await analyze()),
         throwsA(
           isA<Exception>().having(
             (e) => '$e',
@@ -295,11 +293,11 @@ abstract class AppLocalizations {
     });
 
     test('apply replaces the picked string and adds its key', () async {
-      final plan = await localizer().plan(project.path, await analyze());
+      final plan = await localizer().plan(project().path, await analyze());
 
       final rewrite = await localizer().apply(plan, plan.candidates);
 
-      expect(rewrite.action, AppStrings.localized);
+      expect(rewrite.action, LocalizationStrings.localized);
       expect(rewrite.rewritten, 1);
       expect(rewrite.changedFiles, [homePath]);
       expect(generator.runs, 1);
@@ -318,7 +316,7 @@ abstract class AppLocalizations {
 
     test('apply reuses a key the template holds, generating nothing', () async {
       write('lib/l10n/app_en.arb', '{"greeting": "Good morning"}\n');
-      final plan = await localizer().plan(project.path, await analyze());
+      final plan = await localizer().plan(project().path, await analyze());
 
       final rewrite = await localizer().apply(plan, plan.candidates);
 
@@ -331,7 +329,7 @@ abstract class AppLocalizations {
     });
 
     test('apply leaves files changed since the plan and counts them', () async {
-      final plan = await localizer().plan(project.path, await analyze());
+      final plan = await localizer().plan(project().path, await analyze());
       write('lib/home.dart', '// Rewritten since.\n');
 
       final rewrite = await localizer().apply(plan, plan.candidates);
@@ -343,7 +341,7 @@ abstract class AppLocalizations {
     });
 
     test('apply counts the strings left unchecked', () async {
-      final plan = await localizer().plan(project.path, await analyze());
+      final plan = await localizer().plan(project().path, await analyze());
 
       final rewrite = await localizer().apply(plan, const []);
 
@@ -352,7 +350,7 @@ abstract class AppLocalizations {
     });
 
     test('apply needs an open project', () async {
-      final plan = await localizer().plan(project.path, await analyze());
+      final plan = await localizer().plan(project().path, await analyze());
 
       await expectLater(
         localizer(isOpen: false).apply(plan, plan.candidates),

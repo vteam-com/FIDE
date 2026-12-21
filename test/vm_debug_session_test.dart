@@ -9,9 +9,12 @@ import 'package:fide/services/vm_debug_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 /// A program counting in a loop, the line `count += step;` at [_addLine].
 const String _program = '''
 import 'dart:async';
+
 
 void main() {
   var count = 0;
@@ -36,14 +39,13 @@ const int _returnLine = 12;
 const int _maxSteps = 5;
 
 void main() {
-  late Directory folder;
+  final folder = useTempDir('vm_debug');
   late String script;
   late Process process;
   late VmDebugSession session;
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('vm_debug');
-    script = p.join(folder.path, 'counter.dart');
+    script = p.join(folder().path, 'counter.dart');
     File(script).writeAsStringSync(_program);
     process = await Process.start(FlutterSdk.dartExecutable, [
       'run',
@@ -67,7 +69,6 @@ void main() {
     addTearDown(() async {
       await session.dispose();
       process.kill();
-      folder.deleteSync(recursive: true);
     });
   });
 

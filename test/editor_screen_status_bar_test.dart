@@ -3,29 +3,26 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/panels/center/editor/editor_screen_status_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 /// Shows the status bar of a caret at line 3, column 7, with [matchCount]
 /// search matches.
-Future<void> _pump(WidgetTester tester, {int matchCount = 0}) =>
-    tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: EditorScreenStatusBar(
-            showDiffView: false,
-            regionsExpanded: true,
-            currentLineNumber: 3,
-            currentColumnNumber: 7,
-            currentMatchIndex: 1,
-            matchCount: matchCount,
-            canFormat: true,
-            fileLanguage: 'Dart',
-            onToggleAllRegions: () {},
-            onFormatFile: () {},
-          ),
-        ),
-      ),
-    );
+Future<void> _pump(WidgetTester tester, {int matchCount = 0}) => pumpApp(
+  tester,
+  EditorScreenStatusBar(
+    showDiffView: false,
+    regionsExpanded: true,
+    currentLineNumber: 3,
+    currentColumnNumber: 7,
+    currentMatchIndex: 1,
+    matchCount: matchCount,
+    canFormat: true,
+    fileLanguage: 'Dart',
+    onToggleAllRegions: () {},
+    onFormatFile: () {},
+  ),
+);
 
 void main() {
   testWidgets('the caret facts are joined as every line of facts is', (

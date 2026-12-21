@@ -67,7 +67,7 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
       if (mounted) {
         MessageBox.showError(
           context,
-          '${AppStrings.aiCommitMessageFailed}${ReadableError.describe(e)}',
+          '${GitStrings.aiCommitMessageFailed}${ReadableError.describe(e)}',
         );
       }
     }
@@ -99,13 +99,13 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
           child: AppTextField(
             controller: _controller,
             hintText: writing
-                ? AppStrings.commitMessageWritingHint
-                : AppStrings.commitMessageHint,
+                ? GitStrings.commitMessageWritingHint
+                : GitStrings.commitMessageHint,
             maxLines: AppMetric.aiInputMaxLines,
             readOnly: writing || draft.isCommitting,
             trailing: TaskButton(
               icon: AppIcon.ai,
-              tooltip: AppStrings.writeCommitMessage,
+              tooltip: GitStrings.writeCommitMessage,
               running: writing,
               onRun: _writeMessage,
               onStop: _draft.stopWritingMessage,
@@ -115,15 +115,15 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
         // A merge conflict left unresolved blocks every commit
         OptionalTooltip(
           message: widget.hasConflicts
-              ? AppStrings.resolveConflictsBeforeCommit
+              ? GitStrings.resolveConflictsBeforeCommit
               : null,
           child: Row(
             spacing: AppSpacing.medium,
             children: [
               TaskButton(
                 icon: LeftPanelTab.git.icon,
-                label: AppStrings.commit,
-                tooltip: AppStrings.commit,
+                label: GitStrings.commit,
+                tooltip: GitStrings.commit,
                 prominent: true,
                 running: draft.isCommitting,
                 onRun: !canCommit
@@ -143,7 +143,7 @@ class _GitCommitBoxState extends ConsumerState<GitCommitBox> {
                           _draft.amend,
                           GitMessages.amend,
                         ),
-                  label: AppStrings.amend,
+                  label: GitStrings.amend,
                 ),
             ],
           ),

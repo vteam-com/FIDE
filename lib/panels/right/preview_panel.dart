@@ -149,7 +149,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         ),
         CompactIconButton.header(
           icon: AppIcon.restart,
-          tooltip: 'Restart Previews',
+          tooltip: EditorStrings.restartPreviews,
           onPressed: state.isBusy ? null : _controller.restart,
         ),
       ],
@@ -182,17 +182,17 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
       case PreviewStatus.noFile:
         return EmptyState(
           icon: _icon,
-          message: 'Select a Dart file to preview its widgets',
+          message: EditorStrings.selectDartFileToPreview,
         );
       case PreviewStatus.part:
         return EmptyState(
           icon: _icon,
-          message: 'This file is a part: select its library to preview it',
+          message: EditorStrings.partFileToPreview,
         );
       case PreviewStatus.noPreviews:
         return _buildGenerate(state, generation);
       case PreviewStatus.starting when state.items.isEmpty:
-        return const EmptyState(message: AppStrings.previewsStarting);
+        return const EmptyState(message: EditorStrings.previewsStarting);
       case PreviewStatus.starting ||
           PreviewStatus.reloading ||
           PreviewStatus.ready ||
@@ -226,8 +226,9 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
               child: CompactTextButton(
                 icon: AppIcon.fix,
                 label: _generateLabel,
-                tooltip:
-                    'Add a preview for ${missing.count(AppStrings.widgetNoun)} without one',
+                tooltip: EditorStrings.addPreviewsFor(
+                  missing.count(AppStrings.widgetNoun),
+                ),
                 onPressed: _generate,
               ),
             ),
@@ -244,11 +245,11 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     final files = state.projectFiles;
     if (files.isEmpty) {
       return state.isScanning
-          ? const EmptyState(message: "Finding the project's previews")
+          ? const EmptyState(message: EditorStrings.findingTheProjectsPreviews)
           : EmptyState(
               icon: _icon,
-              title: AppStrings.noPreviews,
-              message: "The project's lib folder has no widget preview",
+              title: EditorStrings.noPreviews,
+              message: EditorStrings.theProjectsLibFolderHas,
             );
     }
     final root = ref.watch(currentProjectPathProvider);
@@ -267,7 +268,10 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
             ],
           ),
         ),
-        FilterField(controller: _filter, hintText: 'Filter previews…'),
+        FilterField(
+          controller: _filter,
+          hintText: EditorStrings.filterPreviews,
+        ),
       ],
     );
   }
@@ -334,7 +338,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
       return null;
     }
     return OutputPanel(
-      title: 'Preview Failed',
+      title: EditorStrings.previewFailed,
       text: state.message,
       isExpanded: true,
       onClear: _controller.clearFailure,
@@ -345,7 +349,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   Widget? _buildLogs(PreviewState state) {
     if (state.logs.isEmpty) return null;
     return OutputPanel(
-      title: 'Preview Errors',
+      title: EditorStrings.previewErrors,
       text: state.logs.join('\n\n'),
       onClear: _controller.clearLogs,
     );
@@ -367,7 +371,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         zoom: _scale,
         onFixSize: canFix
             ? (frame) => _reporting(
-                AppStrings.fixPreviewSizeTask,
+                EditorStrings.fixPreviewSizeTask,
                 () => _codeActions.fixSize(path, item, frame),
               )
             : null,
@@ -382,19 +386,21 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     if (widgets.isEmpty) {
       return EmptyState(
         icon: _icon,
-        message:
-            '${_fileName(state, capitalized: true)} has no widget to '
-            'preview',
+        message: EditorStrings.noWidgetToPreview(
+          _fileName(state, capitalized: true),
+        ),
       );
     }
     final unpreviewable = _buildUnpreviewable(state, generation);
     return EmptyState(
       icon: _icon,
-      title: AppStrings.noPreviews,
+      title: EditorStrings.noPreviews,
       message: widgets.length == 1
-          ? '${widgets.single.name} has no preview yet'
-          : '${widgets.length} widgets in ${_fileName(state)} have no '
-                'preview yet',
+          ? EditorStrings.noPreviewYet(widgets.single.name)
+          : EditorStrings.noPreviewsYetIn(
+              widgets.length.count(AppStrings.widgetNoun),
+              _fileName(state),
+            ),
       child: Column(
         spacing: AppSpacing.medium,
         children: [
@@ -417,11 +423,13 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
   static String _fileName(PreviewState state, {bool capitalized = false}) {
     final library = state.libraryPath;
     if (library != null) return p.basename(library);
-    return capitalized ? 'This file' : 'this file';
+    return capitalized
+        ? EditorStrings.thisFileCapitalized
+        : EditorStrings.thisFile;
   }
 
   /// The label of the action adding the file's missing previews.
-  static const String _generateLabel = 'Generate Previews';
+  static const String _generateLabel = EditorStrings.generatePreviews;
 
   /// How many widgets of the file without a preview code can preview.
   static int _generatable(
@@ -442,14 +450,14 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     return BulletList([
       for (final skip in skipped)
         skip.type.isEmpty
-            ? "${skip.widget}: FIDE can't build its arguments"
-            : "${skip.widget}: FIDE can't build its ${skip.type}",
+            ? EditorStrings.widgetFideCantBuildItsArguments(skip.widget)
+            : EditorStrings.widgetFideCantBuildItsType(skip.widget, skip.type),
     ]);
   }
 
   /// Generates the previews code can write.
   void _generate() => _reporting(
-    AppStrings.generatePreviewsTask,
+    EditorStrings.generatePreviewsTask,
     _codeActions.generatePreviews,
   );
 

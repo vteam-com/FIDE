@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/json_map.dart';
 
 /// The packages a Dart project resolves, as `pub get` writes them in its
 /// `.dart_tool/package_config.json`: the `lib` folder of each, so a
@@ -14,9 +13,6 @@ class DartPackageConfig {
   /// The config file's path, relative to the project.
   static const String file =
       '${ProjectPaths.dartToolFolder}/package_config.json';
-
-  /// The scheme of the Dart SDK's libraries.
-  static const String _dartScheme = 'dart:';
 
   /// Where a package's libraries are, in its root, when the config doesn't
   /// say.
@@ -32,13 +28,8 @@ class DartPackageConfig {
   /// relative root URIs it resolves against; empty when [json] isn't a
   /// package config.
   factory DartPackageConfig.parse(String json, {required String configPath}) {
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(json);
-    } on FormatException {
-      return const DartPackageConfig();
-    }
-    if (decoded is! Map<String, Object?>) return const DartPackageConfig();
+    final decoded = jsonMapOf(json);
+    if (decoded == null) return const DartPackageConfig();
     final base = Uri.file(configPath);
     Uri folder(Uri from, String uri) =>
         from.resolve(uri.endsWith('/') ? uri : '$uri/');
@@ -77,7 +68,7 @@ class DartPackageConfig {
   /// Whether [uri] names a library of the SDK: a `dart:` one or one of a
   /// package of the Flutter SDK, such as `package:flutter/material.dart`.
   bool isSdk(String uri) {
-    if (uri.startsWith(_dartScheme)) return true;
+    if (uri.startsWith(dartScheme)) return true;
     final name = packageOfUri(uri);
     if (name == null) return false;
     final folder = libFolders[name];

@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'fake_code_formatter.dart';
 import 'fake_file_content_reader.dart';
 import 'notifier_container.dart';
+import 'test_files.dart';
 
 /// Longest the real server may take to analyze the small test project.
 const Duration _analysisTimeout = Duration(seconds: 60);
@@ -49,9 +50,7 @@ void main() {
     otherPath = p.join(project.path, 'lib', 'other.dart');
     File(p.join(project.path, 'pubspec.yaml'))
         .writeAsStringSync('name: probe\nenvironment:\n  sdk: ^3.0.0\n');
-    File(mainPath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('int count = 1;\n');
+    writeFile(mainPath, 'int count = 1;\n');
     File(otherPath).writeAsStringSync('String other = 1;\n');
     server = await DartLanguageServer.start(
       dart: FlutterSdk.dartExecutable,

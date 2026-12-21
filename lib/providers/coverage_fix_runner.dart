@@ -54,7 +54,7 @@ class CoverageFixRunner {
   );
 
   /// The change named in a compile check of the widget tests.
-  static const String _writingWidgetTests = 'Writing widget tests';
+  static const String _writingWidgetTests = TestStrings.writingWidgetTests;
 
   final PlannedEdits _edits;
 
@@ -69,19 +69,17 @@ class CoverageFixRunner {
   /// Wraps the declarations of [gaps] in `coverage:ignore` comments, so
   /// the report leaves them out; [task]'s Cancel stops it before it
   /// writes anything.
-  Future<ActionOutcome> ignore(
-    List<CoverageGap> gaps,
-    BlockingTask task,
-  ) => _edits.apply(
-    task: task,
-    () => _ignorer.plan([
-      for (final gap in gaps)
-        (path: gap.location.path, line: gap.location.line),
-    ]),
-    done: (_) =>
-        'Left ${gaps.length.count(AppStrings.entryPointNoun)} out of the coverage '
-        'report',
-  );
+  Future<ActionOutcome> ignore(List<CoverageGap> gaps, BlockingTask task) =>
+      _edits.apply(
+        task: task,
+        () => _ignorer.plan([
+          for (final gap in gaps)
+            (path: gap.location.path, line: gap.location.line),
+        ]),
+        done: (_) => TestStrings.leftEntryPointsOutOfTheCoverage(
+          gaps.length.count(AppStrings.entryPointNoun),
+        ),
+      );
 
   /// Writes a test pumping each widget of [files], in the project at
   /// [rootPath], each file's tests checked to compile, then drops the
@@ -119,14 +117,14 @@ class CoverageFixRunner {
     for (final path in files) {
       task.cancelToken.throwIfCancelled();
       final shown = p.relative(path, from: rootPath);
-      task.report('Writing the tests of $shown…');
+      task.report(TestStrings.writingTheTestsOfShown(shown));
       final generation = await _generator.generateFile(
         projectPath: rootPath,
         path: path,
       );
       outcome.skipped.addAll([
         for (final skip in generation.skipped)
-          '${skip.widget} (no sample of ${skip.type})',
+          TestStrings.widgetNoSampleOfType(skip.widget, skip.type),
       ]);
       if (generation.added.isEmpty) continue;
       try {

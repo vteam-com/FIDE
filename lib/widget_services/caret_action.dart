@@ -42,10 +42,10 @@ enum CaretAction {
   goToDefinition(AppStrings.goToDefinition, Icons.arrow_outward),
 
   /// Renames the name's declaration and every use of it.
-  rename(AppStrings.renameMenu, RenamePrompt.icon),
+  rename(EditorStrings.renameMenu, RenamePrompt.icon),
 
   /// Searches the project for the name, in the left panel's Search tab.
-  searchInFiles(AppStrings.searchInFiles, AppIcon.searchInFiles),
+  searchInFiles(EditorStrings.searchInFiles, AppIcon.searchInFiles),
 
   /// Lists the name's word the Spelling check doesn't know as right, in
   /// the project's cSpell word list, as the Strings tab's Accept Word does.

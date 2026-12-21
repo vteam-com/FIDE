@@ -41,10 +41,9 @@ class FileOperations {
   ) async {
     final confirmed = await MessageBox.confirm(
       context,
-      title: AppStrings.delete,
-      message:
-          'Are you sure you want to delete "${node.name}"? This action cannot be undone.',
-      confirmLabel: AppStrings.delete,
+      title: EditorStrings.delete,
+      message: EditorStrings.areYouSureYouWantTo(node.name),
+      confirmLabel: EditorStrings.delete,
     );
 
     if (!context.mounted || !confirmed) return;
@@ -53,7 +52,7 @@ class FileOperations {
       context,
       onRefresh,
       () => _files.delete(node.path, isDirectory: node.isDirectory),
-      successMessage: 'Deleted "${node.name}"',
+      successMessage: EditorStrings.deletedNodeName(node.name),
       failedAction: 'delete',
     );
   }
@@ -71,7 +70,7 @@ class FileOperations {
     rename: (newName) async {
       final newPath = p.join(p.dirname(node.path), newName);
       if (_files.exists(newPath)) {
-        throw StateError('A file or folder with this name already exists');
+        throw StateError(EditorStrings.aFileOrFolderWith);
       }
       final files = await _rename(
         node.path,
@@ -96,20 +95,20 @@ class FileOperations {
   }) async {
     final paths = ProjectPaths(projectPath);
     final into = p.equals(folder, projectPath)
-        ? AppStrings.theProjectFolder
+        ? EditorStrings.theProjectFolder
         : paths.relativeOf(folder);
     final to = p.join(folder, node.name);
     await BlockingTaskDialog.runToOutcome(
       context,
       title: '${AppStrings.move} ${node.name}',
-      step: AppStrings.movingInto(node.name, into),
+      step: EditorStrings.movingInto(node.name, into),
       run: (task) async {
         final confirmed = await task.confirm(
-          AppStrings.moveConfirmation(paths.relativeOf(node.path), into),
+          EditorStrings.moveConfirmation(paths.relativeOf(node.path), into),
           confirmLabel: AppStrings.move,
         );
         if (!confirmed || task.isCancelled) return null;
-        return ActionGuard.run(AppStrings.moveAction(node.name), () async {
+        return ActionGuard.run(EditorStrings.moveAction(node.name), () async {
           final written = await _rename(
             node.path,
             to,
@@ -120,7 +119,7 @@ class FileOperations {
               .where((path) => !p.equals(path, to) && !p.isWithin(to, path))
               .length;
           return ActionOutcome.success(
-            AppStrings.movedInto(
+            EditorStrings.movedInto(
               node.name,
               into,
               pointed == 0 ? null : pointed.count(AppStrings.fileNoun),
@@ -143,11 +142,13 @@ class FileOperations {
     final kind = isDirectory ? AppStrings.folderNoun : AppStrings.fileNoun;
     final result = await MessageBox.promptForText(
       context,
-      title: isDirectory ? 'New Folder' : 'New File',
-      labelText: isDirectory ? 'Folder name' : 'File name',
+      title: isDirectory ? EditorStrings.newFolder : EditorStrings.newFile,
+      labelText: isDirectory
+          ? EditorStrings.folderName
+          : EditorStrings.fileName,
       hintText: isDirectory
-          ? 'Enter folder name'
-          : 'Enter file name (e.g., main.dart)',
+          ? EditorStrings.enterFolderName
+          : EditorStrings.enterFileNameEG,
       confirmLabel: AppStrings.create,
     );
 
@@ -155,7 +156,10 @@ class FileOperations {
 
     final targetPath = p.join(parent.path, result);
     if (_files.exists(targetPath)) {
-      MessageBox.showError(context, 'A $kind with this name already exists');
+      MessageBox.showError(
+        context,
+        EditorStrings.aKindWithThisNameAlready(kind),
+      );
       return;
     }
 
@@ -163,8 +167,8 @@ class FileOperations {
       context,
       onRefresh,
       () => _files.create(targetPath, isDirectory: isDirectory),
-      successMessage: 'Created $kind "$result"',
-      failedAction: 'create the $kind',
+      successMessage: EditorStrings.createdKindResult(kind, result),
+      failedAction: EditorStrings.createTheKind(kind),
     );
   }
 

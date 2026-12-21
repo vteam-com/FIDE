@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
@@ -6,7 +7,7 @@ import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/services/test_runner.dart';
-import 'package:fide/widget_services/command_action_list.dart';
+import 'package:fide/widget_services/command_action_buttons.dart';
 import 'package:fide/widget_services/command_output.dart';
 import 'package:fide/widget_services/coverage_refresh_button.dart';
 import 'package:fide/widget_services/coverage_view.dart';
@@ -68,13 +69,13 @@ class TestPanel extends ConsumerWidget {
             TestView.quality => const QualityView(),
             TestView.tests => PanelScrollView(
               children: [
-                CommandActionList(
+                CommandActionButtons(
                   actions: _actions(context, ref),
                   logKey: TestRuns.logKey,
                 ),
                 const CommandOutput(
                   logKey: TestRuns.logKey,
-                  errorSource: AppStrings.aiErrorsOfTests,
+                  errorSource: TestStrings.aiErrorsOfTests,
                 ),
               ],
             ),
@@ -95,44 +96,26 @@ class TestPanel extends ConsumerWidget {
     return [
       PanelAction(
         id: TestRuns.allTestsId,
-        title: 'Run All Tests',
-        description: 'Run every test and measure coverage',
-        details: [
-          'Runs every test under test/, unit tests and widget tests, measuring line and branch coverage',
-          'Writes coverage/lcov.info, which the Coverage views read',
-          'Counts the files of lib no test imports, at 0%',
-          'Reports test failures; coverage is measured even when some fail',
-          'Integration tests (integration_test/) need a device and are not included',
-        ],
-        icon: Icons.play_circle_fill,
+        title: TestStrings.runAllTests,
+        description: TestStrings.runAllTestsDescription,
+        details: AppStrings.runAllTestsDetails,
+        icon: AppIcon.play,
         onRun: () => runTests(TestRuns.allTestsId),
       ),
       PanelAction(
         id: TestRuns.unitTestsId,
-        title: 'Unit Tests',
-        description: 'Run only unit tests',
-        details: [
-          'Runs the test files under test/ that have no widget tests (no testWidgets)',
-          'Fast execution for pure Dart business logic',
-          'No Flutter rendering or UI dependencies',
-          'Good for TDD and continuous integration',
-          'Typically the largest set of tests',
-        ],
+        title: TestStrings.unitTests,
+        description: TestStrings.unitTestsDescription,
+        details: AppStrings.unitTestsDetails,
         icon: Icons.science,
         onRun: () =>
             runTests(TestRuns.unitTestsId, select: (suite) => suite.unitTests),
       ),
       PanelAction(
         id: TestRuns.widgetTestsId,
-        title: 'Widget Tests',
-        description: 'Run Flutter widget tests',
-        details: [
-          'Runs the test files under test/ that call testWidgets',
-          'Tests individual widgets and their behavior',
-          'Verifies UI interactions and rendering',
-          'Useful for component testing',
-          'Require test environment setup',
-        ],
+        title: TestStrings.widgetTests,
+        description: TestStrings.widgetTestsDescription,
+        details: AppStrings.widgetTestsDetails,
         icon: Icons.widgets,
         onRun: () => runTests(
           TestRuns.widgetTestsId,
@@ -141,16 +124,10 @@ class TestPanel extends ConsumerWidget {
       ),
       PanelAction(
         id: TestRuns.validateId,
-        title: 'Validate Tests',
-        description: 'Check test file structure and naming',
-        details: [
-          'Validates test organization and naming conventions',
-          'Checks test file locations',
-          'Validates test naming patterns',
-          'Sorts tests into unit and widget tests',
-          'Helps maintain test quality standards',
-        ],
-        icon: Icons.rule,
+        title: TestStrings.validateTests,
+        description: TestStrings.validateTestsDescription,
+        details: AppStrings.validateTestsDetails,
+        icon: Icons.fact_check,
         onRun: () => _validateTestStructure(ref),
       ),
     ];
@@ -166,10 +143,9 @@ class TestPanel extends ConsumerWidget {
           logKey: TestRuns.logKey,
           startMessages: const [],
           command: (output) => tests.reportStructure(projectPath, output),
-          successMessage: 'Test structure validated',
-          failureMessage: (_) =>
-              'No test directory found: create test/ to add tests',
-          errorPrefix: 'Test structure error: ',
+          successMessage: TestStrings.testStructureValidated,
+          failureMessage: (_) => TestStrings.noTestDirectory,
+          errorPrefix: TestStrings.testStructureError,
         );
   }
 }

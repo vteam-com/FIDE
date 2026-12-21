@@ -22,8 +22,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
   static const String _nameSuffix = 'Value';
 
   /// Why a dialog changing the view's state can't move.
-  static const String _changesState =
-      'No automatic fix: it changes the view\'s state.';
+  static const String _changesState = AnalyzerStrings.noAutomaticFixItChanges;
 
   /// Reads the unit holding the dialog.
   final _DialogFinder finder;
@@ -57,7 +56,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
     super.visitNamedType(node);
     final element = node.element;
     if (element is TypeParameterElement && !_isInside(element)) {
-      refuse('No automatic fix: it names the type parameter ${node.name}.');
+      refuse(AnalyzerStrings.noAutomaticFixItNamesThe(node.name));
     } else if (element != null && _isTheView(element)) {
       refuseDeclared(node.name.lexeme);
     }
@@ -87,7 +86,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
       return;
     }
     if (index > 0) {
-      refuse('No automatic fix: it reads the builder\'s ${node.name}.');
+      refuse(AnalyzerStrings.noFixReadsBuilderMember(node.name));
       return;
     }
     if (_isInside(element)) return;
@@ -110,7 +109,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
 
   @override
   void visitSuperExpression(SuperExpression node) =>
-      refuse('No automatic fix: it calls the view\'s super class.');
+      refuse(AnalyzerStrings.noAutomaticFixItCalls);
 
   @override
   void visitThisExpression(ThisExpression node) {
@@ -118,7 +117,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
     final isMember =
         (parent is PropertyAccess && parent.target == node) ||
         (parent is MethodInvocation && parent.target == node);
-    if (!isMember) refuse('No automatic fix: it passes the view on.');
+    if (!isMember) refuse(AnalyzerStrings.noFixPassesView);
   }
 
   /// Records why code can't move the dialog, the first reason found.
@@ -127,8 +126,8 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
   /// Refuses a dialog naming [name], declared in the view.
   void refuseDeclared(String name) => refuse(
     Identifier.isPrivateName(name)
-        ? 'No automatic fix: it uses $name, private to the view.'
-        : 'No automatic fix: it uses $name, declared in the view.',
+        ? AnalyzerStrings.noFixUsesViewPrivate(name)
+        : AnalyzerStrings.noFixUsesViewDeclaration(name),
   );
 
   /// The source of [type], recording the classes it names; null when it
@@ -193,15 +192,20 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
     final source = _typeSource(type);
     if (source == null) {
       refuse(
-        'No automatic fix: the type of $argument, '
-        '${type.getDisplayString()}, can\'t be named in its own file.',
+        AnalyzerStrings.noAutomaticFixTheTypeOf(
+          argument,
+          type.getDisplayString(),
+        ),
       );
       return null;
     }
     if (captures[field] case final other? when other.argument != argument) {
       refuse(
-        'No automatic fix: ${other.argument} and $argument would share '
-        'the name $field.',
+        AnalyzerStrings.noFixArgumentsShareName(
+          other.argument,
+          argument,
+          field,
+        ),
       );
       return null;
     }
@@ -259,12 +263,12 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
         element.name == CodeTaxonomy.widgetGetter) {
       _widgetField(node);
     } else if (owner.name == CodeTaxonomy.stateClass) {
-      refuse('No automatic fix: it reads the view\'s ${node.name}.');
+      refuse(AnalyzerStrings.noFixReadsViewMember(node.name));
     } else if (_isWritten(node) || element is SetterElement) {
       refuse(_changesState);
     } else if (element is MethodElement) {
       if (element.typeParameters.isNotEmpty) {
-        refuse('No automatic fix: it calls the generic method ${node.name}.');
+        refuse(AnalyzerStrings.noAutomaticFixItCallsThe(node.name));
       } else {
         _capture(node.name, element.type, node.name, node, replaced: replaced);
       }
@@ -305,7 +309,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
           _ => null,
         };
         if (type == null) {
-          refuse('No automatic fix: it calls widget.${methodName.name}.');
+          refuse(AnalyzerStrings.noAutomaticFixItCallsWidget(methodName.name));
           return;
         }
         final argument = '$CodeTaxonomy.widgetGetter.${methodName.name}';
@@ -318,7 +322,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
           );
         }
       default:
-        refuse('No automatic fix: it passes the view\'s widget on.');
+        refuse(AnalyzerStrings.noFixPassesViewWidget);
     }
   }
 }

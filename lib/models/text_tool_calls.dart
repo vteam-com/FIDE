@@ -27,9 +27,12 @@ class TextToolCalls {
 
   /// One JSON call between `<tool_call>` tags.
   static final RegExp _jsonCall = RegExp(
-    r'<tool_call>\s*(?<json>\{.*?\})\s*</tool_call>',
+    '<tool_call>\\s*(?<$_callGroup>\\{.*?\\})\\s*</tool_call>',
     dotAll: true,
   );
+
+  /// The group of [_jsonCall] holding the call's JSON object.
+  static const String _callGroup = 'call';
 
   /// Where a written call starts.
   static final RegExp _callStart = RegExp(r'<tool_call>|<function=');
@@ -47,7 +50,7 @@ class TextToolCalls {
           ),
       }),
     for (final call in _jsonCall.allMatches(content))
-      ?_fromJson(call.namedGroup(DataKeys.json)!),
+      ?_fromJson(call.namedGroup(_callGroup)!),
   ];
 
   /// Whether [content] starts writing a call, finished or not.

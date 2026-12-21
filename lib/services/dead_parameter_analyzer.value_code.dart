@@ -61,7 +61,7 @@ class _ValueCode {
       case _ when _isShorthand(expression):
         final type = expression.staticType?.element;
         if (type == null || !names.sees(type)) {
-          return _refused('its value is a dot shorthand');
+          return _refused(QualityStrings.itsValueIsADot);
         }
         insertions.add(TextEdit.insert(0, type.name!));
       case final TypedLiteral literal:
@@ -69,7 +69,7 @@ class _ValueCode {
         final arguments = literal.typeArguments == null
             ? _typeArguments(literal.staticType, names)
             : '';
-        if (arguments == null) return _refused('its type is not in scope');
+        if (arguments == null) return _refused(QualityStrings.itsTypeIsNotIn);
         final bracket = _bracketOffset(literal) - start;
         insertions.addAll(
           bracket == 0
@@ -88,7 +88,7 @@ class _ValueCode {
         break;
     }
     if (names.shorthands > (_isShorthand(expression) ? 1 : 0)) {
-      return _refused('its value holds a dot shorthand');
+      return _refused(QualityStrings.itsValueHoldsADot);
     }
     return _ValueCode._(
       TextEdit.applyAll(content.substring(start, expression.end), insertions),
@@ -197,9 +197,9 @@ class _NameCheck extends RecursiveAstVisitor<void> {
   @override
   void visitNamedType(NamedType node) {
     if (node.importPrefix != null) {
-      noFix ??= 'its value names ${node.toSource()} through an import prefix';
+      noFix ??= QualityStrings.itsValueNamesNodeThroughAn(node.toSource());
     } else if (node.element case final element? when !sees(element)) {
-      noFix ??= 'its value names ${node.name.lexeme}, which its file can\'t';
+      noFix ??= QualityStrings.itsValueNamesLexemeWhichIts(node.name.lexeme);
     }
     super.visitNamedType(node);
   }
@@ -209,9 +209,9 @@ class _NameCheck extends RecursiveAstVisitor<void> {
     final element = node.element;
     if (element != null && _isFree(node)) {
       if (element is PrefixElement) {
-        noFix ??= 'its value names ${node.name} through an import prefix';
+        noFix ??= QualityStrings.itsValueNamesNodeThroughAn(node.name);
       } else if (!sees(_declarationOf(element))) {
-        noFix ??= 'its value names ${node.name}, which its file can\'t';
+        noFix ??= QualityStrings.itsValueNamesLexemeWhichIts(node.name);
       }
     }
     super.visitSimpleIdentifier(node);

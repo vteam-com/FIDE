@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/services/process_runner.dart';
 import 'package:logging/logging.dart';
 
 /// How much memory the computer has, which decides the local model FIDE
@@ -29,23 +30,24 @@ abstract final class SystemMemory {
   /// `hw.memsize`, Linux's `MemTotal`, which leaves out what the kernel
   /// keeps, so a 32 GB computer reads a little under 32 (rounded up
   /// there); null on another system or when it can't be read. Read
-  /// without blocking, as `sysctl` is a process to start.
-  static Future<int?> gigabytes() async {
-    try {
-      if (Platform.isMacOS) {
-        final result = await Process.run(_sysctl, ['-n', 'hw.memsize']);
-        final bytes = int.tryParse(result.stdout.toString().trim());
-        return bytes == null ? null : bytes ~/ _bytesPerGb;
-      }
-      if (Platform.isLinux) {
+  /// without blocking, as `sysctl` is a process to start, through
+  /// [runner].
+  static Future<int?> gigabytes([
+    ProcessRunner runner = const ProcessRunner(),
+  ]) async {
+    if (Platform.isMacOS) {
+      final output = await runner.outputOf(_sysctl, ['-n', 'hw.memsize']);
+      final bytes = int.tryParse(output?.trim() ?? '');
+      return bytes == null ? null : bytes ~/ _bytesPerGb;
+    }
+    if (Platform.isLinux) {
+      try {
         final match = _memTotal.firstMatch(await File(_meminfo).readAsString());
         final kb = int.tryParse(match?.group(1) ?? '');
         return kb == null ? null : (kb / _kbPerGb).ceil();
+      } on FileSystemException catch (e) {
+        _logger.info('Memory not read: $e');
       }
-    } on ProcessException catch (e) {
-      _logger.info('Memory not read: $e');
-    } on FileSystemException catch (e) {
-      _logger.info('Memory not read: $e');
     }
     return null;
   }

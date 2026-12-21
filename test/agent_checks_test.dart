@@ -1,8 +1,6 @@
-import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_file_walker.dart';
@@ -10,20 +8,9 @@ import 'package:fide/services/test_runner.dart';
 import 'package:fide/services/test_suite_inspector.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_dart_analyzer.dart';
+
 const String _root = '/project';
-
-/// `dart analyze` finding what [output] says.
-class _FakeAnalyzer extends DartAnalyzer {
-  _FakeAnalyzer(this.output) : super(const ProcessRunner());
-
-  final String output;
-
-  @override
-  Future<DartAnalysis> analyze(
-    String projectPath, {
-    Future<void>? stop,
-  }) async => DartAnalysis.parse(output, rootPath: projectPath);
-}
 
 /// `flutter test` printing [lines] on stdout, then exiting with
 /// [exitCode], the paths it was given kept in [tested].
@@ -52,7 +39,7 @@ class _FakeBuilds extends FlutterBuildService {
 void main() {
   group('diagnostics', () {
     final checker = BuildChecker(
-      _FakeAnalyzer(
+      FakeDartAnalyzer.printing(
         [
           '   info - lib/a.dart:9:1 - Sort members. - sort_members',
           'warning - lib/a.dart:4:3 - Unused field. - unused_field',

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/lint_setup.dart';
 import 'package:fide/models/project_paths.dart';
@@ -37,14 +38,18 @@ class ProjectMaintenanceService {
       FlutterSdk.executable,
       [DataKeys.pub, DataKeys.outdated, '--json', '--show-all'],
       workingDirectory: projectPath,
-      error: (result) =>
-          MaintenanceException('Failed to check outdated: ${result.stderr}'),
+      error: (result) => MaintenanceException(
+        AppStrings.failed(
+          PackageStrings.checkOutdated,
+          '${result.stderr}'.trim(),
+        ),
+      ),
     );
     try {
       return PubOutdated.parse(result.stdout.toString());
     } on FormatException catch (e) {
       throw MaintenanceException(
-        'Invalid JSON response from flutter pub outdated: ${e.message}',
+        PackageStrings.invalidJsonResponseFromFlutterPub(e.message),
       );
     }
   }
@@ -111,7 +116,7 @@ class ProjectMaintenanceService {
   Future<String?> addLintRules(String projectPath) async {
     final pubspec = await _config.pubspec(projectPath);
     if (pubspec == null) {
-      throw const MaintenanceException('pubspec.yaml not found');
+      throw const MaintenanceException(PackageStrings.pubspecYamlNotFound);
     }
     final path = ProjectPaths(projectPath).analysisOptions;
     final options = await _config.readIfExists(path);
@@ -167,7 +172,9 @@ class ProjectMaintenanceService {
       changed = edited != yaml;
       return edited;
     });
-    if (!found) throw const MaintenanceException('pubspec.yaml not found');
+    if (!found) {
+      throw const MaintenanceException(PackageStrings.pubspecYamlNotFound);
+    }
     if (!changed) return;
 
     try {
@@ -205,7 +212,10 @@ class ProjectMaintenanceService {
         return VersionConflictException.isConflict(error)
             ? VersionConflictException.fromPubError(error)
             : MaintenanceException(
-                'Command failed with exit code ${result.exitCode}\n$error',
+                PackageStrings.commandFailedWithExitCodeExitCode(
+                  result.exitCode,
+                  error,
+                ),
               );
       },
     );

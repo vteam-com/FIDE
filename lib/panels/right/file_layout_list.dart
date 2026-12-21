@@ -51,17 +51,20 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
     final blocker =
         move.blocker ??
         switch (move.addedIssue) {
-          final issue? => 'Moving it would add a Layers issue: $issue',
+          final issue? => AnalyzerStrings.movingItWouldAddALayers(issue),
           null => null,
         };
     final along = move.along;
     return ActionCard.finding(
       icon: move.category.icon,
       title: p.posix.basename(move.path),
-      description:
-          'From ${p.posix.dirname(move.path)} to '
-          '${p.posix.dirname(move.target)}'
-          '${move.parts.isEmpty ? '' : ', with ${move.parts.length.count('part')}'}',
+      description: AnalyzerStrings.fromMovePathToTargetValue(
+        p.posix.dirname(move.path),
+        p.posix.dirname(move.target),
+        move.parts.isEmpty
+            ? ''
+            : AnalyzerStrings.withParts(move.parts.length.count('part')),
+      ),
       fixes: [
         if (blocker == null)
           FixAction(
@@ -80,13 +83,14 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
       details: [
         if (along.isNotEmpty)
           Text(
-            'Moves along, so no Layers issue is added: '
-            '${along.map((each) => p.posix.basename(each.path)).join(', ')}',
+            AnalyzerStrings.movesAlongSoNoLayersIssue(
+              along.map((each) => p.posix.basename(each.path)).join(', '),
+            ),
             style: AppTextStyle.secondary(context),
           ),
         for (final issue in move.fixedIssues)
           Text(
-            'Fixes a Layers issue: $issue',
+            AnalyzerStrings.fixesALayersIssueIssue(issue),
             style: AppTextStyle.secondary(context),
           ),
         FileLocationRow(
@@ -104,13 +108,13 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
 
   @override
   String shelvedLabel(int count) =>
-      "${count.count(AppStrings.fileNoun)} FIDE can't move";
+      AnalyzerStrings.filesFideCantMove(count.count(AppStrings.fileNoun));
 
   @override
   String describe(CodeCategory kind) => FileLayoutReview.describe(kind);
 
   @override
-  String get emptyMessage => 'Every file is in its folder';
+  String get emptyMessage => AnalyzerStrings.everyFileIsInIts;
 
   @override
   Iterable<String> pathsOf(FileMove finding) => [finding.path];
@@ -142,13 +146,13 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
     ];
     if (movable.length < minMoveAll) return null;
     return FixAction(
-      AppStrings.moveAll,
+      AnalyzerStrings.moveAll,
       () => _move(
         context,
         ref,
         review.allPlanOf(kind).moves,
         key: kind,
-        title: AppStrings.moveAll,
+        title: AnalyzerStrings.moveAll,
       ),
     ).compactButton(isRunning: running != null);
   }
@@ -166,9 +170,10 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
     await BlockingTaskDialog.runToOutcome(
       context,
       title: title,
-      step:
-          'Moving ${moves.length.count(AppStrings.fileNoun)} and pointing every import '
-          'at ${moves.length.choose('it', 'them')}…',
+      step: AnalyzerStrings.movingFilesAndPointingEveryImport(
+        moves.length.count(AppStrings.fileNoun),
+        moves.length.choose('it', 'them'),
+      ),
       run: (task) => ref
           .read(analyzerFixControllerProvider.notifier)
           .move(

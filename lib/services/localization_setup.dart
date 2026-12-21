@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
@@ -114,7 +115,7 @@ class LocalizationSetup {
       }
     }
 
-    onStep?.call('Adding flutter_localizations and intl packages…');
+    onStep?.call(LocalizationStrings.addingFlutterLocalizationsAndIntl);
     await runTool(
       () => _addPackage(
         projectPath,
@@ -124,13 +125,13 @@ class LocalizationSetup {
     );
     await runTool(() => _addPackage(projectPath, _intlPackage));
 
-    onStep?.call('Configuring pubspec.yaml…');
+    onStep?.call(LocalizationStrings.configuringPubspecYaml);
     await _enableGenerate(projectPath);
 
-    onStep?.call('Creating template ARB files…');
+    onStep?.call(LocalizationStrings.creatingTemplateArbFiles);
     await _createTemplateArbFiles(projectPath, locales);
 
-    onStep?.call('Generating localization classes…');
+    onStep?.call(LocalizationStrings.generatingLocalizationClasses);
     await runTool(() => _generator.generateClasses(projectPath));
   }
 
@@ -325,7 +326,7 @@ class LocalizationSetup {
       FlutterSdk.executable,
       [DataKeys.pub, DataKeys.add, package, if (sdk != null) '--sdk=$sdk'],
       workingDirectory: projectPath,
-      error: (result) => Exception('Failed to add $package: ${result.stderr}'),
+      failedAction: LocalizationStrings.addPackage(package),
     );
   }
 }

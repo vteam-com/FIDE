@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/project_name.dart';
 import 'package:fide/models/text_edit.dart';
@@ -62,8 +63,12 @@ class SourceFix {
   /// Why [name] can't name the widget the fix extracts: it is no class
   /// name or one of the project's [takenNames]; null when it can.
   static String? nameError(String name, Set<String> takenNames) {
-    if (!_className.hasMatch(name)) return '$name is not a class name';
-    if (takenNames.contains(name)) return '$name is taken: pick another name';
+    if (!_className.hasMatch(name)) {
+      return QualityStrings.nameIsNotAClassName(name);
+    }
+    if (takenNames.contains(name)) {
+      return QualityStrings.nameIsTakenPickAnotherName(name);
+    }
     return null;
   }
 
@@ -126,7 +131,7 @@ class SourceFix {
         if (kept.isNotEmpty && edit.offset < kept.last.end) continue;
         if (edit.end > content.length ||
             content.substring(edit.offset, edit.end) != edit.original) {
-          throw StateError('$path changed since the review: check again');
+          throw StateError(QualityStrings.pathChangedSinceTheReviewCheck(path));
         }
         kept.add(edit);
       }

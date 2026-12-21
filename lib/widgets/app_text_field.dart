@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,7 +99,7 @@ class AppTextField extends StatelessWidget {
             clearable && value.text.isNotEmpty
                 ? CompactIconButton(
                     icon: AppIcon.clear,
-                    tooltip: 'Clear',
+                    tooltip: AppStrings.clear,
                     onPressed: () {
                       controller.clear();
                       onCleared?.call();

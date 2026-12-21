@@ -123,7 +123,7 @@ class GitWorkTree {
     if (unmerged.stdout.toString().trim().isNotEmpty) {
       throw GitException(
         '${DataKeys.git} ${command.join(' ')}',
-        AppStrings.resolveConflictsBeforeCommit,
+        GitStrings.resolveConflictsBeforeCommit,
       );
     }
     await _git.mutate(path, command);

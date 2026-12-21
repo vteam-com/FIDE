@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/panels/right/preview_card.dart';
 import 'package:fide/providers/class_previews_provider.dart';
@@ -30,7 +31,7 @@ class WidgetPreviewSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SectionPanel(
-      title: '$className preview',
+      title: EditorStrings.classNamePreview(className),
       isExpanded: true,
       child: LayoutBuilder(
         builder: (context, constraints) {

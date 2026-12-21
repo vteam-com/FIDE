@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'open_project_helper.dart';
+import 'widget_test_support.dart';
 
 /// A busy flag the ring tests read.
 final _busyProvider = settableProvider<bool>((_) => true);
@@ -181,19 +182,14 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(activeLeftPanelTabProvider.notifier).set(LeftPanelTab.git);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Scaffold(
-            body: SidePanelTabs(
-              side: SidePanel.left,
-              tabs: tabs,
-              selected: activeLeftPanelTabProvider,
-            ),
-          ),
-        ),
+    await pumpApp(
+      tester,
+      SidePanelTabs(
+        side: SidePanel.left,
+        tabs: tabs,
+        selected: activeLeftPanelTabProvider,
       ),
+      container: container,
     );
     final builds = pageBuilds;
 

@@ -6,18 +6,19 @@ import 'package:fide/services/widget_test_generator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_widget_tests_');
   late String lib;
   late String path;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_widget_tests_');
-    File(p.join(project.path, 'pubspec.yaml')).writeAsStringSync('name: app\n');
-    lib = p.join(project.path, 'lib');
+    File(p.join(project().path, 'pubspec.yaml'))
+        .writeAsStringSync('name: app\n');
+    lib = p.join(project().path, 'lib');
     path = p.join(lib, 'widgets', 'badge.dart');
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   /// Generates the tests of [content], the file at [path].
   WidgetTestGeneration generate(String content) {
@@ -29,7 +30,7 @@ void main() {
       projectFiles: [path],
       contents: {path: content},
     );
-    return const WidgetTestGenerator().generate(project.path, path, resolver);
+    return const WidgetTestGenerator().generate(project().path, path, resolver);
   }
 
   const badge = '''
@@ -49,7 +50,7 @@ class Badge extends StatelessWidget {
 
     expect(
       generation.path,
-      p.join(project.path, 'test', 'widgets', 'badge_test.dart'),
+      p.join(project().path, 'test', 'widgets', 'badge_test.dart'),
     );
     expect(generation.added, ['Badge']);
     expect(generation.content, contains("testWidgets('Badge builds'"));
@@ -76,8 +77,7 @@ class Badge extends StatelessWidget {
   });
 
   test('adds only the widgets its test file does not test yet', () {
-    final test = File(generate(badge).path)..createSync(recursive: true);
-    test.writeAsStringSync('''
+    writeFile(generate(badge).path, '''
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -100,9 +100,7 @@ class Chip extends StatelessWidget {
   });
 
   test('writes beside a mirror whose main is no block', () {
-    File(generate(badge).path)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('void main() => print(1);\n');
+    writeFile(generate(badge).path, 'void main() => print(1);\n');
 
     final generation = generate(badge);
 

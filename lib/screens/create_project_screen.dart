@@ -5,6 +5,7 @@ import 'package:fide/providers/create_project_draft_notifier.dart';
 import 'package:fide/screens/create_project_step1.dart';
 import 'package:fide/screens/create_project_step2.dart';
 import 'package:fide/screens/create_project_step3.dart';
+import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/centered_scroll_view.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/page_header.dart';
@@ -65,12 +66,12 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
     final notifier = ref.read(createProjectDraftProvider.notifier);
     final (label, onPressed) = switch (draft.step) {
       CreateProjectStep.nameAndFolder => (
-        'Next',
+        ProjectStrings.next,
         draft.canLeaveDetails ? notifier.next : null,
       ),
       CreateProjectStep.localization => (AppStrings.create, notifier.next),
       CreateProjectStep.creating => (
-        'Open',
+        ProjectStrings.open,
         draft.created && projectPath != null
             ? () => widget.onOpenProject(projectPath)
             : null,
@@ -83,7 +84,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             PageHeader(
-              title: 'New Flutter Project',
+              title: ProjectStrings.newFlutterProject,
               subWidget: projectPath != null
                   ? PathText(
                       projectPath,
@@ -94,18 +95,19 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
             ),
             const SizedBox(height: AppSpacing.huge),
             Expanded(child: _stepContent(draft.step)),
-            Container(
+            Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xxLarge),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  SecondaryButton(
-                    onPressed: widget.onCancel,
-                    label: AppStrings.cancel,
-                  ),
-                  const SizedBox(width: AppSpacing.xLarge),
-                  PrimaryButton(onPressed: onPressed, label: label),
-                ],
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: ButtonWrap(
+                  children: [
+                    SecondaryButton(
+                      onPressed: widget.onCancel,
+                      label: AppStrings.cancel,
+                    ),
+                    PrimaryButton(onPressed: onPressed, label: label),
+                  ],
+                ),
               ),
             ),
           ],
@@ -117,7 +119,7 @@ class _CreateProjectScreenState extends ConsumerState<CreateProjectScreen> {
   /// The page of [step], scrolling within the wizard's width.
   static Widget _stepContent(CreateProjectStep step) {
     return CenteredScrollView(
-      maxWidth: AppSize.wizardMaxWidth,
+      maxWidth: AppSize.contentWidth,
       child: switch (step) {
         CreateProjectStep.nameAndFolder => const CreateProjectStep1(),
         CreateProjectStep.localization => const CreateProjectStep2(),

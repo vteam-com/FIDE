@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_entry_service.dart';
 import 'package:flutter/services.dart';
@@ -52,7 +53,7 @@ class FontFileLoader {
   Future<String> load(String filePath) async {
     final stamp = await _entries.stamp(filePath);
     if (stamp == null) {
-      throw FileSystemException('No such font file', filePath);
+      throw FileSystemException(EditorStrings.noSuchFontFile, filePath);
     }
     final family =
         'fide-font:$filePath@${stamp.modified.microsecondsSinceEpoch}';
@@ -73,7 +74,7 @@ class FontFileLoader {
   Future<String> _register(String filePath, String family) async {
     final bytes = await _reader.readBytes(filePath);
     if (!isFontData(bytes)) {
-      throw const FormatException('Not a TrueType or OpenType font');
+      throw const FormatException(EditorStrings.notATrueTypeOrOpenType);
     }
     final loader = FontLoader(family)
       ..addFont(Future.value(ByteData.sublistView(bytes)));

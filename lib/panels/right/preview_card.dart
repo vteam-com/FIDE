@@ -90,7 +90,7 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
                 child: Clickable(
                   onTap: () => openFileAtLine(ref.read, widget.path, item.line),
                   child: Tooltip(
-                    message: 'Show ${item.function} in the editor',
+                    message: EditorStrings.showInEditor(item.function),
                     child: Text(
                       item.title,
                       style: AppTextStyle.captionStrong,
@@ -114,7 +114,7 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
           ),
           // The Preview tab's ring shows the host rendering it
           if (frame == null)
-            const EmptyLabel('Not rendered yet')
+            const EmptyLabel(EditorStrings.notRenderedYet)
           else if (frame.isEmpty)
             EmptyLabel(_emptyMessage(frame))
           else
@@ -183,8 +183,8 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
     final isAuto = frame.isAutoAlong(axis);
     final fit = PreviewSizeStep.fit(frame.lengthAlong(axis));
     return CompactTextButton(
-      icon: axis == Axis.horizontal ? Icons.swap_horiz : Icons.swap_vert,
-      label: isAuto ? 'Auto' : '${frame.lengthAlong(axis).round()}',
+      icon: axis == Axis.horizontal ? Icons.swap_horiz : Icons.height,
+      label: isAuto ? EditorStrings.auto : '${frame.lengthAlong(axis).round()}',
       tooltip: _lengthTooltip(frame, axis, fit),
       onPressed: () =>
           _controller.resize(widget.index, axis, isAuto ? fit : null),
@@ -195,36 +195,44 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
   /// click makes of it: [fit] when Auto.
   static String _lengthTooltip(PreviewFrame frame, Axis axis, double fit) {
     final isWidth = axis == Axis.horizontal;
-    final name = isWidth ? 'Width' : 'Height';
+    final name = isWidth ? EditorStrings.width : EditorStrings.height;
     if (!frame.isAutoAlong(axis)) {
-      final grip = isWidth ? 'on the right of' : 'under';
-      return '$name: ${frame.lengthAlong(axis).round()}. Click for Auto, or '
-          'drag the grip $grip the preview';
+      final grip = isWidth
+          ? EditorStrings.gripOnTheRightOf
+          : EditorStrings.gripUnder;
+      return EditorStrings.fixedLengthTooltip(
+        name,
+        frame.lengthAlong(axis).round(),
+        grip,
+      );
     }
     final why = isWidth
-        ? (frame.widthFollowsPanel ? 'follows the panel' : 'fits its content')
+        ? (frame.widthFollowsPanel
+              ? EditorStrings.followsThePanel
+              : EditorStrings.fitsItsContent)
         : (frame.heightIsFallback
-              ? 'a default, as it has no natural height'
-              : 'its natural height');
-    return '$name: Auto, $why. Click to fix it at ${fit.round()}, to fit';
+              ? EditorStrings.defaultHeight
+              : EditorStrings.naturalHeight);
+    return EditorStrings.autoLengthTooltip(name, why, fit.round());
   }
 
   /// Why [frame], laid out empty, shows nothing.
   static String _emptyMessage(PreviewFrame frame) =>
-      'Renders nothing (${frame.size.width.round()} × '
-      '${frame.size.height.round()}): the widget builds an empty box here, '
-      'as when it hides until a state or scope it reads is set';
+      EditorStrings.rendersNothing(
+        frame.size.width.round(),
+        frame.size.height.round(),
+      );
 
   /// What Fix Size writes for [frame], or why it has nothing to write.
   static String _fixSizeTooltip(PreviewFrame frame) {
     if (!frame.differsFromCode) {
-      return AppStrings.previewSizeInCode;
+      return EditorStrings.previewSizeInCode;
     }
     final argument = PreviewSizeFixer.sizeArgumentFor(
       width: frame.fixedWidth,
       height: frame.fixedHeight,
     );
-    return 'Fix Size in Code: writes ${argument ?? 'no size, both Auto'}';
+    return EditorStrings.fixSizeInCode(argument);
   }
 
   /// The frame's image at [size], forwarding the pointer to the preview.

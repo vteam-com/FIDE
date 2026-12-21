@@ -5,11 +5,11 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/screens/settings_screen.dart';
 import 'package:fide/widget_services/app_title_bar.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_app_updater.dart';
+import 'widget_test_support.dart';
 
 /// The update button's tooltip while release 1.1.0 is out.
 const String _updateTooltip = 'Update to FIDE 1.1.0 and restart';
@@ -30,15 +30,14 @@ void main() {
     Widget child, {
     bool canUpdate = true,
   }) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appUpdaterProvider.overrideWithValue(canUpdate ? updater : null),
-          appVersionProvider.overrideWith((_) async => '1.0.2'),
-          quitAppProvider.overrideWithValue(() async => log.add('quit')),
-        ],
-        child: MaterialApp(home: Scaffold(body: child)),
-      ),
+    await pumpApp(
+      tester,
+      child,
+      overrides: [
+        appUpdaterProvider.overrideWithValue(canUpdate ? updater : null),
+        appVersionProvider.overrideWith((_) async => '1.0.2'),
+        quitAppProvider.overrideWithValue(() async => log.add('quit')),
+      ],
     );
     await tester.pump();
   }

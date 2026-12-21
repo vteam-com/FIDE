@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
-import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/services/arb_migrator.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/l10n_generator.dart';
@@ -12,6 +11,8 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_code_formatter.dart';
+import 'fake_dart_analyzer.dart';
+import 'test_files.dart';
 
 /// `dart analyze` output reporting one error.
 const String _oneError = '  error - lib/main.dart:1:1 - Broken - broken_code\n';
@@ -92,23 +93,6 @@ const String _templateArb = '''
 }
 ''';
 
-/// `dart analyze` reporting, run after run, the error counts of [_counts].
-class _CountingAnalyzer extends DartAnalyzer {
-  _CountingAnalyzer(this._counts) : super(const ProcessRunner());
-
-  final List<int> _counts;
-
-  /// How many times the project was analyzed.
-  int runs = 0;
-
-  @override
-  Future<DartAnalysis> analyze(
-    String projectPath, {
-    Future<void>? stop,
-  }) async =>
-      DartAnalysis.parse(_oneError * _counts[runs++], rootPath: projectPath);
-}
-
 /// `flutter gen-l10n` writing [generatedFile] each time it runs.
 class _RecordingGenerator extends L10nGenerator {
   _RecordingGenerator(this.generatedFile)
@@ -127,15 +111,18 @@ class _RecordingGenerator extends L10nGenerator {
   }
 }
 
+/// `dart analyze` reporting, run after run, the error counts of [counts].
+FakeDartAnalyzer _countingAnalyzer(List<int> counts) =>
+    FakeDartAnalyzer((run) => _oneError * counts[run]);
+
 void main() {
-  late Directory project;
+  final project = useTempDir('fide_arb_migrator_');
   late String l10nDir;
 
-  String fileAt(String relative) => p.join(project.path, relative);
+  String fileAt(String relative) => p.join(project().path, relative);
 
-  void write(String relative, String content) => File(fileAt(relative))
-    ..createSync(recursive: true)
-    ..writeAsStringSync(content);
+  void write(String relative, String content) =>
+      writeFile(fileAt(relative), content);
 
   String read(String relative) => File(fileAt(relative)).readAsStringSync();
 
@@ -163,8 +150,7 @@ void main() {
       );
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_arb_migrator_');
-    l10nDir = p.join(project.path, 'lib', 'l10n');
+    l10nDir = p.join(project().path, 'lib', 'l10n');
     write('pubspec.yaml', 'name: sample\n');
     write('lib/l10n/app_localizations.dart', _generatedClass);
     write('lib/l10n/app_localizations_en.dart', _english);
@@ -172,7 +158,6 @@ void main() {
     write('lib/l10n/app_en.arb', _templateArb);
     write('lib/main.dart', _caller);
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('writes every locale to ARB and moves the hand-written code', () async {
     final generator = _RecordingGenerator(
@@ -180,9 +165,9 @@ void main() {
     );
 
     final migration = await migratorWith(
-      _CountingAnalyzer([0, 0]),
+      _countingAnalyzer([0, 0]),
       generator,
-    ).migrate(project.path, syncOf());
+    ).migrate(project().path, syncOf());
 
     expect(migration.keys, 2);
     expect(migration.locales, unorderedEquals(['en', 'fr']));
@@ -227,9 +212,9 @@ void main() {
     'moves nothing and changes no caller without hand-written code',
     () async {
       final migration = await migratorWith(
-        _CountingAnalyzer([0, 0]),
+        _countingAnalyzer([0, 0]),
         _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
-      ).migrate(project.path, syncOf(handWritten: const []));
+      ).migrate(project().path, syncOf(handWritten: const []));
 
       expect(migration.changedFiles, isEmpty);
       expect(migration.movedCode, isEmpty);
@@ -247,9 +232,9 @@ void main() {
 
     await expectLater(
       migratorWith(
-        _CountingAnalyzer([1, 2]),
+        _countingAnalyzer([1, 2]),
         _RecordingGenerator(generatedSince),
-      ).migrate(project.path, syncOf()),
+      ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(
           (e) => '$e',
@@ -284,13 +269,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String greet(String name) => 'Salut ${name.toUpperCase()}';
 }
 ''');
-    final analyzer = _CountingAnalyzer([0, 0]);
+    final analyzer = _countingAnalyzer([0, 0]);
 
     await expectLater(
       migratorWith(
         analyzer,
         _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
-      ).migrate(project.path, syncOf()),
+      ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(
           (e) => '$e',
@@ -308,9 +293,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
     await expectLater(
       migratorWith(
-        _CountingAnalyzer([0, 0]),
+        _countingAnalyzer([0, 0]),
         _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
-      ).migrate(project.path, syncOf()),
+      ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(
           (e) => '$e',
@@ -326,9 +311,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
     await expectLater(
       migratorWith(
-        _CountingAnalyzer([0, 0]),
+        _countingAnalyzer([0, 0]),
         _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
-      ).migrate(project.path, syncOf()),
+      ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(
           (e) => '$e',

@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'resolved_code_helper.dart';
+import 'test_files.dart';
 
 /// Helpers whose parameters every call gives one value: a separator always
 /// the same constant, a flag and a count never passed, a positional
@@ -331,9 +332,8 @@ void main() {
   late String project;
   late ReferenceFinder runner;
 
-  void write(String path, String content) => File(p.join(project, path))
-    ..createSync(recursive: true)
-    ..writeAsStringSync(content);
+  void write(String path, String content) =>
+      writeFile(p.join(project, path), content);
 
   setUp(() {
     project = Directory.systemTemp

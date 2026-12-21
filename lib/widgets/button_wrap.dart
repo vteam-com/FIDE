@@ -6,14 +6,24 @@ import 'package:material_ui/material_ui.dart';
 /// the next as the buttons are from each other, so they read alike in
 /// every panel.
 class ButtonWrap extends StatelessWidget {
-  /// Creates the buttons [children].
-  const ButtonWrap({super.key, required this.children});
+  /// Creates the buttons [children], placed along each line by
+  /// [alignment].
+  const ButtonWrap({
+    super.key,
+    required this.children,
+    this.alignment = WrapAlignment.start,
+  });
+
+  /// How the buttons are placed along each line, such as a toolbar's
+  /// groups at its two ends.
+  final WrapAlignment alignment;
 
   /// The buttons, in order.
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Wrap(
+    alignment: alignment,
     spacing: AppSpacing.medium,
     runSpacing: AppSpacing.medium,
     crossAxisAlignment: WrapCrossAlignment.center,

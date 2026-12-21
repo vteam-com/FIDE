@@ -5,5 +5,8 @@ part of 'command_runner.dart';
 abstract final class BuildNarration {
   /// The failed `flutter` command of [failure], as the log reports it.
   static String failed(BuildException failure) =>
-      'Flutter ${failure.arguments} failed with exit code ${failure.exitCode}';
+      RunStrings.flutterArgumentsFailedWithExitCode(
+        failure.arguments,
+        failure.exitCode,
+      );
 }

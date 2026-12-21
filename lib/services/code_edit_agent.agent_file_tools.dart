@@ -150,7 +150,7 @@ class AgentFileTools {
   ///
   /// Throws a [FormatException] when [path] is no Dart file.
   Future<String> outlineFile(String path) async {
-    if (fileExtensionOf(path) != FileExtension.dart) {
+    if (!isDartPath(path)) {
       throw FormatException('$path is no Dart file: read it with read_file.');
     }
     final content = await files.read(path);
@@ -282,12 +282,9 @@ class AgentFileTools {
     _addSearchTerms(name);
     usage.names.map((use) => use.name).forEach(_addSearchTerms);
     if (usage.isUnused) return '${AppStrings.noFileImportsIt}: $name.';
-    String places(List<SourceLocation> found) => [
-      for (final place in found.take(AppMetric.aiPackageUsagePlaces))
-        '${p.relative(place.path, from: root)}:${place.line}',
-      if (found.length > AppMetric.aiPackageUsagePlaces)
-        'and ${found.length - AppMetric.aiPackageUsagePlaces} more',
-    ].join(', ');
+    String places(List<SourceLocation> found) => AgentReports.listed([
+      for (final place in found) place.shownIn(root),
+    ], AppMetric.aiPackageUsagePlaces).join(', ');
     return [
       '$name is imported by ${usage.files.length.count(AppStrings.fileNoun)}, '
           'which use ${usage.names.length} of the '

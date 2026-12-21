@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'widget_test_support.dart';
+
 /// The Play button shown while nothing is debugged.
 const Key _play = Key('keyStartDebugging');
 
@@ -45,19 +47,16 @@ Future<ProviderContainer> _pumpToolbar(
   DebugReadiness readiness,
 ) async {
   SharedPreferences.setMockInitialValues({});
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        debugReadinessProvider.overrideWithValue(readiness),
-        debugTargetProvider.overrideWith((_, _) => null),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: const Scaffold(body: Center(child: DebugToolbar())),
-      ),
-    ),
+  final container = await pumpApp(
+    tester,
+    const Center(child: DebugToolbar()),
+    overrides: [
+      debugReadinessProvider.overrideWithValue(readiness),
+      debugTargetProvider.overrideWith((_, _) => null),
+    ],
+    theme: AppTheme.lightTheme,
   );
-  return ProviderScope.containerOf(tester.element(find.byType(DebugToolbar)));
+  return container;
 }
 
 /// The Play button.

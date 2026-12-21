@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'resolved_code_helper.dart';
+import 'test_files.dart';
 
 /// The few Flutter classes the views below use, in a package of their
 /// own as Flutter's are, so the test resolves without Flutter.
@@ -200,18 +201,17 @@ void main() {
         .createTempSync('view_dialog_')
         .resolveSymbolicLinksSync();
     File(p.join(project, 'pubspec.yaml')).writeAsStringSync('name: demo\n');
-    File(p.join(project, '.dart_tool', 'package_config.json'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(_packageConfig);
+    writeFile(
+      p.join(project, '.dart_tool', 'package_config.json'),
+      _packageConfig,
+    );
     for (final (path, content) in [
       ('ui/lib/framework.dart', _framework),
       ('ui/lib/foundation.dart', _foundation),
       ('lib/labels.dart', _labels),
       ('lib/screens/settings_screen.dart', _screen),
     ]) {
-      File(p.join(project, path))
-        ..createSync(recursive: true)
-        ..writeAsStringSync(content);
+      writeFile(p.join(project, path), content);
     }
     runner = resolvedCodeOf(project);
   });
@@ -296,9 +296,7 @@ void main() {
       expect(edited, contains("import 'package:demo/labels.dart';"));
       for (final MapEntry(key: path, value: content)
           in applied.contents.entries) {
-        File(p.join(project, path))
-          ..createSync(recursive: true)
-          ..writeAsStringSync(content);
+        writeFile(p.join(project, path), content);
       }
       expect(await _errorsIn(project, testDartSdkPath), isEmpty);
     },

@@ -22,13 +22,14 @@ class FixContrastHandler implements QuickFixHandler {
       for (final finding in report.findings)
         if (finding.canFix) finding,
     ];
-    if (fixable.isEmpty) return _nothingToDo('No color code can fix');
+    if (fixable.isEmpty) return _nothingToDo(QualityStrings.noColorCodeCanFix);
     final changed = await fixer.apply(fixable);
     request.onFilesDone?.call(changed, succeeded: true);
     return (
-      summary:
-          'Fixed ${fixable.length.count(AppStrings.colorNoun)} in '
-          '${changed.length.count(AppStrings.fileNoun)}',
+      summary: QualityStrings.fixedColorsInFiles(
+        fixable.length.count(AppStrings.colorNoun),
+        changed.length.count(AppStrings.fileNoun),
+      ),
       changedFiles: changed,
     );
   }

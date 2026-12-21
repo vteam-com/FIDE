@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'resolved_code_helper.dart';
+import 'test_files.dart';
 
 /// The project's own package.
 const String _packageConfig = '''
@@ -81,9 +82,8 @@ void main() {
   late String project;
   late ReferenceFinder runner;
 
-  void write(String path, String content) => File(p.join(project, path))
-    ..createSync(recursive: true)
-    ..writeAsStringSync(content);
+  void write(String path, String content) =>
+      writeFile(p.join(project, path), content);
 
   setUp(() {
     project = Directory.systemTemp

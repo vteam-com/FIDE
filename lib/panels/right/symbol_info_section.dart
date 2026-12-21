@@ -62,14 +62,14 @@ class SymbolInfoSection extends ConsumerWidget {
   /// The places calling [node], [callers] once the outline found them.
   Widget _buildCallers(List<SearchResult>? callers, String? rootPath) {
     return _buildPlaces(
-      AppStrings.callers,
+      EditorStrings.callers,
       callers,
       rootPath,
       pending: node.isOverride
           // Callers reach an override through the member it overrides
-          ? 'Called through the member it overrides'
-          : 'Finding callers…',
-      none: 'Nothing calls it',
+          ? EditorStrings.calledThroughTheMemberIt
+          : EditorStrings.findingCallers,
+      none: EditorStrings.nothingCallsIt,
     );
   }
 
@@ -82,11 +82,11 @@ class SymbolInfoSection extends ConsumerWidget {
     );
     if (callees.hasError && !callees.hasValue) return const SizedBox.shrink();
     return _buildPlaces(
-      'Calls',
+      EditorStrings.calls,
       callees.value,
       rootPath,
-      pending: 'Finding calls…',
-      none: 'Calls nothing the project declares',
+      pending: EditorStrings.findingCalls,
+      none: EditorStrings.callsNothingTheProjectDeclares,
     );
   }
 

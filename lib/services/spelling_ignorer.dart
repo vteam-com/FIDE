@@ -42,7 +42,7 @@ class SpellingIgnorer {
   ) async {
     final linesByPath = <String, Set<int>>{};
     for (final place in places) {
-      if (fileExtensionOf(place.path) != FileExtension.dart) continue;
+      if (!isDartPath(place.path)) continue;
       linesByPath.putIfAbsent(place.path, () => {}).add(place.line);
     }
     final changed = <String, String>{};

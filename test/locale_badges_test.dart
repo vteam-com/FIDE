@@ -3,6 +3,8 @@ import 'package:fide/widgets/locale_badges.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   test('LanguageCatalog names any locale for badges, menus and the model', () {
     expect(LanguageCatalog.badgeOf('pt_BR'), 'PT_BR');
@@ -16,7 +18,7 @@ void main() {
 
   /// Shows [badges] in an app.
   Future<void> pump(WidgetTester tester, LocaleBadges badges) =>
-      tester.pumpWidget(MaterialApp(home: Scaffold(body: badges)));
+      pumpApp(tester, badges);
 
   testWidgets('shows the locales alone without callbacks', (tester) async {
     await pump(tester, const LocaleBadges(locales: ['en', 'fr']));

@@ -63,8 +63,8 @@ class BuildChecker {
       final errors = [
         for (final diagnostic in analysis.diagnostics)
           if (diagnostic.tone == StatusTone.error)
-            '${p.relative(diagnostic.path, from: projectPath)}:'
-                '${diagnostic.line}: ${diagnostic.message}',
+            '${diagnostic.location.shownIn(projectPath)}: '
+                '${diagnostic.message}',
       ];
       if (errors.isNotEmpty || !build) return errors.join('\n');
     } on Exception {

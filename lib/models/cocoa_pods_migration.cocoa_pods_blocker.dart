@@ -29,5 +29,9 @@ class CocoaPodsBlocker {
   /// The package, its version and where it comes from.
   String get description => introducedBy == null
       ? '$packageName $version'
-      : '$packageName $version, through $introducedBy';
+      : PackageStrings.packageNameVersionThroughIntroducedBy(
+          packageName,
+          version,
+          introducedBy,
+        );
 }

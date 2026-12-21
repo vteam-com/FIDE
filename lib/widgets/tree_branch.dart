@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/empty_label.dart';
@@ -92,7 +93,7 @@ class TreeBranch extends StatelessWidget {
           TreeDepth(
             depth: depth + 1,
             child: isEmpty
-                ? const EmptyLabel('empty folder')
+                ? const EmptyLabel(EditorStrings.emptyFolder)
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: children,

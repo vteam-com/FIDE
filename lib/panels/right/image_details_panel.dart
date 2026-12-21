@@ -87,7 +87,10 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
         final details = snapshot.data;
         if (snapshot.hasError) {
           return EmptyState.error(
-            message: ReadableError.failed('read the image', snapshot.error!),
+            message: ReadableError.failed(
+              EditorStrings.readTheImage,
+              snapshot.error!,
+            ),
           );
         }
         if (details == null) return const LoadingPlaceholder();
@@ -96,45 +99,63 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
         final isRaster = details.colorMode != null;
         final sections = [
           DetailSection(AppStrings.file, [
-            DetailRow('Format', details.format),
+            DetailRow(EditorStrings.format, details.format),
             DetailRow(AppStrings.size, details.fileBytes.readableSize),
-            DetailRow(AppStrings.modified, details.modified.timeAgo()),
-            DetailRow('Date', details.modified.toSecond),
+            DetailRow(EditorStrings.modified, details.modified.timeAgo()),
+            DetailRow(AppStrings.date, details.modified.toSecond),
           ]),
-          DetailSection('Image', [
+          DetailSection(EditorStrings.image, [
             if (details.width case final width?)
               if (details.height case final height?) ...[
-                DetailRow('Dimensions', '$width × $height px'),
-                DetailRow('Aspect ratio', details.aspectRatio ?? '?'),
                 DetailRow(
-                  'Megapixels',
+                  EditorStrings.dimensions,
+                  AppStrings.widthHeightPx(width, height),
+                ),
+                DetailRow(
+                  EditorStrings.aspectRatio,
+                  details.aspectRatio ?? '?',
+                ),
+                DetailRow(
+                  EditorStrings.megapixels,
                   (width * height / _pixelsPerMegapixel).localized,
                 ),
               ],
             if (details.frames > 1)
-              DetailRow('Frames', details.frames.localized),
+              DetailRow(EditorStrings.frames, details.frames.localized),
           ]),
-          DetailSection(AppStrings.color, [
-            if (details.colorMode case final mode?) DetailRow('Mode', mode),
+          DetailSection(EditorStrings.color, [
+            if (details.colorMode case final mode?)
+              DetailRow(EditorStrings.mode, mode),
             if (details.bitsPerChannel case final bits?)
-              DetailRow('Bit depth', '$bits bits per channel'),
-            if (isRaster)
-              DetailRow('Transparency', switch (details.transparentShare) {
-                null => 'None (no alpha channel)',
-                0 => 'Alpha channel, every pixel opaque',
-                final share => '${(share * _percent).localized}% of pixels',
-              }),
-          ]),
-          DetailSection(isRaster ? 'Dominant colors' : AppStrings.colorsUsed, [
-            for (final color in details.dominantColors)
               DetailRow(
-                WcagColor(color.argb).opaque.hex,
-                '${(color.share * _percent).round()}%'
-                '${isRaster ? '' : ' of uses'}',
-                leading: ColorSample(color.argb),
+                EditorStrings.bitDepth,
+                EditorStrings.bitsBitsPerChannel(bits),
+              ),
+            if (isRaster)
+              DetailRow(
+                EditorStrings.transparency,
+                switch (details.transparentShare) {
+                  null => EditorStrings.noneNoAlphaChannel,
+                  0 => EditorStrings.alphaChannelEveryPixelOpaque,
+                  final share => EditorStrings.valueOfPixels(
+                    (share * _percent).localized,
+                  ),
+                },
               ),
           ]),
-          DetailSection('${details.format} details', [
+          DetailSection(
+            isRaster ? EditorStrings.dominantColors : AppStrings.colorsUsed,
+            [
+              for (final color in details.dominantColors)
+                DetailRow(
+                  WcagColor(color.argb).opaque.hex,
+                  '${(color.share * _percent).round()}%'
+                  '${isRaster ? '' : ' of uses'}',
+                  leading: ColorSample(color.argb),
+                ),
+            ],
+          ),
+          DetailSection(EditorStrings.formatDetails(details.format), [
             for (final MapEntry(:key, :value) in details.formatDetails.entries)
               DetailRow(key, value),
           ]),

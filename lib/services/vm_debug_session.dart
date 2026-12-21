@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/breakpoints.dart';
 import 'package:fide/models/debug_event.dart';
 import 'package:fide/models/debug_frame.dart';
@@ -30,14 +31,11 @@ class VmDebugSession implements DebugSession {
 
   /// Why each kind of pause event paused the app.
   static const Map<String, String> _pauseReasons = {
-    vm.EventKind.kPauseBreakpoint: AppStrings.debugPausedOnBreakpoint,
-    vm.EventKind.kPauseException: AppStrings.debugPausedOnException,
-    vm.EventKind.kPauseInterrupted: AppStrings.debugPaused,
-    vm.EventKind.kPausePostRequest: AppStrings.debugPaused,
+    vm.EventKind.kPauseBreakpoint: RunStrings.debugPausedOnBreakpoint,
+    vm.EventKind.kPauseException: RunStrings.debugPausedOnException,
+    vm.EventKind.kPauseInterrupted: RunStrings.debugPaused,
+    vm.EventKind.kPausePostRequest: RunStrings.debugPaused,
   };
-
-  /// The scheme of a script on disk.
-  static const String _fileScheme = 'file';
 
   final vm.VmService _service;
 
@@ -231,7 +229,7 @@ class VmDebugSession implements DebugSession {
   /// The frame [frame] of the stack, named after its function.
   DebugFrame _frameOf(vm.Frame frame) {
     if (frame.kind == vm.FrameKind.kAsyncSuspensionMarker) {
-      return const DebugFrame(AppStrings.debugAsyncGap);
+      return const DebugFrame(RunStrings.debugAsyncGap);
     }
     final location = frame.location;
     final path = _scriptPaths[location?.script?.uri];
@@ -298,7 +296,7 @@ class VmDebugSession implements DebugSession {
     final resolved = await _service.lookupResolvedPackageUris(isolate, uris);
     for (final (index, uri) in uris.indexed) {
       final file = Uri.tryParse(resolved.uris?.elementAtOrNull(index) ?? '');
-      _scriptPaths[uri] = file?.scheme == _fileScheme
+      _scriptPaths[uri] = file?.scheme == DataKeys.fileScheme
           ? file!.toFilePath()
           : null;
     }

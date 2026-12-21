@@ -1,4 +1,5 @@
 import 'package:code_forge/code_forge.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -46,7 +47,7 @@ class EditorNavigator {
     ProviderRead read,
   ) async {
     if (!FileTypeUtils.isDartFile(filePath)) {
-      return 'Go to Definition reads Dart files only';
+      return EditorStrings.goToDefinitionReadsDart;
     }
     try {
       final place = await finder.definition(

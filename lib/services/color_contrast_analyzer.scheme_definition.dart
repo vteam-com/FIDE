@@ -127,19 +127,16 @@ class _SchemeDefinition {
     if (roles == null) return null;
     final seed = call['seedColor'] ?? call['colorSchemeSeed'];
     final variant = call['dynamicSchemeVariant']?.toSource().split('.').last;
-    return _SchemeDefinition(
-      roles,
-      _valuesOf(call),
-      unread,
-      switch (call.fullName) {
-        CodeTaxonomy.colorSchemeClass => 'Written out with ColorScheme(…)',
-        'ColorScheme.light' ||
-        'ColorScheme.dark' => 'The Material 2 defaults of ${call.fullName}()',
-        _ =>
-          'Generated from the seed ${ColorContrastAnalyzer._shown(seed!)}'
-              '${variant == null ? '' : ', $variant'}',
-      },
-    );
+    return _SchemeDefinition(roles, _valuesOf(call), unread, switch (call
+        .fullName) {
+      CodeTaxonomy.colorSchemeClass => QualityStrings.writtenOutWithColorScheme,
+      'ColorScheme.light' ||
+      'ColorScheme.dark' => QualityStrings.material2DefaultsOf(call.fullName),
+      _ => QualityStrings.generatedFromSeed(
+        ColorContrastAnalyzer._shown(seed!),
+        variant == null ? '' : ', $variant',
+      ),
+    });
   }
 
   /// The scheme generated from the seed [seed] as [call] asks, its variant

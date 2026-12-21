@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/open_project.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/project_paths.dart';
@@ -67,15 +68,18 @@ class ProjectService {
     try {
       final opened =
           await progress.step(
-            'Validating Flutter project',
+            ProjectStrings.validatingFlutterProject,
             () => _isFlutterProject(directoryPath),
           ) &&
-          await progress.step('Loading project structure', () async {
+          await progress.step(ProjectStrings.loadingProjectStructure, () async {
             _currentProjectRoot = await _loadTree(directoryPath);
             return true;
           }) &&
-          await progress.step('Setting up file system watcher', _watch) &&
-          await progress.step('Updating application state', () {
+          await progress.step(
+            ProjectStrings.settingUpFileSystemWatcher,
+            _watch,
+          ) &&
+          await progress.step(ProjectStrings.updatingApplicationState, () {
             _publish(directoryPath);
             return true;
           });

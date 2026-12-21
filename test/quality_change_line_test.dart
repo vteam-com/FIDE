@@ -8,7 +8,8 @@ import 'package:fide/providers/settable.dart';
 import 'package:fide/widgets/quality_change_line.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 /// The score before the task.
 const int _before = 82;
@@ -40,12 +41,7 @@ Future<void> _pumpLine(WidgetTester tester, ProviderContainer container) {
     score: container.read(projectQualityProvider)?.score,
     savedRevision: container.read(savedFilesRevisionProvider),
   );
-  return tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(home: Scaffold(body: QualityChangeLine(baseline))),
-    ),
-  );
+  return pumpApp(tester, QualityChangeLine(baseline), container: container);
 }
 
 void main() {

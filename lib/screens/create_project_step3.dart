@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widget_services/loading_actions_progress.dart';
 import 'package:fide/widgets/step_header.dart';
@@ -19,10 +20,12 @@ class CreateProjectStep3 extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.xxLarge,
       children: [
-        StepHeader(number: _stepNumber, title: 'Creating the Project'),
+        StepHeader(
+          number: _stepNumber,
+          title: ProjectStrings.creatingTheProject,
+        ),
         LoadingActionsProgress(
-          failureMessage:
-              'Project creation failed. Please check the errors above.',
+          failureMessage: ProjectStrings.projectCreationFailedPleaseCheck,
         ),
       ],
     );
