@@ -4,67 +4,74 @@ import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_role_style.dart';
-import 'package:fide/widget_services/file_actions.dart';
+import 'package:fide/providers/architecture_navigation.dart';
+import 'package:fide/providers/architecture_providers.dart';
+import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/open_in_fide_button.dart';
-import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/section_panel.dart';
-import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_row.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-/// The side of the architecture view about the selected [file]: its layer,
-/// its path and actions, fCheck's findings about it, and the files it
-/// imports and those importing it, each a jump to that file in the graph
-/// or to its source.
-class ArchitectureDetails extends StatelessWidget {
-  /// Creates the details of [file] in [graph].
-  const ArchitectureDetails({
-    super.key,
-    required this.graph,
-    required this.file,
-    required this.onSelect,
-  });
+/// The Info tab's sections about the [file] selected in the Architecture
+/// view, under its file's own: its layer with fCheck's findings about it
+/// and Close, clearing the selection, then the files it imports and those
+/// importing it, each picked in the graph, which glides to it, or opened.
+class ArchitectureInfoSection extends ConsumerWidget {
+  /// Creates the sections about [file].
+  const ArchitectureInfoSection({super.key, required this.file});
 
-  /// The selected file.
+  /// The file selected in the graph.
   final String file;
 
-  /// The graph [file] is part of.
-  final ArchitectureGraph graph;
-
-  /// Selects a file and shows it in the graph, or clears the selection
-  /// with null.
-  final ValueChanged<String?> onSelect;
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final graph = ref.watch(lastValueOf(architectureGraphProvider));
+    if (graph == null) return const SizedBox.shrink();
     final layer = graph.layers[file];
-    return PanelScrollView(
+    final issues = graph.issues[file] ?? const <String>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sectionGap,
       children: [
-        SectionTitle(
-          graph.isLayered && layer != null
+        SectionPanel(
+          title: graph.isLayered && layer != null
               ? QualityStrings.layerNumber(layer)
               : QualityStrings.unlayered,
-          action: CompactIconButton(
+          icon: CenterView.architecture.icon,
+          isExpanded: true,
+          rightWidget: CompactIconButton(
             icon: AppIcon.close,
             tooltip: AppStrings.close,
-            onPressed: () => onSelect(null),
+            onPressed: () => selectInArchitecture(ref.read, null),
           ),
+          child: issues.isEmpty
+              ? null
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final issue in issues)
+                      StatusIndicator.tone(StatusTone.warning, label: issue),
+                  ],
+                ),
         ),
-        FileActions(path: file),
-        for (final issue in graph.issues[file] ?? const <String>[])
-          StatusIndicator.tone(StatusTone.warning, label: issue),
         _section(
           context,
+          ref,
+          graph,
           title: QualityStrings.imports,
           role: ArchitectureRole.callee,
           files: graph.callees[file] ?? const [],
         ),
         _section(
           context,
+          ref,
+          graph,
           title: QualityStrings.importedBy,
           role: ArchitectureRole.caller,
           files: graph.callers[file] ?? const [],
@@ -73,11 +80,13 @@ class ArchitectureDetails extends StatelessWidget {
     );
   }
 
-  /// The [files] related to [file] in [role], under [title] marked with
-  /// the role's color: pressing one shows it in the graph, its button
-  /// opens it.
+  /// The [files] of [graph] related to [file] in [role], under [title]
+  /// marked with the role's color: pressing one picks it in the graph,
+  /// its button opens it.
   Widget _section(
-    BuildContext context, {
+    BuildContext context,
+    WidgetRef ref,
+    ArchitectureGraph graph, {
     required String title,
     required ArchitectureRole role,
     required List<String> files,
@@ -103,7 +112,8 @@ class ArchitectureDetails extends StatelessWidget {
               note: graph.isLayered
                   ? QualityStrings.layerNumber(graph.layers[related])
                   : null,
-              onTap: () => onSelect(related),
+              onTap: () =>
+                  selectInArchitecture(ref.read, related, reveal: true),
               actions: [OpenInFideButton(path: related)],
             ),
         ],

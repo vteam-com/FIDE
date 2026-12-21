@@ -176,9 +176,6 @@ class AppSize {
   /// Width of the audio editor's trim handles and playhead.
   static const double audioMarkerWidth = 2;
 
-  /// Width of the details beside the architecture graph.
-  static const double architectureDetailsWidth = 320;
-
   /// Width of the architecture view's Find File box.
   static const double architectureFindWidth = 220;
 

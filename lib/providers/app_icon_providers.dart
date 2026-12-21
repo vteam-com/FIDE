@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/recent_project_facts.dart';
+import 'package:fide/providers/architecture_selection_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -74,12 +75,15 @@ final appIconSelectionProvider = settableProvider<String?>((ref) {
 });
 
 /// The file whose details the Info tab shows: the icon picked in the App
-/// Icons view while it is open, else the selected file; null when neither.
+/// Icons view or the file selected in the Architecture view while it is
+/// open, else the selected file; null when none is.
 final detailedFilePathProvider = Provider<String?>(
   (ref) =>
-      (ref.watch(centerViewProvider) == CenterView.appIcons
-          ? ref.watch(appIconSelectionProvider)
-          : null) ??
+      switch (ref.watch(centerViewProvider)) {
+        CenterView.appIcons => ref.watch(appIconSelectionProvider),
+        CenterView.architecture => ref.watch(architectureSelectionProvider),
+        _ => null,
+      } ??
       ref.watch(selectedFileProvider)?.path,
 );
 

@@ -1,11 +1,14 @@
 import 'package:fide/models/outline_node.dart';
 import 'package:fide/models/quality_issue.dart';
+import 'package:fide/panels/right/architecture_info_section.dart';
 import 'package:fide/panels/right/file_info_section.dart';
 import 'package:fide/panels/right/line_issues_section.dart';
 import 'package:fide/panels/right/recent_files_view.dart';
 import 'package:fide/panels/right/symbol_info_section.dart';
 import 'package:fide/panels/right/widget_preview_section.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/architecture_selection_providers.dart';
+import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/class_previews_provider.dart';
 import 'package:fide/providers/line_issues_provider.dart';
 import 'package:fide/providers/outline_controller.dart';
@@ -16,7 +19,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The Info tab, augmenting what is selected in the center panel: the
-/// selected file's path, actions and, for an image, its details; the
+/// selected file's path, actions and, for an image, its details; for the
+/// file selected in the Architecture view, its layer and imports
+/// ([ArchitectureInfoSection]); the
 /// quality issues found on the editor caret's line, with their fixes
 /// ([LineIssuesSection]); the declaration under the editor's
 /// cursor, with its callers and what it calls; the live preview of the
@@ -67,8 +72,12 @@ class InfoPanel extends ConsumerWidget {
     final previews = className == null
         ? const <IndexedPreview>[]
         : ref.watch(classPreviewsProvider((path: path, className: className)));
+    final inArchitecture =
+        ref.watch(centerViewProvider) == CenterView.architecture &&
+        ref.watch(architectureSelectionProvider) == path;
     return [
       FileInfoSection(path: path),
+      if (inArchitecture) ArchitectureInfoSection(file: path),
       if (lineIssues.isNotEmpty) LineIssuesSection(issues: lineIssues),
       if (symbol != null && symbol.kind.isCountable)
         SymbolInfoSection(path: path, node: symbol),

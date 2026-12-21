@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/architecture_focus.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_layout.dart';
@@ -6,11 +7,16 @@ import 'package:fide/panels/center/architecture/architecture_edge_painter.dart';
 import 'package:fide/panels/center/architecture/architecture_edge_paths.dart';
 import 'package:fide/panels/center/architecture/architecture_node.dart';
 import 'package:fide/panels/center/architecture/architecture_panel.dart';
+import 'package:fide/panels/right/architecture_info_section.dart';
+import 'package:fide/panels/right/info_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
+import 'package:fide/providers/architecture_selection_providers.dart';
 import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/right_panel_tab.dart';
+import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,22 +44,41 @@ final _layout = ArchitectureLayout(
   ),
 );
 
+/// A window holding the view and the Info tab beside it.
+const Size _wideWindow = Size(1600, 900);
+
 void main() {
   /// Shows the Architecture view of [layout]; returns its provider scope.
   Future<ProviderContainer> pumpPanel(
     WidgetTester tester, {
     ArchitectureLayout? layout,
+    bool withInfo = false,
   }) async {
+    final shown = layout ?? _layout;
     final container = ProviderContainer(
       overrides: [
-        architectureLayoutProvider.overrideWith((_) => layout ?? _layout),
+        architectureLayoutProvider.overrideWith((_) => shown),
+        architectureGraphProvider.overrideWith((_) => shown.graph),
       ],
     );
     addTearDown(container.dispose);
     container.read(centerViewProvider.notifier).set(CenterView.architecture);
+    // The Info tab beside the view, each as wide as the view alone
+    if (withInfo) {
+      await tester.binding.setSurfaceSize(_wideWindow);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    }
     await pumpApp(
       tester,
-      const ArchitecturePanel(),
+      withInfo
+          ? const Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: ArchitecturePanel()),
+                Expanded(child: InfoPanel()),
+              ],
+            )
+          : const ArchitecturePanel(),
       container: container,
       theme: AppTheme.lightTheme,
     );
@@ -77,25 +102,44 @@ void main() {
     expect(find.byType(ProjectRefreshButton), findsOneWidget);
   });
 
-  testWidgets('selecting a file lists its imports and importers', (
-    tester,
-  ) async {
-    await pumpPanel(tester);
+  testWidgets('selecting a file shows the Info tab listing its imports and '
+      'importers, each picked in the graph from there', (tester) async {
+    final container = await pumpPanel(tester, withInfo: true);
+    expect(find.text('Imports'), findsNothing);
 
     await tester.tap(find.text('home.dart'));
     await tester.pumpAndSettle();
 
+    expect(container.read(activeRightPanelTabProvider), RightPanelTab.info);
+    expect(container.read(detailedFilePathProvider), '/p/lib/ui/home.dart');
     expect(find.text('Imports'), findsOneWidget);
     expect(find.text('Imported by'), findsOneWidget);
-    // The graph's box and the details' row of each related file
+    // The graph's box and the Info tab's row of each related file
     expect(find.text('model.dart'), findsNWidgets(2));
     expect(find.text('main.dart'), findsNWidgets(2));
+
+    await tester.tap(find.text('model.dart').last);
+    await tester.pumpAndSettle();
+    expect(container.read(architectureSelectionProvider), '/p/lib/model.dart');
+    expect(container.read(architectureRevealProvider), isNull);
+
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(ArchitectureInfoSection),
+            matching: find.byTooltip(AppStrings.close),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(architectureSelectionProvider), isNull);
+    expect(find.text('Imports'), findsNothing);
   });
 
   testWidgets('opening a file leaves the view, remembering it for the close', (
     tester,
   ) async {
-    final container = await pumpPanel(tester);
+    final container = await pumpPanel(tester, withInfo: true);
 
     await tester.tap(find.text('home.dart'));
     await tester.pumpAndSettle();

@@ -7,13 +7,14 @@ import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
-import 'package:fide/panels/center/architecture/architecture_details.dart';
 import 'package:fide/panels/center/architecture/architecture_edge_style_buttons.dart';
 import 'package:fide/panels/center/architecture/architecture_hover.dart';
 import 'package:fide/panels/center/architecture/architecture_viewport.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
+import 'package:fide/providers/architecture_navigation.dart';
 import 'package:fide/providers/architecture_providers.dart';
+import 'package:fide/providers/architecture_selection_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/project_refresh_button.dart';
@@ -23,7 +24,6 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/facts_label.dart';
 import 'package:fide/widgets/header_bar.dart';
-import 'package:fide/widgets/pane_divider.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/zoom_buttons.dart';
@@ -74,9 +74,6 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// The Find File box's text, filtering the files.
   final TextEditingController _query = TextEditingController();
 
-  /// The selected file, whose details show; null for none.
-  String? _selected;
-
   /// Whether every import is drawn, or only the focused file's.
   bool _showAllImports = true;
 
@@ -100,6 +97,9 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(architectureRevealProvider, (_, file) {
+      if (file != null) _reveal(file);
+    });
     return ProjectAnalysisView(
       analysis: ref.watch(architectureLayoutProvider),
       builder: (layout) => layout == null || layout.graph.files.isEmpty
@@ -111,7 +111,9 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   /// Selects the first file matching the Find File box, and shows it.
   void _findFirst(ArchitectureLayout layout) {
     final matches = _filterOf(layout.graph).matches;
-    if (matches.isNotEmpty) _select(layout, matches.first, reveal: true);
+    if (matches.isNotEmpty) {
+      selectInArchitecture(ref.read, matches.first, reveal: true);
+    }
   }
 
   /// The files of [graph] matching the Find File box.
@@ -155,19 +157,17 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     onSelected: ref.read(architectureOrientationProvider.notifier).select,
   );
 
-  /// Selects [file], or clears the selection with null; [reveal] also
-  /// glides to it.
-  void _select(ArchitectureLayout layout, String? file, {bool reveal = false}) {
-    setState(() {
-      _selected = file;
-      // A file shown in the folder layers opens the folders holding it
-      if (reveal && file != null && !layout.nodes.containsKey(file)) {
-        _folders.openTo(layout.graph, file);
-      }
-    });
-    if (!reveal || file == null) return;
-    // After the frame: opening the details narrows the graph's viewport,
-    // and opening folders lays the graph out again
+  /// Glides to [file], asked by the Info tab or Find File, opening the
+  /// folders of the folder layers holding it, then clears the request.
+  void _reveal(String file) {
+    ref.read(architectureRevealProvider.notifier).set(null);
+    final layout = _shown;
+    if (layout == null) return;
+    // A file shown in the folder layers opens the folders holding it
+    if (!layout.nodes.containsKey(file)) {
+      setState(() => _folders.openTo(layout.graph, file));
+    }
+    // After the frame: opening folders lays the graph out again
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _viewport.reveal(_shown ?? layout, file);
     });
@@ -239,7 +239,10 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
                 clearable: true,
                 // Typing shows the matches in place of the selection's
                 // files
-                onChanged: (_) => setState(() => _selected = null),
+                onChanged: (_) {
+                  selectInArchitecture(ref.read, null);
+                  setState(() {});
+                },
                 onCleared: () => setState(() {}),
                 onSubmitted: (_) => _findFirst(layout),
               ),
@@ -272,55 +275,36 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     );
   }
 
-  /// The toolbar over the graph of [layout], the selected file's details
-  /// beside it.
+  /// The toolbar over the graph of [layout], whose selected file the
+  /// Info tab describes.
   Widget _view(ArchitectureLayout analyzed) {
     final layout = _shown = _arranged(analyzed);
     // A file gone after a re-analysis is no longer selected; one in a
     // closed folder stays selected
-    final selected = layout.graph.layers.containsKey(_selected)
-        ? _selected
-        : null;
+    final picked = ref.watch(architectureSelectionProvider);
+    final selected = layout.graph.layers.containsKey(picked) ? picked : null;
     return Column(
       children: [
         HeaderBar.toolbar(child: _toolbar(layout)),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (_ /*context*/, constraints) {
-                    _viewport.size = constraints.biggest;
-                    _frameOnce(layout, selected);
-                    return ArchitectureCanvas(
-                      layout: layout,
-                      filter: _filterOf(layout.graph),
-                      hovered: _hovered,
-                      controller: _viewport.transformation,
-                      selected: selected,
-                      showAllImports: _showAllImports,
-                      onHover: _hovered.onHover,
-                      onSelect: (file) => _select(layout, file),
-                      onOpen: _open,
-                      onToggleFolder: _toggleFolder,
-                      onInteractionStart: _viewport.stop,
-                    );
-                  },
-                ),
-              ),
-              if (selected != null) ...[
-                const PaneDivider(),
-                SizedBox(
-                  width: AppSize.architectureDetailsWidth,
-                  child: ArchitectureDetails(
-                    graph: layout.graph,
-                    file: selected,
-                    onSelect: (file) => _select(layout, file, reveal: true),
-                  ),
-                ),
-              ],
-            ],
+          child: LayoutBuilder(
+            builder: (_ /*context*/, constraints) {
+              _viewport.size = constraints.biggest;
+              _frameOnce(layout, selected);
+              return ArchitectureCanvas(
+                layout: layout,
+                filter: _filterOf(layout.graph),
+                hovered: _hovered,
+                controller: _viewport.transformation,
+                selected: selected,
+                showAllImports: _showAllImports,
+                onHover: _hovered.onHover,
+                onSelect: (file) => selectInArchitecture(ref.read, file),
+                onOpen: _open,
+                onToggleFolder: _toggleFolder,
+                onInteractionStart: _viewport.stop,
+              );
+            },
           ),
         ),
       ],
