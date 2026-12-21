@@ -2,6 +2,12 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.9.2 - 2026-12-21
+
+- Architecture: a file picked in the graph shows its layer, findings and imports in the Info tab (ArchitectureInfoSection, architectureSelectionProvider) instead of a pane beside the graph; picking a related file there glides the graph to it; AGENTS.md updated
+- Architecture graph reachable again (Show Architecture on the Layers issue, the Explorer's Layers sub tab and At a glance's layers), and a Package Dependencies view of fCheck's package graph opened from the Packages tab (CenterViewButton); AGENTS.md updated
+- DRY review: one task-button widget, one name and glyph per action, shared widgets and helpers replace copies, UI text in AppStrings split by area, shared test helpers and fakes; AGENTS.md updated
+
 ## 1.9.1 - 2026-12-21
 
 - UX: overview verdict counts things worth a look by tone instead of score bars (no 100% under Needs attention); rows end in a chevron opening their review, the name in its tone with details dimmed, a measure's score as a tag; At a glance as stats; ScoreGauge removed; AGENTS.md updated
