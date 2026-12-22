@@ -187,6 +187,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: main
+
     - uses: actions/download-artifact@v8
       with:
         path: dist
@@ -199,6 +203,27 @@ jobs:
         --latest
         --generate-notes
         --verify-tag
+
+    # Homebrew on Linux installs the release's tarball: point its formula at
+    # this build, then commit so `brew update` finds it
+    - name: Update the Homebrew formula
+      run: |
+        tag="$GITHUB_REF_NAME"
+        version="${tag#v}"
+        sha256="$(sha256sum dist/FIDE-linux.tar.gz | awk '{ print $1 }')"
+        sed -i \
+          -e "s|^  url \".*\"|  url \"https://github.com/vteam-com/FIDE/releases/download/$tag/FIDE-linux.tar.gz\"|" \
+          -e "s/^  version \".*\"/  version \"$version\"/" \
+          -e "s/^  sha256 \".*\"/  sha256 \"$sha256\"/" \
+          Formula/fide.rb
+        if git diff --quiet -- Formula/fide.rb; then
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add Formula/fide.rb
+        git commit -m "Update Homebrew formula to $GITHUB_REF_NAME"
+        git push origin HEAD:main
 
     - name: Delete the older releases
       run: |

@@ -347,8 +347,8 @@
     font-weight: 900;
   }
 </style>
-<text x="720.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.9.2+33</text>
-<g class="packageMetadataPill"><title>Dart ^3.14.2</title><rect x="647.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="678.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.2</text></g>
+<text x="720.0" y="28.0" class="packageLabelTitle" text-anchor="middle">fide v1.9.3+34</text>
+<g class="packageMetadataPill"><title>Dart ^3.14.3</title><rect x="647.6" y="36.0" width="61.199999999999996" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="678.2" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart ^3.14.3</text></g>
 <g class="packageMetadataPill"><title>Flutter &gt;=3.50.2</title><rect x="714.8" y="36.0" width="77.6" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="753.5999999999999" y="41" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Flutter &gt;=3.50.2</text></g>
 <text x="400.0" y="70.0" class="packageLabelSection">dependencies (31 items)</text>
 <line x1="400.0" y1="76.0" x2="600.0" y2="76.0" stroke="#1d4ed8" stroke-width="2.0" opacity="0.9"/>
@@ -734,7 +734,7 @@
 </g>
 <g>
   <path d="M 400.0 934.0 H 109.0 Q 103.0 934.0 103.0 940.0 V 7658.0 Q 103.0 7664.0 109.0 7664.0 H 580.0" class="edgeVertical"/>
-  <title>flutter_svg -> vector_graphics_compiler v1.3.9</title>
+  <title>flutter_svg -> vector_graphics_compiler v1.3.10</title>
 </g>
 <g>
   <path d="M 400.0 230.0 H 106.0 Q 100.0 230.0 100.0 236.0 V 7018.0 Q 100.0 7024.0 106.0 7024.0 H 580.0" class="edgeVertical"/>
@@ -1058,10 +1058,10 @@
 </g>
 <g class="packageNode">
 <rect x="400.0" y="372.0" width="200.0" height="68.0" rx="8.0" ry="8.0" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1"/>
-<g class="packageMetadataPill"><title>Dart &gt;=3.13.0 &lt;4.0.0</title><rect x="453.0" y="427.0" width="94.0" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="500.0" y="432" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart &gt;=3.13.0 &lt;4.0.0</text></g>
-<g class="platformBadge platformBadge--dart"><title>Dart SDK &gt;=3.13.0 &lt;4.0.0</title><rect x="486.0" y="411.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="500.0" y="417.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
+<g class="packageMetadataPill"><title>Dart &gt;=3.14.0 &lt;4.0.0</title><rect x="453.0" y="427.0" width="94.0" height="9.0" rx="4.5" ry="4.5" class="packageMetadataPillShape"/><text x="500.0" y="432" class="packageLabelMetadata" text-anchor="middle" dominant-baseline="middle">Dart &gt;=3.14.0 &lt;4.0.0</text></g>
+<g class="platformBadge platformBadge--dart"><title>Dart SDK &gt;=3.14.0 &lt;4.0.0</title><rect x="486.0" y="411.0" width="28.0" height="13.0" rx="6.5" ry="6.5" fill="#0175c2" stroke="#0369a1" stroke-width="0.6"/><text x="500.0" y="417.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">Dart</text></g>
 <text x="500.0" y="392.0" class="packageLabelNodeName packageLabelCaption" text-anchor="middle">fcheck</text>
-<text x="500.0" y="405.0" class="packageLabelNodeVersion" text-anchor="middle">v1.6.9</text>
+<text x="500.0" y="405.0" class="packageLabelNodeVersion" text-anchor="middle">v1.7.0</text>
 </g>
 <g class="badge outgoingBadge">
   <path d="M 394.0,406.0 L 406.0,399.0 Q 409.0,399.0 409.0,402.0 L 409.0,410.0 Q 409.0,413.0 406.0,413.0 Z" fill="#10b981"/>
@@ -2210,7 +2210,7 @@
 <g class="platformBadge platformBadge--windows"><title>Windows</title><rect x="739.0" y="7673.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.6"/><text x="745.5" y="7680.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">W</text></g>
 <g class="platformBadge platformBadge--web"><title>Browser</title><rect x="756.0" y="7673.0" width="13.0" height="13.0" rx="6.5" ry="6.5" fill="#0891b2" stroke="#0e7490" stroke-width="0.6"/><text x="762.5" y="7680.5" class="packageLabelPlatformBadge" text-anchor="middle" dominant-baseline="middle">B</text></g>
 <text x="588.0" y="7656.0" class="packageLabelDerivedName packageLabelCaption" text-anchor="start">vector_graphics_compiler</text>
-<text x="852.0" y="7656.0" class="packageLabelDerivedVersion" text-anchor="end">^1.3.9</text>
+<text x="852.0" y="7656.0" class="packageLabelDerivedVersion" text-anchor="end">^1.3.10</text>
 </g>
 <g class="badge incomingBadge">
   <path d="M 586.0,7664.0 L 574.0,7657.0 Q 571.0,7657.0 571.0,7660.0 L 571.0,7668.0 Q 571.0,7671.0 574.0,7671.0 Z" fill="#3b82f6"/>

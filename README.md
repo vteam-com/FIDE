@@ -36,7 +36,12 @@ FIDE drives the Flutter SDK installed on your computer instead of bundling one: 
 
 - **macOS**: move `FIDE.app` to **Applications** and open it. The build is signed and notarized by Apple, so macOS only asks you to confirm opening an app downloaded from the Internet.
 - **Windows**: unzip it into a folder you own and run `fide.exe`. The build isn't signed yet: when Windows protects your PC, pick **More info › Run anyway**.
-- **Linux**: untar it into a folder you own and run `bundle/fide`.
+- **Linux**: untar it into a folder you own and run `bundle/fide`. On Homebrew for Linux, install it with:
+
+  ```sh
+  brew tap vteam-com/fide https://github.com/vteam-com/FIDE
+  brew install vteam-com/fide/fide
+  ```
 
 To run FIDE from its source code instead, see [Getting Started](#getting-started). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
