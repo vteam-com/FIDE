@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:fide/services/project_config_reader.dart';
+
 /// The content of files as they were before a change, to put them back
 /// when the change fails: [take] reads them, [restore] writes them again
 /// and deletes those that did not exist.
@@ -17,8 +19,7 @@ class FileSnapshot {
   static Future<FileSnapshot> take(Iterable<String> paths) async {
     final contents = <String, String?>{};
     for (final path in paths) {
-      final file = File(path);
-      contents[path] = await file.exists() ? await file.readAsString() : null;
+      contents[path] = await const ProjectConfigReader().readIfExists(path);
     }
     return FileSnapshot._(contents);
   }

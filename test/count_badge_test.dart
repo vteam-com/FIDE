@@ -4,10 +4,12 @@ import 'package:fide/widgets/count_badge.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   Future<void> pumpBadge(WidgetTester tester, int count) => tester.pumpWidget(
-    MaterialApp(
-      home: Center(
+    appOf(
+      Center(
         child: CountBadge(
           count: count,
           child: const Icon(Icons.folder, size: AppIconSize.large),
@@ -38,7 +40,7 @@ void main() {
     expect(find.byType(ContainerCounter), findsOneWidget);
 
     await tester.pumpWidget(
-      const MaterialApp(home: Center(child: ContainerCounter(count: 1234))),
+      appOf(const Center(child: ContainerCounter(count: 1234))),
     );
     expect(find.text('1234'), findsOneWidget);
   });
@@ -51,8 +53,8 @@ void main() {
   testWidgets('a dot of work ready to go sits on the bottom end corner, '
       'beside a count', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Center(
+      appOf(
+        const Center(
           child: CountBadge(
             count: 2,
             dot: true,

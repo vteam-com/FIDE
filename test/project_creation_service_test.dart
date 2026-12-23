@@ -11,7 +11,6 @@ import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/git_work_tree.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_creation_service.dart';
 import 'package:fide/services/project_template.dart';
@@ -19,40 +18,33 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
+import 'fake_process_runner.dart';
 import 'test_files.dart';
 
-// Scaffolds a minimal project for `flutter create`, fails the commands in
-// [failing], and succeeds everything else
-class FakeToolsRunner extends ProcessRunner {
-  final Set<String> failing;
-  final List<String> commands = [];
-
-  FakeToolsRunner({this.failing = const {}});
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async {
-    final command = [executable, ...arguments].join(' ');
-    commands.add(command);
-    if (failing.contains(command)) return ProcessResult(0, 1, '', 'failed');
-    if (executable == 'flutter' && arguments.first == 'create') {
-      final project = arguments.last;
-      writeFile(
-        '$project/pubspec.yaml',
-        'name: demo\nflutter:\n  uses-material-design: true\n',
-      );
-      writeFile('$project/lib/main.dart', 'void main() {}\n');
-      Directory('$project/android').createSync();
-      Directory('$project/ios').createSync();
-    }
-    return ProcessResult(0, 0, '', '');
+/// Scaffolds a minimal project for each `flutter create` [command], as
+/// the real one would.
+void _scaffold(List<String> command) {
+  if (command case ['flutter', 'create', ..., final project]) {
+    writeFile(
+      '$project/pubspec.yaml',
+      'name: demo\nflutter:\n  uses-material-design: true\n',
+    );
+    writeFile('$project/lib/main.dart', 'void main() {}\n');
+    Directory('$project/android').createSync();
+    Directory('$project/ios').createSync();
   }
 }
+
+/// A runner of no real tool, scaffolding what `flutter create` makes,
+/// failing the command lines in [failing], succeeding everything else.
+ScriptedProcessRunner _runner({Set<String> failing = const {}}) =>
+    ScriptedProcessRunner(
+      onRun: _scaffold,
+      results: {
+        for (final command in failing)
+          command: processResult(exitCode: 1, stderr: 'failed'),
+      },
+    );
 
 void main() {
   final parent = useTempDir('fide_create_');
@@ -63,7 +55,7 @@ void main() {
   });
 
   ProjectCreationService serviceFor(
-    FakeToolsRunner runner, [
+    ScriptedProcessRunner runner, [
     FakeChatModel? model,
   ]) => ProjectCreationService(
     runner,
@@ -105,7 +97,7 @@ void main() {
   );
 
   test('creates the project and reports every step as done', () async {
-    final runner = FakeToolsRunner();
+    final runner = _runner();
 
     final created = await serviceFor(runner)
         .create(request(languages: {'en', 'fr'}, initGit: true), record);
@@ -124,7 +116,7 @@ void main() {
   });
 
   test('fails at validation when Flutter is missing', () async {
-    final runner = FakeToolsRunner();
+    final runner = _runner();
 
     final created = await serviceFor(runner)
         .create(request(flutterAvailable: false), record);
@@ -137,7 +129,7 @@ void main() {
   test(
     'a failed commit is reported but the project is still created',
     () async {
-      final runner = FakeToolsRunner(failing: {'git commit -m Initial commit'});
+      final runner = _runner(failing: {'git commit -m Initial commit'});
 
       final created = await serviceFor(runner)
           .create(request(initGit: true), record);
@@ -148,7 +140,7 @@ void main() {
   );
 
   test('the default language becomes the template ARB file', () async {
-    final runner = FakeToolsRunner();
+    final runner = _runner();
 
     final created = await serviceFor(
       runner,
@@ -172,7 +164,7 @@ void main() {
   });
 
   test('English stays the template without an l10n.yaml', () async {
-    final runner = FakeToolsRunner();
+    final runner = _runner();
 
     await serviceFor(runner).create(request(languages: {'en', 'fr'}), record);
 
@@ -183,7 +175,7 @@ void main() {
     final model = FakeChatModel();
 
     final created = await serviceFor(
-      FakeToolsRunner(),
+      _runner(),
       model,
     ).create(request(useAi: true, description: 'A recipe book'), record);
 
@@ -201,7 +193,7 @@ void main() {
   });
 
   test('AI generation keeps the localization set up in pubspec.yaml', () async {
-    final created = await serviceFor(FakeToolsRunner()).create(
+    final created = await serviceFor(_runner()).create(
       request(languages: {'en', 'fr'}, useAi: true, description: 'Quotes "x"'),
       record,
     );

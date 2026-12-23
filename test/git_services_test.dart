@@ -53,7 +53,7 @@ void main() {
   late String nestedFile;
 
   setUp(() {
-    repo = Directory.systemTemp.createTempSync('fide_git_');
+    repo = tempDir('fide_git_');
     _git(repo.path, ['init', '-q']);
     _git(repo.path, ['config', 'user.email', 'test@example.com']);
     _git(repo.path, ['config', 'user.name', 'Test']);
@@ -65,8 +65,6 @@ void main() {
     _git(repo.path, ['add', '.']);
     _git(repo.path, ['commit', '-q', '-m', 'init']);
   });
-
-  tearDown(() => repo.deleteSync(recursive: true));
 
   test('headContent reads a nested file by absolute path', () async {
     File(nestedFile).writeAsStringSync('edited\n');
@@ -162,8 +160,7 @@ void main() {
   });
 
   test('canAmend is false once the commit is on a remote branch', () async {
-    final remote = Directory.systemTemp.createTempSync('fide_git_remote_');
-    addTearDown(() => remote.deleteSync(recursive: true));
+    final remote = tempDir('fide_git_remote_');
     _git(remote.path, ['init', '-q', '--bare']);
     _git(repo.path, ['remote', 'add', 'origin', remote.path]);
     _git(repo.path, ['push', '-q', 'origin', 'HEAD']);
@@ -241,12 +238,8 @@ void main() {
     () async {
       expect(await history.syncCounts(repo.path), GitSyncCounts.none);
 
-      final remote = Directory.systemTemp.createTempSync('fide_git_remote_');
-      final other = Directory.systemTemp.createTempSync('fide_git_other_');
-      addTearDown(() {
-        remote.deleteSync(recursive: true);
-        other.deleteSync(recursive: true);
-      });
+      final remote = tempDir('fide_git_remote_');
+      final other = tempDir('fide_git_other_');
       _git(remote.path, ['init', '-q', '--bare']);
       _git(repo.path, ['remote', 'add', 'origin', remote.path]);
       _git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
@@ -324,8 +317,7 @@ void main() {
   });
 
   test('recentCommits dates commits and flags unpushed ones', () async {
-    final remote = Directory.systemTemp.createTempSync('fide_git_remote_');
-    addTearDown(() => remote.deleteSync(recursive: true));
+    final remote = tempDir('fide_git_remote_');
     _git(remote.path, ['init', '-q', '--bare']);
     _git(repo.path, ['remote', 'add', 'origin', remote.path]);
     _git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
@@ -375,8 +367,7 @@ void main() {
   });
 
   test('diffStatsIn counts a staged file before the first commit', () {
-    final fresh = Directory.systemTemp.createTempSync('fide_git_fresh_');
-    addTearDown(() => fresh.deleteSync(recursive: true));
+    final fresh = tempDir('fide_git_fresh_');
     _git(fresh.path, ['init', '-q']);
     final file = path.join(fresh.path, 'a.txt');
     File(file).writeAsStringSync('one\ntwo\n');
@@ -391,8 +382,7 @@ void main() {
   });
 
   test('diffStatsIn is null outside a repository', () async {
-    final outside = Directory.systemTemp.createTempSync('fide_no_git_');
-    addTearDown(() => outside.deleteSync(recursive: true));
+    final outside = tempDir('fide_no_git_');
     final file = path.join(outside.path, 'a.txt');
     File(file).writeAsStringSync('a\n');
 
@@ -434,8 +424,7 @@ void main() {
   });
 
   test('diffAgainstHead is null outside a repository', () async {
-    final outside = Directory.systemTemp.createTempSync('fide_no_git_');
-    addTearDown(() => outside.deleteSync(recursive: true));
+    final outside = tempDir('fide_no_git_');
     final file = File(path.join(outside.path, 'a.txt'))..writeAsStringSync('a');
 
     expect(await diffs.diffAgainstHead(file.path), isNull);

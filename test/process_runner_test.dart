@@ -12,6 +12,14 @@ ScriptedProcessRunner _exitRunner(int exitCode) =>
     ScriptedProcessRunner(exitCode: exitCode, stdout: 'out', stderr: 'oops');
 
 void main() {
+  test('isOnPath finds a command as a launch would', () async {
+    expect(await const ProcessRunner().isOnPath('sh'), isTrue);
+    expect(
+      await const ProcessRunner().isOnPath('fide-no-such-command'),
+      isFalse,
+    );
+  });
+
   test('runChecked returns the result of the expected exit code', () async {
     final result = await _exitRunner(1)
         .runChecked('git', ['diff'], expectedExitCode: 1);

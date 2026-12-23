@@ -124,9 +124,9 @@ class AnalyzerStrings {
   /// The `Widget name` text.
   static const String widgetName = 'Widget name';
 
-  /// The `# Repeated Widget Settings` text.
+  /// The review's Markdown heading, `# Repeated Widget Settings`.
   static const String repeatedWidgetSettingsHeading =
-      '# Repeated Widget Settings';
+      '# $repeatedWidgetSettings';
 
   /// The `builds {widget}` text, given its values.
   static String buildsWidget(String widget) => 'builds $widget';
@@ -149,8 +149,8 @@ class AnalyzerStrings {
       'Plain Dart types, without Flutter, I/O or async code, belong in '
       '$targetOf.';
 
-  /// The `# File Layout` text.
-  static const String fileLayoutHeading = '# File Layout';
+  /// The review's Markdown heading, `# File Layout`.
+  static const String fileLayoutHeading = '# $fileLayout';
 
   /// The `{files} to move, of {fileCount}` text, given its values.
   static String filesToMoveOfFileCount(String files, int fileCount) =>
@@ -161,8 +161,8 @@ class AnalyzerStrings {
       'A dialog built inside a view belongs in its own widget in $first'
       ', so the view only opens it.';
 
-  /// The `# Dialogs in Views` text.
-  static const String dialogsInViewsHeading = '# Dialogs in Views';
+  /// The review's Markdown heading, `# Dialogs in Views`.
+  static const String dialogsInViewsHeading = '# $dialogsInViews';
 
   /// The `{dialogs} built in {views}` text, given its values.
   static String dialogsBuiltInViews(String dialogs, String views) =>
@@ -238,8 +238,8 @@ class AnalyzerStrings {
   static String whichAddsItsWrappers(String wrappers) =>
       ', which adds its $wrappers';
 
-  /// The `Extract widget…` text.
-  static const String extractWidgetEllipsis = 'Extract widget…';
+  /// The `Extract Widget…` fix, asking the new widget's name first.
+  static const String extractWidgetEllipsis = '$extractWidget…';
 
   /// The `Set it once in the app theme` text.
   static const String setItOnceInThe = 'Set it once in the app theme';

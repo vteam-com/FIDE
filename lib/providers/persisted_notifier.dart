@@ -1,3 +1,4 @@
+import 'package:fide/services/generations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
@@ -28,9 +29,9 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
   /// The preferences the value is saved in.
   late Future<SharedPreferences> _prefs;
 
-  /// How many values [persist] showed, so a [load] that ends after one
-  /// doesn't overwrite it.
-  int _persisted = 0;
+  /// Started by each value [persist] shows, so a [load] that ends after
+  /// one doesn't overwrite it.
+  final Generations _persisted = Generations();
 
   /// Starts at [initialValue] until [load] restores the saved value.
   @override
@@ -57,7 +58,7 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
   Future<void> load() async {
     // The ref of this build: unmounted once disposed or built again
     final built = ref;
-    final persisted = _persisted;
+    final persisted = _persisted.current;
     final T? saved;
     try {
       saved = read(await _prefs);
@@ -70,7 +71,7 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
       _logger.warning('Saved preference of another shape ignored: $e');
       return;
     }
-    if (saved != null && built.mounted && persisted == _persisted) {
+    if (saved != null && built.mounted && _persisted.holds(persisted)) {
       state = saved;
     }
   }
@@ -78,7 +79,7 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
   /// Shows [value] and saves it for the next launch.
   @protected
   Future<void> persist(T value) async {
-    _persisted++;
+    _persisted.supersede();
     state = value;
     try {
       await write(await _prefs, value);

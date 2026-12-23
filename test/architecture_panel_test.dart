@@ -24,6 +24,7 @@ import 'package:fide/widget_services/project_refresh_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
 import 'paint_layer_support.dart';
 import 'widget_test_support.dart';
 
@@ -55,13 +56,12 @@ void main() {
     bool withInfo = false,
   }) async {
     final shown = layout ?? _layout;
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         architectureLayoutProvider.overrideWith((_) => shown),
         architectureGraphProvider.overrideWith((_) => shown.graph),
       ],
     );
-    addTearDown(container.dispose);
     container.read(centerViewProvider.notifier).set(CenterView.architecture);
     // The Info tab beside the view, each as wide as the view alone
     if (withInfo) {

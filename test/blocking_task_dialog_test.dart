@@ -10,22 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   testWidgets('a task run to its outcome hands it on, then shows it in the '
       'dialog, in place of its progress, until Close', (tester) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Builder(
-            builder: (built) {
-              context = built;
-              return const Scaffold(body: Text('The app'));
-            },
-          ),
-        ),
-      ),
-    );
+    final (context, _) = await pumpContext(tester);
     final done = Completer<ActionOutcome?>();
     late BlockingTask task;
     var closed = false;
@@ -69,19 +59,7 @@ void main() {
 
   testWidgets('blocks the app while its task runs, showing its steps, '
       'Cancel asking it to stop, until it ends', (tester) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Builder(
-            builder: (built) {
-              context = built;
-              return const Scaffold(body: Text('The app'));
-            },
-          ),
-        ),
-      ),
-    );
+    final (context, _) = await pumpContext(tester);
     final done = Completer<String>();
     late BlockingTask task;
 
@@ -121,19 +99,7 @@ void main() {
 
   testWidgets('asks its confirmation in place, its question above the '
       'explanation, then shows the steps in the same dialog', (tester) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Builder(
-            builder: (built) {
-              context = built;
-              return const Scaffold(body: Text('The app'));
-            },
-          ),
-        ),
-      ),
-    );
+    final (context, _) = await pumpContext(tester);
     final confirmed = Completer<bool>();
     final done = Completer<void>();
     late BlockingTask task;
@@ -176,19 +142,7 @@ void main() {
   testWidgets('closes when its task fails, passing the failure on', (
     tester,
   ) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Builder(
-            builder: (built) {
-              context = built;
-              return const SizedBox();
-            },
-          ),
-        ),
-      ),
-    );
+    final (context, _) = await pumpContext(tester);
 
     final result = BlockingTaskDialog.run<void>(
       context,

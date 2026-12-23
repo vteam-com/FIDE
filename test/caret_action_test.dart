@@ -16,9 +16,11 @@ import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/widget_services/caret_action.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/icon_menu_row.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'notifier_container.dart';
+import 'widget_test_support.dart';
 
 void main() {
   const root = '/project';
@@ -70,25 +72,12 @@ void main() {
     CoverageReport report,
     int line,
   ) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [coverageProvider.overrideWith((_) async => report)],
     );
-    addTearDown(container.dispose);
     await container.read(coverageProvider.future);
-    late List<PopupMenuEntry<VoidCallback>> items;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              items = CaretAction.menuItems(context, ref, caretOn(line));
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      ),
-    );
+    final (context, ref) = await pumpContext(tester, container: container);
+    final items = CaretAction.menuItems(context, ref, caretOn(line));
     return [
       for (final item in items.whereType<IconMenuItem<VoidCallback>>())
         item.child! as IconMenuRow,
@@ -129,7 +118,7 @@ void main() {
   });
 
   testWidgets('on a line with an issue leads with its fixes', (tester) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         qualityIssuesProvider.overrideWithValue([
           const QualityIssue(
@@ -151,21 +140,8 @@ void main() {
         ]),
       ],
     );
-    addTearDown(container.dispose);
-    late List<PopupMenuEntry<VoidCallback>> items;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              items = CaretAction.menuItems(context, ref, caretOn(gapLine));
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      ),
-    );
+    final (context, ref) = await pumpContext(tester, container: container);
+    final items = CaretAction.menuItems(context, ref, caretOn(gapLine));
 
     final labels = [
       for (final item in items.whereType<IconMenuItem<VoidCallback>>())
@@ -182,28 +158,12 @@ void main() {
   /// The quote Ask AI puts in the AI panel's prompt for [caret], in the
   /// project at [root].
   Future<String?> quoteOf(WidgetTester tester, EditorCaret caret) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [currentProjectPathProvider.overrideWith((_) => root)],
     );
-    addTearDown(container.dispose);
-    late WidgetRef widgetRef;
-    late BuildContext buildContext;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              widgetRef = ref;
-              buildContext = context;
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      ),
-    );
-    expect(CaretAction.askAi.appliesTo(caret, widgetRef), isTrue);
-    await CaretAction.askAi.run(buildContext, widgetRef, caret);
+    final (context, ref) = await pumpContext(tester, container: container);
+    expect(CaretAction.askAi.appliesTo(caret, ref), isTrue);
+    await CaretAction.askAi.run(context, ref, caret);
     return container.read(aiPromptQuoteProvider);
   }
 
@@ -230,25 +190,11 @@ void main() {
   });
 
   testWidgets('Ask AI is not offered outside the open project', (tester) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [currentProjectPathProvider.overrideWith((_) => '/other')],
     );
-    addTearDown(container.dispose);
-    late bool applies;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              applies = CaretAction.askAi.appliesTo(caretOn(gapLine), ref);
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      ),
-    );
+    final (_, ref) = await pumpContext(tester, container: container);
 
-    expect(applies, isFalse);
+    expect(CaretAction.askAi.appliesTo(caretOn(gapLine), ref), isFalse);
   });
 }

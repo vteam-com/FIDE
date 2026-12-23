@@ -165,10 +165,6 @@ class _RepeatedStringsSectionState
   /// The row of [place], one of [group]'s, a click away in the editor.
   Widget _placeOf(RepeatedString group, fcheck.HardcodedStringIssue place) =>
       FileLocationRow(
-        name: p.relative(
-          metrics.absolutePathOf(place.filePath),
-          from: projectPath,
-        ),
         path: metrics.absolutePathOf(place.filePath),
         line: place.lineNumber,
         rootPath: projectPath,

@@ -21,8 +21,11 @@ void main() {
   });
 
   test('sorts tests into unit and widget tests', () async {
-    write('test/model_test.dart', "test('adds', () {});");
-    write('test/ui/button_test.dart', "testWidgets('taps', (t) async {});");
+    write('test/model_test.dart', "void main() => test('adds', () {});");
+    write(
+      'test/ui/button_test.dart',
+      "void main() {\n  testWidgets('taps', (t) async {});\n}",
+    );
     write('test/helpers.dart', '// shared');
     Directory('${project().path}/integration_test').createSync();
 

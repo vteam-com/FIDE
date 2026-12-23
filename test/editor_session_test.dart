@@ -9,41 +9,22 @@ import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/services/git_diffs.dart';
-import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/line_diff.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_code_formatter.dart';
 import 'fake_file_content_reader.dart';
+import 'fake_git.dart';
 import 'notifier_container.dart';
-
-/// A git whose HEAD content is set by the test.
-class _FakeGit extends GitDiffs {
-  _FakeGit() : super(const GitRunner(ProcessRunner()));
-
-  String? headText;
-
-  @override
-  Future<({String oldText, String newText})?> diffAgainstHead(
-    String filePath, {
-    String? newText,
-  }) async {
-    final oldText = headText;
-    if (oldText == null) return null;
-    return (oldText: oldText, newText: newText!);
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const path = '/project/lib/main.dart';
   late FakeFileContentReader reader;
-  late _FakeGit git;
+  late FakeGitDiffs git;
   late OpenDocumentsNotifier documents;
   late ProviderContainer container;
   late EditorSession session;
@@ -51,7 +32,7 @@ void main() {
 
   setUp(() async {
     reader = FakeFileContentReader()..files[path] = 'void main() {}\n';
-    git = _FakeGit();
+    git = FakeGitDiffs();
     (documents, container) = openDocumentsOf(reader: reader);
     await documents.open(path);
     changes = 0;

@@ -25,6 +25,7 @@ import 'fake_dart_analyzer.dart';
 import 'fake_file_content_reader.dart';
 import 'notifier_container.dart';
 import 'open_project_helper.dart';
+import 'test_files.dart';
 
 /// The project the tests analyze.
 const String _project = '/demo';
@@ -184,8 +185,7 @@ void main() {
     setUp(() {
       source = _FakeSource();
       documents = OpenDocuments.empty;
-      folder = Directory.systemTemp.createTempSync('fide_server_analysis_');
-      addTearDown(() => folder.deleteSync(recursive: true));
+      folder = tempDir('fide_server_analysis_');
       shown = p.join(folder.path, 'main.dart');
       File(shown).writeAsStringSync('int saved = 1;\n');
     });
@@ -277,14 +277,13 @@ void main() {
       );
       source = _FakeSource();
       fixer = _CountingFixer();
-      container = ProviderContainer(
+      container = testContainer(
         overrides: [
           dartAnalyzerProvider.overrideWithValue(analyzer),
           dartFixerProvider.overrideWithValue(fixer),
           projectDiagnosticsSourceProvider.overrideWithValue(source),
         ],
       );
-      addTearDown(container.dispose);
       openProjectAt(container, _project);
       container.listen(dartAnalysisProvider, (_, _) {});
       await container.read(dartAnalysisProvider.future);

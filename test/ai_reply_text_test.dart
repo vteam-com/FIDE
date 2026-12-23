@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
 /// Where the reply's file reference points.
@@ -25,14 +26,13 @@ void main() {
     String reply = _reply,
     bool linksCode = true,
   }) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         codeReferencesProvider.overrideWith(
           (ref, _) async => const CodeReferences({'lib/cart.dart': _place}),
         ),
       ],
     );
-    addTearDown(container.dispose);
     await pumpApp(
       tester,
       AiReplyText(reply: reply, linksCode: linksCode),

@@ -7,6 +7,9 @@ part of 'app_strings.dart';
 class AiStrings {
   AiStrings._();
 
+  /// The `run {line}` action, as a project command's failure names it.
+  static String runCommand(String line) => 'run $line';
+
   /// The `Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.` text.
   static const String aiReviewDuplicates =
       'Below are the duplicate code pairs and repeated string literals fcheck found. Decide which are real duplication worth removing; for each, name the files involved and the shared helper, widget or constant to extract.';
@@ -73,6 +76,11 @@ class AiStrings {
   /// The `Checks the project for compile errors and returns them, or says the build succeeded.` text.
   static const String checkBuildTool =
       'Checks the project for compile errors and returns them, or says the build succeeded.';
+
+  /// The `Name of a class, function, method or field, or Type.member` text:
+  /// the declaration a tool takes.
+  static const String toolDeclarationParameter =
+      'Name of a class, function, method or field, or Type.member';
 
   /// The `File relative to the project root` text.
   static const String toolPathParameter = 'File relative to the project root';

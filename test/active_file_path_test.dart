@@ -5,19 +5,19 @@ import 'package:fide/providers/app_icon_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+
+import 'notifier_container.dart';
+import 'test_files.dart';
 
 void main() {
   test('a listener of the active file may write providers as a project '
       'closes', () async {
-    final folder = Directory.systemTemp.createTempSync('fide_active_file');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = tempDir('fide_active_file');
     final file = File(p.join(folder.path, 'main.dart'))
       ..writeAsStringSync('void main() {}');
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final errors = <Object>[];
     container.listen(
       detailedFilePathProvider,

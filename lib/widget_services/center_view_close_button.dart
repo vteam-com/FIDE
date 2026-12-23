@@ -22,17 +22,12 @@ class CenterViewCloseButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void close() => closeCenterView(ref.read);
-    const tooltip = AppStrings.close;
     return _inStrip
         ? CompactIconButton.header(
             icon: AppIcon.close,
-            tooltip: tooltip,
+            tooltip: AppStrings.close,
             onPressed: close,
           )
-        : CompactIconButton(
-            icon: AppIcon.close,
-            tooltip: tooltip,
-            onPressed: close,
-          );
+        : CompactIconButton.close(onPressed: close);
   }
 }

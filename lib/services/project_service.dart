@@ -87,7 +87,8 @@ class ProjectService {
         _logger.warning('Not a valid Flutter project: $directoryPath');
         return false;
       }
-    } catch (e) {
+    } on IOException catch (e) {
+      // A tree that can't be read or watched: the project stays closed
       _logger.severe('Error loading project: $e');
       return false;
     }

@@ -1,6 +1,7 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/tree_order.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// The project's Dart files as fCheck layers them: which files each one
 /// imports (its callees), which import it (its callers), and the layer it
@@ -134,10 +135,8 @@ class ArchitectureGraph {
   List<int> get layerNumbers => layers.values.toSet().toList()..sort();
 
   /// The folder of [file], relative to [rootPath].
-  String folderOf(String file) => p.dirname(relativePath(file));
-
-  /// [file] relative to [rootPath].
-  String relativePath(String file) => p.relative(file, from: rootPath);
+  String folderOf(String file) =>
+      p.dirname(ProjectPaths(rootPath).relativeOf(file));
 
   /// Orders paths by folder, then by file name within a folder, each as
   /// the project trees order them.

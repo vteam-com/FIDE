@@ -89,31 +89,12 @@ class Truncated extends StatelessWidget {
 Color readable(Color color) => color;
 ''';
 
-/// The package configuration naming the project `demo`.
-const String _packageConfig = '''
-{
-  "configVersion": 2,
-  "packages": [
-    {"name": "demo", "rootUri": "../", "packageUri": "lib/"}
-  ]
-}
-''';
-
 void main() {
   late String project;
 
   setUp(() {
-    project = Directory.systemTemp
-        .createTempSync('fide_repeated_settings_')
-        .resolveSymbolicLinksSync();
-    // A package, so the project's libraries have `package:` URIs
-    File(p.join(project, 'pubspec.yaml')).writeAsStringSync('name: demo\n');
-    writeFile(
-      p.join(project, '.dart_tool', 'package_config.json'),
-      _packageConfig,
-    );
+    project = tempPackage('fide_repeated_settings_');
   });
-  tearDown(() => Directory(project).deleteSync(recursive: true));
 
   void write(String path, String content) {
     writeFile(p.join(project, 'lib', path), content);

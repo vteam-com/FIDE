@@ -11,7 +11,7 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
-import 'localization_setup_test.dart' show FakeFlutterRunner;
+import 'fake_process_runner.dart';
 import 'test_files.dart';
 
 void main() {
@@ -24,7 +24,7 @@ void main() {
           '["Supprimer {name} ?", "Bonjour"]\n```',
     );
     final requests = ai.prompts;
-    final runner = FakeFlutterRunner();
+    final runner = ScriptedProcessRunner();
     final arbPath = p.join(project().path, 'app_fr.arb');
     File(arbPath).writeAsStringSync('{"@@locale": "fr"}');
 
@@ -92,7 +92,7 @@ void main() {
         await ArbTranslator(
           ai,
           const ProjectConfigReader(),
-          L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+          L10nGenerator(ScriptedProcessRunner(), arb: diskArb),
           arb: diskArb,
         ).apply(project().path, [
           for (final (key, noun) in [
@@ -142,7 +142,7 @@ void main() {
         await ArbTranslator(
           ai,
           const ProjectConfigReader(),
-          L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+          L10nGenerator(ScriptedProcessRunner(), arb: diskArb),
           arb: diskArb,
         ).apply(project().path, [
           for (final (key, source) in [
@@ -177,7 +177,7 @@ void main() {
         await ArbTranslator(
           ai,
           const ProjectConfigReader(),
-          L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+          L10nGenerator(ScriptedProcessRunner(), arb: diskArb),
           arb: diskArb,
         ).apply(project().path, [
           ArbTranslation(
@@ -209,7 +209,7 @@ void main() {
       ArbTranslator(
         ai,
         const ProjectConfigReader(),
-        L10nGenerator(FakeFlutterRunner(), arb: diskArb),
+        L10nGenerator(ScriptedProcessRunner(), arb: diskArb),
         arb: diskArb,
       ).apply(project().path, [
         ArbTranslation(

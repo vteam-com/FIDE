@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/svg_icon.dart';
@@ -35,6 +36,21 @@ class CompactIconButton extends StatelessWidget {
        fill = null,
        iconSize = AppIconSize.panelHeader,
        size = AppSize.panelHeaderHeight;
+
+  /// Creates the Close button of a dialog, a bar, a view or a pane, its
+  /// glyph [AppIcon.close], [tooltip] naming the shortcut when one closes
+  /// it too.
+  const CompactIconButton.close({
+    super.key,
+    required this.onPressed,
+    this.tooltip = AppStrings.close,
+  }) : icon = AppIcon.close,
+       svgAsset = null,
+       color = null,
+       fill = null,
+       selected = false,
+       iconSize = AppIconSize.medium,
+       size = AppSize.compactControl;
 
   /// Creates a button showing the SVG icon [svgAsset].
   const CompactIconButton.svg({

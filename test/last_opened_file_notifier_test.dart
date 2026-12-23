@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'notifier_container.dart';
+import 'test_files.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,13 +29,11 @@ void main() {
   }
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('fide_last_file_');
+    project = tempDir('fide_last_file_');
     SharedPreferences.setMockInitialValues({});
     container = prefsContainer();
     notifier = container.read(lastOpenedFileProvider.notifier);
   });
-
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('save remembers the file and tryReopen selects it', () async {
     final path = file('main.dart');
@@ -49,8 +48,7 @@ void main() {
   });
 
   test('skips a file outside the project, missing or unsupported', () async {
-    final elsewhere = Directory.systemTemp.createTempSync('fide_other_');
-    addTearDown(() => elsewhere.deleteSync(recursive: true));
+    final elsewhere = tempDir('fide_other_');
     final outside = p.join(elsewhere.path, 'main.dart');
     File(outside).writeAsStringSync('');
 
@@ -69,8 +67,7 @@ void main() {
   test('the provider selects the reopened file', () async {
     final path = file('main.dart');
     SharedPreferences.setMockInitialValues({PrefKeys.lastOpenedFile: path});
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
 
     await container
         .read(lastOpenedFileProvider.notifier)

@@ -12,6 +12,7 @@ import 'package:fide/services/blocking_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 /// How many times [_counted] ran.
@@ -49,8 +50,7 @@ void main() {
 
   setUp(() async {
     _runs = 0;
-    container = ProviderContainer();
-    addTearDown(container.dispose);
+    container = testContainer();
     openProjectAt(container, '/p');
     container.listen(_counted, (_, _) {});
     await settle();

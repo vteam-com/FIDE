@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issues.dart';
@@ -30,8 +28,7 @@ output-localization-file: app_localizations.dart
 void main() {
   /// fCheck's analysis of a localized project holding [files], by path.
   ProjectMetrics analyzed(Map<String, String> files) {
-    final project = Directory.systemTemp.createTempSync('quality_issues_');
-    addTearDown(() => project.deleteSync(recursive: true));
+    final project = tempDir('quality_issues_');
     for (final MapEntry(key: path, value: content) in {
       'pubspec.yaml': _pubspec,
       'l10n.yaml': _l10n,

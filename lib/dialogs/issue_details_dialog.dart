@@ -35,7 +35,6 @@ import 'package:fide/widgets/quick_fix_icon.dart';
 import 'package:fide/widgets/secondary_button.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/status_indicator.dart';
-import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/task_outcome_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -199,10 +198,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
       builder: (_ /*context*/, state) => switch (state) {
         (true, _) => StatusIndicator.tone(StatusTone.success),
         (false, _) => StatusIndicator.tone(StatusTone.error),
-        (null, true) => StatusIndicator(
-          icon: Icons.arrow_forward,
-          color: StatusTone.info.color,
-        ),
+        (null, true) => StatusIndicator.tone(StatusTone.info),
         (null, false) => StatusIndicator.tone(widget.issue.tone),
       },
     );
@@ -256,18 +252,18 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
         ),
       ];
     }
-    final close = SecondaryButton(
-      label: AppStrings.close,
-      onPressed: () => Navigator.of(context).pop(),
-    );
-    if (task != null) return [close];
+    void close() => Navigator.of(context).pop();
+    // Once a fix ended, Close as every task's outcome offers it
+    if (task != null) {
+      return [PrimaryButton(label: AppStrings.close, onPressed: close)];
+    }
     final issue = widget.issue;
     final fixRequest = issue.fixRequest;
     final quickFixes = issue.quickFixes;
     // A fix the AI runs gives way to one code runs
     final hasCodeFix = quickFixes.any((fix) => !fix.usesAi);
     return [
-      close,
+      SecondaryButton(label: AppStrings.close, onPressed: close),
       if (issue.findings.isNotEmpty)
         CopyButton.findings(text: () => issue.shareText, isLabeled: true),
       if (CenterView.picturing(issue) case final view?)
@@ -360,9 +356,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
 
   /// Asks the running fix to stop after its current file.
   void _cancel(BlockingTask task) {
-    task
-      ..cancel()
-      ..report(BlockingTaskDialog.cancellingStep);
+    BlockingTaskDialog.stop(task);
     setState(() {});
   }
 

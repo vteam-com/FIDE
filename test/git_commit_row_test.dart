@@ -5,48 +5,44 @@ import 'package:fide/models/git_file_status.dart';
 import 'package:fide/models/git_remote.dart';
 import 'package:fide/panels/left/git_commit_row.dart';
 import 'package:fide/providers/git_commit_providers.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widget_test_support.dart';
 
 void main() {
   Future<void> pumpRow(
     WidgetTester tester, {
     bool unpushed = false,
     bool expanded = false,
-  }) => tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        gitRemoteProvider.overrideWith(
-          (_, _) async => GitRemote.parse('git@github.com:o/r.git'),
-        ),
-        gitCommitFilesProvider.overrideWith(
-          (_, _) async => [
-            GitCommitFile(
-              path: 'lib/main.dart',
-              status: GitFileStatus.modified,
-              stats: GitDiffStats(added: 3, removed: 1, isNewFile: false),
-            ),
-          ],
-        ),
-      ],
-      child: MaterialApp(
-        home: Material(
-          child: CommitRow(
-            GitCommit(
-              hash: 'a3c6b33deadbeef',
-              author: 'JP Duplessis',
-              message: 'Git: name who made each commit',
-              date: DateTime.now(),
-              isUnpushed: unpushed,
-            ),
-            repoRoot: '/repo',
-            isExpanded: expanded,
-            onToggle: () {},
-          ),
-        ),
+  }) => pumpApp(
+    tester,
+    CommitRow(
+      GitCommit(
+        hash: 'a3c6b33deadbeef',
+        author: 'JP Duplessis',
+        message: 'Git: name who made each commit',
+        date: DateTime.now(),
+        isUnpushed: unpushed,
       ),
+      repoRoot: '/repo',
+      isExpanded: expanded,
+      onToggle: () {},
     ),
+    overrides: [
+      gitRemoteProvider.overrideWith(
+        (_, _) async => GitRemote.parse('git@github.com:o/r.git'),
+      ),
+      gitCommitFilesProvider.overrideWith(
+        (_, _) async => [
+          GitCommitFile(
+            path: 'lib/main.dart',
+            status: GitFileStatus.modified,
+            stats: GitDiffStats(added: 3, removed: 1, isNewFile: false),
+          ),
+        ],
+      ),
+    ],
   );
 
   testWidgets('shows who, the subject, when and the short hash', (

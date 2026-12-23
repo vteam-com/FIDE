@@ -5,32 +5,15 @@ import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:fide/widgets/icon_menu_row.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  /// The context and [WidgetRef] of a widget under a fresh provider scope.
-  Future<(BuildContext, WidgetRef)> pumpConsumer(WidgetTester tester) async {
-    late (BuildContext, WidgetRef) captured;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              captured = (context, ref);
-              return const SizedBox();
-            },
-          ),
-        ),
-      ),
-    );
-    return captured;
-  }
+import 'widget_test_support.dart';
 
+void main() {
   testWidgets('the File menu opens with the app commands, in their groups', (
     tester,
   ) async {
-    final (context, ref) = await pumpConsumer(tester);
+    final (context, ref) = await pumpContext(tester);
     final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
     final file = menus.singleWhere((menu) => menu.label == 'File');
 
@@ -48,7 +31,7 @@ void main() {
   testWidgets('the project menu reads each command as the File menu does', (
     tester,
   ) async {
-    final (context, ref) = await pumpConsumer(tester);
+    final (context, ref) = await pumpContext(tester);
     for (final command in AppCommand.values) {
       final row = command.popupItem(context, ref).child! as IconMenuRow;
       final item = command.menuItem(context, ref);
@@ -60,7 +43,7 @@ void main() {
   });
 
   testWidgets('no two menu items share a shortcut', (tester) async {
-    final (context, ref) = await pumpConsumer(tester);
+    final (context, ref) = await pumpContext(tester);
     final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
 
     final keys = [
@@ -73,7 +56,7 @@ void main() {
   testWidgets('Clear Terminal is enabled only while the terminal is active', (
     tester,
   ) async {
-    final (context, ref) = await pumpConsumer(tester);
+    final (context, ref) = await pumpContext(tester);
 
     /// The Edit menu's Clear Terminal item, as the menus build now.
     PlatformMenuItem clearTerminal() {

@@ -16,6 +16,7 @@ import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// What can be done with a file or folder wherever it shows: the one list
 /// behind the project trees' context menu and the buttons under a file's
@@ -180,7 +181,7 @@ enum FileAction {
         if (projectPath == null) return;
         MessageBox.copyToClipboard(
           context,
-          p.relative(path, from: projectPath),
+          ProjectPaths(projectPath).relativeOf(path),
           confirmation: EditorStrings.relativePathCopied,
         );
       case copyName:

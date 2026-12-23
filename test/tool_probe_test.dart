@@ -3,61 +3,35 @@ import 'dart:io';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/git_work_tree.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-// Answers every command with [stdout] and [exitCode], or throws as if the
-// executable were missing when [missing] is set
-class ScriptedRunner extends ProcessRunner {
-  final String stdout;
-  final int exitCode;
-  final bool missing;
+import 'fake_process_runner.dart';
+import 'test_files.dart';
 
-  const ScriptedRunner({
-    this.stdout = '',
-    this.exitCode = 0,
-    this.missing = false,
-  });
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async {
-    if (missing) {
-      throw ProcessException(executable, arguments, 'No such file');
-    }
-    return ProcessResult(0, exitCode, stdout, '');
-  }
-}
+/// A runner whose tool is missing: every command throws as if its
+/// executable were not found.
+ScriptedProcessRunner _missingTool() => ScriptedProcessRunner(
+  error: const ProcessException('tool', [], 'No such file'),
+);
 
 void main() {
   group('ProcessRunner probes', () {
     test('outputOf returns stdout only on success', () async {
       expect(
-        await const ScriptedRunner(stdout: 'ok').outputOf('tool', []),
+        await ScriptedProcessRunner(stdout: 'ok').outputOf('tool', []),
         'ok',
       );
       expect(
-        await const ScriptedRunner(exitCode: 1).outputOf('tool', []),
+        await ScriptedProcessRunner(exitCode: 1).outputOf('tool', []),
         null,
       );
-      expect(
-        await const ScriptedRunner(missing: true).outputOf('tool', []),
-        null,
-      );
+      expect(await _missingTool().outputOf('tool', []), null);
     });
 
     test('succeeds is false when the tool is missing', () async {
-      expect(await const ScriptedRunner().succeeds('tool', []), true);
-      expect(
-        await const ScriptedRunner(missing: true).succeeds('tool', []),
-        false,
-      );
+      expect(await ScriptedProcessRunner().succeeds('tool', []), true);
+      expect(await _missingTool().succeeds('tool', []), false);
     });
   });
 
@@ -65,55 +39,47 @@ void main() {
     const output =
         'Flutter 3.24.0 • channel stable\nTools • Dart 3.5.0 • DevTools 2.37.2';
 
-    final versions = await const FlutterSdk(ScriptedRunner(stdout: output))
+    final versions = await FlutterSdk(ScriptedProcessRunner(stdout: output))
         .versions();
 
     expect(versions?.flutter, '3.24.0');
     expect(versions?.dart, '3.5.0');
-    expect(
-      await const FlutterSdk(ScriptedRunner(missing: true)).versions(),
-      isNull,
-    );
+    expect(await FlutterSdk(_missingTool()).versions(), isNull);
   });
 
   test('FlutterSdk finds the bundled Dart SDK', () async {
     const output = '{"flutterRoot": "/sdk/flutter", "frameworkVersion": "3"}';
 
     expect(
-      await const FlutterSdk(ScriptedRunner(stdout: output)).dartSdkPath(),
+      await FlutterSdk(ScriptedProcessRunner(stdout: output)).dartSdkPath(),
       p.join('/sdk/flutter', 'bin', 'cache', 'dart-sdk'),
     );
     expect(
-      await const FlutterSdk(ScriptedRunner(stdout: 'oops')).dartSdkPath(),
+      await FlutterSdk(ScriptedProcessRunner(stdout: 'oops')).dartSdkPath(),
       isNull,
     );
   });
 
   test('GitRunner.version distinguishes missing from unparseable', () async {
     expect(
-      await const GitRunner(
-        ScriptedRunner(stdout: 'git version 2.39.3 (Apple Git-145)'),
+      await GitRunner(
+        ScriptedProcessRunner(stdout: 'git version 2.39.3 (Apple Git-145)'),
       ).version(),
       '2.39.3',
     );
     expect(
-      await const GitRunner(ScriptedRunner(stdout: 'weird')).version(),
+      await GitRunner(ScriptedProcessRunner(stdout: 'weird')).version(),
       'Unknown',
     );
-    expect(
-      await const GitRunner(ScriptedRunner(missing: true)).version(),
-      isNull,
-    );
+    expect(await GitRunner(_missingTool()).version(), isNull);
   });
 
   test('discard never deletes files when git cannot run', () async {
-    final repo = Directory.systemTemp.createTempSync('fide_discard_');
-    addTearDown(() => repo.deleteSync(recursive: true));
+    final repo = tempDir('fide_discard_');
     final file = File('${repo.path}/keep.dart')..writeAsStringSync('x');
 
     await expectLater(
-      const GitWorkTree(GitRunner(ScriptedRunner(missing: true)))
-          .discard(repo.path, ['keep.dart']),
+      GitWorkTree(GitRunner(_missingTool())).discard(repo.path, ['keep.dart']),
       throwsA(isA<GitException>()),
     );
     expect(file.existsSync(), true);

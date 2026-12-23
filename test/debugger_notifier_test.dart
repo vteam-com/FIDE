@@ -24,6 +24,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_container.dart';
+import 'widget_test_support.dart';
+
 /// A debug session answering from what the test sets, recording what it
 /// is asked.
 class _FakeDebugSession implements DebugSession {
@@ -97,7 +100,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     sessions = {uri: _FakeDebugSession(), otherUri: _FakeDebugSession()};
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [
         debugConnectorProvider.overrideWithValue(
           (address) async => sessions[address]!,
@@ -107,7 +110,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
     // Kept alive, as the app's menus keep the one shown
     container.listen(debuggerProvider(platform), (_, _) {});
   });
@@ -206,21 +208,7 @@ void main() {
       await pauseApp(sessions[otherUri]);
       await pauseApp();
     });
-    late (BuildContext, WidgetRef) captured;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              captured = (context, ref);
-              return const SizedBox();
-            },
-          ),
-        ),
-      ),
-    );
-    final (context, ref) = captured;
+    final (context, ref) = await pumpContext(tester, container: container);
     final run = NativeMenuBuilder(
       context: context,
       ref: ref,
@@ -285,8 +273,7 @@ void main() {
   });
 
   test('the paused count never creates a debugger', () {
-    final fresh = ProviderContainer();
-    addTearDown(fresh.dispose);
+    final fresh = testContainer();
 
     expect(fresh.read(debugPausedCountProvider), 0);
     for (final platform in FlutterPlatform.values) {

@@ -55,6 +55,23 @@ class OllamaModelCatalog {
     slowHint: AiStrings.aiSlowHint,
   );
 
+  /// The address of Ollama's endpoint at [path], such as `/api/tags`.
+  static Uri uriOf(String path) => Uri.http(ollamaHost, path);
+
+  /// Whether Ollama's server answers [request]: true once it did, even
+  /// with an error status, false when it can't be reached; a cancel is
+  /// rethrown.
+  static Future<bool> answers(Future<Object?> request) async {
+    try {
+      await request;
+      return true;
+    } on AiCancelledException {
+      rethrow;
+    } on AiServiceException catch (e) {
+      return !e.isUnreachable;
+    }
+  }
+
   /// The model [resolveModel] picks first when it is downloaded: the
   /// one picked in the AI panel, or another one measured against it.
   String get preferred => _preferred;
@@ -101,7 +118,7 @@ class OllamaModelCatalog {
   /// Throws an [AiServiceException] when Ollama can't be reached.
   Future<String?> resolveModel({AiCancelToken? cancel}) async {
     final tags = await _http.json(
-      Uri.http(ollamaHost, _tagsPath),
+      uriOf(_tagsPath),
       AppDuration.aiSuggestionTimeout,
       cancel: cancel,
     );
@@ -142,16 +159,8 @@ class OllamaModelCatalog {
 
   /// Runs [resolveModel]; returns false when Ollama couldn't be reached,
   /// leaving the failure to the request that follows, which reports it.
-  Future<bool> tryResolveModel(AiCancelToken? cancel) async {
-    try {
-      await resolveModel(cancel: cancel);
-      return true;
-    } on AiCancelledException {
-      rethrow;
-    } on AiServiceException catch (e) {
-      return !e.isUnreachable;
-    }
-  }
+  Future<bool> tryResolveModel(AiCancelToken? cancel) =>
+      answers(resolveModel(cancel: cancel));
 
   /// The capabilities Ollama reports for [name], or null when it doesn't
   /// say, as older Ollama versions report none.
@@ -160,7 +169,7 @@ class OllamaModelCatalog {
     AiCancelToken? cancel,
   ) async {
     final details = await _http.json(
-      Uri.http(ollamaHost, _showPath),
+      uriOf(_showPath),
       AppDuration.aiSuggestionTimeout,
       body: {'model': name},
       cancel: cancel,

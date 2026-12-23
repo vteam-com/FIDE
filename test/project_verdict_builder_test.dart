@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/constants/core_constants.dart';
@@ -67,12 +66,11 @@ late ProjectMetrics _localized;
 
 /// fCheck's metrics of a project made of [files], by relative path.
 ProjectMetrics _metricsOf(Map<String, String> files) {
-  final project = Directory.systemTemp.createTempSync('verdict_');
+  final project = tempDir('verdict_');
   files.forEach(
     (path, content) => writeFile(p.join(project.path, path), content),
   );
   final metrics = AnalyzeFolder(project).analyze();
-  project.deleteSync(recursive: true);
   return metrics;
 }
 

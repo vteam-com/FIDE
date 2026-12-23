@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/status_indicator.dart';
@@ -71,7 +72,9 @@ class FolderNameWidget extends StatelessWidget {
     return TreeRow(
       icon: hasError
           ? Icon(
-              node.isDirectory ? Icons.folder_off : Icons.insert_drive_file,
+              node.isDirectory
+                  ? FileIconUtils.inaccessibleFolder
+                  : FileIconUtils.iconOf(FileCategory.other),
               color: iconColor,
             )
           : FileIconUtils.folder(isOpen: isExpanded, color: iconColor),

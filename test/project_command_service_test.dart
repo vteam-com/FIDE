@@ -115,7 +115,7 @@ void main() {
 
     final outcome = await run(runner, 'pod install');
 
-    expect(outcome.summary, "Couldn't run pod install: No such file");
+    expect(outcome.summary, 'Failed to run pod install: No such file');
     expect(outcome.changedFiles, isEmpty);
   });
 }

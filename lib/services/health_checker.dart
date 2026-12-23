@@ -62,7 +62,9 @@ class HealthChecker {
     await for (final file in _filesToSize(projectPath)) {
       final bytes = await _sizeOf(file);
       if (bytes > _largeFileBytes) {
-        large.add(LargeFile(p.relative(file.path, from: projectPath), bytes));
+        large.add(
+          LargeFile(ProjectPaths(projectPath).relativeOf(file.path), bytes),
+        );
       }
     }
     return large..sort(

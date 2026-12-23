@@ -68,7 +68,9 @@ class DartFixer {
       stop: stop,
     );
     if (result.exitCode != 0) {
-      _logger.info('dart fix --dry-run failed: ${'${result.stderr}'.trim()}');
+      _logger.info(
+        '${QualityStrings.dartFixDryRunFailed}: ${'${result.stderr}'.trim()}',
+      );
       return null;
     }
     return fixableCodesIn('${result.stdout}');
@@ -90,16 +92,12 @@ class DartFixer {
   /// returns the absolute paths of the files it changed. Throws with the
   /// tool's message when it fails.
   Future<List<String>> apply(String projectPath, Set<String> codes) async {
-    final result = await _runner.run(
+    final result = await _runner.runChecked(
       await _dart(),
       applyArguments(codes),
       workingDirectory: projectPath,
+      failedAction: QualityStrings.applyDartFix,
     );
-    if (result.exitCode != 0) {
-      throw Exception(
-        QualityStrings.dartFixFailedValue('${result.stderr}'.trim()),
-      );
-    }
     final changed = [
       for (final match in _fixedFile.allMatches('${result.stdout}'))
         p.normalize(p.join(projectPath, match.group(1))),

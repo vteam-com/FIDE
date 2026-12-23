@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_reference_finder.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
@@ -44,7 +45,7 @@ void main() {
     int line, {
     List<SearchResult> calls = const [],
   }) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         referenceFinderProvider.overrideWithValue(
           FakeReferenceFinder(
@@ -54,7 +55,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
     await tester.runAsync(
       () => container.read(openDocumentsProvider.notifier).open(path),
     );

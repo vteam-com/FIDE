@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/semantic_version.dart';
 
@@ -24,13 +23,7 @@ class PubOutdated {
   ///
   /// Throws a [FormatException] when it isn't JSON of that shape.
   factory PubOutdated.parse(String json) {
-    final dynamic data = jsonDecode(json);
-    if (data is! Map<String, dynamic>) {
-      throw FormatException(
-        'Expected a JSON object, got ${data.runtimeType}',
-        json,
-      );
-    }
+    final data = jsonObjectOf(json);
     final packages = data[_packagesKey];
     if (packages is! List) {
       throw FormatException(

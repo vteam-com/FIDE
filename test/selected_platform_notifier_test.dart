@@ -12,12 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'notifier_container.dart';
 import 'open_project_helper.dart';
+import 'test_files.dart';
 
 /// A project folder holding the folders of [platforms], deleted after the
 /// test.
 String _projectWith(Set<FlutterPlatform> platforms) {
-  final project = Directory.systemTemp.createTempSync('fide_platforms_');
-  addTearDown(() => project.deleteSync(recursive: true));
+  final project = tempDir('fide_platforms_');
   for (final platform in platforms) {
     Directory(p.join(project.path, platform.name)).createSync();
   }
@@ -26,10 +26,9 @@ String _projectWith(Set<FlutterPlatform> platforms) {
 
 /// A container on a macOS computer, its platform pick at [selected].
 Future<ProviderContainer> _onMacWith(FlutterPlatform selected) async {
-  final container = ProviderContainer(
+  final container = testContainer(
     overrides: [hostPlatformProvider.overrideWithValue(FlutterPlatform.macos)],
   );
-  addTearDown(container.dispose);
   await container.read(selectedPlatformProvider.notifier).select(selected);
   return container;
 }
@@ -53,8 +52,7 @@ void main() {
   });
 
   test('select saves the target for the next launch', () async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
 
     await container
         .read(selectedPlatformProvider.notifier)

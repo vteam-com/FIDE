@@ -45,9 +45,7 @@ class ArchitectureInfoSection extends ConsumerWidget {
               : QualityStrings.unlayered,
           icon: CenterView.architecture.icon,
           isExpanded: true,
-          rightWidget: CompactIconButton(
-            icon: AppIcon.close,
-            tooltip: AppStrings.close,
+          rightWidget: CompactIconButton.close(
             onPressed: () => selectInArchitecture(ref.read, null),
           ),
           child: issues.isEmpty

@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:fide/models/json_map.dart';
 import 'package:fide/models/package_health.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/pub_dev.dart';
 import 'package:http/http.dart' as http;
 
@@ -69,16 +70,11 @@ class PackageHealthService {
 
   /// The JSON object in the file at [path]; null when it is missing, or
   /// not one, such as while pub writes it.
-  static Map<String, dynamic>? _decoded(String path) {
-    final file = File(path);
-    if (!file.existsSync()) return null;
-    try {
-      return jsonMapOf(file.readAsStringSync());
-    } on FileSystemException {
-      // Removed or replaced by pub since it was found
-      return null;
-    }
-  }
+  static Map<String, dynamic>? _decoded(String path) =>
+      switch (ProjectConfigReader.readOrNullSync(path)) {
+        final text? => jsonMapOf(text),
+        null => null,
+      };
 
   /// pub.dev's score of [package]; null when it can't be read.
   Future<Map<String, dynamic>?> _score(String package) =>

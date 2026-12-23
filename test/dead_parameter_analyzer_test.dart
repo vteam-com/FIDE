@@ -109,21 +109,6 @@ void main() {
 }
 ''';
 
-/// The package configuration naming the demo package.
-const String _packageConfig = '''
-{
-  "configVersion": 2,
-  "packages": [
-    {
-      "name": "demo",
-      "rootUri": "../",
-      "packageUri": "lib/",
-      "languageVersion": "3.10"
-    }
-  ]
-}
-''';
-
 /// Flags never passed, so their defaults decide each condition reading
 /// them: an `if` in a block or alone, with or without `else`.
 const String _ifs = r'''
@@ -336,15 +321,9 @@ void main() {
       writeFile(p.join(project, path), content);
 
   setUp(() {
-    project = Directory.systemTemp
-        .createTempSync('dead_parameter_')
-        .resolveSymbolicLinksSync();
-    write('pubspec.yaml', 'name: demo\npublish_to: none\n');
-    write('.dart_tool/package_config.json', _packageConfig);
+    project = tempPackage('dead_parameter_');
     runner = resolvedCodeOf(project);
   });
-
-  tearDown(() => Directory(project).deleteSync(recursive: true));
 
   Future<DeadParameterReport> analyze() =>
       const DeadParameterAnalyzer().analyze(project, runner);

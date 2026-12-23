@@ -3,10 +3,10 @@ import 'package:fide/models/preview_scope.dart';
 import 'package:fide/providers/class_previews_provider.dart';
 import 'package:fide/providers/preview_controller.dart';
 import 'package:fide/services/preview_scanner.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_preview_controller.dart';
+import 'notifier_container.dart';
 
 const String _path = '/p/lib/badge.dart';
 
@@ -29,14 +29,13 @@ Widget badgePreview() => const Badge();
 
   /// The previews of [className] while the controller shows [shown].
   List<(int, String)> previewsOf(PreviewState shown, String className) {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         previewControllerProvider.overrideWith(
           () => FakePreviewController(shown),
         ),
       ],
     );
-    addTearDown(container.dispose);
     return [
       for (final (:index, :item) in container.read(
         classPreviewsProvider((path: _path, className: className)),

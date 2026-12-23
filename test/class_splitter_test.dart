@@ -70,11 +70,8 @@ void main() {
   );
 
   setUp(() {
-    project = Directory.systemTemp
-        .createTempSync('fide_split_')
-        .resolveSymbolicLinksSync();
+    project = tempDir('fide_split_').path;
   });
-  tearDown(() => Directory(project).deleteSync(recursive: true));
 
   String path(String relativePath) => p.join(project, relativePath);
 
@@ -160,10 +157,7 @@ import 'a.dart';
 final $user = [A(), B(), C(), D()];
 ''');
     }
-    final log = p.join(
-      Directory.systemTemp.createTempSync('fide_split_log_').path,
-      'reads.log',
-    );
+    final log = p.join(tempDir('fide_split_log_').path, 'reads.log');
     final logging = ClassSplitter(
       dartSdkPath: splitter.dartSdkPath,
       readFile: _loggingReader(log),
@@ -182,7 +176,6 @@ final $user = [A(), B(), C(), D()];
     final reads = File(log).readAsLinesSync();
     expect(reads.toSet(), hasLength(reads.length));
     expect(reads, contains(path('lib/one.dart')));
-    Directory(p.dirname(log)).deleteSync(recursive: true);
   });
 
   test('moves a class with the private helpers only it uses', () async {

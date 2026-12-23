@@ -8,7 +8,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/chat_model.dart';
-import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 part 'ai_assistant.review_findings.dart';
 

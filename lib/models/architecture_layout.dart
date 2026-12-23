@@ -7,7 +7,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_lanes.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 part 'architecture_layout.architecture_caption.dart';
 part 'architecture_layout.architecture_edge_style.dart';

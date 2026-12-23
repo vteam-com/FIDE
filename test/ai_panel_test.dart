@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_chat_model.dart';
 import 'fake_ollama.dart';
+import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
 /// Tag of the model the panel answers with.
@@ -40,7 +41,7 @@ void main() {
 
   /// Pumps the AI panel asking [model], with the local model ready.
   Future<ProviderContainer> pump(WidgetTester tester, ChatModel model) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         chatModelProvider.overrideWithValue(model),
         ollamaStatusProvider.overrideWith(ReadyOllamaStatus.new),
@@ -54,7 +55,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
     await pumpApp(tester, const AIPanel(), container: container);
     await tester.pumpAndSettle();
     return container;

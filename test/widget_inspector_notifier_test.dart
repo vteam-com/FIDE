@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 /// A widget inspector answering from what the test sets, recording what
@@ -114,7 +115,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     fake = _FakeInspector();
     roots = [];
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [
         inspectorConnectorProvider.overrideWithValue((address, root) async {
           roots.add(root);
@@ -125,7 +126,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
     openProjectAt(container, '/p');
     container.listen(widgetInspectorProvider(platform), (_, _) {});
   });

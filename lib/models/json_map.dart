@@ -12,3 +12,19 @@ Map<String, dynamic>? jsonMapOf(String text) {
     return null;
   }
 }
+
+/// The JSON [text] read as an object, such as a server's answer that must
+/// be one; the throwing twin of [jsonMapOf].
+///
+/// Throws a [FormatException] when [text] isn't JSON or holds anything but
+/// an object.
+Map<String, dynamic> jsonObjectOf(String text) {
+  final Object? decoded = jsonDecode(text);
+  if (decoded is! Map<String, dynamic>) {
+    throw FormatException(
+      'Expected a JSON object, got ${decoded.runtimeType}',
+      text,
+    );
+  }
+  return decoded;
+}

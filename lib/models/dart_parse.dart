@@ -127,6 +127,35 @@ List<Expression> returnedBy(FunctionBody body) {
   return collector.returned;
 }
 
+/// Whether [node] calls the function [name], on no target, anywhere
+/// within it: a test file calling `testWidgets`.
+bool callsFunction(AstNode node, String name) {
+  final finder = _CallFinder(name);
+  node.accept(finder);
+  return finder.found;
+}
+
+/// Finds a call of a function by its name, for [callsFunction].
+class _CallFinder extends RecursiveAstVisitor<void> {
+  /// Creates the finder of a call of [_name].
+  _CallFinder(this._name);
+
+  /// The function looked for.
+  final String _name;
+
+  /// Whether a call of [_name] was found.
+  bool found = false;
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (node.target == null && node.methodName.name == _name) {
+      found = true;
+      return;
+    }
+    super.visitMethodInvocation(node);
+  }
+}
+
 /// Collects the expressions a function body's own `return` statements
 /// return, for [returnedBy].
 class _ReturnCollector extends RecursiveAstVisitor<void> {

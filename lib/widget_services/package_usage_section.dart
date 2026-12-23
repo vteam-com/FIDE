@@ -13,7 +13,6 @@ import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 /// How much the project uses the package [package], in its review: how
 /// many files import it, how many of its names they use and how many of
@@ -100,7 +99,6 @@ class _PackageUsageSectionState extends ConsumerState<PackageUsageSection> {
       children: () => [
         for (final place in use.places)
           FileLocationRow(
-            name: p.relative(place.path, from: projectPath),
             path: place.path,
             line: place.line,
             rootPath: projectPath,

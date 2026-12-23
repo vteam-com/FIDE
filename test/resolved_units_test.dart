@@ -42,13 +42,10 @@ void main() {
   late ReferenceFinder runner;
 
   setUp(() {
-    project = Directory.systemTemp
-        .createTempSync('resolved_units_')
-        .resolveSymbolicLinksSync();
+    project = tempDir('resolved_units_').path;
     lib = p.join(project, 'lib');
     runner = resolvedCodeOf(project);
   });
-  tearDown(() => Directory(project).deleteSync(recursive: true));
 
   void write(String path, String content) =>
       writeFile(p.join(project, path), content);

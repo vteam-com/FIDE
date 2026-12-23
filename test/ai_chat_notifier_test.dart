@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
@@ -14,7 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_chat_model.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
+import 'test_files.dart';
 
 void main() {
   late ProviderContainer container;
@@ -22,12 +23,10 @@ void main() {
 
   setUp(() {
     model = FakeChatModel(answer: (_) => 'It prints a greeting.');
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [chatModelProvider.overrideWithValue(model)],
     );
   });
-
-  tearDown(() => container.dispose());
 
   test('clears the conversation, so the next prompt starts fresh', () async {
     final chat = container.read(aiChatProvider.notifier);
@@ -156,10 +155,9 @@ void main() {
       answer: 'It prints a greeting.',
       release: release.future,
     );
-    final streamed = ProviderContainer(
+    final streamed = testContainer(
       overrides: [chatModelProvider.overrideWithValue(streaming)],
     );
-    addTearDown(streamed.dispose);
 
     final reply = streamed
         .read(aiChatProvider.notifier)
@@ -175,13 +173,11 @@ void main() {
   });
 
   test('Ask AI answers a question without editing the project', () async {
-    final project = Directory.systemTemp.createTempSync('fide_ask_');
-    addTearDown(() => project.deleteSync(recursive: true));
+    final project = tempDir('fide_ask_');
     final agentModel = FakeChatModel(chatReplies: [answer('4')]);
-    final asked = ProviderContainer(
+    final asked = testContainer(
       overrides: [chatModelProvider.overrideWithValue(agentModel)],
     );
-    addTearDown(asked.dispose);
     openProjectAt(asked, project.path);
 
     await asked

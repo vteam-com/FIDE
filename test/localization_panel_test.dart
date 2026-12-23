@@ -6,10 +6,10 @@ import 'package:fide/panels/right/localization/localization_panel.dart';
 import 'package:fide/providers/localization_controller.dart';
 import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/primary_button.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 import 'widget_test_support.dart';
 
@@ -55,14 +55,13 @@ LocalizationState _state(LocalizationChecks checks) => LocalizationState(
 void main() {
   /// Shows the Localization panel of [state].
   Future<void> pumpPanel(WidgetTester tester, LocalizationState state) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         localizationControllerProvider.overrideWith(
           () => _FixedController(state),
         ),
       ],
     );
-    addTearDown(container.dispose);
     openProjectAt(container, '/p');
     await pumpApp(tester, const LocalizationPanel(), container: container);
   }

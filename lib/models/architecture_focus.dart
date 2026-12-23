@@ -1,5 +1,6 @@
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/quick_open_matcher.dart';
+import 'package:fide/models/project_paths.dart';
 
 part 'architecture_focus.architecture_role.dart';
 
@@ -54,7 +55,12 @@ class ArchitectureFocus {
       _isFiltered &&
       _matched.putIfAbsent(
         path,
-        () => QuickOpenMatcher.score(graph.relativePath(path), query) != null,
+        () =>
+            QuickOpenMatcher.score(
+              ProjectPaths(graph.rootPath).relativeOf(path),
+              query,
+            ) !=
+            null,
       );
 
   /// The files matching the filter, best match first as Go to File ranks

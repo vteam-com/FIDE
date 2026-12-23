@@ -64,8 +64,7 @@ class DeclarationFinder {
   static String _ambiguous(String name, List<SourceDeclaration> found) => [
     '$name is declared ${found.length} times; call again with one of:',
     ...AgentReports.listed([
-      for (final SourceDeclaration(:path, :declaration) in found)
-        '${declaration.qualifiedName} ($path:${declaration.line})',
+      for (final declaration in found) declaration.shown,
     ], AppMetric.aiDeclarationsListed),
   ].join('\n');
 

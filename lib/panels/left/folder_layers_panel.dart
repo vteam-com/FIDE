@@ -4,11 +4,12 @@ import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_layout.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
 import 'package:fide/panels/center/architecture/architecture_hover.dart';
-import 'package:fide/panels/center/architecture/architecture_viewport.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/widgets/canvas_viewer.dart';
+import 'package:fide/widgets/canvas_viewport.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +38,7 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel>
   final ArchitectureHover _hovered = ArchitectureHover();
 
   /// Zoom and pan of the canvas, gliding to the open file.
-  late final ArchitectureViewport _viewport = ArchitectureViewport(vsync: this);
+  late final CanvasViewport _viewport = CanvasViewport(vsync: this);
 
   /// The project and open file the view was last framed for, so it frames
   /// once for each, not after each re-analysis.
@@ -79,26 +80,22 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel>
       ref.watch(architectureEdgeStyleProvider),
     );
     final focus = _focus = ArchitectureFocus.reused(_focus, graph);
-    return LayoutBuilder(
-      builder: (_ /*context*/, constraints) {
-        _viewport.size = constraints.biggest;
-        _frameOnce(layout, shown);
-        return ArchitectureCanvas(
-          layout: layout,
-          filter: focus,
-          hovered: _hovered,
-          controller: _viewport.transformation,
-          selected: shown,
-          showAllImports: true,
-          onHover: _hovered.onHover,
-          onSelect: (file) {
-            if (file != null) openFile(ref.read, file);
-          },
-          onOpen: (file) => openFile(ref.read, file),
-          onToggleFolder: (path) => setState(() => _folders.toggle(path)),
-          onInteractionStart: _viewport.stop,
-        );
-      },
+    return CanvasViewer(
+      viewport: _viewport,
+      onLaidOut: () => _frameOnce(layout, shown),
+      child: ArchitectureCanvas(
+        layout: layout,
+        filter: focus,
+        hovered: _hovered,
+        selected: shown,
+        showAllImports: true,
+        onHover: _hovered.onHover,
+        onSelect: (file) {
+          if (file != null) openFile(ref.read, file);
+        },
+        onOpen: (file) => openFile(ref.read, file),
+        onToggleFolder: (path) => setState(() => _folders.toggle(path)),
+      ),
     );
   }
 
@@ -115,8 +112,8 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       file == null
-          ? _viewport.fitWidth(layout)
-          : _viewport.reveal(layout, file);
+          ? _viewport.fitWidth(layout.size)
+          : _viewport.reveal(layout.nodes[file]);
     });
   }
 }

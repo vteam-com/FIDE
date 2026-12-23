@@ -16,6 +16,7 @@ import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// Localizes hardcoded strings without AI: [plan] lists the strings
 /// fCheck located that can become lookups, and [apply] moves the ones the
@@ -205,7 +206,7 @@ class StringLocalizer {
     if (template == null) {
       throw Exception(
         LocalizationStrings.noValidTemplatePathSetUpLocalization(
-          p.relative(templatePath, from: projectPath),
+          ProjectPaths(projectPath).relativeOf(templatePath),
         ),
       );
     }

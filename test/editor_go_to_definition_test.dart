@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 
 import 'editor_test_support.dart';
 import 'fake_reference_finder.dart';
+import 'test_files.dart';
 
 void main() {
   late Directory folder;
@@ -27,7 +28,7 @@ void main() {
   const content = 'final value = answer();\n';
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('editor_definition_');
+    folder = tempDir('editor_definition_');
     code = p.join(folder.path, 'code.dart');
     File(code).writeAsStringSync(content);
     target = p.join(folder.path, 'answer.dart');
@@ -44,8 +45,6 @@ void main() {
       overrides: [referenceFinderProvider.overrideWithValue(finder)],
     );
   });
-
-  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Shows the center panel with [code] open in the editor.
   Future<void> showCode(WidgetTester tester) =>

@@ -134,11 +134,7 @@ class _MessageWidgetState extends State<MessageWidget> {
                 ),
               ],
               const SizedBox(width: AppSpacing.tiny),
-              CompactIconButton(
-                icon: AppIcon.close,
-                onPressed: _dismiss,
-                tooltip: AppStrings.close,
-              ),
+              CompactIconButton.close(onPressed: _dismiss),
             ],
           ),
         ),

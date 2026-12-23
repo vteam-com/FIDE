@@ -54,8 +54,7 @@ class EditorScreenSearchBar extends StatelessWidget {
                 options: controller.options,
                 onChanged: controller.setOptions,
               ),
-              CompactIconButton(
-                icon: AppIcon.close,
+              CompactIconButton.close(
                 onPressed: controller.close,
                 tooltip: ShortcutHelpEntry.tooltip(
                   AppStrings.close,

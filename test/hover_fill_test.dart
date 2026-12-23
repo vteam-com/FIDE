@@ -4,12 +4,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 void main() {
   /// Shows an entry, [selected] or not.
   Future<void> pump(WidgetTester tester, {bool selected = false}) =>
       tester.pumpWidget(
-        MaterialApp(
-          home: Center(
+        appOf(
+          Center(
             child: HoverFill(selected: selected, child: const Text('entry')),
           ),
         ),

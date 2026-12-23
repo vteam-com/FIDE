@@ -27,7 +27,8 @@ class ToolStatusRow extends StatelessWidget {
     required String? version,
     required String installInstructions,
   }) : tone = available ? StatusTone.success : StatusTone.error,
-       label = '$name: ${available ? version ?? unknownVersion : 'Not Found'}',
+       label =
+           '$name: ${available ? version ?? unknownVersion : AppStrings.notFound}',
        action = available
            ? null
            : Builder(

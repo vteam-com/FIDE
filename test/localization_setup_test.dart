@@ -4,35 +4,22 @@ import 'dart:io';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
+import 'fake_process_runner.dart';
 import 'test_files.dart';
 
-// Fails the commands whose joined text is in [failing]; succeeds otherwise
-class FakeFlutterRunner extends ProcessRunner {
-  final Set<String> failing;
-  final List<String> commands = [];
-
-  FakeFlutterRunner({this.failing = const {}});
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async {
-    final command = [executable, ...arguments].join(' ');
-    commands.add(command);
-    return failing.contains(command)
-        ? ProcessResult(0, 1, '', 'offline')
-        : ProcessResult(0, 0, '', '');
-  }
-}
+/// A runner of no real tool, failing the command lines in [failing] as
+/// an offline one would, succeeding otherwise.
+ScriptedProcessRunner _runner({Set<String> failing = const {}}) =>
+    ScriptedProcessRunner(
+      results: {
+        for (final command in failing)
+          command: processResult(exitCode: 1, stderr: 'offline'),
+      },
+    );
 
 void main() {
   final project = useTempDir('fide_l10n_');
@@ -48,24 +35,25 @@ void main() {
   });
 
   /// A setup running every tool through [runner].
-  LocalizationSetup setupWith(FakeFlutterRunner runner) => LocalizationSetup(
-    runner,
-    const ProjectConfigReader(),
-    L10nGenerator(runner, arb: diskArb),
-    localeFiles: diskLocaleFiles,
-    files: diskReader,
-    entries: diskEntries,
-    walker: diskWalker,
-  );
+  LocalizationSetup setupWith(ScriptedProcessRunner runner) =>
+      LocalizationSetup(
+        runner,
+        const ProjectConfigReader(),
+        L10nGenerator(runner, arb: diskArb),
+        localeFiles: diskLocaleFiles,
+        files: diskReader,
+        entries: diskEntries,
+        walker: diskWalker,
+      );
 
   test('generateClasses runs gen-l10n and throws with its stderr', () async {
-    final runner = FakeFlutterRunner();
+    final runner = _runner();
     await L10nGenerator(runner, arb: diskArb).generateClasses(project().path);
     expect(runner.commands, ['flutter gen-l10n']);
 
     await expectLater(
       L10nGenerator(
-        FakeFlutterRunner(failing: {'flutter gen-l10n'}),
+        _runner(failing: {'flutter gen-l10n'}),
         arb: diskArb,
       ).generateClasses(project().path),
       throwsA(
@@ -77,7 +65,7 @@ void main() {
   test(
     'initializeLocalization reports each step and writes templates',
     () async {
-      final runner = FakeFlutterRunner();
+      final runner = _runner();
       final steps = <String>[];
 
       await setupWith(runner)
@@ -102,7 +90,7 @@ void main() {
   );
 
   test('strict mode stops at the first failing tool', () async {
-    final runner = FakeFlutterRunner(failing: {'flutter pub add intl'});
+    final runner = _runner(failing: {'flutter pub add intl'});
 
     await expectLater(
       setupWith(runner).initializeLocalization(project().path),
@@ -112,7 +100,7 @@ void main() {
   });
 
   test('tolerant mode logs tool failures and finishes setup', () async {
-    final runner = FakeFlutterRunner(
+    final runner = _runner(
       failing: {'flutter pub add intl', 'flutter gen-l10n'},
     );
 
@@ -129,10 +117,9 @@ void main() {
     test('enables generate when the flutter section is $label', () async {
       File('${project().path}/pubspec.yaml').writeAsStringSync(pubspec);
 
-      await setupWith(FakeFlutterRunner())
-          .initializeLocalization(project().path);
+      await setupWith(_runner()).initializeLocalization(project().path);
 
-      final service = setupWith(FakeFlutterRunner());
+      final service = setupWith(_runner());
       expect((await service.inspect(project().path)).hasGenerateFlag, true);
     });
   }
@@ -146,7 +133,7 @@ void main() {
       ..writeAsStringSync(
         "Widget build() => MaterialApp.router(title: 'Demo');\n",
       );
-    final service = setupWith(FakeFlutterRunner());
+    final service = setupWith(_runner());
 
     expect((await service.inspect(project().path)).hasAppIntegration, false);
     expect(await service.wireApp(project().path), 'lib/app.dart');
@@ -165,13 +152,13 @@ void main() {
         .writeAsStringSync('void main() {}\n');
 
     await expectLater(
-      setupWith(FakeFlutterRunner()).wireApp(project().path),
+      setupWith(_runner()).wireApp(project().path),
       throwsA(isA<Exception>()),
     );
   });
 
   test('initializeLocalization writes only the locales asked for', () async {
-    await setupWith(FakeFlutterRunner())
+    await setupWith(_runner())
         .initializeLocalization(project().path, locales: {'en', 'de'});
 
     final l10n = '${project().path}/lib/l10n';
@@ -197,7 +184,7 @@ void main() {
     });
 
     test('adding one writes its ARB file without regenerating yet', () async {
-      final runner = FakeFlutterRunner();
+      final runner = _runner();
 
       final path = await setupWith(runner).addLocale(project().path, 'de');
 
@@ -215,7 +202,7 @@ void main() {
 
     test('adding one regenerates the generated classes', () async {
       File('$l10n/app_localizations.dart').writeAsStringSync('');
-      final runner = FakeFlutterRunner();
+      final runner = _runner();
 
       await setupWith(runner).addLocale(project().path, 'de');
 
@@ -231,7 +218,7 @@ void main() {
         ..writeAsStringSync('');
       final portuguese = File('$l10n/app_localizations_pt.dart')
         ..writeAsStringSync('');
-      final runner = FakeFlutterRunner();
+      final runner = _runner();
       final setup = setupWith(runner);
 
       expect(
@@ -255,7 +242,7 @@ void main() {
 
     test('the template locale cannot be removed', () async {
       await expectLater(
-        setupWith(FakeFlutterRunner()).removeLocale(project().path, 'en'),
+        setupWith(_runner()).removeLocale(project().path, 'en'),
         throwsA(isA<Exception>()),
       );
       expect(File('$l10n/app_en.arb').existsSync(), true);
@@ -263,7 +250,7 @@ void main() {
   });
 
   test('inspect reports what the project already has', () async {
-    final service = setupWith(FakeFlutterRunner());
+    final service = setupWith(_runner());
 
     final before = await service.inspect(project().path);
     expect(before.isFlutterProject, true);

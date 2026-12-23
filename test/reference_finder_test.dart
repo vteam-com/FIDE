@@ -21,14 +21,9 @@ void main() {
   late ReferenceFinder finder;
 
   setUp(() {
-    project = Directory.systemTemp
-        .createTempSync('fide_refs_')
-        .resolveSymbolicLinksSync();
+    project = tempDir('fide_refs_').path;
     finder = ReferenceFinder(projectPath: project, dartSdkPath: _testSdkPath);
-  });
-  tearDown(() {
-    finder.dispose();
-    Directory(project).deleteSync(recursive: true);
+    addTearDown(finder.dispose);
   });
 
   String write(String relativePath, String content) {

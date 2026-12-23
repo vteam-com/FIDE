@@ -217,7 +217,7 @@ class LocalizationSetup {
     if (localized != app.content) {
       await _files.write(app.path, localized);
     }
-    return p.relative(app.path, from: projectPath);
+    return ProjectPaths(projectPath).relativeOf(app.path);
   }
 
   /// The Dart file of the project at [projectPath] building its app

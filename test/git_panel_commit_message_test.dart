@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_chat_model.dart';
 import 'fake_git.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 import 'widget_test_support.dart';
 
@@ -76,12 +77,11 @@ void main() {
   testWidgets('the commit message survives switching tabs', (tester) async {
     final panel = appOf(const GitPanel(projectPath: '/repo'));
     final otherTab = appOf(const SizedBox());
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: fakeGitOverrides(
         () => GitStatus(staged: ['a.txt'], unstaged: [], untracked: []),
       ),
     );
-    addTearDown(container.dispose);
     openProjectAt(container, '/repo');
     Widget scoped(Widget child) =>
         UncontrolledProviderScope(container: container, child: child);

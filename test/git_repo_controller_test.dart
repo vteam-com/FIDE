@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 
 import 'fake_process_runner.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
 
 // Runs git in [dir], failing the test on a non-zero exit
@@ -234,10 +235,9 @@ void main() {
 
     test('reloads asked for while one runs share the next one', () async {
       final runner = SpyProcessRunner();
-      final counting = ProviderContainer(
+      final counting = testContainer(
         overrides: [processRunnerProvider.overrideWithValue(runner)],
       );
-      addTearDown(counting.dispose);
       final provider = gitRepoControllerProvider(repo().path);
       counting.listen(provider, (_, _) {});
       await counting.read(provider.future);
@@ -256,10 +256,9 @@ void main() {
       'a save, its tree update and the open tabs read Git a few times',
       () async {
         final runner = SpyProcessRunner();
-        final counting = ProviderContainer(
+        final counting = testContainer(
           overrides: [processRunnerProvider.overrideWithValue(runner)],
         );
-        addTearDown(counting.dispose);
         const openTabs = 10;
         final files = [
           for (var i = 0; i < openTabs; i++) path.join(repo().path, 'f$i.txt'),
@@ -299,8 +298,7 @@ void main() {
     );
 
     test('fails without retrying outside a repository', () async {
-      final outside = Directory.systemTemp.createTempSync('fide_no_git_');
-      addTearDown(() => outside.deleteSync(recursive: true));
+      final outside = tempDir('fide_no_git_');
       final provider = gitRepoControllerProvider(outside.path);
       container.listen(provider, (_, _) {});
 
@@ -361,8 +359,7 @@ void main() {
     });
 
     test('is null outside a repository', () async {
-      final outside = Directory.systemTemp.createTempSync('fide_no_git_');
-      addTearDown(() => outside.deleteSync(recursive: true));
+      final outside = tempDir('fide_no_git_');
       final outsideFile = path.join(outside.path, 'a.txt');
       File(outsideFile).writeAsStringSync('a\n');
 

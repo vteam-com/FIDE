@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
 import 'fake_ollama.dart';
+import 'notifier_container.dart';
 
 /// Records the request instead of creating anything, reporting the first
 /// step done.
@@ -71,7 +72,7 @@ void main() {
 
   setUp(() {
     service = _RecordingService();
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [
         toolAvailabilityProvider.overrideWith((_) async => tools),
         ollamaStatusProvider.overrideWith(ReadyOllamaStatus.new),
@@ -82,8 +83,6 @@ void main() {
     // Keep the auto-dispose draft alive between reads
     container.listen(createProjectDraftProvider, (_, _) {});
   });
-
-  tearDown(() => container.dispose());
 
   CreateProjectDraftNotifier notifier() =>
       container.read(createProjectDraftProvider.notifier);
@@ -96,7 +95,7 @@ void main() {
   });
 
   test('falls back to the documents directory', () async {
-    final fallback = ProviderContainer(
+    final fallback = testContainer(
       overrides: [
         toolAvailabilityProvider.overrideWith((_) async => tools),
         documentsDirectoryProvider.overrideWithValue(
@@ -104,7 +103,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(fallback.dispose);
     fallback.listen(createProjectDraftProvider, (_, _) {});
 
     await fallback

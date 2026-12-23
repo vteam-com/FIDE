@@ -15,17 +15,6 @@ class _TestCleaner {
   /// whose methods [_movedOut] moved out of it, as top-level functions.
   _TestCleaner(this._unit, this._state, {this._movedOut = const {}});
 
-  /// The functions whose callback holds a test's or a group's statements.
-  static const Set<String> _callbacks = {
-    'test',
-    'testWidgets',
-    'group',
-    'setUp',
-    'setUpAll',
-    'tearDown',
-    'tearDownAll',
-  };
-
   final Set<String> _movedOut;
 
   final InterfaceElement _state;
@@ -154,7 +143,7 @@ class _TestCleaner {
     if (function is! FunctionExpression) return null;
     final invocation = function.parent?.parent;
     if (invocation is! MethodInvocation ||
-        !_callbacks.contains(invocation.methodName.name)) {
+        !CodeTaxonomy.testCallbacks.contains(invocation.methodName.name)) {
       return null;
     }
     return switch (invocation.parent) {

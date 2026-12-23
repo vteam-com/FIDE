@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
-import 'localization_setup_test.dart' show FakeFlutterRunner;
+import 'fake_process_runner.dart';
 import 'test_files.dart';
 
 void main() {
@@ -35,7 +35,7 @@ void main() {
       'hello': 'Bonjour',
       'noNote': 'Aucune note',
     });
-    final runner = FakeFlutterRunner();
+    final runner = ScriptedProcessRunner();
 
     final result = await ArbKeyRemover(
       const ProjectConfigReader(),

@@ -4,7 +4,6 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/model_http.dart';
 import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:fide/services/process_runner.dart';
@@ -66,27 +65,21 @@ class OllamaInstaller {
     }
   }
 
-  /// Whether the `ollama` executable is on the PATH.
-  Future<bool> isInstalled() {
-    return _runner.succeeds('which', [DataKeys.ollama]);
-  }
+  /// Whether the `ollama` executable is on the PATH, found as the runner
+  /// launches it.
+  Future<bool> isInstalled() => _runner.isOnPath(DataKeys.ollama);
 
   /// Whether the Ollama server answers, asked over HTTP: never through the
   /// `ollama` command, which on macOS opens the Ollama app when its server
   /// doesn't answer, so checking the setup would start Ollama before any
   /// AI feature is asked for. A server answering with an error status
   /// runs.
-  Future<bool> isRunning() async {
-    try {
-      await _http.json(
-        Uri.http(OllamaModelCatalog.ollamaHost, _versionPath),
-        AppDuration.ollamaProbeTimeout,
-      );
-      return true;
-    } on AiServiceException catch (e) {
-      return !e.isUnreachable;
-    }
-  }
+  Future<bool> isRunning() => OllamaModelCatalog.answers(
+    _http.json(
+      OllamaModelCatalog.uriOf(_versionPath),
+      AppDuration.ollamaProbeTimeout,
+    ),
+  );
 
   /// Starts the Ollama server detached and waits until it answers, at
   /// most [AppDuration.ollamaStartupTimeout].

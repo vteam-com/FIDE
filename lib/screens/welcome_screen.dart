@@ -88,7 +88,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final accessibleFolders = ref.watch(accessibleMruFoldersProvider);
     return SectionPanel(
       title: ProjectStrings.recentProjects,
-      icon: Icons.history,
+      icon: AppIcon.recent,
       isExpanded: true,
       count: folders.length,
       child: SectionList([

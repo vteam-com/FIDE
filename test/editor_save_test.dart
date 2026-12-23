@@ -6,17 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_test_support.dart';
+import 'test_files.dart';
 
 void main() {
   late Directory folder;
   late ProviderContainer container;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('editor_save_');
+    folder = tempDir('editor_save_');
     container = editorContainer();
   });
-
-  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Shows the center panel with [path] open in the editor.
   Future<void> show(WidgetTester tester, String path) =>

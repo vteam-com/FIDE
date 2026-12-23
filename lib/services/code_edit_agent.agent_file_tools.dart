@@ -111,15 +111,16 @@ class AgentFileTools {
   Future<String> findDeclaration(String written) async {
     final name = written.trim();
     final found = <String>[];
-    for (final SourceDeclaration(:path, :declaration)
-        in (await DeclarationFinder(files).find(name))
-            .take(AppMetric.aiSearchMaxResults)) {
+    for (final source in (await DeclarationFinder(
+      files,
+    ).find(name)).take(AppMetric.aiSearchMaxResults)) {
+      final SourceDeclaration(:path, :declaration) = source;
       final lines = await _linesOf(path) ?? const <String>[];
       final first = declaration.line <= lines.length
           ? lines[declaration.line - 1].trim()
           : '';
       found.add(
-        '$path:${declaration.line}-${declaration.endLine}: '
+        '${source.span}: '
         '${declaration.kind.label} ${declaration.qualifiedName}: '
         '${first.truncated(AppMetric.aiSearchLineChars)}',
       );
@@ -231,12 +232,12 @@ class AgentFileTools {
       for (final entry in top((entry) => entry.declaration.name.length))
         '- ${entry.declaration.qualifiedName} (${entry.declaration.kind.label}, '
             '${entry.declaration.name.length} characters): '
-            '${entry.path}:${entry.declaration.line}',
+            '${entry.place}',
       'Most lines:',
       for (final entry in top((entry) => entry.declaration.lineCount))
         '- ${entry.declaration.qualifiedName} (${entry.declaration.kind.label}, '
             '${entry.declaration.lineCount.count(AppStrings.lineNoun)}): '
-            '${entry.path}:${entry.declaration.line}-${entry.declaration.endLine}',
+            '${entry.span}',
     ].join('\n').truncated(AppMetric.aiReadFileChars);
   }
 
@@ -298,7 +299,7 @@ class AgentFileTools {
         AppMetric.aiSearchMaxResults,
       ))
         '- ${declaration.name} '
-            '(${p.relative(declaration.location.path, from: usage.root)}, '
+            '(${ProjectPaths(usage.root).relativeOf(declaration.location.path)}, '
             '${declaration.lines.count(AppStrings.lineNoun)})',
     ].join('\n').truncated(AppMetric.aiReadFileChars);
   }
@@ -358,7 +359,7 @@ class AgentFileTools {
     await files.write(path, content);
     final absolute = files.resolve(path);
     await hooks.onFileWritten(absolute);
-    return 'Saved ${p.relative(absolute, from: projectPath)}.';
+    return 'Saved ${ProjectPaths(projectPath).relativeOf(absolute)}.';
   }
 
   /// [errors] with each line naming a project file and line, as

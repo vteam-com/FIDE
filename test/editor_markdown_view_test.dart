@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'editor_test_support.dart';
+import 'test_files.dart';
 
 void main() {
   late Directory folder;
@@ -21,14 +22,12 @@ void main() {
   final toggle = find.byKey(const Key('keyEditorMarkdown'));
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('editor_markdown_');
+    folder = tempDir('editor_markdown_');
     path = '${folder.path}/notes.md';
     File(path).writeAsStringSync('# Title\n\nSome text\n');
     // The toggle saves its choice, in no saved preferences
     container = editorContainer();
   });
-
-  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Taps the header's Markdown toggle and lets the view it shows settle.
   Future<void> tapToggle(WidgetTester tester) async {

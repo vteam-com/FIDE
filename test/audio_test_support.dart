@@ -8,6 +8,8 @@ import 'package:fide/services/desktop_shell.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/wav_codec.dart';
 
+import 'fake_process_runner.dart';
+
 /// Sample rate of the test tones.
 const int testSampleRate = 8000;
 
@@ -93,28 +95,15 @@ class FakeShell extends MacDesktopShell {
   }
 }
 
-/// Converts with the tools in [installed] by writing a test tone to the
-/// last argument, and throws as if missing for the others.
-class FakeConverterRunner extends ProcessRunner {
-  FakeConverterRunner(this.installed);
-
-  final Set<String> installed;
-
-  final List<String> commands = [];
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-    bool runInShell = false,
-    Map<String, String> environment = const {},
-  }) async {
-    commands.add([executable, ...arguments].join(' '));
-    if (!installed.contains(executable)) {
-      throw ProcessException(executable, arguments, 'No such file');
-    }
-    await File(arguments.last).writeAsBytes(WavCodec.encode(tone()));
-    return ProcessResult(0, 0, '', '');
-  }
-}
+/// A runner converting with the tools in [installed] by writing a test
+/// tone to the last argument, and throwing as if missing for the others.
+ScriptedProcessRunner fakeConverterRunner(Set<String> installed) =>
+    ScriptedProcessRunner(
+      onRun: (command) {
+        final [executable, ...arguments] = command;
+        if (!installed.contains(executable)) {
+          throw ProcessException(executable, arguments, 'No such file');
+        }
+        File(arguments.last).writeAsBytesSync(WavCodec.encode(tone()));
+      },
+    );

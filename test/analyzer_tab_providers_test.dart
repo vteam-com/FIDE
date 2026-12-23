@@ -10,9 +10,9 @@ import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
 import 'package:fide/providers/view_dialog_review_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 /// A File Layout review moving [count] files, then [blocked] more it
@@ -68,7 +68,7 @@ void main() {
   test('the badge counts nothing, starting no review, until the tab runs '
       'one', () async {
     var reviews = 0;
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         fileLayoutReviewProvider.overrideWith((_) async {
           reviews++;
@@ -80,7 +80,6 @@ void main() {
         }),
       ],
     );
-    addTearDown(container.dispose);
     container.listen(analyzerFindingCountProvider, (_, _) {});
 
     await Future<void>.delayed(Duration.zero);
@@ -91,7 +90,7 @@ void main() {
 
   test('the badge counts the files FIDE can move and the repeated settings '
       'of the reviews the tab ran', () async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         fileLayoutReviewProvider.overrideWith(
           (_) async => _layout(2, blocked: 4),
@@ -99,7 +98,6 @@ void main() {
         repeatedSettingsReviewProvider.overrideWith((_) async => _repeated(3)),
       ],
     );
-    addTearDown(container.dispose);
     container.listen(analyzerFindingCountProvider, (_, _) {});
 
     // The tab shows the File Layout, then the Repeated Widget Settings
@@ -114,7 +112,7 @@ void main() {
 
   test('the badge counts the dialogs code can extract, and Reveal in FIDE '
       'Analyzer finds every dialog\'s file', () async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         viewDialogReviewProvider.overrideWith(
           (_) async => _dialogs(
@@ -124,7 +122,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
     openProjectAt(container, '/p');
     container
       ..listen(analyzerFindingCountProvider, (_, _) {})

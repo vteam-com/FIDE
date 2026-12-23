@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
+
 /// Where the editor area's island sits, as fractions of the window, below
 /// a title bar an eighth of its height and above the bottom panel.
 const Rect _editor = Rect.fromLTRB(0.25, 0.125, 0.75, 0.75);
@@ -24,10 +26,9 @@ void main() {
   /// A container whose project is open, so the IDE layout shows, and
   /// whose islands have all reported where they sit.
   ProviderContainer openProject() {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [projectLoadedProvider.overrideWith((_) => true)],
     );
-    addTearDown(container.dispose);
     container.read(islandWindowRectProvider(null).notifier).set(_editor);
     _panels.forEach((panel, rect) {
       container.read(islandWindowRectProvider(panel).notifier).set(rect);
@@ -70,10 +71,9 @@ void main() {
   });
 
   test('stays at the top until the island reports', () {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [projectLoadedProvider.overrideWith((_) => true)],
     );
-    addTearDown(container.dispose);
     container.read(activePanelProvider.notifier).set(SidePanel.right);
     expect(
       container.read(workspaceGradientCenterProvider),
@@ -94,8 +94,7 @@ void main() {
   });
 
   test('stays at the top while no project is open', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     container
         .read(islandWindowRectProvider(SidePanel.right).notifier)
         .set(_panels[SidePanel.right]);

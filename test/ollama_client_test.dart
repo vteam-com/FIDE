@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_ollama.dart';
+
 /// Tag of the model the client prefers by default.
 final String _preferred = LocalModel.defaultModel.tag;
 
@@ -45,9 +47,7 @@ void main() {
   });
 
   test('an unreachable server throws AiServiceException', () async {
-    final client = OllamaClient(
-      MockClient((_) => throw const SocketException('refused')),
-    );
+    final client = OllamaClient(stoppedOllamaServer);
 
     expect(
       client.generate('void main() {}', timeout),
@@ -61,7 +61,7 @@ void main() {
     var told = 0;
     final client = OllamaClient(
       MockClient((request) async {
-        if (!isRunning) throw const SocketException('refused');
+        if (!isRunning) throw ollamaRefused;
         if (request.url.path.endsWith('tags')) {
           return http.Response(
             jsonEncode({
@@ -98,7 +98,7 @@ void main() {
     final asked = <String>[];
     final client = OllamaClient(
       MockClient((request) async {
-        if (!isRunning) throw const SocketException('refused');
+        if (!isRunning) throw ollamaRefused;
         final path = request.url.path;
         if (path.endsWith('tags')) {
           return http.Response(
@@ -135,7 +135,7 @@ void main() {
     var starts = 0;
     final client = OllamaClient(
       MockClient((request) async {
-        if (!isRunning) throw const SocketException('refused');
+        if (!isRunning) throw ollamaRefused;
         return http.Response(jsonEncode({'response': 'ok'}), HttpStatus.ok);
       }),
       startServer: () async {

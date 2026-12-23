@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_file_content_reader.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 /// The Dart file [name] of the project at `/p`.
@@ -29,14 +30,12 @@ void main() {
         for (final name in ['a.dart', 'b.dart', 'c.dart'])
           _file(name).path: 'class A {}\n',
       });
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [fileContentReaderProvider.overrideWithValue(reader)],
     );
     openProjectAt(container, '/p');
     container.read(previewControllerProvider);
   });
-
-  tearDown(() => container.dispose());
 
   /// Selects each of [names] in turn, as clicking through files does.
   void select(List<String> names) {

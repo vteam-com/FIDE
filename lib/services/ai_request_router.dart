@@ -16,7 +16,7 @@ import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/prompt_quotes.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:logging/logging.dart';
-import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// Makes an agent editing the project at `projectPath`, stopped by
 /// `cancel`, reporting each step to `onStep` and its replies as they
@@ -256,6 +256,6 @@ class AiRequestRouter {
     final file = _selectedFile();
     if (file == null) return text;
     return '$text\n\n(The file open in the editor is '
-        '${p.relative(file.path, from: projectPath)}.)';
+        '${ProjectPaths(projectPath).relativeOf(file.path)}.)';
   }
 }

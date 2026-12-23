@@ -65,11 +65,10 @@ Future<void> _pump(
 
 void main() {
   setUpAll(() {
-    final project = Directory.systemTemp.createTempSync('overview');
+    final project = tempDir('overview');
     File('${project.path}/pubspec.yaml').writeAsStringSync('name: demo\n');
     writeFile('${project.path}/lib/main.dart', 'void main() {}\n');
     _code = AnalyzeFolder(project).analyze();
-    project.deleteSync(recursive: true);
   });
 
   testWidgets('heads the overview with the quality score and its verdict, '

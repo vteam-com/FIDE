@@ -3,36 +3,14 @@ import 'package:fide/models/ollama_model.dart';
 import 'package:fide/providers/ollama_model_provider.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/ollama_model_catalog.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_ollama.dart';
+import 'notifier_container.dart';
 
 /// Tag of the model picked by default.
 final String _mimo = LocalModel.defaultModel.tag;
-
-/// An Ollama client whose resolved model is set by the test.
-class _FakeAi extends OllamaModelCatalog {
-  _FakeAi() : super(http.Client());
-
-  String resolved = _mimo;
-
-  @override
-  String get model => resolved;
-
-  @override
-  bool get isFallbackModel => resolved != _mimo;
-
-  @override
-  Set<String> get downloaded => {resolved};
-
-  @override
-  Future<String?> resolveModel({AiCancelToken? cancel}) async => resolved;
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,8 +46,8 @@ void main() {
   });
 
   test('the provider follows the model each setup check resolves', () async {
-    final ai = _FakeAi();
-    final container = ProviderContainer(
+    final ai = FakeModelCatalog()..pulled.add(_mimo);
+    final container = testContainer(
       overrides: [
         ollamaModelCatalogProvider.overrideWithValue(ai),
         ollamaInstallerProvider.overrideWithValue(
@@ -77,14 +55,15 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
     container.listen(ollamaModelProvider, (_, _) {});
 
     await container.read(ollamaStatusProvider.future);
     expect(container.read(ollamaModelProvider).name, _mimo);
     expect(container.read(ollamaModelProvider).preferred, _mimo);
 
-    ai.resolved = 'llama3';
+    ai.pulled
+      ..clear()
+      ..add('llama3');
     container.invalidate(ollamaStatusProvider);
     await container.read(ollamaStatusProvider.future);
     await Future<void>.delayed(Duration.zero);

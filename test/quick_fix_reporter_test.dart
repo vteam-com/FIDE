@@ -4,32 +4,16 @@ import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  /// Pumps an app and returns a context inside it.
-  Future<BuildContext> appContext(WidgetTester tester) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Builder(
-            builder: (built) {
-              context = built;
-              return const Scaffold(body: Text('The app'));
-            },
-          ),
-        ),
-      ),
-    );
-    return context;
-  }
+import 'widget_test_support.dart';
 
+void main() {
   testWidgets('a blocked fix shows its outcome in its dialog, with Close, '
       'never as a message bar', (tester) async {
-    final reporter = QuickFixReporter(await appContext(tester));
+    final (context, _) = await pumpContext(tester);
+    final reporter = QuickFixReporter(context);
     var closed = false;
 
     unawaited(
@@ -65,7 +49,8 @@ void main() {
   });
 
   testWidgets('a message while no dialog is up shows as a bar', (tester) async {
-    final reporter = QuickFixReporter(await appContext(tester));
+    final (context, _) = await pumpContext(tester);
+    final reporter = QuickFixReporter(context);
 
     await reporter.notify('The AI is busy', StatusTone.error);
     await tester.pump();

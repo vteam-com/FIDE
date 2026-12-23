@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/jsonc_word_list.dart';
 import 'package:fide/models/yaml_map.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
@@ -71,12 +72,14 @@ class CspellWords {
   /// cSpell configuration file and its VS Code settings.
   Set<String> read(String projectPath) {
     final config = configFile(projectPath);
-    final settings = File(p.join(projectPath, vscodeSettings));
+    final settings = ProjectConfigReader.readIfExistsSync(
+      p.join(projectPath, vscodeSettings),
+    );
     return {
       if (config != null) ..._wordsOfConfig(config),
-      if (settings.existsSync()) ...[
-        ..._settingsWords.read(settings.readAsStringSync()),
-        ..._settingsIgnored.read(settings.readAsStringSync()),
+      if (settings != null) ...[
+        ..._settingsWords.read(settings),
+        ..._settingsIgnored.read(settings),
       ],
     }.map((word) => word.toLowerCase()).toSet();
   }
@@ -86,8 +89,7 @@ class CspellWords {
   /// nothing is written.
   Map<String, String> added(String projectPath, Iterable<String> words) {
     final path = target(projectPath);
-    final file = File(path);
-    final text = file.existsSync() ? file.readAsStringSync() : '';
+    final text = ProjectConfigReader.readIfExistsSync(path) ?? '';
     return {
       path: _isYaml(path)
           ? _addToYaml(text, words)

@@ -1,6 +1,5 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/zoom_notifier.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,8 +46,7 @@ void main() {
   });
 
   test('the provider starts unscaled', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
 
     expect(container.read(zoomProvider), AppZoom.actualSize);
   });

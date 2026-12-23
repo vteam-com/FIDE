@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_file_content_reader.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 import 'test_files.dart';
 
@@ -97,8 +98,7 @@ void main() {
 
   /// A container with [project] open.
   ProviderContainer open(List<Override> overrides) {
-    final container = ProviderContainer(overrides: overrides);
-    addTearDown(container.dispose);
+    final container = testContainer(overrides: overrides);
     openProjectAt(container, project().path);
     return container;
   }

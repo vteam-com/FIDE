@@ -8,6 +8,7 @@ import 'package:fide/providers/debug_readiness_provider.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,9 +50,7 @@ class _DebugControls extends ConsumerWidget {
           command !=
           (debug.isPaused ? DebugCommand.pause : DebugCommand.resume),
     );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpacing.tiny,
+    return HeaderActions(
       children: [
         for (final command in shown)
           CompactIconButton(

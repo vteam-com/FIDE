@@ -20,7 +20,7 @@ class UpdateButton extends ConsumerWidget {
     final release = ref.watch(appUpdateProvider).value;
     if (release == null) return const SizedBox.shrink();
     return TaskButton(
-      icon: Icons.system_update_alt,
+      icon: AppIcon.update,
       tooltip: ProjectStrings.updateAndRestart(AppName.short, release.version),
       running: ref.watch(appUpdateInstallingProvider),
       onRun: () => _install(context, ref),

@@ -24,7 +24,7 @@ import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// The project's code coverage and the path to complete it, in the Test
 /// tab's Coverage view: the
@@ -143,7 +143,7 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
         for (final file in incomplete)
           _branch(
             file.path,
-            name: p.relative(file.path, from: root),
+            name: ProjectPaths(root).relativeOf(file.path),
             isCode: true,
             trailing: BadgeStatus.score(file.percent),
             children: () => [for (final gap in file.gaps) _gapRow(report, gap)],

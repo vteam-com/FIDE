@@ -14,6 +14,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test/test_files.dart';
+
 /// Polling interval while waiting for the async startup chain.
 const Duration _pollInterval = Duration(milliseconds: 200);
 
@@ -27,8 +29,7 @@ void main() {
     WidgetTester tester,
   ) async {
     // Minimal Flutter project that passes ProjectService validation
-    final project = Directory.systemTemp.createTempSync('fide_startup_');
-    addTearDown(() => project.deleteSync(recursive: true));
+    final project = tempDir('fide_startup_');
     File(path.join(project.path, 'pubspec.yaml')).writeAsStringSync(
       'name: startup\ndependencies:\n  flutter:\n    sdk: flutter\n',
     );

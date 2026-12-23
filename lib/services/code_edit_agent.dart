@@ -192,7 +192,7 @@ class CodeEditAgent {
       AgentSkills.renameSymbolName,
       {
         DataKeys.name: rename.name,
-        'new_name': rename.newName,
+        DataKeys.newName: rename.newName,
         DataKeys.path: ?rename.path,
       },
     );
@@ -440,12 +440,12 @@ class CodeEditAgent {
         skills.where((skill) => skill.name == name).firstOrNull?.icon ??
         AiSkill.unknownIcon;
     final subject =
-        arguments['name'] ??
-        arguments['path'] ??
+        arguments[DataKeys.name] ??
+        arguments[DataKeys.path] ??
         arguments['text'] ??
         arguments['changes'] ??
         arguments['command'];
-    final to = arguments['new_path'] ?? arguments['new_name'];
+    final to = arguments[DataKeys.newPath] ?? arguments[DataKeys.newName];
     hooks.onStep(
       subject == null
           ? '$icon $name'

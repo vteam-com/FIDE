@@ -7,22 +7,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
+import 'test_files.dart';
 
 void main() {
   late Directory project;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    project = Directory.systemTemp.createTempSync('recent');
-    addTearDown(() => project.deleteSync(recursive: true));
+    project = tempDir('recent');
   });
 
   /// A container with [project] open.
   ProviderContainer open() {
-    final container = ProviderContainer();
+    final container = testContainer();
     openProjectAt(container, project.path);
-    addTearDown(container.dispose);
     return container;
   }
 

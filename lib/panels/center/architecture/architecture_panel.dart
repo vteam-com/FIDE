@@ -9,7 +9,6 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/architecture/architecture_canvas.dart';
 import 'package:fide/panels/center/architecture/architecture_edge_style_buttons.dart';
 import 'package:fide/panels/center/architecture/architecture_hover.dart';
-import 'package:fide/panels/center/architecture/architecture_viewport.dart';
 import 'package:fide/providers/architecture_edge_style_notifier.dart';
 import 'package:fide/providers/architecture_navigation.dart';
 import 'package:fide/providers/architecture_orientation_notifier.dart';
@@ -20,13 +19,14 @@ import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/project_refresh_button.dart';
 import 'package:fide/widgets/app_text_field.dart';
 import 'package:fide/widgets/choice_buttons.dart';
-import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/facts_label.dart';
+import 'package:fide/widgets/canvas_viewer.dart';
+import 'package:fide/widgets/canvas_viewport.dart';
+import 'package:fide/widgets/canvas_viewport_buttons.dart';
 import 'package:fide/widgets/header_bar.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/status_indicator.dart';
-import 'package:fide/widgets/zoom_buttons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,7 +78,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   bool _showAllImports = true;
 
   /// Zoom and pan of the graph, gliding to a file or to the whole graph.
-  late final ArchitectureViewport _viewport = ArchitectureViewport(vsync: this);
+  late final CanvasViewport _viewport = CanvasViewport(vsync: this);
 
   @override
   void initState() {
@@ -130,8 +130,8 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       selected == null
-          ? _viewport.fit(layout)
-          : _viewport.reveal(layout, selected);
+          ? _viewport.fit(layout.size)
+          : _viewport.reveal(layout.nodes[selected]);
     });
   }
 
@@ -169,7 +169,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     }
     // After the frame: opening folders lays the graph out again
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _viewport.reveal(_shown ?? layout, file);
+      if (mounted) _viewport.reveal((_shown ?? layout).nodes[file]);
     });
   }
 
@@ -258,16 +258,7 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
           isOn: _showAllImports,
           onChanged: (on) => setState(() => _showAllImports = on),
         ),
-        ZoomButtons.canvas(
-          controller: _viewport.transformation,
-          onZoomOut: () => _viewport.zoomBy(1 / AppZoom.canvasStep),
-          onZoomIn: () => _viewport.zoomBy(AppZoom.canvasStep),
-        ),
-        CompactIconButton.header(
-          icon: Icons.fit_screen_outlined,
-          tooltip: QualityStrings.fitToView,
-          onPressed: () => _viewport.fit(layout),
-        ),
+        CanvasViewportButtons(viewport: _viewport, content: layout.size),
         // The graph is drawn from the project overview's analysis
         const ProjectRefreshButton(),
         const CenterViewCloseButton.header(),
@@ -287,24 +278,20 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
       children: [
         HeaderBar.toolbar(child: _toolbar(layout)),
         Expanded(
-          child: LayoutBuilder(
-            builder: (_ /*context*/, constraints) {
-              _viewport.size = constraints.biggest;
-              _frameOnce(layout, selected);
-              return ArchitectureCanvas(
-                layout: layout,
-                filter: _filterOf(layout.graph),
-                hovered: _hovered,
-                controller: _viewport.transformation,
-                selected: selected,
-                showAllImports: _showAllImports,
-                onHover: _hovered.onHover,
-                onSelect: (file) => selectInArchitecture(ref.read, file),
-                onOpen: _open,
-                onToggleFolder: _toggleFolder,
-                onInteractionStart: _viewport.stop,
-              );
-            },
+          child: CanvasViewer(
+            viewport: _viewport,
+            onLaidOut: () => _frameOnce(layout, selected),
+            child: ArchitectureCanvas(
+              layout: layout,
+              filter: _filterOf(layout.graph),
+              hovered: _hovered,
+              selected: selected,
+              showAllImports: _showAllImports,
+              onHover: _hovered.onHover,
+              onSelect: (file) => selectInArchitecture(ref.read, file),
+              onOpen: _open,
+              onToggleFolder: _toggleFolder,
+            ),
           ),
         ),
       ],

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_app_updater.dart';
+import 'notifier_container.dart';
 
 /// Open documents logging their saves to [log].
 class _LoggingDocuments extends OpenDocumentsNotifier {
@@ -29,7 +30,7 @@ void main() {
 
   /// A container running version [running], updating with [updater].
   ProviderContainer updating({String running = '1.0.2'}) {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         appUpdaterProvider.overrideWithValue(updater),
         appVersionProvider.overrideWith((_) async => running),
@@ -37,7 +38,6 @@ void main() {
         quitAppProvider.overrideWithValue(() async => log.add('quit')),
       ],
     );
-    addTearDown(container.dispose);
     return container;
   }
 
@@ -60,13 +60,12 @@ void main() {
   });
 
   test('a build that cannot update itself never checks', () async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         appUpdaterProvider.overrideWithValue(null),
         appVersionProvider.overrideWith((_) => throw StateError('read')),
       ],
     );
-    addTearDown(container.dispose);
 
     expect(await container.read(appUpdateProvider.future), isNull);
   });

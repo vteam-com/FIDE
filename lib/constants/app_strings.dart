@@ -201,6 +201,12 @@ class AppStrings {
   /// The command showing a canvas or the UI at its actual size.
   static const String actualSize = 'Actual Size';
 
+  /// Fitting a canvas's content in its view, such as a graph.
+  static const String fitToView = 'Fit to View';
+
+  /// A required tool's status when FIDE cannot find it, such as Git's.
+  static const String notFound = 'Not Found';
+
   /// The Flutter SDK, as a dependency source and a required tool.
   static const String flutterSdk = 'Flutter SDK';
 

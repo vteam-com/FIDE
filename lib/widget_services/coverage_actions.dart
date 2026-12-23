@@ -88,7 +88,7 @@ abstract final class CoverageActions {
         for (final gap in gaps)
           AppStrings.findingsInFiles(
             gap.name,
-            p.relative(gap.location.path, from: root),
+            ProjectPaths(root).relativeOf(gap.location.path),
           ),
       ].join(', ');
       final confirmed = await task.confirm(

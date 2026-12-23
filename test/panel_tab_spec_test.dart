@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 import 'widget_test_support.dart';
 
@@ -133,20 +134,18 @@ void main() {
     tester,
   ) async {
     Future<void> pumpHeader({required bool busy}) => tester.pumpWidget(
-      MaterialApp(
-        home: DefaultTabController(
+      appOf(
+        DefaultTabController(
           length: 1,
-          child: Scaffold(
-            body: TabBar(
-              tabs: [
-                PanelTabHeader(
-                  icon: const Icon(Icons.auto_awesome),
-                  tooltip: 'AI',
-                  badgeCount: 0,
-                  busy: busy,
-                ),
-              ],
-            ),
+          child: TabBar(
+            tabs: [
+              PanelTabHeader(
+                icon: const Icon(Icons.auto_awesome),
+                tooltip: 'AI',
+                badgeCount: 0,
+                busy: busy,
+              ),
+            ],
           ),
         ),
       ),
@@ -179,8 +178,7 @@ void main() {
       ),
       const PanelTabSpec(LeftPanelTab.run, build: SizedBox.new),
     ];
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     container.read(activeLeftPanelTabProvider.notifier).set(LeftPanelTab.git);
     await pumpApp(
       tester,
@@ -205,15 +203,12 @@ void main() {
     tester,
   ) async {
     final shown = <String>[];
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: ProjectScoped((path) {
-            shown.add(path);
-            return const Text('panel');
-          }),
-        ),
-      ),
+    await pumpApp(
+      tester,
+      ProjectScoped((path) {
+        shown.add(path);
+        return const Text('panel');
+      }),
     );
     expect(find.byType(NoProjectPlaceholder), findsOneWidget);
 

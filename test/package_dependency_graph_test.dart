@@ -10,6 +10,9 @@ import 'package:path/path.dart' as p;
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
+/// How near a glide's spring settles to its end.
+const double _glideSettled = 1e-4;
+
 void main() {
   group('PackageDependencyGraphReader', () {
     final dir = useTempDir('fide_package_graph');
@@ -97,7 +100,8 @@ dependencies:
       final width = tester.getSize(find.byType(InteractiveViewer)).width;
       expect(
         viewer.transformationController!.value.getMaxScaleOnAxis(),
-        moreOrLessEquals(width / graph.size.width),
+        // The glide's spring settles within a hair of its end
+        moreOrLessEquals(width / graph.size.width, epsilon: _glideSettled),
       );
     });
 

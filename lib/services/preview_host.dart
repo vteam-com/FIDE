@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/preview_frame.dart';
 import 'package:fide/models/preview_item.dart';
 import 'package:fide/models/preview_settings.dart';
@@ -171,8 +172,8 @@ class PreviewHost {
       return;
     }
     if (data is! String) return;
-    final message = jsonDecode(data);
-    if (message is! Map<String, Object?>) return;
+    final message = jsonMapOf(data);
+    if (message == null) return;
     switch (message['type']) {
       case 'previews':
         final items = message['items'] as List? ?? const [];

@@ -227,7 +227,7 @@ class OllamaClient implements ChatModel {
     final text = StringBuffer();
     final toolCalls = <Object?>[];
     await for (final chunk in _http.jsonLines(
-      Uri.http(OllamaModelCatalog.ollamaHost, path),
+      OllamaModelCatalog.uriOf(path),
       timeout,
       body: {
         'model': models.model,

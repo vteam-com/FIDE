@@ -10,9 +10,10 @@ ProcessResult processResult({
   String stderr = '',
 }) => ProcessResult(0, exitCode, stdout, stderr);
 
-/// A [ProcessRunner] running nothing: it records each command [run] or
-/// [runUntil] is given and answers it from a script, and records each
-/// process [start] launches, starting a harmless one instead.
+/// A [ProcessRunner] running nothing: it records each command [run],
+/// [runUntil] or [stream] is given and answers it from a script (its
+/// output streamed to [stream]'s callbacks), and records each process
+/// [start] launches, starting a harmless one instead.
 class ScriptedProcessRunner extends ProcessRunner {
   /// Answers every command with [result] (by default exiting with
   /// [exitCode] after printing [stdout] and [stderr]), but those listed in
@@ -26,6 +27,7 @@ class ScriptedProcessRunner extends ProcessRunner {
     this.results = const {},
     this.onRun,
     this.error,
+    this.missing = const {},
   }) : result =
            result ??
            processResult(exitCode: exitCode, stdout: stdout, stderr: stderr);
@@ -43,6 +45,9 @@ class ScriptedProcessRunner extends ProcessRunner {
 
   /// Thrown instead of answering, as by a command that can't start.
   final Object? error;
+
+  /// The executables [isOnPath] doesn't find; every other one is.
+  final Set<String> missing;
 
   /// Each command run, the executable then its arguments, in order.
   final List<List<String>> runs = [];
@@ -86,6 +91,10 @@ class ScriptedProcessRunner extends ProcessRunner {
   }) async => _answer(executable, arguments, workingDirectory);
 
   @override
+  Future<bool> isOnPath(String executable) async =>
+      !missing.contains(executable);
+
+  @override
   Future<ProcessResult> runUntil(
     String executable,
     List<String> arguments, {
@@ -94,6 +103,27 @@ class ScriptedProcessRunner extends ProcessRunner {
   }) async {
     stops.add(stop);
     return _answer(executable, arguments, workingDirectory);
+  }
+
+  @override
+  Future<int> stream(
+    String executable,
+    List<String> arguments, {
+    required ProcessOutputCallback onStdout,
+    required ProcessOutputCallback onStderr,
+    String? workingDirectory,
+    bool runInShell = true,
+    void Function(Process process)? onStarted,
+  }) async {
+    final answer = _answer(executable, arguments, workingDirectory);
+    for (final (text, sink) in [
+      (answer.stdout, onStdout),
+      (answer.stderr, onStderr),
+    ]) {
+      final printed = '$text'.trim();
+      if (printed.isNotEmpty) sink(printed);
+    }
+    return answer.exitCode;
   }
 
   @override

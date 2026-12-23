@@ -180,31 +180,12 @@ const String deleteLabel = 'Delete';
 const String aboutLabel = 'About';
 ''';
 
-/// The package configuration naming the project `demo`, and the
-/// framework's package `ui`.
-const String _packageConfig = '''
-{
-  "configVersion": 2,
-  "packages": [
-    {"name": "demo", "rootUri": "../", "packageUri": "lib/"},
-    {"name": "ui", "rootUri": "../ui/", "packageUri": "lib/"}
-  ]
-}
-''';
-
 void main() {
   late String project;
   late ReferenceFinder runner;
 
   setUp(() {
-    project = Directory.systemTemp
-        .createTempSync('view_dialog_')
-        .resolveSymbolicLinksSync();
-    File(p.join(project, 'pubspec.yaml')).writeAsStringSync('name: demo\n');
-    writeFile(
-      p.join(project, '.dart_tool', 'package_config.json'),
-      _packageConfig,
-    );
+    project = tempPackage('view_dialog_', packages: {'ui': 'ui/'});
     for (final (path, content) in [
       ('ui/lib/framework.dart', _framework),
       ('ui/lib/foundation.dart', _foundation),
@@ -215,8 +196,6 @@ void main() {
     }
     runner = resolvedCodeOf(project);
   });
-
-  tearDown(() => Directory(project).deleteSync(recursive: true));
 
   Future<ViewDialogReview> review() =>
       const ViewDialogAnalyzer().review(project, runner);

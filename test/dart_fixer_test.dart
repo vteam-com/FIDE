@@ -123,7 +123,7 @@ void main() {
           isA<Exception>().having(
             (error) => '$error',
             'message',
-            contains('dart fix failed: No pubspec.yaml found'),
+            contains('Failed to apply dart fix: No pubspec.yaml found'),
           ),
         ),
       );

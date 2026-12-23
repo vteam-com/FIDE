@@ -6,9 +6,7 @@ import 'package:fide/models/ollama_step.dart';
 import 'package:fide/providers/local_model_notifier.dart';
 import 'package:fide/providers/ollama_status_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/ollama_client.dart';
-import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -16,22 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_ollama.dart';
 import 'notifier_container.dart';
-
-/// An Ollama client whose downloaded models are set by the test; it
-/// resolves the preferred one when downloaded, else any.
-class _FakeAi extends OllamaModelCatalog {
-  _FakeAi() : super(http.Client());
-
-  /// The models downloaded, by tag.
-  final Set<String> pulled = {};
-
-  @override
-  Set<String> get downloaded => pulled;
-
-  @override
-  Future<String?> resolveModel({AiCancelToken? cancel}) async =>
-      pulled.contains(preferred) ? preferred : pulled.firstOrNull;
-}
 
 /// An Ollama client whose server starts the test tells.
 class _FakeClient extends OllamaClient {
@@ -47,7 +29,7 @@ class _FakeClient extends OllamaClient {
 }
 
 void main() {
-  late _FakeAi ai;
+  late FakeModelCatalog ai;
   late _FakeClient client;
   late FakeOllamaInstaller installer;
   late ProviderContainer container;
@@ -56,10 +38,10 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    ai = _FakeAi();
+    ai = FakeModelCatalog();
     client = _FakeClient();
     installer = FakeOllamaInstaller(downloaded: ai.pulled);
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [
         ollamaModelCatalogProvider.overrideWithValue(ai),
         ollamaClientProvider.overrideWithValue(client),
@@ -71,8 +53,6 @@ void main() {
       ],
     );
   });
-
-  tearDown(() => container.dispose());
 
   test('reports the first missing piece of the setup', () async {
     expect(
@@ -120,12 +100,11 @@ void main() {
   });
 
   test('a computer with room for Qwen3 Coder starts on it', () {
-    final app = ProviderContainer(
+    final app = testContainer(
       overrides: [
         systemMemoryGbProvider.overrideWithValue(const AsyncData(48)),
       ],
     );
-    addTearDown(app.dispose);
 
     expect(app.read(localModelProvider), LocalModel.qwenCoder.tag);
   });
@@ -137,10 +116,9 @@ void main() {
     ]) {
       SharedPreferences.setMockInitialValues({PrefKeys.localModel: ?saved});
       final memory = Completer<int?>();
-      final app = ProviderContainer(
+      final app = testContainer(
         overrides: [systemMemoryGbProvider.overrideWith((_) => memory.future)],
       );
-      addTearDown(app.dispose);
       // Unknown memory until read: the lightest model
       expect(app.read(localModelProvider), LocalModel.defaultModel.tag);
 
@@ -153,7 +131,7 @@ void main() {
   });
 
   test('the client prefers the model picked', () async {
-    final app = ProviderContainer(
+    final app = testContainer(
       overrides: [
         ollamaInstallerProvider.overrideWithValue(installer),
         systemMemoryGbProvider.overrideWithValue(
@@ -161,7 +139,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(app.dispose);
     final models = app.read(ollamaModelCatalogProvider);
     expect(models.preferred, LocalModel.defaultModel.tag);
 

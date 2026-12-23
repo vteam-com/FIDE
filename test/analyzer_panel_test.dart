@@ -136,7 +136,7 @@ const RepeatedSettingsReview _extractReview = RepeatedSettingsReview(
       ],
       fixes: [
         SourceFix(
-          'Extract widget…',
+          'Extract Widget…',
           [
             SourceEdit(
               'lib/a.dart',
@@ -336,7 +336,7 @@ void main() {
       ..files['/p/lib/a.dart'] = 'FittedBox()';
     await pumpPanel(tester, _extractReview, reader: reader);
 
-    await tester.tap(find.text('Extract widget…'));
+    await tester.tap(find.text('Extract Widget…'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'RightFittedBox');
     await tester.tap(find.text('Extract'));
@@ -358,7 +358,7 @@ void main() {
       ..files['/p/lib/a.dart'] = 'FittedBox()';
     await pumpPanel(tester, _extractReview, reader: reader);
 
-    await tester.tap(find.text('Extract widget…'));
+    await tester.tap(find.text('Extract Widget…'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'FittedBox');
     await tester.tap(find.text('Extract'));

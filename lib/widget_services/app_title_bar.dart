@@ -253,8 +253,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
 
   /// The button leaving the settings screen, as Escape does.
   Widget _buildCloseSettingsButton() {
-    return CompactIconButton(
-      icon: AppIcon.close,
+    return CompactIconButton.close(
       onPressed: () => showSettings(ref.read, visible: false),
       tooltip: ShortcutHelpEntry.tooltip(AppStrings.close, AppShortcut.dismiss),
     );

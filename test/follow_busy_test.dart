@@ -5,6 +5,8 @@ import 'package:fide/providers/settable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
+
 void main() {
   late int builds;
   late SettableProvider<int> work;
@@ -19,10 +21,8 @@ void main() {
       return 0;
     });
     busy = followBusy(work, (pending) => pending > 0);
-    container = ProviderContainer();
+    container = testContainer();
   });
-
-  tearDown(() => container.dispose());
 
   /// Lets the container tell the flag that [work] now exists.
   Future<void> settle() => Future<void>.delayed(Duration.zero);

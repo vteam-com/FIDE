@@ -10,16 +10,6 @@ import 'package:path/path.dart' as p;
 import 'resolved_code_helper.dart';
 import 'test_files.dart';
 
-/// The project's own package.
-const String _packageConfig = '''
-{
-  "configVersion": 2,
-  "packages": [
-    {"name": "demo", "rootUri": "../", "packageUri": "lib/"}
-  ]
-}
-''';
-
 /// Types taking numbers, as Flutter's do.
 const String _types = '''
 class Box {
@@ -86,18 +76,12 @@ void main() {
       writeFile(p.join(project, path), content);
 
   setUp(() {
-    project = Directory.systemTemp
-        .createTempSync('magic_numbers_')
-        .resolveSymbolicLinksSync();
-    write('pubspec.yaml', 'name: demo\npublish_to: none\n');
-    write('.dart_tool/package_config.json', _packageConfig);
+    project = tempPackage('magic_numbers_');
     write('lib/types.dart', _types);
     write('lib/screen.dart', _screen);
     write('lib/screen_part.dart', _part);
     runner = resolvedCodeOf(project);
   });
-
-  tearDown(() => Directory(project).deleteSync(recursive: true));
 
   /// The sites of [numbers] in the file at [path], each a line and the
   /// number as written on it.

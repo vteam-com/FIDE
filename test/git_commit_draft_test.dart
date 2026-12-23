@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_git.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 /// A work tree whose commits fail, as git does when a pre-commit hook
@@ -32,7 +33,7 @@ class _WorkTree extends GitWorkTree {
 void main() {
   /// A container whose project `/repo` commits through [workTree].
   ProviderContainer containerWith(_WorkTree workTree) {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         ...fakeGitOverrides(
           () => GitStatus(staged: ['a.txt'], unstaged: [], untracked: []),
@@ -40,7 +41,6 @@ void main() {
         gitWorkTreeProvider.overrideWithValue(workTree),
       ],
     );
-    addTearDown(container.dispose);
     openProjectAt(container, '/repo');
     return container;
   }

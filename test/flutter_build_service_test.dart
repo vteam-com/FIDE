@@ -1,44 +1,10 @@
-import 'dart:io';
-
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/services/flutter_app_session.dart';
 import 'package:fide/services/flutter_build_service.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_flutter_daemon.dart';
-
-// Scripted reply for one fake command
-class FakeReply {
-  final int exitCode;
-  final List<String> stderr;
-
-  const FakeReply(this.exitCode, {this.stderr = const []});
-}
-
-// Records each streamed command and answers from a script, in order
-class FakeProcessRunner extends ProcessRunner {
-  final List<FakeReply> replies;
-  final List<String> commands = [];
-
-  FakeProcessRunner(this.replies);
-
-  @override
-  Future<int> stream(
-    String executable,
-    List<String> arguments, {
-    required ProcessOutputCallback onStdout,
-    required ProcessOutputCallback onStderr,
-    String? workingDirectory,
-    bool runInShell = true,
-    void Function(Process process)? onStarted,
-  }) async {
-    commands.add([executable, ...arguments].join(' '));
-    final reply = replies.removeAt(0);
-    reply.stderr.forEach(onStderr);
-    return reply.exitCode;
-  }
-}
+import 'fake_process_runner.dart';
 
 void main() {
   late List<String> output;
@@ -53,9 +19,7 @@ void main() {
 
   group('FlutterBuildService.build', () {
     test('runs flutter build once and returns its exit code', () async {
-      final runner = FakeProcessRunner([
-        const FakeReply(1, stderr: ['failed']),
-      ]);
+      final runner = ScriptedProcessRunner(exitCode: 1, stderr: 'failed');
 
       final exitCode = await FlutterBuildService(runner)
           .build('/p', FlutterPlatform.ios, sink);
@@ -66,7 +30,7 @@ void main() {
     });
 
     test('adds the wasm dry-run opt-out for web builds', () async {
-      final runner = FakeProcessRunner([const FakeReply(0)]);
+      final runner = ScriptedProcessRunner();
 
       await FlutterBuildService(runner).build('/p', FlutterPlatform.web, sink);
 
@@ -76,7 +40,7 @@ void main() {
 
   group('FlutterBuildService.clean', () {
     test('throws when flutter clean fails', () async {
-      final runner = FakeProcessRunner([const FakeReply(1)]);
+      final runner = ScriptedProcessRunner(exitCode: 1);
 
       expect(
         FlutterBuildService(runner).clean('/p', sink),
@@ -91,7 +55,7 @@ void main() {
 
   group('FlutterBuildService.build targets', () {
     test('builds an Android App Bundle with the appbundle target', () async {
-      final runner = FakeProcessRunner([const FakeReply(0)]);
+      final runner = ScriptedProcessRunner();
 
       await FlutterBuildService(runner).build(
         '/p',
@@ -143,7 +107,7 @@ void main() {
 
   group('FlutterBuildService.test', () {
     test('runs the given test files with line and branch coverage', () async {
-      final runner = FakeProcessRunner([const FakeReply(0)]);
+      final runner = ScriptedProcessRunner();
 
       final exitCode = await FlutterBuildService(runner)
           .test('/p', sink, paths: ['test/a_test.dart'], coverage: true);

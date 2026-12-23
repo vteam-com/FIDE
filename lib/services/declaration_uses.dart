@@ -9,7 +9,6 @@ import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/declaration_finder.dart';
 import 'package:fide/services/project_file_store.dart';
-import 'package:path/path.dart' as p;
 
 /// Finds the uses of the declaration at a 1-based line and column of a
 /// file, by path relative to the project root, through the project's
@@ -57,7 +56,7 @@ class DeclarationUses {
       declaration.start.line,
       declaration.start.column,
     );
-    final place = '${declaration.qualifiedName} ($path:${declaration.line})';
+    final place = found.shown;
     if (uses.isEmpty) return '$place is used nowhere in the project.';
     final files = {for (final use in uses) use.location.path};
     final listed = uses.take(AppMetric.aiReferencesListed).toList();
@@ -93,9 +92,8 @@ class DeclarationUses {
 
   /// The line telling [use], held by [holder] when it has one.
   String _lineOf(SearchResult use, CodeDeclaration? holder) {
-    final path = p.relative(use.location.path, from: _files.root);
     final within = holder == null ? '' : ' (in ${holder.qualifiedName})';
-    return '$path:${use.location.line}$within: '
+    return '${use.location.shownIn(_files.root)}$within: '
         '${use.lineContent.trim().truncated(AppMetric.aiSearchLineChars)}';
   }
 }

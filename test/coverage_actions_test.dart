@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'disk_services.dart';
 import 'fake_source_writer.dart';
+import 'widget_test_support.dart';
 
 /// The project the report measured.
 const String _root = '/demo';
@@ -153,29 +154,22 @@ void main() {
     late _RecordingAiRequests requests;
     late _RecordingQuickFixes quickFixes;
 
-    Future<void> pumpApp(WidgetTester tester, {bool withProject = true}) {
+    Future<void> pumpActions(
+      WidgetTester tester, {
+      bool withProject = true,
+    }) async {
       runner = _RecordingRunner();
       requests = _RecordingAiRequests();
       quickFixes = _RecordingQuickFixes();
-      return tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            coverageFixRunnerProvider.overrideWithValue(
-              withProject ? runner : null,
-            ),
-            aiRequestsProvider.overrideWithValue(requests),
-            quickFixControllerProvider.overrideWithValue(quickFixes),
-          ],
-          child: MaterialApp(
-            home: Consumer(
-              builder: (built, builtRef, _) {
-                context = built;
-                ref = builtRef;
-                return const Scaffold(body: Text('The app'));
-              },
-            ),
+      (context, ref) = await pumpContext(
+        tester,
+        overrides: [
+          coverageFixRunnerProvider.overrideWithValue(
+            withProject ? runner : null,
           ),
-        ),
+          aiRequestsProvider.overrideWithValue(requests),
+          quickFixControllerProvider.overrideWithValue(quickFixes),
+        ],
       );
     }
 
@@ -184,7 +178,7 @@ void main() {
         CoverageActions.close(context, ref, _report(gaps), kind, gaps);
 
     testWidgets('removes unused code with Remove Dead Code', (tester) async {
-      await pumpApp(tester);
+      await pumpActions(tester);
 
       await close(CoverageGapKind.unused, [_gap(CoverageGapKind.unused)]);
 
@@ -193,7 +187,7 @@ void main() {
 
     testWidgets('asks the AI for a test of each gap no test runs, in the '
         "test mirroring its file", (tester) async {
-      await pumpApp(tester);
+      await pumpActions(tester);
       final gaps = [
         _gap(CoverageGapKind.untested),
         _gap(CoverageGapKind.untested, name: 'CardTitle'),
@@ -209,7 +203,7 @@ void main() {
 
     testWidgets('ignores entry points in coverage once confirmed, then shows '
         'the outcome', (tester) async {
-      await pumpApp(tester);
+      await pumpActions(tester);
       final gaps = [_gap(CoverageGapKind.entryPoint, name: 'main')];
       final label = CoverageGapKind.entryPoint.actionLabel;
 
@@ -233,7 +227,7 @@ void main() {
     });
 
     testWidgets('writes no widget test when the user cancels', (tester) async {
-      await pumpApp(tester);
+      await pumpActions(tester);
       final gaps = [_gap(CoverageGapKind.untestedWidget)];
 
       final closing = close(CoverageGapKind.untestedWidget, gaps);
@@ -248,7 +242,7 @@ void main() {
 
     testWidgets('writes the widget tests of the files of the gaps once '
         'confirmed', (tester) async {
-      await pumpApp(tester);
+      await pumpActions(tester);
       final gaps = [
         _gap(CoverageGapKind.untestedWidget),
         _gap(CoverageGapKind.untestedWidget, name: 'CardTitle'),
@@ -271,7 +265,7 @@ void main() {
     });
 
     testWidgets('does nothing without a project', (tester) async {
-      await pumpApp(tester, withProject: false);
+      await pumpActions(tester, withProject: false);
 
       await close(CoverageGapKind.entryPoint, [
         _gap(CoverageGapKind.entryPoint),

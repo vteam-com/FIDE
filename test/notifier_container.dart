@@ -8,23 +8,26 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A container the test disposes, with [overrides], reading [prefs] (by
-/// default the preferences mocked when they are first read).
-ProviderContainer prefsContainer({
-  Future<SharedPreferences>? prefs,
-  List<Override> overrides = const [],
-}) {
-  final container = ProviderContainer(
-    overrides: [
-      sharedPreferencesProvider.overrideWith(
-        (_) => prefs ?? SharedPreferences.getInstance(),
-      ),
-      ...overrides,
-    ],
-  );
+/// A container with [overrides], disposed when the current test ends.
+ProviderContainer testContainer({List<Override> overrides = const []}) {
+  final container = ProviderContainer(overrides: overrides);
   addTearDown(container.dispose);
   return container;
 }
+
+/// A [testContainer] with [overrides], reading [prefs] (by default the
+/// preferences mocked when they are first read).
+ProviderContainer prefsContainer({
+  Future<SharedPreferences>? prefs,
+  List<Override> overrides = const [],
+}) => testContainer(
+  overrides: [
+    sharedPreferencesProvider.overrideWith(
+      (_) => prefs ?? SharedPreferences.getInstance(),
+    ),
+    ...overrides,
+  ],
+);
 
 /// The notifier of [provider], built in a [prefsContainer] of its own, and
 /// a reader of its state.

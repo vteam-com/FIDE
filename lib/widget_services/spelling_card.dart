@@ -29,6 +29,7 @@ import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// The places of each unknown word of `report` in the `sort` order, as
 /// the Spelling card groups them, with what it tells of the report: the
@@ -78,7 +79,7 @@ class SpellingCard extends ConsumerStatefulWidget {
           () async => ref.read(cspellWordsProvider).added(rootPath, words),
           done: (_) => LocalizationStrings.acceptedWordsIn(
             words.length.count(AppStrings.wordNoun),
-            p.relative(file, from: rootPath),
+            ProjectPaths(rootPath).relativeOf(file),
           ),
         );
     ref.invalidate(spellingProvider);
@@ -298,7 +299,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           line: wordList.line,
           tooltip: wordList.line == null
               ? LocalizationStrings.noWordListYet(
-                  p.relative(wordList.path, from: spelling.rootPath),
+                  ProjectPaths(spelling.rootPath).relativeOf(wordList.path),
                 )
               : null,
         ),
@@ -315,7 +316,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       files: words.files.count(AppStrings.fileNoun),
       places: spelling.findings.length.count(AppStrings.placeNoun),
       distinct: spelling.distinctWords.count(AppStrings.distinctWordNoun),
-      wordList: p.relative(wordListPath, from: spelling.rootPath),
+      wordList: ProjectPaths(spelling.rootPath).relativeOf(wordListPath),
     );
   }
 
@@ -323,10 +324,8 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
   /// word list, after the user confirms in the task's dialog.
   Future<void> _acceptAll(List<String> words) async {
     final root = widget.spelling.rootPath;
-    final file = p.relative(
-      ref.read(cspellWordsProvider).target(root),
-      from: root,
-    );
+    final file = ProjectPaths(root)
+        .relativeOf(ref.read(cspellWordsProvider).target(root));
     await PlannedEditTask.run(
       context,
       ref,
@@ -441,7 +440,6 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       children: () => [
         for (final place in places)
           FileLocationRow(
-            name: p.relative(place.location.path, from: root),
             path: place.location.path,
             line: place.location.line,
             rootPath: root,

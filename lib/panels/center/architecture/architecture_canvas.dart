@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_focus.dart';
@@ -18,8 +16,8 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The architecture graph of [layout], zoomed by a trackpad pinch or the
-/// mouse wheel and panned by dragging: the folder boxes of the folder
+/// The architecture graph of [layout], drawn on a `CanvasViewer` that
+/// zooms and pans it: the folder boxes of the folder
 /// layers, each header expanding or collapsing its folder and, while
 /// hovered, highlighting the folder's dependencies alone, the layer and folder captions, the imports (the upward ones of
 /// the folder layers always), and one [ArchitectureNode] per file, highlighted around the
@@ -37,18 +35,13 @@ class ArchitectureCanvas extends StatefulWidget {
     required this.layout,
     required this.filter,
     required this.hovered,
-    required this.controller,
     required this.selected,
     required this.showAllImports,
     required this.onHover,
     required this.onSelect,
     required this.onOpen,
-    this.onInteractionStart,
     this.onToggleFolder,
   });
-
-  /// Zoom and pan of the canvas.
-  final TransformationController controller;
 
   /// What shows in place of the canvas when no Dart file imports another.
   static final Widget empty = EmptyState(
@@ -65,18 +58,9 @@ class ArchitectureCanvas extends StatefulWidget {
   /// Where each file and caption is.
   final ArchitectureLayout layout;
 
-  /// Largest zoom.
-  static const double maxScale = 3;
-
-  /// Smallest zoom, showing a large project whole.
-  static const double minScale = 0.05;
-
   /// Called with a file and true when the pointer enters its box, false
   /// when it leaves.
   final void Function(String file, bool isInside) onHover;
-
-  /// Called when the user starts zooming or panning.
-  final VoidCallback? onInteractionStart;
 
   /// Opens a file in the editor.
   final ValueChanged<String> onOpen;
@@ -94,12 +78,6 @@ class ArchitectureCanvas extends StatefulWidget {
   final bool showAllImports;
   @override
   State<ArchitectureCanvas> createState() => _ArchitectureCanvasState();
-
-  /// The zoom showing [content] whole in [view], never past actual size;
-  /// an infinite [view] side leaves that side out of the fit.
-  static double fitScale(Size content, Size view) => math
-      .min(view.width / content.width, view.height / content.height)
-      .clamp(minScale, AppZoom.actualSize);
 }
 
 /// How one file's box looks; a box looking the same is not built again.
@@ -131,55 +109,47 @@ class _ArchitectureCanvasState extends State<ArchitectureCanvas> {
   Widget build(BuildContext context) {
     final layout = widget.layout;
     final theme = Theme.of(context);
-    return InteractiveViewer(
-      transformationController: widget.controller,
-      constrained: false,
-      boundaryMargin: const EdgeInsets.all(double.infinity),
-      minScale: ArchitectureCanvas.minScale,
-      maxScale: ArchitectureCanvas.maxScale,
-      onInteractionStart: (_) => widget.onInteractionStart?.call(),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => widget.onSelect(null),
-        // Zooming and panning move this layer without painting it again
-        child: RepaintBoundary(
-          child: SizedBox.fromSize(
-            size: layout.size,
-            child: Stack(
-              children: [
-                for (final folder in layout.folders)
-                  Positioned.fromRect(
-                    rect: folder.rect,
-                    child: OutlinedSurface(
-                      padding: SurfacePadding.none,
-                      highlight: folder.isInCycle
-                          ? StatusTone.error.readableIn(theme.colorScheme)
-                          : null,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ..._importLayers(layout, theme),
-                for (final caption in layout.captions)
-                  Positioned.fromRect(
-                    rect: caption.rect,
-                    child: _caption(caption),
-                  ),
-                Positioned.fill(
-                  child: ValueListenableBuilder(
-                    valueListenable: widget.hovered,
-                    builder: (_ /*context*/, hovered, _ /*child*/) =>
-                        _focused(theme, hovered),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => widget.onSelect(null),
+      // Zooming and panning move this layer without painting it again
+      child: RepaintBoundary(
+        child: SizedBox.fromSize(
+          size: layout.size,
+          child: Stack(
+            children: [
+              for (final folder in layout.folders)
+                Positioned.fromRect(
+                  rect: folder.rect,
+                  child: OutlinedSurface(
+                    padding: SurfacePadding.none,
+                    highlight: folder.isInCycle
+                        ? StatusTone.error.readableIn(theme.colorScheme)
+                        : null,
+                    child: const SizedBox.expand(),
                   ),
                 ),
-                // Last, so the painted imports above the boxes don't take
-                // their taps
-                for (final folder in layout.folders)
-                  Positioned.fromRect(
-                    rect: folder.header,
-                    child: _folderHeader(context, folder),
-                  ),
-              ],
-            ),
+              ..._importLayers(layout, theme),
+              for (final caption in layout.captions)
+                Positioned.fromRect(
+                  rect: caption.rect,
+                  child: _caption(caption),
+                ),
+              Positioned.fill(
+                child: ValueListenableBuilder(
+                  valueListenable: widget.hovered,
+                  builder: (_ /*context*/, hovered, _ /*child*/) =>
+                      _focused(theme, hovered),
+                ),
+              ),
+              // Last, so the painted imports above the boxes don't take
+              // their taps
+              for (final folder in layout.folders)
+                Positioned.fromRect(
+                  rect: folder.header,
+                  child: _folderHeader(context, folder),
+                ),
+            ],
           ),
         ),
       ),

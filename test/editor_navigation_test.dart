@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notifier_container.dart';
+
 void main() {
   /// A [WidgetRef] of [container], from a widget built in it.
   Future<WidgetRef> refOf(
@@ -30,8 +32,7 @@ void main() {
 
   testWidgets('opening the active file from a center view shows it, and '
       'remembers the view to go back to', (tester) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final ref = await refOf(tester, container);
     container
         .read(selectedFileProvider.notifier)
@@ -50,8 +51,7 @@ void main() {
 
   testWidgets('opening a changed file asks for its diff, shown once the '
       'editor loads it', (tester) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final ref = await refOf(tester, container);
     final editor = container.read(activeEditorProvider);
 
@@ -73,8 +73,7 @@ void main() {
   testWidgets('opening a file with no diff to show asks for none', (
     tester,
   ) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final ref = await refOf(tester, container);
     final editor = container.read(activeEditorProvider);
 

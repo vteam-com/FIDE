@@ -5,9 +5,9 @@ import 'dart:typed_data';
 import 'package:fcheck/fcheck.dart' show AppIconFileInfo;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/image_details.dart';
+import 'package:fide/models/svg_size.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:image/image.dart' as img;
 
@@ -48,11 +48,6 @@ class ImageInspector {
   static const int _green = 1;
   static const int _blue = 2;
 
-  /// An SVG view box: min x, min y, width and height.
-  static const int _viewBoxValues = 4;
-  static const int _viewBoxWidth = 2;
-  static const int _viewBoxHeight = 3;
-
   /// Shift of each channel in a color, red highest.
   static const int _redShift = 16;
   static const int _greenShift = 8;
@@ -62,9 +57,6 @@ class ImageInspector {
 
   /// Converts PNG pixels per meter to dots per inch.
   static const double _inchesPerMeter = 0.0254;
-
-  /// The `<svg>` root element of an SVG file.
-  static final RegExp _svgRoot = RegExp(r'<svg\b[^>]*>', caseSensitive: false);
 
   /// Any XML element start, to count an SVG's elements.
   static final RegExp _svgElement = RegExp(r'<[a-zA-Z]');
@@ -279,17 +271,7 @@ class ImageInspector {
   /// The details of the SVG [text], [length] bytes long: its declared size,
   /// view box, element count and the colors it names most.
   static ImageDetails _svg(String text, int length, DateTime modified) {
-    final root = _svgRoot.firstMatch(text)?.group(0) ?? '';
-    String? attribute(String name) =>
-        RegExp('\\b$name\\s*=\\s*["\']([^"\']*)["\']')
-            .firstMatch(root)
-            ?.group(1);
-    int? pixels(String? value) => value == null
-        ? null
-        : double.tryParse(value.replaceAll('px', ''))?.round();
-
-    final viewBox = attribute('viewBox');
-    final box = viewBox?.split(RegExp(r'[\s,]+'));
+    final size = SvgSize.of(text);
     final counts = <int, int>{};
     for (final match in _svgHexColor.allMatches(text)) {
       var hex = match.group(1)!;
@@ -306,19 +288,15 @@ class ImageInspector {
       format: 'SVG',
       fileBytes: length,
       modified: modified,
-      width:
-          pixels(attribute(DataKeys.width)) ??
-          (box?.length == _viewBoxValues ? pixels(box![_viewBoxWidth]) : null),
-      height:
-          pixels(attribute(DataKeys.height)) ??
-          (box?.length == _viewBoxValues ? pixels(box![_viewBoxHeight]) : null),
+      width: size.width?.round(),
+      height: size.height?.round(),
       dominantColors: [
         for (final argb in colors.take(maxDominantColors))
           (argb: argb, share: counts[argb]! / total),
       ],
       formatDetails: {
         RunStrings.vector: RunStrings.scalesToAnySize,
-        RunStrings.viewBox: ?viewBox,
+        RunStrings.viewBox: ?size.viewBox,
         RunStrings.elements: '${_svgElement.allMatches(text).length}',
       },
     );

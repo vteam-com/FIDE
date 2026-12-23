@@ -9,6 +9,7 @@ import 'package:fide/models/image_diff_mode.dart';
 import 'package:fide/models/image_diff_result.dart';
 import 'package:fide/providers/image_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/services/generations.dart';
 import 'package:fide/widget_services/image_backdrop_buttons.dart';
 import 'package:fide/widgets/any_image.dart';
 import 'package:fide/widgets/canvas_controller.dart';
@@ -72,9 +73,9 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
   /// The changed pixels of [_comparison], drawn in Difference mode.
   ui.Image? _mask;
 
-  /// Bumped by each [_compare], so a slower, older comparison finishing
+  /// Started by each [_compare], so a slower, older comparison finishing
   /// after a newer one is dropped.
-  int _compareGeneration = 0;
+  final Generations _comparisons = Generations();
 
   @override
   void initState() {
@@ -111,8 +112,8 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
   /// Compares the two versions pixel by pixel on another isolate, then
   /// decodes the changed-pixel mask for Difference mode.
   Future<void> _compare() async {
-    final generation = ++_compareGeneration;
-    bool isCurrent() => mounted && generation == _compareGeneration;
+    final generation = _comparisons.start();
+    bool isCurrent() => mounted && _comparisons.holds(generation);
     _mask?.dispose();
     _mask = null;
     _comparison = null;

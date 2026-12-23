@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
 /// A container for the editor, disposed after the test, with
@@ -14,13 +15,12 @@ import 'widget_test_support.dart';
 /// saved preferences, such as the View as Markdown choice.
 ProviderContainer editorContainer({List<Override> overrides = const []}) {
   SharedPreferences.setMockInitialValues({});
-  final container = ProviderContainer(
+  final container = testContainer(
     overrides: [
       gitDiffStatsProvider.overrideWith((_, _) async => null),
       ...overrides,
     ],
   );
-  addTearDown(container.dispose);
   return container;
 }
 

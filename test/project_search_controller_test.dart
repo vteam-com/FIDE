@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_project_search.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
 
 /// The project searched by the fake searches.
@@ -38,10 +39,9 @@ ProjectSearchHits _hit(String query) => ProjectSearchHits(
 
 /// A container whose searches go through [search].
 ProviderContainer _container(ProjectSearchService search) {
-  final container = ProviderContainer(
+  final container = testContainer(
     overrides: [projectSearchServiceProvider.overrideWithValue(search)],
   );
-  addTearDown(container.dispose);
   return container;
 }
 

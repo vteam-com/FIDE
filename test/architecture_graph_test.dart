@@ -63,8 +63,7 @@ void main() {
     });
 
     test('reads fCheck analysis of a project', () async {
-      final project = Directory.systemTemp.createTempSync('fide_architecture_');
-      addTearDown(() => project.deleteSync(recursive: true));
+      final project = tempDir('fide_architecture_');
       File('${project.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
       void write(String path, String content) =>
           writeFile('${project.path}/$path', content);

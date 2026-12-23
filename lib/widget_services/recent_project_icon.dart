@@ -1,6 +1,7 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widget_services/project_icon.dart';
+import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +31,7 @@ class RecentProjectIcon extends StatelessWidget {
     return hasAccess
         ? ProjectIcon(projectPath: projectPath, size: size)
         : Icon(
-            Icons.folder_off,
+            FileIconUtils.inaccessibleFolder,
             size: size,
             color: StatusTone.error.readableIn(Theme.of(context).colorScheme),
           );

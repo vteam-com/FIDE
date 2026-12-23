@@ -44,6 +44,7 @@ import 'package:pub_semver/pub_semver.dart';
 
 import 'disk_services.dart';
 import 'disk_usage_test_support.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
@@ -643,15 +644,13 @@ void main() {
       maintenance = _Maintenance(
         PubOutdated([_package('1.0.0', '1.1.0', '1.1.0')]),
       );
-      container = ProviderContainer(
+      container = testContainer(
         overrides: [
           currentProjectPathProvider.overrideWith((_) => '/demo'),
           projectMaintenanceServiceProvider.overrideWithValue(maintenance),
         ],
       );
     });
-
-    tearDown(() => container.dispose());
 
     test('upgrades one package, then checks again', () async {
       final report = await container.read(packageUpdatesProvider.future);
@@ -679,14 +678,13 @@ void main() {
     });
 
     test('the Packages tab counts a dead package to review nowhere', () async {
-      final dead = ProviderContainer(
+      final dead = testContainer(
         overrides: [
           currentProjectPathProvider.overrideWith((_) => '/demo'),
           projectMaintenanceServiceProvider.overrideWithValue(maintenance),
           deadPackagesProvider.overrideWith((ref) async => _dead('http')),
         ],
       );
-      addTearDown(dead.dispose);
       final badge = leftPanelTabs
           .firstWhere((spec) => spec.tab == LeftPanelTab.packages)
           .badge!;

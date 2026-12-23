@@ -3,6 +3,8 @@ import 'package:fide/widgets/panel_surface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widget_test_support.dart';
+
 /// Where the gap starts.
 const double _gapTop = 100;
 
@@ -14,8 +16,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: PanelSurface(
+      appOf(
+        const PanelSurface(
           child: Column(
             children: [
               SizedBox(height: _gapTop),
@@ -54,7 +56,7 @@ void main() {
   });
 
   testWidgets('paints whole without a gap', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: PanelSurface()));
+    await tester.pumpWidget(appOf(const PanelSurface()));
     final surface = find.byType(PanelSurface);
     expect(
       surface,

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'notifier_container.dart';
+import 'test_files.dart';
 
 void main() {
   group('FileHistory', () {
@@ -57,14 +58,13 @@ void main() {
     late OpenDocumentsNotifier documents;
 
     setUp(() {
-      project = Directory.systemTemp.createTempSync('fide_history_');
+      project = tempDir('fide_history_');
       final editor = DocumentSavingEditor();
       (documents, _) = openDocumentsOf(
         overrides: [activeEditorProvider.overrideWithValue(editor)],
       );
       editor.documents = documents;
     });
-    tearDown(() => project.deleteSync(recursive: true));
 
     String write(String name) {
       final path = p.join(project.path, name);
@@ -251,19 +251,15 @@ void main() {
     late String b;
 
     setUp(() async {
-      project = Directory.systemTemp.createTempSync('fide_watch_');
+      project = tempDir('fide_watch_');
       a = p.join(project.path, 'a.dart');
       b = p.join(project.path, 'b.dart');
       File(a).writeAsStringSync('// a');
       File(b).writeAsStringSync('// b');
-      container = ProviderContainer();
+      container = testContainer();
       final documents = container.read(openDocumentsProvider.notifier);
       await documents.open(a);
       await documents.open(b);
-    });
-    tearDown(() {
-      container.dispose();
-      project.deleteSync(recursive: true);
     });
 
     test('an update changing nothing publishes no state', () {
@@ -306,10 +302,9 @@ void main() {
     late OpenDocumentsNotifier documents;
 
     setUp(() {
-      project = Directory.systemTemp.createTempSync('fide_unreadable_');
+      project = tempDir('fide_unreadable_');
       (documents, _) = openDocumentsOf();
     });
-    tearDown(() => project.deleteSync(recursive: true));
 
     test('a file not readable as text opens flagged, and is never saved '
         'over', () async {

@@ -14,12 +14,12 @@ import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_mover.dart';
 import 'package:fide/services/process_runner.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'class_split_test_support.dart';
 import 'disk_services.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
 
 /// A split of `lib/card.dart` writing it and a new file, emptying a part
@@ -67,7 +67,7 @@ AnalyzerFixController _splitting(
   List<String> deleted, {
   Future<List<String>> Function(String projectPath)? listDartFiles,
 }) {
-  final container = ProviderContainer(
+  final container = testContainer(
     overrides: [
       projectEditorProvider.overrideWithValue(
         _RecordingEditor(written, deleted),
@@ -88,7 +88,6 @@ AnalyzerFixController _splitting(
       referenceFinderProvider.overrideWithValue(null),
     ],
   );
-  addTearDown(container.dispose);
   container.listen(analyzerFixControllerProvider, (_, _) {});
   return container.read(analyzerFixControllerProvider.notifier);
 }

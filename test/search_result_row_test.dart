@@ -3,9 +3,9 @@ import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/widget_services/search_result_row.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
 /// An editor recording where it is asked to move the caret.
@@ -22,10 +22,9 @@ void main() {
   testWidgets('a place opens with the caret on the name it marks, as Go to '
       'Definition does', (tester) async {
     final editor = _RecordingEditor();
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [activeEditorProvider.overrideWithValue(editor)],
     );
-    addTearDown(container.dispose);
     const place = SearchResult(
       location: SourceLocation('/project/lib/shapes.dart', 6),
       lineContent: '  void draw() {}',

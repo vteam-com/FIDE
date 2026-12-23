@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/recent_files_notifier.dart';
@@ -31,7 +32,7 @@ class RecentFilesView extends ConsumerWidget {
       children: [
         SectionPanel(
           title: EditorStrings.recentFiles,
-          icon: Icons.history,
+          icon: AppIcon.recent,
           count: paths.length,
           isExpanded: true,
           rightWidget: CompactTextButton(

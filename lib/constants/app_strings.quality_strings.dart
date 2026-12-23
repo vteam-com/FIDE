@@ -177,9 +177,6 @@ class QualityStrings {
   /// The architecture view's toggle drawing every import.
   static const String showEveryImport = 'Show Every Import';
 
-  /// Fitting a canvas's content in its view.
-  static const String fitToView = 'Fit to View';
-
   /// The hint under an issue's findings.
   static const String tapFindingToOpen =
       'Tap a finding to open it in the editor.';
@@ -996,8 +993,8 @@ class QualityStrings {
   static const String aCollectionIfCodeCant =
       "a collection `if` code can't remove";
 
-  /// The `dart fix failed: {value}` text, given its values.
-  static String dartFixFailedValue(String value) => 'dart fix failed: $value';
+  /// The `apply dart fix` action, as a failure names it.
+  static const String applyDartFix = 'apply dart fix';
 
   /// The `dart fix --dry-run failed` text.
   static const String dartFixDryRunFailed = 'dart fix --dry-run failed';

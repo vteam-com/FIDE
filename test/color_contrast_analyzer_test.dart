@@ -25,8 +25,7 @@ void main() => runApp(
 /// Analyzes a project whose `lib/main.dart` is [app] followed by a
 /// widget whose build returns [body].
 ColorContrastReport _analyze(String body, {String app = _lightApp}) {
-  final folder = Directory.systemTemp.createTempSync('color_contrast_');
-  addTearDown(() => folder.deleteSync(recursive: true));
+  final folder = tempDir('color_contrast_');
   writeFile(p.join(folder.path, 'lib', 'main.dart'), '''
 $app
 class Home extends StatelessWidget {
@@ -472,8 +471,7 @@ Container(
     });
 
     test("reads a State's own context", () {
-      final folder = Directory.systemTemp.createTempSync('color_contrast_');
-      addTearDown(() => folder.deleteSync(recursive: true));
+      final folder = tempDir('color_contrast_');
       writeFile(p.join(folder.path, 'lib', 'main.dart'), '''
 $_bothThemesApp
 class Home extends StatefulWidget {

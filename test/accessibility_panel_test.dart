@@ -4,10 +4,10 @@ import 'package:fide/models/wcag_color.dart';
 import 'package:fide/panels/center/accessibility_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/theme/app_theme.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 import 'widget_test_support.dart';
 
@@ -66,10 +66,9 @@ void main() {
   ) async {
     tester.view.physicalSize = const Size(1200, 2400);
     addTearDown(tester.view.reset);
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [colorContrastProvider.overrideWith((_) async => _report)],
     );
-    addTearDown(container.dispose);
     openProjectAt(container, _project);
     await pumpApp(
       tester,

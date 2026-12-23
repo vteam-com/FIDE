@@ -113,6 +113,14 @@ class BlockingTaskDialog extends StatefulWidget {
       },
     );
   }
+
+  /// Asks [task] to stop after its current step, telling so until it
+  /// does, and declines its pending confirmation if any: Cancel, in this
+  /// dialog and in every dialog running a [BlockingTask] alike.
+  static void stop(BlockingTask task) => task
+    ..cancel()
+    ..answer(confirmed: false)
+    ..report(cancellingStep);
 }
 
 class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
@@ -165,10 +173,7 @@ class _BlockingTaskDialogState extends State<BlockingTaskDialog> {
   /// Asks the task to stop, telling so until it does; declines its
   /// pending confirmation.
   void _cancel() {
-    widget.task
-      ..cancel()
-      ..answer(confirmed: false)
-      ..report(BlockingTaskDialog.cancellingStep);
+    BlockingTaskDialog.stop(widget.task);
     setState(() {});
   }
 }

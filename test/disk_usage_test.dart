@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_usage_test_support.dart';
+import 'test_files.dart';
 import 'widget_test_support.dart';
 
 /// What `dart pub cache gc --dry-run` prints, cut short.
@@ -43,8 +44,7 @@ void main() {
 
   test('measures every file of a project, by top folder, the largest '
       'first, hidden ones too, without following links', () async {
-    final root = await Directory.systemTemp.createTemp('disk_usage');
-    addTearDown(() => root.delete(recursive: true));
+    final root = tempDir('disk_usage');
     void write(String path, int bytes) => File(p.join(root.path, path))
       ..createSync(recursive: true)
       ..writeAsBytesSync(List.filled(bytes, 0));

@@ -11,10 +11,10 @@ import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widget_services/output_panel.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'test_files.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -107,8 +107,7 @@ void main() {
   testWidgets('links references in appended text, keeping earlier links', (
     tester,
   ) async {
-    final folder = Directory.systemTemp.createTempSync('output_panel_');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = tempDir('output_panel_');
     final first = '${folder.path}/a.dart';
     final second = '${folder.path}/b.dart';
     File(first).writeAsStringSync('');
@@ -129,8 +128,7 @@ void main() {
   testWidgets('links again a text that does not extend the old one', (
     tester,
   ) async {
-    final folder = Directory.systemTemp.createTempSync('output_panel_');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = tempDir('output_panel_');
     final file = '${folder.path}/a.dart';
     File(file).writeAsStringSync('');
 
@@ -144,20 +142,15 @@ void main() {
   });
 
   testWidgets('reads left to right whatever the locale', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: Scaffold(
-              body: OutputPanel(
-                title: 'Output',
-                isExpanded: true,
-                text: 'lib/a.dart:1: error\n',
-                onClear: () {},
-              ),
-            ),
-          ),
+    await pumpApp(
+      tester,
+      Directionality(
+        textDirection: TextDirection.rtl,
+        child: OutputPanel(
+          title: 'Output',
+          isExpanded: true,
+          text: 'lib/a.dart:1: error\n',
+          onClear: () {},
         ),
       ),
     );

@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_chat_model.dart';
+import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
 const String _id = 'run';
@@ -35,12 +36,11 @@ void main() {
     bool reportsBuildErrors = false,
     FakeChatModel? model,
   }) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         chatModelProvider.overrideWithValue(model ?? FakeChatModel()),
       ],
     );
-    addTearDown(container.dispose);
     await pumpApp(
       tester,
       SingleChildScrollView(

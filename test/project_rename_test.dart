@@ -13,7 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
+import 'test_files.dart';
 import 'widget_test_support.dart';
 
 /// How long real time passes between frames while a move runs on disk.
@@ -27,19 +29,11 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
-    project = Directory(
-      Directory.systemTemp
-          .createTempSync('fide_rename_')
-          .resolveSymbolicLinksSync(),
-    );
-    container = ProviderContainer();
+    project = tempDir('fide_rename_');
+    container = testContainer();
     openProjectAt(container, project.path);
     File(p.join(project.path, 'pubspec.yaml'))
         .writeAsStringSync('name: demo\n');
-  });
-  tearDown(() {
-    container.dispose();
-    project.deleteSync(recursive: true);
   });
 
   /// Writes [content] at the project-relative [path]; returns its

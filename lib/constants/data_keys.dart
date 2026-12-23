@@ -19,6 +19,12 @@ class DataKeys {
   /// The `name` data id.
   static const String name = 'name';
 
+  /// The `new_name` data id: a rename's new name.
+  static const String newName = 'new_name';
+
+  /// The `new_path` data id: a move's new path.
+  static const String newPath = 'new_path';
+
   /// The `path` data id.
   static const String path = 'path';
 
@@ -120,6 +126,9 @@ class DataKeys {
 
   /// The `height` attribute or axis name.
   static const String height = 'height';
+
+  /// The `viewBox` attribute of an SVG.
+  static const String viewBox = 'viewBox';
 
   /// The `explorer` executable of Windows.
   static const String explorer = 'explorer';

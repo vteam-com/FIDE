@@ -25,6 +25,10 @@ class FileIconUtils {
     ),
   );
 
+  /// The glyph of a folder FIDE cannot read, such as a recent project
+  /// moved away or a folder the system keeps from it.
+  static const IconData inaccessibleFolder = Icons.folder_off;
+
   /// Returns an icon widget for the provided file item and extension: a
   /// [folder] for a directory.
   static Widget getFileIcon(

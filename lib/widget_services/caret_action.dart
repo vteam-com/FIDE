@@ -29,6 +29,7 @@ import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// What the light bulb at the editor's caret offers for the name there:
 /// go to its declaration, rename it across the project, search the
@@ -206,7 +207,7 @@ enum CaretAction {
     final projectPath = ref.read(currentProjectPathProvider);
     final path = caret.filePath;
     if (projectPath == null || !p.isWithin(projectPath, path)) return null;
-    return p.relative(path, from: projectPath);
+    return ProjectPaths(projectPath).relativeOf(path);
   }
 
   /// Shows the AI panel, its prompt quoting the code at [caret].

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'editor_test_support.dart';
+import 'test_files.dart';
 
 void main() {
   late Directory folder;
@@ -18,13 +19,11 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('editor_rebuilds_');
+    folder = tempDir('editor_rebuilds_');
     path = '${folder.path}/notes.md';
     File(path).writeAsStringSync('# Title\n\nSome text\n');
     container = editorContainer();
   });
-
-  tearDown(() => folder.deleteSync(recursive: true));
 
   /// Shows the center panel with [path] open in the editor.
   Future<void> showNotes(WidgetTester tester) =>

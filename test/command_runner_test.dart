@@ -110,8 +110,7 @@ void main() {
   });
 
   test('a project change ends every run and forgets its log', () async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final exit = Completer<int>();
     final done = run(
       'build',
@@ -348,8 +347,7 @@ void main() {
     });
 
     test('a save hot reloads the apps running', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+      final container = testContainer();
       final runs = container.read(commandRunnerProvider.notifier);
       final done = await runApp(on: runs);
 

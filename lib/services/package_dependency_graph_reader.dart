@@ -5,18 +5,12 @@ import 'dart:ui';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/package_dependency_graph.dart';
-import 'package:xml/xml.dart';
+import 'package:fide/models/svg_size.dart';
 
 /// Reads a project's package dependency graph through fCheck, which
 /// reads its pubspec.yaml, pubspec.lock and package config and draws the
 /// graph as `fcheck --svg` writes `fcheck_packages.svg`.
 abstract final class PackageDependencyGraphReader {
-  /// The SVG attribute holding the drawing's width.
-  static const String _widthAttribute = 'width';
-
-  /// The SVG attribute holding the drawing's height.
-  static const String _heightAttribute = 'height';
-
   /// The graph of the project at [projectPath], read and drawn in an
   /// isolate, as it reads every package's pubspec.
   static Future<PackageDependencyGraph> read(String projectPath) =>
@@ -35,12 +29,10 @@ abstract final class PackageDependencyGraphReader {
     );
   }
 
-  /// The size [svg] is drawn at, from its root's width and height; empty
-  /// when it names none.
+  /// The size [svg] is drawn at, as its root declares it ([SvgSize]); 0
+  /// on a side it doesn't say.
   static Size sizeOf(String svg) {
-    final root = XmlDocument.parse(svg).rootElement;
-    double read(String name) =>
-        double.tryParse(root.getAttribute(name) ?? '') ?? 0;
-    return Size(read(_widthAttribute), read(_heightAttribute));
+    final size = SvgSize.of(svg);
+    return Size(size.width ?? 0, size.height ?? 0);
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_ollama.dart';
 import 'fake_process_runner.dart';
 
 /// Tag of the model downloaded.
@@ -13,11 +14,6 @@ const String _model = 'mimo-v2.6:9b';
 /// An Ollama server answering its version.
 final http.Client _serving = MockClient(
   (_) async => http.Response('{"version":"0.13.0"}', HttpStatus.ok),
-);
-
-/// No Ollama server: every request is refused.
-final http.Client _stopped = MockClient(
-  (_) => throw const SocketException('refused'),
 );
 
 void main() {
@@ -78,14 +74,12 @@ void main() {
   });
 
   test('starts no server when it runs or Ollama is missing', () async {
-    final missing = ScriptedProcessRunner(
-      results: {'which ollama': processResult(exitCode: 1)},
-    );
+    final missing = ScriptedProcessRunner(missing: {'ollama'});
     final running = ScriptedProcessRunner();
 
     expect(await OllamaInstaller(missing, _serving).startIfStopped(), isFalse);
     expect(await OllamaInstaller(running, _serving).startIfStopped(), isFalse);
-    expect(running.commands, ['which ollama']);
+    expect(running.commands, isEmpty);
   });
 
   test(
@@ -93,7 +87,10 @@ void main() {
     () async {
       final runner = ScriptedProcessRunner();
 
-      expect(await OllamaInstaller(runner, _stopped).isRunning(), isFalse);
+      expect(
+        await OllamaInstaller(runner, stoppedOllamaServer).isRunning(),
+        isFalse,
+      );
       expect(await OllamaInstaller(runner, _serving).isRunning(), isTrue);
       expect(runner.commands, isEmpty);
     },

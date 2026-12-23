@@ -16,11 +16,7 @@ void main() {
   late Directory project;
 
   setUp(() {
-    project = Directory(
-      Directory.systemTemp
-          .createTempSync('fide_dead_code_')
-          .resolveSymbolicLinksSync(),
-    );
+    project = tempDir('fide_dead_code_');
     for (final MapEntry(key: path, value: content) in {
       'pubspec.yaml': 'name: sample\n',
       'lib/main.dart':
@@ -59,7 +55,6 @@ class Gone {
       writeFile(p.join(project.path, path), content);
     }
   });
-  tearDown(() => project.deleteSync(recursive: true));
 
   test('deletes the dead files with the tests testing only them, removes '
       'the declarations nothing names, keeps the effect of an unused '

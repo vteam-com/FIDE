@@ -13,6 +13,7 @@ import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
+import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/line_blocks_selection_delegate.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -183,9 +184,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
     return SectionPanel(
       title: widget.title,
       isExpanded: widget.isExpanded,
-      rightWidget: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tiny,
+      rightWidget: HeaderActions(
         children: [
           ?_buildFilters(filter),
           if (widget.fix case final fix?)
@@ -342,7 +341,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
         children: [
           if (_wrapText) Expanded(child: text) else text,
           CompactIconButton(
-            icon: Icons.unfold_more,
+            icon: AppIcon.showInContext,
             tooltip: RunStrings.showInContext,
             onPressed: () => setState(() {
               _filter = OutputFilter.all;

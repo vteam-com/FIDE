@@ -1,13 +1,15 @@
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/project_command.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_file_walker.dart';
-import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// What a [ProjectCommand] did: how it went, for the model, and the
 /// absolute paths of the project files it changed, for the editor.
@@ -59,7 +61,7 @@ class ProjectCommandService {
       );
     } on ProcessException catch (e) {
       return (
-        summary: "Couldn't run ${command.line}: ${e.message}",
+        summary: ReadableError.failed(AiStrings.runCommand(command.line), e),
         changedFiles: const <String>[],
       );
     }
@@ -87,7 +89,7 @@ class ProjectCommandService {
       '${result.stderr}'.trim(),
     ].where((text) => text.isNotEmpty).join('\n');
     final listed = AgentReports.listed([
-      for (final path in changed) p.relative(path, from: projectPath),
+      for (final path in changed) ProjectPaths(projectPath).relativeOf(path),
     ], AppMetric.aiMaxChangedFilesListed);
     return [
       result.exitCode == 0

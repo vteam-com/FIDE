@@ -13,7 +13,7 @@ import 'package:fide/services/coverage_ignorer.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/widget_test_generator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import 'package:fide/models/project_paths.dart';
 
 /// Provides the [CoverageFixRunner] closing the open project's coverage
 /// gaps by code; null while no project is open.
@@ -116,7 +116,7 @@ class CoverageFixRunner {
     final planned = <String, String>{};
     for (final path in files) {
       task.cancelToken.throwIfCancelled();
-      final shown = p.relative(path, from: rootPath);
+      final shown = ProjectPaths(rootPath).relativeOf(path);
       task.report(TestStrings.writingTheTestsOfShown(shown));
       final generation = await _generator.generateFile(
         projectPath: rootPath,

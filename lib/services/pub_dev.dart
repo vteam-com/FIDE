@@ -1,7 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/services/http_answer.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -79,11 +79,7 @@ class PubDev {
   /// with an error, a [FormatException] when it answers no JSON object.
   Future<Map<String, dynamic>> api(String path) async {
     final response = await get(Uri.https(host, path));
-    final dynamic json = jsonDecode(response.body);
-    if (json is! Map<String, dynamic>) {
-      throw FormatException('$host answered no JSON object at $path');
-    }
-    return json;
+    return jsonObjectOf(response.body);
   }
 
   /// What pub.dev answers at [url].

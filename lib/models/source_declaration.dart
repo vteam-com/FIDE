@@ -10,4 +10,14 @@ class SourceDeclaration {
 
   /// What it declares, and where in [path].
   final CodeDeclaration declaration;
+
+  /// Where it starts: `lib/a.dart:12`.
+  String get place => '$path:${declaration.line}';
+
+  /// The lines it spans: `lib/a.dart:12-30`.
+  String get span => '$place-${declaration.endLine}';
+
+  /// The declaration as the agent's replies name it:
+  /// `Type.member (lib/a.dart:12)`.
+  String get shown => '${declaration.qualifiedName} ($place)';
 }

@@ -6,6 +6,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unified_diff.dart';
+import 'package:fide/services/generations.dart';
 import 'package:fide/services/line_diff.dart';
 import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
@@ -65,8 +66,8 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   /// Unchanged lines kept in view above a change jumped to.
   static const int _contextLines = 3;
 
-  /// Counts the diffs started, so a superseded one's result is dropped.
-  int _generation = 0;
+  /// The diffs started, so a superseded one's result is dropped.
+  final Generations _generations = Generations();
 
   /// Where each row sits down the diff, for the width and wrapping it was
   /// laid out with.
@@ -374,7 +375,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   /// they are short, else in the background, keeping the rows shown until
   /// then and dropping the result if newer texts came meanwhile.
   void _computeLines() {
-    final generation = ++_generation;
+    final generation = _generations.start();
     final oldText = widget.oldText;
     final newText = widget.newText;
     if (oldText.length + newText.length <= LineDiff.maxInlineDiffLength) {
@@ -384,7 +385,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     }
     _computing = true;
     LineDiff.computeLinesInBackground(oldText, newText).then((lines) {
-      if (!mounted || generation != _generation) return;
+      if (!mounted || !_generations.holds(generation)) return;
       setState(() {
         _computing = false;
         _show(lines);

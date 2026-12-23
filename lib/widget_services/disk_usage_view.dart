@@ -8,10 +8,12 @@ import 'package:fide/models/project_disk_usage.dart';
 import 'package:fide/models/pub_cache_gc_report.dart';
 import 'package:fide/models/shared_disk_usage.dart';
 import 'package:fide/providers/disk_usage_providers.dart';
+import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widget_services/disk_usage_group.dart';
 import 'package:fide/widget_services/disk_usage_row.dart';
 import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widgets/compact_text_button.dart';
+import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,7 +70,7 @@ class DiskUsageView extends ConsumerWidget {
           name: PackageStrings.filesInProjectFolder,
           bytes: usage.filesBytes,
           path: usage.root,
-          icon: const Icon(Icons.insert_drive_file_outlined),
+          icon: Icon(FileIconUtils.iconOf(FileCategory.other)),
           wholeBytes: total,
         ),
     ];

@@ -4,7 +4,6 @@ import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/services/loading_progress.dart';
 import 'package:fide/services/project_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 /// Provides the [ProjectManager] every open and close of a project goes
@@ -25,8 +24,6 @@ final projectManagerProvider = Provider<ProjectManager>(
 /// unloading the open one), unloading it with its documents, and the
 /// recent projects list. [ProjectService] does the loading steps.
 class ProjectManager {
-  final Logger _logger = Logger('ProjectManager');
-
   /// Creates the manager loading projects with [_service], reporting the
   /// steps to [_progress], remembering opened ones in [_recentFolders] and
   /// closing [_documents] with the project; [_isLoaded] says whether one
@@ -74,9 +71,6 @@ class ProjectManager {
       final success = await _service.loadProject(projectPath, _progress);
       if (success) await _recentFolders.touch(projectPath);
       return success;
-    } catch (e) {
-      _logger.severe('Error loading project: $e');
-      return false;
     } finally {
       _setLoading(null);
     }

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_git.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 void main() {
@@ -18,12 +19,11 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
-    container = ProviderContainer(
+    container = testContainer(
       overrides: fakeGitOverrides(
         () => GitStatus(staged: ['a.txt'], unstaged: [], untracked: []),
       ),
     );
-    addTearDown(container.dispose);
     openProjectAt(container, projectPath);
   });
 
@@ -77,10 +77,9 @@ void main() {
         ),
       ],
     );
-    final scoped = ProviderContainer(
+    final scoped = testContainer(
       overrides: [spellingProvider.overrideWith((_) async => report)],
     );
-    addTearDown(scoped.dispose);
     scoped.listen(stringsTabCountProvider, (_, _) {});
 
     await scoped.read(spellingProvider.future);

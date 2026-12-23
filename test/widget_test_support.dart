@@ -49,3 +49,26 @@ Future<ProviderContainer> pumpApp(
   return container ??
       ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 }
+
+/// Pumps an empty app ([pumpApp], with [overrides] or within [container])
+/// and returns a context inside it and a [WidgetRef] of its providers, to
+/// call what the app's widgets call.
+Future<(BuildContext, WidgetRef)> pumpContext(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+  ProviderContainer? container,
+}) async {
+  late (BuildContext, WidgetRef) captured;
+  await pumpApp(
+    tester,
+    Consumer(
+      builder: (context, ref, _) {
+        captured = (context, ref);
+        return const SizedBox.shrink();
+      },
+    ),
+    overrides: overrides,
+    container: container,
+  );
+  return captured;
+}

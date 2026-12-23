@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
 import 'package:fide/widgets/location_row.dart';
@@ -10,10 +11,11 @@ import 'package:material_ui/material_ui.dart';
 /// that opens the file there when tapped, the review it is in staying in
 /// view: a finding's place.
 class FileLocationRow extends ConsumerWidget {
-  /// Creates the row of [name], at [line] of [path].
+  /// Creates the row of [name], at [line] of [path]; named by its path
+  /// relative to [rootPath] when [name] is null.
   const FileLocationRow({
     super.key,
-    required this.name,
+    this.name,
     required this.path,
     required this.line,
     required this.rootPath,
@@ -32,8 +34,9 @@ class FileLocationRow extends ConsumerWidget {
   /// 1-based line.
   final int line;
 
-  /// What is there, such as a class name.
-  final String name;
+  /// What is there, such as a class name; the file's path relative to
+  /// [rootPath] when null.
+  final String? name;
 
   /// A line of the tooltip under the path, such as the kind of code the
   /// place is in; none when null.
@@ -52,7 +55,7 @@ class FileLocationRow extends ConsumerWidget {
       icon: icon == null
           ? FileIconUtils.ofPath(path)
           : Icon(icon, size: AppIconSize.medium),
-      name: name,
+      name: name ?? ProjectPaths(rootPath).relativeOf(path),
       path: path,
       line: line,
       rootPath: rootPath,

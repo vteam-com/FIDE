@@ -60,6 +60,17 @@ class ProcessRunner {
     required bool inShell,
   }) => inShell ? executable : ExecutablePath.resolve(executable, variables);
 
+  /// Whether [executable] is found as this runner launches it: a bare
+  /// name on the login shell's `PATH` ([ExecutablePath.resolve]), else on
+  /// FIDE's own, which every launched process inherits.
+  Future<bool> isOnPath(String executable) async {
+    final found = ExecutablePath.resolve(executable, {
+      ...Platform.environment,
+      ...await _environment(),
+    });
+    return found.contains(Platform.pathSeparator) && File(found).existsSync();
+  }
+
   /// Runs [executable] to completion and returns its collected output;
   /// [environment] sets variables on top of those it inherits, such as
   /// `GIT_INDEX_FILE` pointing git at another index.

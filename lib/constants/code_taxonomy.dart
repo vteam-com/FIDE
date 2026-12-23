@@ -64,6 +64,22 @@ abstract final class CodeTaxonomy {
   /// The function a Dart program, a test file or an app starts in.
   static const String mainFunction = 'main';
 
+  /// The `flutter_test` function declaring a widget test, which makes a
+  /// test file a widget test.
+  static const String testWidgetsFunction = 'testWidgets';
+
+  /// The test functions whose callback holds a test's or a group's
+  /// statements: the tests, the groups and their setup and teardown hooks.
+  static const Set<String> testCallbacks = {
+    'test',
+    testWidgetsFunction,
+    'group',
+    'setUp',
+    'setUpAll',
+    'tearDown',
+    'tearDownAll',
+  };
+
   /// The root class of every Dart object.
   static const String objectClass = 'Object';
 

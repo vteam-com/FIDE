@@ -107,7 +107,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   _buildSection(
                     ProjectStrings.updates,
-                    Icons.system_update_alt,
+                    AppIcon.update,
                     [_buildUpdateRow()],
                   ),
                 ],

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 void main() {
@@ -15,12 +16,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     prefs = Completer<SharedPreferences>();
-    container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWith((_) => prefs.future)],
-    );
+    container = prefsContainer(prefs: prefs.future);
   });
-
-  tearDown(() => container.dispose());
 
   test('shows metrics while preferences load, then caches them', () async {
     openProjectAt(container, '/a');

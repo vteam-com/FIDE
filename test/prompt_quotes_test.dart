@@ -11,8 +11,7 @@ void main() {
   late Directory project;
 
   setUp(() {
-    project = Directory.systemTemp.createTempSync('prompt_quotes');
-    addTearDown(() => project.deleteSync(recursive: true));
+    project = tempDir('prompt_quotes');
     writeFile(
       p.join(project.path, 'lib', 'cart.dart'),
       [for (var line = 1; line <= 300; line++) 'line $line'].join('\n'),

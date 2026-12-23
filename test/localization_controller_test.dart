@@ -14,7 +14,6 @@ import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
@@ -120,7 +119,7 @@ void main() {
   /// A controller for [projectPath], kept until the test ends, through the
   /// fakes; its first inspection done and not counted.
   Future<LocalizationController> controllerFor(String? projectPath) async {
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         currentProjectPathProvider.overrideWithValue(projectPath),
         localizationSetupProvider.overrideWithValue(service),
@@ -132,7 +131,6 @@ void main() {
         stringIssuesProvider.overrideWithValue(null),
       ],
     );
-    addTearDown(container.dispose);
     container.listen(localizationControllerProvider, (_, _) {});
     await pumpEventQueue();
     service.inspections = 0;

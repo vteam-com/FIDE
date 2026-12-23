@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notifier_container.dart';
+
 /// Width of the left island, kept as the gap before it changes.
 const double _leftWidth = 200;
 
@@ -38,8 +40,7 @@ void main() {
   testWidgets('islands report where the layout puts them in the window', (
     tester,
   ) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     Rect? rect(SidePanel? panel) =>
         container.read(islandWindowRectProvider(panel));
 

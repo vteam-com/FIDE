@@ -5,6 +5,8 @@ import 'package:fide/services/project_file_walker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'test_files.dart';
+
 void main() {
   final now = DateTime(2026, 12, 12, 12);
 
@@ -20,8 +22,7 @@ void main() {
   });
 
   test('the last change is the newest file, skipped folders left out', () {
-    final root = Directory.systemTemp.createTempSync('fide_facts');
-    addTearDown(() => root.deleteSync(recursive: true));
+    final root = tempDir('fide_facts');
     final older = DateTime(2025);
     final newer = DateTime(2026);
     File(p.join(root.path, 'pubspec.yaml'))

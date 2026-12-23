@@ -40,6 +40,9 @@ class AppIcon {
   /// to Fix or a measure's view: the chevron at the row's end.
   static const IconData review = Icons.chevron_right;
 
+  /// Fitting a canvas's content in its view, such as a graph.
+  static const IconData fit = Icons.fit_screen_outlined;
+
   /// Removing what is on disk, such as a file, dead code or CocoaPods.
   static const IconData delete = Icons.delete_outline;
 
@@ -127,4 +130,14 @@ class AppIcon {
 
   /// Open Existing Project, wherever offered.
   static const IconData openProject = Icons.folder_open;
+
+  /// What was opened lately: Recent Files, Recent Projects.
+  static const IconData recent = Icons.history;
+
+  /// Updating FIDE: the title bar's Update and the Settings' Updates.
+  static const IconData update = Icons.system_update_alt;
+
+  /// Show in Context: an output line shown again among all the others,
+  /// apart from Expand All Regions' unfold glyph.
+  static const IconData showInContext = Icons.vertical_align_center;
 }

@@ -250,7 +250,7 @@ class _FolderPlacement {
     path: folder.path,
     label: folder.isVirtual
         ? folder.name
-        : p.relative(folder.directory, from: graph.rootPath),
+        : ProjectPaths(graph.rootPath).relativeOf(folder.directory),
     detail: folder.files.length.count(AppStrings.fileNoun),
     rect: rect,
     header: header,

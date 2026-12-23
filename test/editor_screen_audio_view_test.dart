@@ -41,7 +41,7 @@ void main() {
       ),
       overrides: [
         desktopShellProvider.overrideWithValue(shell),
-        processRunnerProvider.overrideWithValue(FakeConverterRunner({})),
+        processRunnerProvider.overrideWithValue(fakeConverterRunner({})),
       ],
     );
     await settle(tester);

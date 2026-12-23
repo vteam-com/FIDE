@@ -127,10 +127,9 @@ class _SourceReader {
   _SourceReader(this._metrics);
 
   /// [path] relative to the analysis root, for display.
-  String display(String path) => p.relative(
-    _metrics.absolutePathOf(path),
-    from: _metrics.analysisRootPath,
-  );
+  String display(String path) =>
+      ProjectPaths(_metrics.analysisRootPath)
+          .relativeOf(_metrics.absolutePathOf(path));
 
   /// The lines of [path] from 1-based [startLine]: through [endLine], or
   /// until [nonEmptyLines] non-empty lines are taken; empty when the file

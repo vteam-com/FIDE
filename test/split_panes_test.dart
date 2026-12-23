@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
 /// Names the split under test.
@@ -68,8 +69,7 @@ void main() {
       tester.getSize(find.byKey(key)).height;
 
   late ProviderContainer container;
-  setUp(() => container = ProviderContainer());
-  tearDown(() => container.dispose());
+  setUp(() => container = testContainer());
 
   testWidgets('open panes share the height evenly, a drag moves the share '
       'and keeps it', (tester) async {

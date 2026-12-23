@@ -13,6 +13,7 @@ import 'package:fide/widget_services/widget_tree_view.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
 import 'package:fide/widgets/empty_label.dart';
+import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/split_pane.dart';
@@ -82,9 +83,7 @@ class _WidgetsPane extends ConsumerWidget {
     return SectionPanel(
       title: DebugPanes._widgetsTitle,
       isScrollable: true,
-      rightWidget: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tiny,
+      rightWidget: HeaderActions(
         children: [
           CompactToggleButton(
             icon: AppIcon.selectWidget,

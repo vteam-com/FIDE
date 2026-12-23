@@ -20,6 +20,7 @@ import 'package:path/path.dart' as p;
 
 import 'fake_code_formatter.dart';
 import 'fake_reference_finder.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
 
 /// Past the outline's debounce.
@@ -241,10 +242,9 @@ void main() {
   });
 
   test('rename needs an open project', () async {
-    final closed = ProviderContainer(
+    final closed = testContainer(
       overrides: [referenceFinderProvider.overrideWithValue(null)],
     );
-    addTearDown(closed.dispose);
     closed.listen(outlineControllerProvider(path), (_, _) {});
     final controller = closed.read(outlineControllerProvider(path).notifier);
 

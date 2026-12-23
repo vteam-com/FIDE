@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:http/http.dart' as http;
@@ -82,13 +83,7 @@ class ModelHttp {
       body: body,
       cancel: cancel,
     ).join('\n');
-    final Object? data;
-    try {
-      data = jsonDecode(text);
-    } on FormatException {
-      return null;
-    }
-    return data is Map<String, dynamic> ? data : null;
+    return jsonMapOf(text);
   }
 
   /// The JSON objects of the answer, one per line, as Ollama streams them;
@@ -143,7 +138,7 @@ class ModelHttp {
           AiStrings.serviceAnsweredStatusCodeErrorIn(
             service,
             response.statusCode,
-            _errorIn(_decoded(answer)) ?? answer,
+            _errorIn(jsonMapOf(answer)) ?? answer,
           ),
           isRetryable: _retryableStatuses.contains(response.statusCode),
         );
@@ -177,15 +172,6 @@ class ModelHttp {
     }
   }
 
-  /// The JSON value of [text], or null when it is none.
-  static Object? _decoded(String text) {
-    try {
-      return jsonDecode(text);
-    } on FormatException {
-      return null;
-    }
-  }
-
   /// The error message [data] reports, as Ollama does
   /// (`{"error": "…"}`); null when it reports none.
   static String? _errorIn(Object? data) => switch (data) {
@@ -198,8 +184,8 @@ class ModelHttp {
   /// throws it as a retryable [AiServiceException].
   Stream<Map<String, dynamic>> _objects(Stream<String> texts) async* {
     await for (final text in texts) {
-      final data = _decoded(text);
-      if (data is! Map<String, dynamic>) continue;
+      final data = jsonMapOf(text);
+      if (data == null) continue;
       final error = _errorIn(data);
       if (error != null) {
         throw AiServiceException('$service: $error', isRetryable: true);

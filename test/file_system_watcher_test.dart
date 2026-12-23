@@ -23,25 +23,16 @@ void main() {
   late int updates;
 
   setUp(() async {
-    // Resolved, as event paths are
-    root = Directory(
-      Directory.systemTemp
-          .createTempSync('fide_watch_')
-          .resolveSymbolicLinksSync(),
-    );
+    root = tempDir('fide_watch_');
     Directory(p.join(root.path, 'lib')).createSync();
     File(p.join(root.path, 'lib', 'main.dart')).writeAsStringSync('main\n');
     tree = await _reader.nodeFor(root);
     await _reader.loadTree(tree);
     updates = 0;
     watcher = FileSystemWatcher()..initialize(tree, () => updates++);
+    addTearDown(watcher.dispose);
     // Lets the watchers start before the test touches the disk
     await Future<void>.delayed(AppDuration.updateDebounce);
-  });
-
-  tearDown(() {
-    watcher.dispose();
-    root.deleteSync(recursive: true);
   });
 
   /// [tree]'s node at the path [relative] to the project, or null.

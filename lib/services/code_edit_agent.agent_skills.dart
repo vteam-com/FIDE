@@ -108,7 +108,9 @@ class AgentSkills {
       name: 'list_files',
       icon: '📂',
       description: 'Lists the files under a project folder, recursively.',
-      parameters: {'path': 'Folder relative to the project root, or "."'},
+      parameters: {
+        DataKeys.path: 'Folder relative to the project root, or "."',
+      },
       run: (args) => _tools.listFiles(_argument(args, DataKeys.path)),
     ),
     AiSkill(
@@ -122,7 +124,7 @@ class AgentSkills {
       name: 'read_file',
       icon: '👓',
       description: AiStrings.readFileTool,
-      parameters: {'path': AiStrings.toolPathParameter},
+      parameters: {DataKeys.path: AiStrings.toolPathParameter},
       optionalParameters: {
         'start_line': 'First line to return, from 1; the default',
       },
@@ -135,7 +137,7 @@ class AgentSkills {
       name: 'outline_file',
       icon: '🗂️',
       description: AiStrings.outlineFileTool,
-      parameters: {'path': 'Dart file relative to the project root'},
+      parameters: {DataKeys.path: 'Dart file relative to the project root'},
       run: (args) => _tools.outlineFile(_argument(args, DataKeys.path)),
     ),
     AiSkill(
@@ -220,9 +222,7 @@ class AgentSkills {
       name: 'find_declaration',
       icon: '🎯',
       description: AiStrings.findDeclarationTool,
-      parameters: {
-        'name': 'Name of a class, function, method or field, or Type.member',
-      },
+      parameters: {DataKeys.name: AiStrings.toolDeclarationParameter},
       run: (args) => _tools.findDeclaration(_argument(args, DataKeys.name)),
     ),
   ];
@@ -234,7 +234,7 @@ class AgentSkills {
       icon: '✏️',
       description: AiStrings.replaceInFileTool,
       parameters: {
-        'path': AiStrings.toolPathParameter,
+        DataKeys.path: AiStrings.toolPathParameter,
         'old_text': 'Exact text to replace, including whitespace',
         'new_text': 'Replacement text',
       },
@@ -254,7 +254,7 @@ class AgentSkills {
       icon: '✏️',
       description: 'Creates or overwrites a project file with new content.',
       parameters: {
-        'path': AiStrings.toolPathParameter,
+        DataKeys.path: AiStrings.toolPathParameter,
         'content': 'The complete new file content',
       },
       changesProject: true,
@@ -294,9 +294,7 @@ class AgentSkills {
     name: 'find_references',
     icon: '🔗',
     description: AiStrings.findReferencesTool,
-    parameters: {
-      'name': 'Name of a class, function, method or field, or Type.member',
-    },
+    parameters: {DataKeys.name: AiStrings.toolDeclarationParameter},
     run: (args) => _tools.findReferences(
       _argument(args, DataKeys.name),
       insights.findReferences,
@@ -309,7 +307,7 @@ class AgentSkills {
     name: 'diagnostics',
     icon: '🩺',
     description: AiStrings.diagnosticsTool,
-    parameters: {'path': AiStrings.toolScopeParameter},
+    parameters: {DataKeys.path: AiStrings.toolScopeParameter},
     run: (args) async {
       final path = _scopeOf(args);
       return AgentReports.diagnostics(
@@ -326,7 +324,7 @@ class AgentSkills {
     name: 'git_changes',
     icon: '🕘',
     description: AiStrings.gitChangesTool,
-    parameters: {'path': AiStrings.toolScopeParameter},
+    parameters: {DataKeys.path: AiStrings.toolScopeParameter},
     run: (args) async =>
         AgentReports.gitChanges(await insights.gitChanges(_scopeOf(args))),
   );
@@ -336,7 +334,9 @@ class AgentSkills {
     name: 'run_tests',
     icon: '🧪',
     description: AiStrings.runTestsTool,
-    parameters: {'path': 'Test file or folder, such as test/cart_test.dart'},
+    parameters: {
+      DataKeys.path: 'Test file or folder, such as test/cart_test.dart',
+    },
     run: (args) async =>
         AgentReports.testRun(await insights.runTests(_scopeOf(args))),
   );
@@ -352,19 +352,19 @@ class AgentSkills {
       icon: '🏷️',
       description: AiStrings.renameFileTool,
       parameters: {
-        'path': 'File or folder relative to the project root',
-        'new_path': 'Its new path, relative to the project root',
+        DataKeys.path: 'File or folder relative to the project root',
+        DataKeys.newPath: 'Its new path, relative to the project root',
       },
       changesProject: true,
       run: (args) async {
         final from = files.resolve(_argument(args, DataKeys.path));
-        final to = files.resolve(_argument(args, 'new_path'));
+        final to = files.resolve(_argument(args, DataKeys.newPath));
         final written = await renameFile(from, to);
         final others = written
             .where((path) => path != to && !p.isWithin(to, path))
             .length;
-        return 'Renamed ${p.relative(from, from: files.root)} to '
-            '${p.relative(to, from: files.root)}'
+        return 'Renamed ${ProjectPaths(files.root).relativeOf(from)} to '
+            '${ProjectPaths(files.root).relativeOf(to)}'
             '${others == 0 ? '; no other file imports it.' : ', and pointed the imports of $others other files at it.'}';
       },
     );
@@ -380,22 +380,22 @@ class AgentSkills {
       icon: '🏷️',
       description: AiStrings.renameSymbolTool,
       parameters: {
-        'name': 'Name of a class, function, method or field, or Type.member',
-        'new_name': 'Its new name',
+        DataKeys.name: AiStrings.toolDeclarationParameter,
+        DataKeys.newName: 'Its new name',
       },
       optionalParameters: {
-        'path': 'Dart file declaring it, when several files declare the name',
+        DataKeys.path:
+            'Dart file declaring it, when several files declare the name',
       },
       changesProject: true,
       run: (args) => DeclarationRename(_tools.files, renameSymbol).rename(
         _argument(args, DataKeys.name),
-        _argument(args, 'new_name'),
+        _argument(args, DataKeys.newName),
         path: switch (args[DataKeys.path]) {
           null => null,
-          final path => p.relative(
-            _tools.files.resolve('$path'),
-            from: _tools.files.root,
-          ),
+          final path => ProjectPaths(
+            _tools.files.root,
+          ).relativeOf(_tools.files.resolve('$path')),
         },
       ),
     );
@@ -439,10 +439,12 @@ class AgentSkills {
           'Has FIDE do a whole-project fix itself, faster and safer than '
           'editing files: ${[for (final fix in fixes) '${fix.name} ${fix.purpose}'].join('; ')}. '
           'Returns what it changed and what it left for you.',
-      parameters: {'name': 'One of ${fixes.map((fix) => fix.name).join(', ')}'},
+      parameters: {
+        DataKeys.name: 'One of ${fixes.map((fix) => fix.name).join(', ')}',
+      },
       changesProject: true,
       run: (args) {
-        final name = _argument(args, 'name');
+        final name = _argument(args, DataKeys.name);
         final fix = fixes.where((fix) => fix.name == name).firstOrNull;
         if (fix == null) throw FormatException('Unknown quick fix "$name"');
         return runQuickFix(fix);
@@ -463,8 +465,7 @@ class AgentSkills {
   /// project root, normalized, `.` for all of it.
   ///
   /// Throws a [FormatException] when it lies outside the project.
-  String _scopeOf(Map<String, dynamic> arguments) => p.relative(
-    _tools.files.resolve(_argument(arguments, DataKeys.path)),
-    from: _tools.files.root,
-  );
+  String _scopeOf(Map<String, dynamic> arguments) => ProjectPaths(
+    _tools.files.root,
+  ).relativeOf(_tools.files.resolve(_argument(arguments, DataKeys.path)));
 }

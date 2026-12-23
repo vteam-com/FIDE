@@ -1,15 +1,9 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/panels/center/editor/editor_navigator.dart';
-import 'package:fide/services/reference_finder.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A reference finder never reached: the file is no Dart file.
-class _UnusedFinder implements ReferenceFinder {
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName}');
-}
+import 'fake_reference_finder.dart';
 
 void main() {
   late CodeForgeController code;
@@ -42,13 +36,15 @@ void main() {
   });
 
   test('openDefinition reads Dart files only', () async {
+    final finder = FakeReferenceFinder();
     expect(
       await navigator.openDefinition(
-        _UnusedFinder(),
+        finder,
         '/p/README.md',
         <T>(_) => throw UnimplementedError(),
       ),
       'Go to Definition reads Dart files only',
     );
+    expect(finder.asked, isEmpty);
   });
 }

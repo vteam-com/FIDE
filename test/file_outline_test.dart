@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notifier_container.dart';
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
@@ -21,10 +22,8 @@ void main() {
   setUp(() {
     path = '${folder().path}/notes.md';
     File(path).writeAsStringSync('# First\n');
-    container = ProviderContainer();
+    container = testContainer();
   });
-
-  tearDown(() => container.dispose());
 
   /// Opens the notes in the editor, then shows [child].
   Future<void> pump(WidgetTester tester, Widget child) async {

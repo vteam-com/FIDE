@@ -58,7 +58,8 @@ class FakeGitDiffStatsReader extends GitDiffStatsReader {
   ) async => GitChangeStats.none;
 }
 
-/// A repository whose staged changes diff as [staged].
+/// A repository whose staged changes diff as [staged], and whose HEAD
+/// holds [headText] for any file.
 class FakeGitDiffs extends GitDiffs {
   /// Creates the diffs answering [staged].
   FakeGitDiffs({this.staged = ''}) : super(_unusedRunner);
@@ -66,8 +67,21 @@ class FakeGitDiffs extends GitDiffs {
   /// The staged changes' diff.
   final String staged;
 
+  /// What HEAD holds of any file, or null when it's not committed.
+  String? headText;
+
   @override
   Future<String> stagedDiff(String path) async => staged;
+
+  @override
+  Future<({String oldText, String newText})?> diffAgainstHead(
+    String filePath, {
+    String? newText,
+  }) async {
+    final oldText = headText;
+    if (oldText == null) return null;
+    return (oldText: oldText, newText: newText!);
+  }
 }
 
 /// Overrides answering the Git panel of a repository whose status

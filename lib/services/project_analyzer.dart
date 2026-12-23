@@ -78,7 +78,7 @@ class ProjectAnalyzer {
         final extension = fileExtensionOf(entity.path);
         fileStats[extension] = (fileStats[extension] ?? 0) + 1;
       } else if (entity is Directory) {
-        final relative = p.relative(entity.path, from: projectPath);
+        final relative = ProjectPaths(projectPath).relativeOf(entity.path);
         final category = p.split(relative).first;
         if (_trackedTopLevelDirectories.contains(category)) {
           structure[category] = (structure[category] ?? 0) + 1;

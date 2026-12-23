@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fide/constants/constants.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/task_durations_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 
 void main() {
@@ -15,9 +15,8 @@ void main() {
 
   /// A container with the project at [projectPath] open.
   ProviderContainer open(String projectPath) {
-    final container = ProviderContainer();
+    final container = testContainer();
     openProjectAt(container, projectPath);
-    addTearDown(container.dispose);
     return container;
   }
 
@@ -26,10 +25,7 @@ void main() {
       '${PrefKeys.taskDurationsPrefix}/a': jsonEncode({'log/clean': 4000}),
     });
     final prefs = Completer<SharedPreferences>();
-    final container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWith((_) => prefs.future)],
-    );
-    addTearDown(container.dispose);
+    final container = prefsContainer(prefs: prefs.future);
     openProjectAt(container, '/a');
 
     const took = Duration(seconds: 90);

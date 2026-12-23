@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -82,8 +81,7 @@ void main() {
 
   test('the accessible folders are the recent ones that exist', () async {
     final folders = makeFolders(2);
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final recent = container.read(mruFoldersProvider.notifier);
     await recent.touch(folders[0]);
     await recent.touch('${root().path}/gone');

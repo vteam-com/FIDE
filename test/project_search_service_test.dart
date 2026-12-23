@@ -12,18 +12,15 @@ void main() {
   late Directory lib;
 
   setUp(() {
-    lib = Directory.systemTemp.createTempSync('fide_search_');
+    lib = tempDir('fide_search_');
     File(p.join(lib.path, 'a.dart')).writeAsStringSync('foo\nfood Foo\n');
     writeFile(p.join(lib.path, 'src', 'b.dart'), 'no match\nfoo\n');
   });
 
-  tearDown(() => lib.deleteSync(recursive: true));
-
   const service = diskSearch;
 
   test('searches several folders and merges the hits', () async {
-    final tests = Directory.systemTemp.createTempSync('fide_search_tests_');
-    addTearDown(() => tests.deleteSync(recursive: true));
+    final tests = tempDir('fide_search_tests_');
     File(p.join(tests.path, 'c_test.dart')).writeAsStringSync('foo here\n');
 
     final hits = await service.searchFolders(

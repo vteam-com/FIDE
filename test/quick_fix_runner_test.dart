@@ -8,9 +8,9 @@ import 'package:fide/providers/app_providers.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:fide/services/quick_fix_runner.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
 import 'test_files.dart';
 
 /// A handler asking to confirm [message] and recording its requests.
@@ -51,8 +51,7 @@ void main() {
   });
 
   test('every quick fix has a handler', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
 
     expect(
       container.read(quickFixHandlersProvider).keys,
@@ -70,8 +69,7 @@ void main() {
 
   test('runs a fix through its handler with a fresh analysis', () async {
     final handler = _RecordingHandler('Sort every file?');
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final runner = QuickFixRunner(
       review: const CodeReview(),
       strings: container.read(stringFixerProvider),
@@ -108,8 +106,7 @@ void main() {
 
   test('reuses the latest analysis of the current files', () async {
     final handler = _RecordingHandler('Sort every file?');
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+    final container = testContainer();
     final review = _CountingReview();
     final metrics = await const CodeReview().analyze(project().path);
     fcheck.ProjectMetrics? latest;
