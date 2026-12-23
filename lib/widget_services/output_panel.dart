@@ -9,7 +9,6 @@ import 'package:fide/models/output_severity.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
@@ -17,6 +16,7 @@ import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/line_blocks_selection_delegate.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/quick_fix_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter/gestures.dart';
@@ -28,9 +28,10 @@ part 'output_panel.line_block.dart';
 
 /// Command output in a collapsible section, its lines in the order they
 /// came, errors and warnings in their colors, with Copy, Wrap and Clear in
-/// its header, led by Fix Build when the output is a failed build's, or
-/// by Fix Errors when it shows other errors, such as a failed test's or
-/// an exception the running app threw.
+/// its header, led by its [fix]: Fix Build when the output is a failed
+/// build's, Fix Errors when it shows other errors, such as a failed
+/// test's or an exception the running app threw, Fix for what
+/// `dart analyze` found; a [count] badges the header.
 ///
 /// Its errors and warnings ([OutputEntries]) can be shown alone, each
 /// with the lines continuing it and Show in Context, which shows it among
@@ -52,6 +53,7 @@ class OutputPanel extends ConsumerStatefulWidget {
     this.failed = false,
     required this.onClear,
     this.fix,
+    this.count,
   }) : log = null;
 
   /// Creates a section titled [title] showing the lines of [log], such as
@@ -64,8 +66,13 @@ class OutputPanel extends ConsumerStatefulWidget {
     this.failed = false,
     required this.onClear,
     this.fix,
+    this.count,
   }) : text = '',
        errorLines = const {};
+
+  /// What the output found, such as `dart analyze`'s diagnostics, as the
+  /// header's badge; none when null.
+  final int? count;
 
   /// The indexes of the lines of [text] that came as errors (stderr).
   final Set<int> errorLines;
@@ -80,8 +87,9 @@ class OutputPanel extends ConsumerStatefulWidget {
   /// the text, which hides the section until there is output again.
   final VoidCallback onClear;
 
-  /// The fix the header's AI button offers: Fix Build for a failed
-  /// build, Fix Errors for other errors; no button when null.
+  /// The fix the header's button offers: the AI's Fix Build for a failed
+  /// build or Fix Errors for other errors, or a fix code makes; no button
+  /// when null.
   final OutputFix? fix;
 
   /// The log shown, in place of [text]; null when [text] is.
@@ -183,15 +191,18 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
     final filter = _shownFilter;
     return SectionPanel(
       title: widget.title,
+      count: widget.count,
       isExpanded: widget.isExpanded,
       rightWidget: HeaderActions(
         children: [
           ?_buildFilters(filter),
           if (widget.fix case final fix?)
-            AiButton(
+            QuickFixButton(
+              icon: AppIcon.fix,
               label: fix.label,
-              onPressed: fix.onPressed,
+              usesAi: fix.usesAi,
               besideQuickFix: false,
+              onPressed: fix.onPressed,
             ),
           CopyButton(text: () => _shownText(filter)),
           CompactToggleButton(
