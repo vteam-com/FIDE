@@ -266,6 +266,11 @@ enum QuickFix {
     for (final fix in values) ...fix.dartCodes,
   };
 
+  /// Which of [codes] no fix of their own claims ([claimedDartCodes]),
+  /// left to [applyDartFixes].
+  static Set<String> unclaimedAmong(Set<String> codes) =>
+      codes.difference(claimedDartCodes);
+
   /// fCheck's localization problems the fix solves, such as `missing`;
   /// none for fixes not working on ARB keys.
   final Set<String> localizationProblems;

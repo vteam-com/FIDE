@@ -73,6 +73,9 @@ class DataKeys {
   /// The `gc` command of `pub cache`, pruning the pub cache.
   static const String gc = 'gc';
 
+  /// The `get` command of pub.
+  static const String get = 'get';
+
   /// The `gen-l10n` command of flutter, generating the localizations.
   static const String genL10n = 'gen-l10n';
 

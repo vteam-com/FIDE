@@ -134,6 +134,27 @@ class ProjectMaintenanceService {
     return setup.package;
   }
 
+  /// Adds or pins the packages [names] of the project at [projectPath],
+  /// as `pub add` names them (`dev:lints` for a dev dependency), each to
+  /// the version it resolves, then gets the dependencies; a package
+  /// already declared, such as with `any`, gets the resolved version's
+  /// caret constraint. Throws as [upgrade] does.
+  Future<void> addDependencies(String projectPath, List<String> names) =>
+      _runChecked(FlutterSdk.executable, [
+        DataKeys.pub,
+        DataKeys.add,
+        ...names,
+      ], workingDirectory: projectPath);
+
+  /// Gets the dependencies of the project at [projectPath] as its
+  /// pubspec.yaml declares them, such as once it was put back. Throws as
+  /// [upgrade] does.
+  Future<void> getDependencies(String projectPath) => _runChecked(
+    FlutterSdk.executable,
+    [DataKeys.pub, DataKeys.get],
+    workingDirectory: projectPath,
+  );
+
   /// Removes the dependencies [names] from the pubspec.yaml of the project
   /// at [projectPath], direct and dev ones alike, then runs `flutter pub
   /// get`; pubspec.yaml is put back as it was when pub fails.
@@ -180,7 +201,7 @@ class ProjectMaintenanceService {
     try {
       await _runChecked(FlutterSdk.executable, [
         DataKeys.pub,
-        'get',
+        DataKeys.get,
       ], workingDirectory: projectPath);
     } on MaintenanceException {
       if (original case final original?) {

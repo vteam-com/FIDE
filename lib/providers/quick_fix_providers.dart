@@ -5,6 +5,7 @@ import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/analyzer_fixer.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/color_contrast_fixer.dart';
@@ -139,9 +140,8 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       ref.read(dartFixerProvider),
       QuickFix.removeUnusedImports,
     ),
-    QuickFix.applyDartFixes: DartFixHandler(
-      ref.read(dartFixerProvider),
-      QuickFix.applyDartFixes,
+    QuickFix.applyDartFixes: ApplyDartFixesHandler(
+      ref.read(analyzerFixerProvider),
     ),
     QuickFix.fixContrast: FixContrastHandler(
       ref.read(colorContrastAnalyzerProvider),
@@ -179,6 +179,19 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     ),
   };
 });
+
+/// Provides the [AnalyzerFixer] behind Apply Dart Fixes.
+final analyzerFixerProvider = Provider<AnalyzerFixer>(
+  (ref) => AnalyzerFixer(
+    fixer: ref.read(dartFixerProvider),
+    analyzer: ref.read(dartAnalyzerProvider),
+    maintenance: ref.read(projectMaintenanceServiceProvider),
+    // Read when it runs: the resolution is the open project's
+    resolved: () => ref.read(referenceFinderProvider),
+    walker: ref.read(projectFileWalkerProvider),
+    formatter: ref.read(codeFormatterProvider),
+  ),
+);
 
 /// Provides the [QuickFixRunner] behind the issue dialogs' quick fixes and
 /// the AI's `run_quick_fix` hook.

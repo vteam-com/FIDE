@@ -15,10 +15,10 @@ class ProjectCommand {
   /// The `pub` subcommands managing a project's dependencies: not
   /// `publish`, `global` or `cache`, which reach beyond the project.
   static const List<String> _pubCommands = [
-    'get',
+    DataKeys.get,
     'upgrade',
     'downgrade',
-    'add',
+    DataKeys.add,
     'remove',
     'outdated',
     'deps',

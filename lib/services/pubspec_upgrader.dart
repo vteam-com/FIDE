@@ -33,6 +33,30 @@ abstract final class PubspecUpgrader {
     return (yaml: editor.toString(), upgraded: upgraded);
   }
 
+  /// The constraint that accepts any version, such as the one `dart fix`
+  /// writes for a package it adds.
+  static const String anyVersion = 'any';
+
+  /// The prefix of `pub add` adding a dev dependency, as in `dev:lints`.
+  static const String devPrefix = 'dev:';
+
+  /// The packages [after] declares with [anyVersion] that [before] did not
+  /// declare so, such as those `dart fix` adds, as `pub add` names them
+  /// to pin each one to the version it resolves: a dev dependency
+  /// prefixed with [devPrefix].
+  static List<String> addedUnpinned(String before, String after) {
+    final was = Pubspec.parse(before);
+    final now = Pubspec.parse(after);
+    bool isNew(Map<String, Object?> old, MapEntry<String, Object?> entry) =>
+        entry.value == anyVersion && old[entry.key] != anyVersion;
+    return [
+      for (final entry in now.dependencies.entries)
+        if (isNew(was.dependencies, entry)) entry.key,
+      for (final entry in now.devDependencies.entries)
+        if (isNew(was.devDependencies, entry)) '$devPrefix${entry.key}',
+    ];
+  }
+
   /// [pubspecYaml] without the direct and dev dependencies [names],
   /// keeping its formatting and comments.
   ///

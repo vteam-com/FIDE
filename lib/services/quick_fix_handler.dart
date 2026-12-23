@@ -14,6 +14,7 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/string_review.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/models/widget_state_issues.dart';
+import 'package:fide/services/analyzer_fixer.dart';
 import 'package:fide/services/arb_key_remover.dart';
 import 'package:fide/services/arb_migrator.dart';
 import 'package:fide/services/arb_translator.dart';
@@ -36,6 +37,7 @@ import 'package:fide/services/string_fixer.dart';
 import 'package:path/path.dart' as p;
 
 part 'quick_fix_handler.add_lint_rules_handler.dart';
+part 'quick_fix_handler.apply_dart_fixes_handler.dart';
 part 'quick_fix_handler.dart_fix_handler.dart';
 part 'quick_fix_handler.fix_contrast_handler.dart';
 part 'quick_fix_handler.fix_states_handler.dart';

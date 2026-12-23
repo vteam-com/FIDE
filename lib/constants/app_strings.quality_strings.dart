@@ -70,6 +70,24 @@ class QualityStrings {
   /// report.
   static const String applyingDartFixes = 'Applying dart fix…';
 
+  /// The `Running dart analyze…` text: Apply Dart Fixes' first and last
+  /// step.
+  static const String runningDartAnalyze = 'Running dart analyze…';
+
+  /// The `Completing what dart fix skipped…` text: Apply Dart Fixes' step
+  /// finishing the migrations dart fix leaves half done.
+  static const String completingDartFixes = 'Completing what dart fix skipped…';
+
+  /// The `Pinning {packages}…` text: Apply Dart Fixes' step pinning the
+  /// packages dart fix added with any.
+  static String pinningPackages(String packages) => 'Pinning $packages…';
+
+  /// The `Not applied, every file is as it was: dart fix would leave
+  /// {errors} more, such as {first}` text, given its values.
+  static String dartFixWouldAddErrors(String errors, String first) =>
+      'Not applied, every file is as it was: dart fix would leave $errors '
+      'more, such as $first';
+
   /// The `The project already turns on lint rules` text: Add Lint Rules
   /// found nothing to do.
   static const String projectLintsAlready =
@@ -650,6 +668,10 @@ class QualityStrings {
 
   /// The `dart fix fixed {files}` text, given its values.
   static String dartFixFixedFiles(String files) => 'dart fix fixed $files';
+
+  /// The `{issues} left` text: what `dart analyze` still reports once a fix
+  /// ran, given its count.
+  static String issuesLeft(String issues) => '$issues left';
 
   /// The `No dead code` text.
   static const String noDeadCode = 'No dead code';
