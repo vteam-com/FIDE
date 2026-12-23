@@ -7,6 +7,7 @@ import 'package:fide/panels/center/center_panel.dart';
 import 'package:fide/panels/left/left_panel.dart';
 import 'package:fide/panels/right/right_panel.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/badge_sources.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/recent_files_notifier.dart';
 import 'package:fide/providers/settable.dart';
@@ -120,6 +121,10 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
     ref.listen<bool>(projectLoadedProvider, (_, loaded) {
       if (loaded) _reopenLastFile();
     });
+
+    // Every tab's badge tells the project's state without its tab opened:
+    // its work starts once the user pauses
+    ref.listen(badgeSourcesProvider, (_, _) {});
 
     ref.listen<FileSystemItem?>(selectedFileProvider, (_, next) {
       if (next != null && next.path != _lastSelectedFilePath) {

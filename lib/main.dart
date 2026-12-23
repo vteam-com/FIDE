@@ -27,6 +27,7 @@ import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/app_title_bar.dart';
 import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/user_activity_listener.dart';
 import 'package:fide/widgets/zoomed_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
@@ -154,7 +155,7 @@ class _FIDEState extends ConsumerState<FIDE> {
                     ],
                   );
                 },
-                child: _buildContent(),
+                child: UserActivityListener(child: _buildContent()),
               ),
             ),
           ),

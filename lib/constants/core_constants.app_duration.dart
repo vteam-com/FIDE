@@ -63,6 +63,11 @@ class AppDuration {
   /// save and the tree update it causes read it once.
   static const Duration saveBurstPause = Duration(milliseconds: 500);
 
+  /// How long the user's keys, clicks and pointer moves must pause before
+  /// the work a side panel tab's badge counts starts in the background,
+  /// so it never competes with the UI while the user works.
+  static const Duration interactionPause = Duration(seconds: 1);
+
   /// How long a task's outcome waits for the project's quality to be
   /// analyzed again after the task's saves, before it takes the score as
   /// it is: a few times [saveBurstPause], after which the analyses have

@@ -1,9 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/test_view.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
+import 'package:fide/providers/panel_tab_badges.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/services/test_runner.dart';
@@ -44,11 +44,7 @@ class TestPanel extends ConsumerWidget {
           values: TestView.values,
           selected: shown,
           count: (view) => switch (view) {
-            TestView.quality => ref.watch(
-              projectQualityProvider.select(
-                (quality) => quality?.issues.length ?? 0,
-              ),
-            ),
+            TestView.quality => ref.watch(qualityIssueCountProvider),
             TestView.tests => 0,
             TestView.coverage => ref.watch(
               coverageProvider.select(

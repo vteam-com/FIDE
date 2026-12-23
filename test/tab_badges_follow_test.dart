@@ -50,6 +50,15 @@ void main() {
     expect(container.read(gitChangeCountProvider), 1);
   });
 
+  test('the Test badge never starts the quality analysis', () async {
+    container.listen(qualityIssueCountProvider, (_, _) {});
+    await Future<void>.delayed(Duration.zero);
+
+    expect(container.read(qualityIssueCountProvider), 0);
+    expect(container.read(projectQualityProvider.exists), isFalse);
+    expect(container.read(projectOverviewProvider.exists), isFalse);
+  });
+
   test('the Strings badge never starts the spelling check', () async {
     container.listen(stringsTabCountProvider, (_, _) {});
     await Future<void>.delayed(Duration.zero);

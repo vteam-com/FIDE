@@ -39,6 +39,7 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
   PanelTabSpec(
     LeftPanelTab.test,
     build: () => ProjectScoped((path) => TestPanel(projectPath: path)),
+    badge: qualityIssueCountProvider,
     busy: _testBusy,
   ),
   PanelTabSpec(

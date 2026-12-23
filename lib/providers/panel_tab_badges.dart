@@ -1,3 +1,4 @@
+import 'package:fide/models/project_quality.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/git_repo_controller.dart';
@@ -33,4 +34,14 @@ final gitPendingPushProvider = Provider<bool>(
 /// flagged on the Git tab; zero without a project or a repository.
 final gitChangeCountProvider = Provider<int>(
   (ref) => _followRepo(ref, (repo) => repo.status.changedFileCount, none: 0),
+);
+
+/// How many quality issues the Test tab's Quality view lists: the Test
+/// tab's badge and its Quality sub tab's count, so both tell the same
+/// number; followed, so the badge never starts the analyses (zero until
+/// they ran).
+final qualityIssueCountProvider = follow(
+  projectQualityProvider,
+  (ProjectQuality? quality) => quality?.issues.length ?? 0,
+  none: 0,
 );
