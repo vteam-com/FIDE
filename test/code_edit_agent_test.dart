@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/git_changes.dart';
@@ -126,6 +127,24 @@ void main() {
     expect(toolResults(model).last['content'], 'Build succeeded.');
     // Tracing build errors needs the model to think
     expect(model.thinks, everyElement(isTrue));
+  });
+
+  test('Fix Build reads the errors alone, and where they lie', () async {
+    const root = _MemoryFileStore.rootPath;
+    final model = FakeChatModel(chatReplies: [answer('Nothing to change.')]);
+
+    await agentOf(model).fixBuild(
+      '$root/macos/Runner.xcodeproj: error: Command CodeSign failed\n'
+          '#0      throwToolExit (package:flutter_tools/src/base/common.dart:36:3)\n'
+          '<asynchronous suspension>',
+      '',
+    );
+
+    final request = model.chats.single.last['content'] as String;
+    expect(request, contains('macos/Runner.xcodeproj: error: Command'));
+    expect(request, isNot(contains(root)));
+    expect(request, isNot(contains('throwToolExit')));
+    expect(request, contains(AiStrings.aiBuildErrorsIn('macos')));
   });
 
   test('cancel stops the agent before its next model request', () async {

@@ -5,6 +5,7 @@ library;
 import 'package:fide/providers/platform_service_providers.dart';
 import 'package:fide/services/app_icon_fixer.dart';
 import 'package:fide/services/build_artifacts_inspector.dart';
+import 'package:fide/services/build_fixer.dart';
 import 'package:fide/services/cocoa_pods_migrator.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_analyzer.dart';
@@ -34,6 +35,11 @@ final projectCommandServiceProvider = Provider<ProjectCommandService>(
     ref.watch(projectFileWalkerProvider),
     () => ref.read(bundledDartProvider.future),
   ),
+);
+
+/// Runs the fixes of the failed builds whose cause code knows.
+final buildFixerProvider = Provider<BuildFixer>(
+  (ref) => BuildFixer(ref.watch(processRunnerProvider)),
 );
 
 /// Provides the [FlutterBuildService] that runs build, clean and pod commands.

@@ -69,9 +69,24 @@ class AiStrings {
   static const String aiOutOfSteps =
       'You are out of steps: answer the question now from the files you have read. Call no more tools, and claim nothing about files you did not read.';
 
-  /// The `You fix broken Flutter/Dart builds by editing the project with the tools you are given. Read each file before you change it, make the smallest change that fixes the root cause, then call check_build. Repeat until the build succeeds, then reply with a short summary of what you changed. Paths are relative to the project root.` text.
+  /// The system prompt of the AI's Fix Build: it edits the project until
+  /// the build succeeds, and changes nothing when the cause lies outside
+  /// the project's files, saying what the user must do instead.
   static const String aiFixBuildSystem =
-      'You fix broken Flutter/Dart builds by editing the project with the tools you are given. Read each file before you change it, make the smallest change that fixes the root cause, then call check_build. Repeat until the build succeeds, then reply with a short summary of what you changed. Paths are relative to the project root.';
+      'You fix broken Flutter/Dart builds by editing the project with the tools you are given. Read each file before you change it, make the smallest change that fixes the root cause, then call check_build. Repeat until the build succeeds, then reply with a short summary of what you changed. When the cause lies outside the project\'s files, such as a signing certificate, an account, a missing tool or the network, change no file: reply with what the user must do. Paths are relative to the project root.';
+
+  /// What the AI's Fix Build is told when the errors come from the
+  /// platform project in [folder], such as `macos`, not from Dart code.
+  static String aiBuildErrorsIn(String folder) =>
+      'These errors come from the $folder platform project, not from Dart '
+      'code: look for their cause in $folder/.\n\n';
+
+  /// The AI panel's reply, written by code, to Fix Build on a failure
+  /// whose cause code knows and fixes: its [reason], then the console's
+  /// fix button [fix] to press.
+  static String aiBuildFixedByCode(String reason, String fix) =>
+      '$reason No code change fixes that: press $fix above the build\'s '
+      'output, which does it.';
 
   /// The `Checks the project for compile errors and returns them, or says the build succeeded.` text.
   static const String checkBuildTool =

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_status.dart';
+import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/command_runs.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/models/output_log.dart';
@@ -26,6 +27,16 @@ part 'command_runner.build_narration.dart';
 /// model. Owned by [commandRunnerProvider] ([CommandRuns.buildErrors]).
 final lastBuildErrorsProvider = Provider<String>(
   (ref) => ref.watch(commandRunnerProvider.select((runs) => runs.buildErrors)),
+);
+
+/// The last failed build's errors ([lastBuildErrorsProvider]) read by
+/// code ([BuildFailure.read]), paths relative to the open project: read
+/// once per failure, for the console's fix and the AI's Fix Build.
+final lastBuildFailureProvider = Provider<BuildFailure>(
+  (ref) => BuildFailure.read(
+    ref.watch(lastBuildErrorsProvider),
+    projectPath: ref.watch(currentProjectPathProvider),
+  ),
 );
 
 /// The panel actions' runs, which outlive the panels: switching tabs keeps

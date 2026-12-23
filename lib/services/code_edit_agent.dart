@@ -7,6 +7,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/agent_message.dart';
+import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/code_declaration_kind.dart';
 import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
@@ -244,22 +245,30 @@ class CodeEditAgent {
   ///
   /// Throws an [AiServiceException] when the model can't be reached, and
   /// an [AiCancelledException] after [cancel].
-  Future<String> fixBuild(String errors, String notes) => _run(
-    AgentTask(
-      system: AiStrings.aiFixBuildSystem,
-      conversation: [
-        AgentMessage.user(
-          'Build errors:\n'
-          '${errors.truncated(AppMetric.aiBuildErrorChars)}\n\n$notes',
-        ),
-      ],
-      stoppedMessage:
-          'Stopped after ${AppMetric.aiMaxToolRounds} steps without a '
-          'passing build.',
-      skills: skills.of(edits: true),
-      think: true,
-      maxTokens: AppMetric.aiEditMaxTokens,
-    ),
+  Future<String> fixBuild(String errors, String notes) {
+    // The errors alone, without the tool's stack trace and warnings, and
+    // where they lie when no Dart file shows them
+    final failure = BuildFailure.read(errors, projectPath: projectPath);
+    return _run(_fixBuildTask(failure, notes));
+  }
+
+  /// The task fixing the build that failed with [failure], with the
+  /// user's [notes].
+  AgentTask _fixBuildTask(BuildFailure failure, String notes) => AgentTask(
+    system: AiStrings.aiFixBuildSystem,
+    conversation: [
+      AgentMessage.user(
+        'Build errors:\n'
+        '${failure.errors.truncated(AppMetric.aiBuildErrorChars)}\n\n'
+        '${failure.whereNote}$notes',
+      ),
+    ],
+    stoppedMessage:
+        'Stopped after ${AppMetric.aiMaxToolRounds} steps without a '
+        'passing build.',
+    skills: skills.of(edits: true),
+    think: true,
+    maxTokens: AppMetric.aiEditMaxTokens,
   );
 
   /// Runs the tool loop of [task]: sends its system prompt and

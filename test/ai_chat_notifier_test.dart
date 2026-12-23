@@ -148,6 +148,30 @@ void main() {
     expect(container.read(lastBuildErrorsProvider), isEmpty);
   });
 
+  test('Fix Build on a cause code fixes answers by code, no model', () async {
+    const root = '/projects/cards';
+    openProjectAt(container, root);
+    container
+        .read(commandRunnerProvider.notifier)
+        .reportBuildErrors(
+          '$root/macos/Runner.xcodeproj: error: No Accounts: Add a new '
+          'account in Accounts settings.',
+        );
+
+    await container
+        .read(aiChatProvider.notifier)
+        .send('', action: AiAction.fixBuild);
+
+    expect(model.prompts, isEmpty);
+    expect(
+      container.read(aiChatProvider).messages.last.content,
+      AiStrings.aiBuildFixedByCode(
+        RunStrings.xcodeAccountMissingReason,
+        RunStrings.openInXcode,
+      ),
+    );
+  });
+
   test('shows the reply as it streams in, until it lands', () async {
     final release = Completer<void>();
     final streaming = StreamingChatModel(

@@ -3,9 +3,13 @@ import 'dart:async';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/build_failure.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/build_fixer.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/widget_services/command_action_buttons.dart';
 import 'package:fide/widget_services/command_output.dart';
@@ -13,11 +17,14 @@ import 'package:fide/widget_services/output_panel.dart';
 import 'package:fide/widgets/ai_button.dart';
 import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/panel_action.dart';
+import 'package:fide/widgets/primary_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_chat_model.dart';
+import 'fake_process_runner.dart';
 import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
@@ -35,10 +42,13 @@ void main() {
     WidgetTester tester, {
     bool reportsBuildErrors = false,
     FakeChatModel? model,
+    FlutterPlatform? platform,
+    List<Override> overrides = const [],
   }) async {
     final container = testContainer(
       overrides: [
         chatModelProvider.overrideWithValue(model ?? FakeChatModel()),
+        ...overrides,
       ],
     );
     await pumpApp(
@@ -59,7 +69,11 @@ void main() {
                 ),
               ],
             ),
-            const CommandOutput(logKey: _log, errorSource: _source),
+            CommandOutput(
+              logKey: _log,
+              errorSource: _source,
+              platform: platform,
+            ),
           ],
         ),
       ),
@@ -140,6 +154,77 @@ void main() {
     expect(chat.action, AiAction.fixBuild);
     expect(chat.messages.first.content, AiAction.fixBuild.label);
     expect(model.prompts.single, contains(error));
+  });
+
+  const root = '/projects/cards';
+
+  /// Fails a macOS build on a provisioning profile missing the signing
+  /// certificate, then presses the fix the console offers in place of the
+  /// AI, run by [runner]; returns the container.
+  Future<ProviderContainer> pressUpdateSigning(
+    WidgetTester tester,
+    ScriptedProcessRunner runner,
+  ) async {
+    final (container, output, exit) = await start(
+      tester,
+      reportsBuildErrors: true,
+      platform: FlutterPlatform.macos,
+      overrides: [
+        currentProjectPathProvider.overrideWith((_) => root),
+        buildFixerProvider.overrideWithValue(BuildFixer(runner)),
+      ],
+    );
+    output.onError(
+      '$root/macos/Runner.xcodeproj: error: Provisioning profile "Mac Team '
+      'Provisioning Profile: com.example.cards" doesn\'t include signing '
+      'certificate "Apple Development: Jane Doe (AB12CD34EF)".',
+    );
+    await finish(tester, exit, exitCode: 1);
+
+    expect(fixBuild, findsNothing);
+    final updateSigning = find.widgetWithText(
+      PrimaryButton,
+      RunStrings.updateSigning,
+    );
+    // The fixer looks for the Xcode workspace on disk
+    await tester.runAsync(() async {
+      await tester.tap(updateSigning.hitTestable());
+      await Future<void>.delayed(AppDuration.outputLogPublish);
+    });
+    await tester.pump(AppDuration.buildStatusResetDelay);
+    expect(runner.runs.single.first, 'xcodebuild');
+    expect(runner.runs.single, contains('-allowProvisioningUpdates'));
+    return container;
+  }
+
+  testWidgets('a failed build whose cause code knows offers its fix, no AI', (
+    tester,
+  ) async {
+    final container = await pressUpdateSigning(tester, ScriptedProcessRunner());
+
+    // Its success clears the failure, so nothing offers a fix any more
+    expect(container.read(lastBuildErrorsProvider), isEmpty);
+  });
+
+  testWidgets('a fix failing on another cause offers that one\'s fix', (
+    tester,
+  ) async {
+    // xcodebuild prints its errors on stdout, BUILD FAILED on stderr
+    final container = await pressUpdateSigning(
+      tester,
+      ScriptedProcessRunner(
+        exitCode: 65,
+        stdout:
+            '$root/macos/Runner.xcodeproj: error: No Accounts: Add a new '
+            'account in Accounts settings.',
+        stderr: '** BUILD FAILED **',
+      ),
+    );
+
+    expect(
+      container.read(lastBuildFailureProvider).cause,
+      BuildFailureCause.xcodeAccountMissing,
+    );
   });
 
   testWidgets('shows output and errors in one console, in order', (

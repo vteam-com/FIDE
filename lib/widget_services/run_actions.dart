@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/bottom_view.dart';
+import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
@@ -29,6 +30,10 @@ abstract final class RunActions {
   /// Prefix of each platform's log key.
   static const String _logKeyPrefix = 'execute_';
 
+  /// Names the action running a failed build's fix, before the
+  /// platform's name in its id.
+  static const String _fixAction = 'fix_build';
+
   /// Every action of the tab, for any platform.
   static final Set<String> ids = {
     _cleanId,
@@ -36,6 +41,7 @@ abstract final class RunActions {
       for (final build in platform.buildActions) build.id,
       platform.runActionId,
       platform.debugActionId,
+      platform.actionIdOf(_fixAction),
     ],
   };
 
@@ -146,6 +152,26 @@ abstract final class RunActions {
       errorPrefix: RunStrings.buildError,
     );
   }
+
+  /// Runs the fix code knows for [cause] of [platform]'s failed build, as
+  /// the console's fix button does, into the platform's log, as a build:
+  /// its errors, when it fails, are read again for the next fix.
+  static Future<void> fixBuild(
+    WidgetRef ref,
+    FlutterPlatform platform,
+    BuildFailureCause cause,
+  ) => _runProjectAction(
+    ref,
+    platform.actionIdOf(_fixAction),
+    platform,
+    startMessages: [RunStrings.fixingBuild(cause.fixLabel)],
+    command: (projectPath, output) =>
+        ref.read(buildFixerProvider).fix(projectPath, cause, platform, output),
+    successMessage: RunStrings.buildFixSucceeded(cause.fixLabel),
+    failureMessage: (exitCode) =>
+        RunStrings.buildFixFailedWith(cause.fixLabel, exitCode),
+    errorPrefix: RunStrings.buildFixError,
+  );
 
   /// Cleans the project. The panel only offers it for platforms the
   /// project has and the host can build.

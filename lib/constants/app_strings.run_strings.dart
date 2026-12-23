@@ -191,6 +191,51 @@ class RunStrings {
   /// The prefix of a run's error.
   static const String runError = 'Run error: ';
 
+  /// The `Open in Xcode` text: the console's fix when Xcode has no Apple
+  /// account to sign with.
+  static const String openInXcode = 'Open in Xcode';
+
+  /// The `Update Signing` text: the console's fix of a provisioning
+  /// profile Xcode must renew.
+  static const String updateSigning = 'Update Signing';
+
+  /// The `Update Pods` text: the console's fix of CocoaPods specs too old
+  /// for a plugin.
+  static const String updatePods = 'Update Pods';
+
+  /// Why a build failed when Xcode has no Apple account.
+  static const String xcodeAccountMissingReason =
+      'Xcode has no Apple account signed in, so it can\'t make or renew '
+      'the provisioning profile the app signs with.';
+
+  /// Why a build failed when its provisioning profile is out of date.
+  static const String signingProfileOutdatedReason =
+      'The provisioning profile doesn\'t hold the certificate or the '
+      'capabilities the app signs with, as after a certificate was '
+      'renewed, and Flutter\'s macOS build never lets Xcode renew it.';
+
+  /// Why a build failed when the CocoaPods specs are too old.
+  static const String podSpecsOutdatedReason =
+      'The CocoaPods specs on this computer are too old for the versions '
+      'a plugin needs.';
+
+  /// The first line of a build fix's output, running [fix].
+  static String fixingBuild(String fix) => '$fix…';
+
+  /// A build fix's outcome once it succeeded: Open in Xcode tells what to
+  /// do there, the others to run the app again.
+  static String buildFixSucceeded(String fix) => fix == openInXcode
+      ? 'Opened in Xcode: add your Apple account in Xcode › Settings › '
+            'Accounts, then run the app again'
+      : '$fix succeeded: run the app again';
+
+  /// A build fix's outcome once it failed with [exitCode].
+  static String buildFixFailedWith(String fix, int exitCode) =>
+      '$fix failed with exit code $exitCode';
+
+  /// The prefix of a build fix's error.
+  static const String buildFixError = 'Fix error: ';
+
   /// The File menu's item creating a Git repository in the project.
   static const String initializeRepository = 'Initialize Repository';
 

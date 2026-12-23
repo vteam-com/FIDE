@@ -48,9 +48,13 @@ class OutputLog {
   /// [OutputLogChange.addFailure]: its console opens on its errors.
   final bool failed;
 
-  /// The error lines kept, each followed by a newline, for the AI's Fix
-  /// Build.
-  late final String errors = _join(isError: true);
+  /// The error lines kept, each followed by a newline, in the order they
+  /// came: those that came on stderr and those of an entry [OutputEntries]
+  /// reads as an error, for a failed build's fix ([BuildFailure]).
+  /// xcodebuild prints its errors on stdout, `No Accounts` and the
+  /// provisioning profile's among them, its stderr holding only a warning
+  /// and `** BUILD FAILED **`.
+  late final String errors = _buildErrors();
 
   /// The entries kept that [OutputEntries] reads as errors, each with the
   /// lines continuing it (a failed test's stack trace, a framed exception
@@ -60,7 +64,7 @@ class OutputLog {
   late final String errorEntries = _buildErrorEntries();
 
   /// The output lines kept, each followed by a newline.
-  late final String output = _join(isError: false);
+  late final String output = _buildOutput();
 
   /// Every line kept, in the order it came, each followed by a newline,
   /// headed by how many earlier lines were dropped.
@@ -87,9 +91,6 @@ class OutputLog {
 
   /// Whether any entry kept is an error ([errorEntries] isn't empty).
   bool get hasErrorEntries => _entries.countOf(OutputSeverity.error) > 0;
-
-  /// Whether any error line is kept.
-  bool get hasErrors => _lines.any((line) => line.isError);
 
   /// Whether no line is kept.
   bool get isEmpty => _lines.isEmpty;
@@ -131,6 +132,21 @@ class OutputLog {
     return buffer.toString();
   }
 
+  /// Builds [errors] from the lines.
+  String _buildErrors() {
+    final inErrorEntries = {
+      for (final (:start, :end) in _entries.rangesOf(OutputSeverity.error))
+        for (var index = start; index < end; index++) index,
+    };
+    final buffer = StringBuffer();
+    for (final (index, line) in _lines.indexed) {
+      if (line.isError || inErrorEntries.contains(index)) {
+        buffer.writeln(line.text);
+      }
+    }
+    return buffer.toString();
+  }
+
   /// Builds [text] from the lines.
   String _buildText() {
     if (_lines.isEmpty) return '';
@@ -142,12 +158,11 @@ class OutputLog {
     return buffer.toString();
   }
 
-  /// The lines that came as errors, or as output, each followed by a
-  /// newline.
-  String _join({required bool isError}) {
+  /// Builds [output] from the lines that came as output.
+  String _buildOutput() {
     final buffer = StringBuffer();
     for (final line in _lines) {
-      if (line.isError == isError) buffer.writeln(line.text);
+      if (!line.isError) buffer.writeln(line.text);
     }
     return buffer.toString();
   }

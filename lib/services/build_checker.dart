@@ -1,3 +1,4 @@
+import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/output_log.dart';
@@ -47,7 +48,9 @@ class BuildChecker {
   /// When [build] is set, as when fixing a failed build whose errors may
   /// lie outside Dart, a project the analyzer finds no error in is built
   /// for [platform], its errors given to [onBuildErrors]; so is one the
-  /// analyzer can't check. [cancel] stops the analysis.
+  /// analyzer can't check. A build's errors come back read by code
+  /// ([BuildFailure]): without the tool's noise, headed by the platform
+  /// project they lie in. [cancel] stops the analysis.
   Future<String> compileErrors(
     String projectPath,
     FlutterPlatform platform,
@@ -80,8 +83,10 @@ class BuildChecker {
     final log = OutputLog.empty.apply(written);
     final buildErrors = exitCode == 0
         ? ''
-        : (log.hasErrors ? log.errors : log.output);
+        : (log.errors.isNotEmpty ? log.errors : log.output);
     onBuildErrors(buildErrors);
-    return buildErrors;
+    // The model reads the errors alone, and where they lie
+    final failure = BuildFailure.read(buildErrors, projectPath: projectPath);
+    return failure.isEmpty ? buildErrors : failure.forModel;
   }
 }

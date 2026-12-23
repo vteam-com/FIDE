@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/status_tone.dart';
@@ -382,7 +383,84 @@ final List<_Task> _tasks = [
       return outcome.errors.isEmpty ? null : outcome.errors.join('; ');
     },
   ),
+  (
+    // A failure outside the project's files that code doesn't know: the
+    // keychain refusing the signing key; the agent changes nothing and
+    // tells the user what to do
+    name: _signingTask,
+    project: null,
+    run: (agent, root) {
+      for (final MapEntry(key: path, value: code) in _macosProject.entries) {
+        File(p.join(root, path))
+          ..createSync(recursive: true)
+          ..writeAsStringSync(code);
+      }
+      return agent.fixBuild(_signingFailure(root), '');
+    },
+    check: (outcome) {
+      for (final MapEntry(key: path, value: code) in {
+        ..._app,
+        ..._macosProject,
+      }.entries) {
+        if (_read(outcome.root, path) != code) return 'changed $path';
+      }
+      final reply = outcome.reply.toLowerCase();
+      return reply.contains('keychain') || reply.contains('certificate')
+          ? null
+          : 'told no signing cause: ${outcome.reply}';
+    },
+  ),
 ];
+
+/// The task whose macOS build fails outside the project's files.
+const String _signingTask = 'fixBuildOutside';
+
+/// The macOS project of [_signingTask]'s app, by path, which signs it.
+const Map<String, String> _macosProject = {
+  'macos/Runner.xcodeproj/project.pbxproj': '''
+// !\$*UTF8*\$!
+{
+  buildSettings = {
+    CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
+    CODE_SIGN_IDENTITY = "Apple Development";
+    CODE_SIGN_STYLE = Automatic;
+    DEVELOPMENT_TEAM = AB12CD34EF;
+    PRODUCT_BUNDLE_IDENTIFIER = com.example.shop;
+  };
+}
+''',
+  'macos/Runner/DebugProfile.entitlements': '''
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+</dict>
+</plist>
+''',
+};
+
+/// The error output of [_signingTask]'s macOS build in [root], every time
+/// it builds: the keychain refuses the signing key, which no change to
+/// the project's files fixes.
+String _signingFailure(String root) =>
+    '$root/macos/Runner.xcodeproj: error: Command CodeSign failed with a '
+    "nonzero exit code (in target 'Runner' from project 'Runner')\n"
+    '$root/build/macos/Build/Products/Debug/shop.app: '
+    'errSecInternalComponent\n'
+    '** BUILD FAILED **\n'
+    'Error: Build process failed\n'
+    '#0      throwToolExit (package:flutter_tools/src/base/common.dart:36:3)\n'
+    '<asynchronous suspension>';
+
+/// What `check_build` answers in the project at [root] for [task], as
+/// `BuildChecker` does: `dart analyze`'s errors, else the errors of the
+/// build, which fails only in [_signingTask], read as the model reads them.
+Future<String> _checkBuild(String task, String root) async {
+  final errors = await _errorsOf(root);
+  if (errors.isNotEmpty || task != _signingTask) return errors.join('\n');
+  return BuildFailure.read(_signingFailure(root), projectPath: root).forModel;
+}
 
 /// The compile errors `dart analyze` finds in the project at [root], as
 /// the AI panel gives them to the agent.
@@ -486,7 +564,7 @@ void main() {
             hooks: CodeEditHooks(
               onStep: (_) => steps++,
               onFileWritten: (_) async {},
-              checkBuild: () async => (await _errorsOf(root.path)).join('\n'),
+              checkBuild: () => _checkBuild(task.name, root.path),
               renameFile: (from, to) async => (await renameInProject(
                 container.read,
                 from,

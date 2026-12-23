@@ -4,6 +4,7 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
+import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/prompt_intent.dart';
@@ -126,8 +127,19 @@ class AiRequestRouter {
     final asksForChange =
         action.editsFiles &&
         (!action.editsOnlyWhenAsked || PromptIntent.asksForChange(text));
+    final fixesBuild = action.context == AiContext.buildErrors;
+    if (fixesBuild && projectPath != null) {
+      // A cause no code change fixes, and code does, needs no model round
+      final failure = BuildFailure.read(
+        _buildErrors(),
+        projectPath: projectPath,
+      );
+      if (failure.cause case final cause?
+          when failure.isFixedByCodeOn(failure.platform)) {
+        return AiStrings.aiBuildFixedByCode(cause.reason, cause.fixLabel);
+      }
+    }
     if (projectPath != null && action.editsFiles && _model.supportsTools) {
-      final fixesBuild = action.context == AiContext.buildErrors;
       final agent = _makeAgent(
         projectPath,
         cancel,

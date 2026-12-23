@@ -21,7 +21,23 @@ void main() {
 
     expect(log.output, 'one\ntwo\nthree\n');
     expect(log.errors, '\n');
-    expect(log.hasErrors, isTrue);
+  });
+
+  test('its errors include those an entry tells on stdout, in order', () {
+    // xcodebuild prints its errors on stdout, BUILD FAILED on stderr
+    final log = _logOf(
+      (change) => change
+        ..addOutput('Building…')
+        ..addOutput('macos/Runner.xcodeproj: error: No Accounts: Add one.')
+        ..addOutput('note: Run script build phase runs every build')
+        ..addError('** BUILD FAILED **'),
+    );
+
+    expect(
+      log.errors,
+      'macos/Runner.xcodeproj: error: No Accounts: Add one.\n'
+      '** BUILD FAILED **\n',
+    );
   });
 
   test('keeps only the newest lines and says how many were dropped', () {
@@ -115,7 +131,7 @@ void main() {
 
     expect(fresh.output, 'fresh\n');
     expect(fresh.dropped, 0);
-    expect(fresh.hasErrors, isFalse);
+    expect(fresh.errors, isEmpty);
   });
 
   test('its lines and entries are those of its text', () {

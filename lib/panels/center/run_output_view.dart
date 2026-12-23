@@ -35,6 +35,7 @@ class RunOutputView extends ConsumerWidget {
           CommandOutput(
             logKey: logKey,
             errorSource: RunStrings.aiErrorsOfApp,
+            platform: platform,
             title: platform.displayName,
           ),
         ),
