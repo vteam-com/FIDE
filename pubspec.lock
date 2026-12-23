@@ -196,10 +196,9 @@ packages:
   fcheck:
     dependency: "direct main"
     description:
-      name: fcheck
-      sha256: c57966e4274b5bf93939fe76436ad8e0b4879a727ecc60886f57f11434cf3930
-      url: "https://pub.dev"
-    source: hosted
+      path: "../fcheck"
+      relative: true
+    source: path
     version: "1.7.0"
   ffi:
     dependency: transitive
