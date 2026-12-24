@@ -148,11 +148,14 @@ final packageUsageProvider = FutureProvider.autoDispose
       return Isolate.run(() => analyzer.analyze(projectPath, name));
     });
 
-/// Whether the packages' check, the read of their health or the
-/// measure of the disk usage runs, as the Packages tab rings its icon
-/// whichever tab is selected: followed, so the tab never starts any.
+/// Whether the packages' check, the search for dead packages (waiting
+/// its turn among the quality's analyses), the read of their health or
+/// the measure of the disk usage runs, as the Packages tab rings its icon
+/// whichever tab is selected, until its badge counts all it will:
+/// followed, so the tab never starts any.
 final packagesBusyProvider = followAnyLoading([
   packageUpdatesProvider,
+  deadPackagesProvider,
   packageHealthProvider,
   projectDiskUsageProvider,
   sharedDiskUsageProvider,

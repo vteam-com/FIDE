@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -705,6 +706,29 @@ void main() {
       expect(dead.read(badge), 1);
       expect(dead.read(packageListsProvider)?.dead.single.name, 'http');
       expect(dead.read(packageListsProvider)?.toReview, isEmpty);
+    });
+
+    test('the Packages tab rings until the dead packages are found', () async {
+      final found = Completer<DeadPackageReport?>();
+      final dead = testContainer(
+        overrides: [
+          currentProjectPathProvider.overrideWith((_) => '/demo'),
+          projectMaintenanceServiceProvider.overrideWithValue(maintenance),
+          deadPackagesProvider.overrideWith((ref) => found.future),
+        ],
+      );
+      final ring = leftPanelTabs
+          .firstWhere((spec) => spec.tab == LeftPanelTab.packages)
+          .busy!;
+      dead.listen(ring, (_, _) {});
+
+      dead.read(deadPackagesProvider);
+      await dead.read(packageUpdatesProvider.future);
+      expect(dead.read(ring), isTrue);
+
+      found.complete(_dead('http'));
+      await dead.read(deadPackagesProvider.future);
+      expect(dead.read(ring), isFalse);
     });
 
     test('removes a dead package, then checks again', () async {
