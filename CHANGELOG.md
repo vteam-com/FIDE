@@ -2,6 +2,24 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.9.4 - 2026-12-24
+
+- target latest flutter/dart
+- Remove Dead Code also clears the dead code dart analyze reports and dart fix leaves (unused_element, unused_field, unused_local_variable, unused_label, dead_code), read by UnusedCodeFinder from the kept resolution's own diagnostics, writes and initializers included, so the Dart analyzer issue offers code, never the AI, for it
+- Upgrade and Override move every package the new version needs with it (PackageCascade, read offline with the holds into PackageResolution), the review listing the pins it raises before the click, all in one pub get
+- Packages tab tells who holds each newer version back (overrides, the Flutter SDK, other packages, an old SDK, a dependency of the latest, the pubspec's own pin), read offline (PackageHolds), in an open Held Back box, and offers Override, which forces the latest in the dependency_overrides pub reads (pubspec_overrides.yaml when it has some), rolled back when pub fails; pub conflicts summarized by their reasoning
+- Packages tab rings until the dead packages are found, as its badge counts them and their analysis waits behind the quality's
+- Remove Dead Packages no longer fails with "object is unsendable": the dead packages are found in a static helper, so the isolate's closure doesn't carry the notifier
+- Packages tab badge counts dead packages too, each once, as they are packages to act on (PackageLists.actionable)
+- Build failures read by code: BuildFailure drops the tool's noise and finds causes no edit fixes (Xcode account, outdated signing profile, stale pod specs), offering Open in Xcode / Update Signing / Update Pods in place of the AI; build errors include stdout's error entries, as xcodebuild prints there; Fix Build gets the cleaned errors and where they lie, and changes nothing for causes outside the project (fixBuildOutside 1/5 → 4/5)
+- Apply Dart Fixes finishes what dart fix leaves half done and never leaves the build worse (AnalyzerFixer: pins packages added as any, ImportMigrations moves skipped files off deprecated libraries, DeprecatedImportHider hides ambiguous deprecated names, tidy pass, dart analyze check with rollback); fCards material_ui migration 91 → 0 findings, no AI
+- dart analyze section badges its diagnostics and offers Fix, opening the How to Fix of its most serious issue as the overview does (OutputPanel count, OutputFix code fixes)
+- Badges reflect the project from the start: badgeSourcesProvider starts every badge's work once the user pauses (IdleGate, UserActivityListener); the Test tab badges its quality issues (qualityIssueCountProvider)
+- DRY review: one canvas viewport for every graph view, CompactIconButton.close, BlockingTaskDialog.stop, AppIcons for repeated glyphs, relativeOf/shownIn/Generations/jsonObjectOf/SvgSize/isOnPath replace copies, shared test temp dirs, containers, pumps and fakes; shared-blocks.md updated
+- AGENTS.md: keep the rules that hold everywhere (100k → 17k chars) and move each area's full rules word for word to docs/agents/\<area>.md, indexed under Area rules; record that FIDE's AI stays local-only
+- fix CICD upgrade Flutter 3.50.4
+- Suggested commit message: Add Linux Homebrew install, and update the formula on each release
+
 ## 1.9.3 - 2026-12-21
 
 - fcheck.env 1.7.0
