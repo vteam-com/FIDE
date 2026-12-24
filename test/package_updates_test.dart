@@ -28,6 +28,7 @@ import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_inline_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/dead_package_analyzer.dart';
 import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/package_health_service.dart';
 import 'package:fide/services/process_runner.dart';
@@ -199,6 +200,14 @@ DeadPackageReport _dead(String name, {bool isPlugin = false}) =>
       pubspecPath: '/demo/pubspec.yaml',
       packages: [DeadPackage(name: name, line: 1, isPlugin: isPlugin)],
     );
+
+/// An analyzer finding `http` dead, whatever the project.
+class _HttpDeadAnalyzer extends DeadPackageAnalyzer {
+  const _HttpDeadAnalyzer();
+
+  @override
+  DeadPackageReport analyze(String projectPath) => _dead('http');
+}
 
 void main() {
   group('Changelog', () {
@@ -709,6 +718,26 @@ void main() {
       expect(outcome?.message, 'Removed http');
       expect(maintenance.removed, ['http']);
       expect(maintenance.checks, 2);
+    });
+
+    test('removes every dead package, found off the UI thread', () async {
+      final every = testContainer(
+        overrides: [
+          currentProjectPathProvider.overrideWith((_) => '/demo'),
+          projectMaintenanceServiceProvider.overrideWithValue(maintenance),
+          deadPackageAnalyzerProvider.overrideWithValue(
+            const _HttpDeadAnalyzer(),
+          ),
+        ],
+      );
+      await every.read(packageUpdatesProvider.future);
+
+      final outcome = await every
+          .read(packageUpdatesProvider.notifier)
+          .remove();
+
+      expect(outcome?.message, 'Removed http');
+      expect(maintenance.removed, ['http']);
     });
 
     test('a conflict says pubspec.yaml is unchanged', () async {

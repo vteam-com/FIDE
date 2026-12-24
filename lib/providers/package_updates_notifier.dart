@@ -20,6 +20,7 @@ import 'package:fide/providers/project_analysis_provider.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/dead_package_analyzer.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -229,9 +230,7 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
             .read(projectMaintenanceServiceProvider)
             .removeDependencies(
               projectPath,
-              names ??
-                  (await Isolate.run(() => analyzer.analyze(projectPath)))
-                      .names,
+              names ?? await _deadNames(analyzer, projectPath),
             );
         return switch (removed) {
           [] => const ActionOutcome.info(PackageStrings.noPackageToRemove),
@@ -245,6 +244,15 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
       check();
     }
   }
+
+  /// The names of the dead packages [analyzer] finds in [projectPath]
+  /// now, off the UI thread. Static so the isolate's closure captures
+  /// these two alone: a closure in an instance method carries the
+  /// notifier, whose futures no isolate can be sent.
+  static Future<List<String>> _deadNames(
+    DeadPackageAnalyzer analyzer,
+    String projectPath,
+  ) async => (await Isolate.run(() => analyzer.analyze(projectPath))).names;
 
   /// The outcome of [task], a change to pubspec.yaml, through
   /// [ActionGuard.run], failing to [failure]; pub unable to resolve it
