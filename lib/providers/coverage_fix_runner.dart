@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/widget_test_outcome.dart';
 import 'package:fide/providers/coverage_providers.dart';
@@ -13,7 +14,6 @@ import 'package:fide/services/coverage_ignorer.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/widget_test_generator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:fide/models/project_paths.dart';
 
 /// Provides the [CoverageFixRunner] closing the open project's coverage
 /// gaps by code; null while no project is open.

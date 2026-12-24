@@ -105,11 +105,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ],
                   ),
-                  _buildSection(
-                    ProjectStrings.updates,
-                    AppIcon.update,
-                    [_buildUpdateRow()],
-                  ),
+                  _buildSection(ProjectStrings.updates, AppIcon.update, [
+                    _buildUpdateRow(),
+                  ]),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/coverage_step.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/coverage_providers.dart';
@@ -24,7 +25,6 @@ import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:fide/models/project_paths.dart';
 
 /// The project's code coverage and the path to complete it, in the Test
 /// tab's Coverage view: the

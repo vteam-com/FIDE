@@ -1,7 +1,7 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/tree_order.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/project_paths.dart';
 
 /// The project's Dart files as fCheck layers them: which files each one
 /// imports (its callees), which import it (its callers), and the layer it

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/folder_view.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -16,7 +17,6 @@ import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/project_paths.dart';
 
 /// What can be done with a file or folder wherever it shows: the one list
 /// behind the project trees' context menu and the buttons under a file's

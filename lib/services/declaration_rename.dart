@@ -1,11 +1,11 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_declaration.dart';
 import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/declaration_finder.dart';
 import 'package:fide/services/project_file_store.dart';
-import 'package:fide/models/project_paths.dart';
 
 /// Renames the declaration at [line] and [column] (from 1) of the Dart file
 /// at [path], relative to the project root, and every use of it, to

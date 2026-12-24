@@ -32,8 +32,7 @@ class PackageLists {
     final toReview = report.toReview.where(isLive).toList();
     final heldBack = report.heldBack.where(isLive).toList();
     final listed = {
-      for (final package in [...dead, ...toReview, ...heldBack])
-        package.name,
+      for (final package in [...dead, ...toReview, ...heldBack]) package.name,
     };
     return PackageLists(
       dead: dead,

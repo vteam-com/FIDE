@@ -111,8 +111,7 @@ class PackageHolds {
   bool canOverride(PubOutdatedPackage package) =>
       package.isLatestHeldBack &&
       !package.canUpgrade &&
-      (!overrides.containsKey(package.name) ||
-          overrides[package.name] != null);
+      (!overrides.containsKey(package.name) || overrides[package.name] != null);
 
   /// Who holds the package [name] back, as its row names them, each once
   /// (`file_picker, Flutter SDK`); null when FIDE can't tell. The

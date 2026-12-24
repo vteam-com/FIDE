@@ -3,6 +3,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -29,7 +30,6 @@ import 'package:fide/widgets/tree_branch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/project_paths.dart';
 
 /// The places of each unknown word of `report` in the `sort` order, as
 /// the Spelling card groups them, with what it tells of the report: the

@@ -8,6 +8,7 @@ import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_plan.dart';
 import 'package:fide/models/lookup_rewrite.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/arb_service.dart';
@@ -16,7 +17,6 @@ import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/project_paths.dart';
 
 /// Localizes hardcoded strings without AI: [plan] lists the strings
 /// fCheck located that can become lookups, and [apply] moves the ones the

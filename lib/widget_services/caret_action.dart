@@ -3,6 +3,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/editor_caret.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/ai_prompt_quote.dart';
@@ -29,7 +30,6 @@ import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:fide/models/project_paths.dart';
 
 /// What the light bulb at the editor's caret offers for the name there:
 /// go to its declaration, rename it across the project, search the

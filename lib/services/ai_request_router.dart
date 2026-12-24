@@ -7,6 +7,7 @@ import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/file_system_item.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/prompt_intent.dart';
 import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/ai_assistant.dart';
@@ -17,7 +18,6 @@ import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/prompt_quotes.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:logging/logging.dart';
-import 'package:fide/models/project_paths.dart';
 
 /// Makes an agent editing the project at `projectPath`, stopped by
 /// `cancel`, reporting each step to `onStep` and its replies as they

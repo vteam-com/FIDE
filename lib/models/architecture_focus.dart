@@ -1,6 +1,6 @@
 import 'package:fide/models/architecture_graph.dart';
-import 'package:fide/models/quick_open_matcher.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/quick_open_matcher.dart';
 
 part 'architecture_focus.architecture_role.dart';
 
