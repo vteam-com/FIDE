@@ -2,8 +2,8 @@ import 'package:pub_semver/pub_semver.dart';
 
 /// Reads semantic versions and constraints, as pub writes them.
 class SemanticVersion {
-  /// Not instantiated: a namespace for [tryParse], [constraintOf] and
-  /// [lowerBound].
+  /// Not instantiated: a namespace for [tryParse], [constraintOf],
+  /// [lowerBound] and [isBreaking].
   const SemanticVersion._();
 
   /// [text] as a semantic version; null when it is none or isn't one,
@@ -33,5 +33,14 @@ class SemanticVersion {
   static Version? lowerBound(String? constraint) {
     final range = constraintOf(constraint);
     return range is VersionRange ? range.min : null;
+  }
+
+  /// Whether moving from the version [from] to [to] crosses a breaking
+  /// version, as semantic versioning marks it: the next major version, or
+  /// the next minor one before 1.0.0; false when either isn't a version.
+  static bool isBreaking(String? from, String? to) {
+    final older = tryParse(from);
+    final newer = tryParse(to);
+    return older != null && newer != null && newer >= older.nextBreaking;
   }
 }

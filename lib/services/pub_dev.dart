@@ -58,19 +58,29 @@ class PubDev {
   /// The listing of [package]'s versions pub keeps, as pub.dev's API
   /// serves it at `/api/packages/<package>`; null when the pub cache can't
   /// be found. It may not exist.
-  File? cachedListing(String package) {
-    final path = _cached(p.join(_listingFolder, '$package$_listingSuffix'));
+  File? cachedListing(String package) => listingIn(_pubCache, package);
+
+  /// The listing of [package]'s versions pub keeps in the pub cache at
+  /// [pubCache], as [cachedListing] finds it, for code without a [PubDev],
+  /// such as an isolate's; null when [pubCache] is.
+  static File? listingIn(String? pubCache, String package) {
+    final path = _cachedIn(
+      pubCache,
+      p.join(_listingFolder, '$package$_listingSuffix'),
+    );
     return path == null ? null : File(path.path);
   }
 
   /// [relative], within the pub cache's folder of pub.dev packages; null
   /// when the pub cache can't be found.
-  Directory? _cached(String relative) {
-    final cache = _pubCache;
-    return cache == null
-        ? null
-        : Directory(p.joinAll([cache, ..._hostedFolder, relative]));
-  }
+  Directory? _cached(String relative) => _cachedIn(_pubCache, relative);
+
+  /// [relative], within the folder of pub.dev packages of the pub cache at
+  /// [pubCache]; null when [pubCache] is.
+  static Directory? _cachedIn(String? pubCache, String relative) =>
+      pubCache == null
+      ? null
+      : Directory(p.joinAll([pubCache, ..._hostedFolder, relative]));
 
   /// The JSON object pub.dev's API answers at [path], such as
   /// `/api/packages/http/score`.

@@ -38,6 +38,11 @@ class PubOutdated {
     ]);
   }
 
+  /// Every package pub reported, by name.
+  Map<String, PubOutdatedPackage> get byName => {
+    for (final package in packages) package.name: package,
+  };
+
   /// The direct and dev dependencies, in pub's order.
   List<PubOutdatedPackage> get declared => [
     for (final package in packages)

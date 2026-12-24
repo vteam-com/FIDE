@@ -135,11 +135,7 @@ class PubOutdatedPackage {
   /// Whether upgrading to [resolvable] crosses a breaking version, as
   /// semantic versioning marks it: the next major version, or the next
   /// minor one before 1.0.0.
-  bool get isBreaking {
-    final from = SemanticVersion.tryParse(current);
-    final to = SemanticVersion.tryParse(resolvable);
-    return from != null && to != null && to >= from.nextBreaking;
-  }
+  bool get isBreaking => SemanticVersion.isBreaking(current, resolvable);
 
   /// Whether the package needs the user's attention whatever its version:
   /// discontinued, or its current version retracted or under a security

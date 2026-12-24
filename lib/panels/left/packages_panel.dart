@@ -5,6 +5,7 @@ import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/package_lists.dart';
+import 'package:fide/models/package_resolution.dart';
 import 'package:fide/models/packages_findings.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
@@ -90,9 +91,10 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   Widget build(BuildContext context) {
     final projectPath = widget.projectPath;
     final updates = ref.watch(packageUpdatesProvider);
-    // Watched, so the rows show the scores and who holds them once read
+    // Watched, so the rows show the scores, who holds them and what moves
+    // with them once read
     ref.watch(packageHealthProvider);
-    ref.watch(lastValueOf(packageHoldsProvider));
+    ref.watch(lastValueOf(packageResolutionProvider));
     final checking = ref.watch(packagesBusyProvider);
     final canUpgrade = updates.value?.upgradable.isNotEmpty ?? false;
     // The dead packages' analysis, created here, as the lists follow it
@@ -172,7 +174,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     lists: lists,
     health: ref.read(packageHealthProvider).value,
     dead: ref.read(deadPackagesProvider).value,
-    holds: ref.read(packageHoldsProvider).value,
+    resolution: ref.read(packageResolutionProvider).value,
   ).shareText(PackageStrings.packagesOf(p.basename(widget.projectPath)));
 
   /// Checks the packages and measures the disk usage again.
@@ -282,8 +284,10 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     final isOpen = _open.contains(name);
     final current = package.current ?? '';
     final health = ref.read(packageHealthProvider).value?.of(name);
-    final holds = ref.read(packageHoldsProvider).value;
-    final heldBy = holds?.heldBy(name);
+    final resolution =
+        ref.read(packageResolutionProvider).value ?? PackageResolution.none;
+    final holds = resolution.holds;
+    final heldBy = holds.heldBy(name);
     final isDead = ref.read(deadPackagesProvider).value?.of(name) != null;
     return TreeBranch.toggled(
       name: name,
@@ -306,7 +310,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
                 : PackageStrings.heldBackBy(heldBy),
           ),
         // A pin the user set, which holds until removed
-        if (holds?.isOverridden(name) ?? false)
+        if (holds.isOverridden(name))
           BadgeStatus.tone(StatusTone.neutral, text: PackageStrings.overridden),
         if (package.canUpgrade && package.isBreaking)
           BadgeStatus.tone(StatusTone.warning, text: PackageStrings.breaking),
@@ -318,34 +322,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       ],
       actions: [
         // Accepted once reviewed: offered while the review is open
-        if (isOpen && isDead)
-          CompactTextButton(
-            icon: QuickFix.removeDeadPackages.icon,
-            label: AppStrings.remove,
-            tooltip: PackageStrings.removeFromPubspec(name),
-            onPressed: () => _remove(name),
-          )
-        else if (isOpen && package.canUpgrade)
-          CompactTextButton(
-            icon: QuickFix.upgradePackages.icon,
-            label: PackageStrings.upgrade,
-            tooltip: PackageStrings.raiseInPubspec(
-              name,
-              '${package.resolvable}',
-            ),
-            onPressed: () => _upgrade(package),
-          )
-        else if (isOpen && holds != null && holds.canOverride(package))
-          CompactTextButton(
-            icon: Icons.lock_open,
-            label: PackageStrings.override,
-            tooltip: PackageStrings.overrideTooltip(
-              name,
-              '${package.latest}',
-              holds.overridesFile,
-            ),
-            onPressed: () => _override(package),
-          ),
+        if (isOpen) ?_reviewedAction(package, resolution, isDead: isDead),
         if (isOpen &&
             !isDead &&
             (ref.watch(packageInlineOfferedProvider(name)).value ?? false))
@@ -374,14 +351,65 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     url: 'https://pub.dev/packages/${package.name}',
   );
 
-  /// Removes the dead package [name] from pubspec.yaml; pressing Remove
-  /// under its review is the confirmation.
-  Future<void> _remove(String name) => _runOn(
-    name,
-    action: AppStrings.remove,
-    step: PackageStrings.removingPackage(name),
-    run: (_) => ref.read(packageUpdatesProvider.notifier).remove([name]),
-  );
+  /// What [package]'s open review offers to accept it: Remove when it is
+  /// dead ([isDead]), else Upgrade when a newer version resolves, else
+  /// Override when something holds its latest back, each naming the
+  /// packages that move with it ([resolution]); pressing it is the
+  /// confirmation. Null when none applies.
+  Widget? _reviewedAction(
+    PubOutdatedPackage package,
+    PackageResolution resolution, {
+    required bool isDead,
+  }) {
+    final name = package.name;
+    final updates = packageUpdatesProvider.notifier;
+    if (isDead) {
+      return CompactTextButton(
+        icon: QuickFix.removeDeadPackages.icon,
+        label: AppStrings.remove,
+        tooltip: PackageStrings.removeFromPubspec(name),
+        onPressed: () => _runOn(
+          name,
+          action: AppStrings.remove,
+          step: PackageStrings.removingPackage(name),
+          run: (_) => ref.read(updates).remove([name]),
+        ),
+      );
+    }
+    if (package.canUpgrade) {
+      final cascade = resolution.upgradeOf(name);
+      final to = cascade.withMoves('${package.resolvable}');
+      return CompactTextButton(
+        icon: QuickFix.upgradePackages.icon,
+        label: PackageStrings.upgrade,
+        tooltip: PackageStrings.raiseInPubspec(name, to),
+        onPressed: () => _runOn(
+          name,
+          action: PackageStrings.upgrade,
+          step: PackageStrings.raisingPackage(name, to),
+          run: (_) => ref.read(updates).upgradeWith(package, cascade),
+        ),
+      );
+    }
+    if (!resolution.holds.canOverride(package)) return null;
+    final cascade = resolution.overrideOf(name);
+    final to = cascade.withMoves('${package.latest}');
+    return CompactTextButton(
+      icon: Icons.lock_open,
+      label: PackageStrings.override,
+      tooltip: PackageStrings.overrideTooltip(
+        name,
+        to,
+        resolution.holds.overridesFile,
+      ),
+      onPressed: () => _runOn(
+        name,
+        action: PackageStrings.override,
+        step: PackageStrings.overridingPackage(name, to),
+        run: (_) => ref.read(updates).overrideLatest(package, cascade),
+      ),
+    );
+  }
 
   /// Inlines the package [name]: copies the code the project uses from
   /// it into the project, then removes it; pressing Inline under its
@@ -391,25 +419,6 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     action: PackageStrings.inline,
     step: PackageStrings.planningCopyOf(name),
     run: (task) => ref.read(packageInlineControllerProvider).inline(name, task),
-  );
-
-  /// Upgrades [package] to its resolvable version; pressing Upgrade under
-  /// its review is the confirmation.
-  Future<void> _upgrade(PubOutdatedPackage package) => _runOn(
-    package.name,
-    action: PackageStrings.upgrade,
-    step: PackageStrings.raisingPackage(package.name, '${package.resolvable}'),
-    run: (_) => ref.read(packageUpdatesProvider.notifier).upgrade([package]),
-  );
-
-  /// Forces [package] to its latest version in the `dependency_overrides`
-  /// pub reads; pressing Override under its review is the confirmation.
-  Future<void> _override(PubOutdatedPackage package) => _runOn(
-    package.name,
-    action: PackageStrings.override,
-    step: PackageStrings.overridingPackage(package.name, '${package.latest}'),
-    run: (_) =>
-        ref.read(packageUpdatesProvider.notifier).overrideLatest(package),
   );
 
   /// Runs [run], the [action] on the package [name], the app blocked

@@ -6,8 +6,9 @@ import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:fide/models/package_holds.dart';
+import 'package:fide/models/package_cascade.dart';
 import 'package:fide/models/package_lists.dart';
+import 'package:fide/models/package_resolution.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/package_usage.dart';
 import 'package:fide/models/packages_health.dart';
@@ -93,16 +94,18 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
   );
 }, retry: (_, _) => null);
 
-/// Who holds the open project's packages back from their latest
-/// versions, and the `dependency_overrides` pub reads ([PackageHolds]),
-/// read offline once [packageUpdatesProvider]'s check is done; null
-/// without a project. Kept, so the Packages tab's rows, reviews and
-/// findings share one read.
-final packageHoldsProvider = FutureProvider<PackageHolds?>((ref) async {
+/// What the open project's resolution tells ([PackageResolution]): who
+/// holds each newer version back, the `dependency_overrides` pub reads,
+/// and what each Upgrade and Override takes with it; read offline once
+/// [packageUpdatesProvider]'s check is done; null without a project.
+/// Kept, so the Packages tab's rows, reviews and findings share one read.
+final packageResolutionProvider = FutureProvider<PackageResolution?>((
+  ref,
+) async {
   final projectPath = ref.watch(currentProjectPathProvider);
   final report = await ref.watch(packageUpdatesProvider.future);
   if (projectPath == null || report == null) return null;
-  return ref.read(packageHoldReaderProvider).read(projectPath, report);
+  return ref.read(packageResolutionReaderProvider).read(projectPath, report);
 }, retry: (_, _) => null);
 
 /// The dependencies of the current project's pubspec.yaml nothing uses,
@@ -163,14 +166,14 @@ final packageUsageProvider = FutureProvider.autoDispose
 
 /// Whether the packages' check, the search for dead packages (waiting
 /// its turn among the quality's analyses), the read of their health or
-/// of who holds them back, or the measure of the disk usage runs, as the
+/// of their resolution, or the measure of the disk usage runs, as the
 /// Packages tab rings its icon whichever tab is selected, until its badge
 /// counts all it will: followed, so the tab never starts any.
 final packagesBusyProvider = followAnyLoading([
   packageUpdatesProvider,
   deadPackagesProvider,
   packageHealthProvider,
-  packageHoldsProvider,
+  packageResolutionProvider,
   projectDiskUsageProvider,
   sharedDiskUsageProvider,
 ]);
@@ -234,11 +237,47 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     }
   }
 
+  /// Raises [package] and the packages its new version needs raised with
+  /// it ([cascade]) to their resolvable versions in pubspec.yaml, in one
+  /// `pub get`, then checks again; a resolution pub can't make leaves
+  /// pubspec.yaml unchanged. Null without a project.
+  Future<ActionOutcome?> upgradeWith(
+    PubOutdatedPackage package,
+    PackageCascade cascade,
+  ) async {
+    final projectPath = ref.read(currentProjectPathProvider);
+    if (projectPath == null) return null;
+    final maintenance = ref.read(projectMaintenanceServiceProvider);
+    try {
+      return await _guarded(PackageStrings.upgradeThePackages, () async {
+        final upgraded = await maintenance.upgrade(projectPath, [
+          package,
+          ...cascade.packages,
+        ]);
+        return upgraded.isEmpty
+            ? const ActionOutcome.info(
+                PackageStrings.packagesAtLatestResolvable,
+              )
+            : ActionOutcome.success(
+                PackageStrings.upgradedPackage(
+                  package.name,
+                  cascade.withMoves('${package.resolvable}'),
+                ),
+              );
+      });
+    } finally {
+      check();
+    }
+  }
+
   /// Forces [package] to its latest version in the `dependency_overrides`
-  /// pub reads, whatever holds it back, and gets it, then checks again; a
-  /// resolution pub can't make leaves the file unchanged. Null without a
-  /// project.
-  Future<ActionOutcome?> overrideLatest(PubOutdatedPackage package) async {
+  /// pub reads, whatever holds it back, with the packages it needs forced
+  /// too ([cascade]), and gets them, then checks again; a resolution pub
+  /// can't make leaves the file unchanged. Null without a project.
+  Future<ActionOutcome?> overrideLatest(
+    PubOutdatedPackage package, [
+    PackageCascade cascade = PackageCascade.none,
+  ]) async {
     final projectPath = ref.read(currentProjectPathProvider);
     final latest = package.latest;
     if (projectPath == null || latest == null) return null;
@@ -249,9 +288,16 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
         PackageStrings.overrideThePackage,
         file: file,
         () async {
-          await maintenance.overrideVersion(projectPath, package.name, latest);
+          await maintenance.overrideVersions(projectPath, {
+            package.name: latest,
+            for (final move in cascade.moves) move.package.name: move.to,
+          });
           return ActionOutcome.success(
-            PackageStrings.overrodePackage(package.name, latest, file),
+            PackageStrings.overrodePackage(
+              package.name,
+              cascade.withMoves(latest),
+              file,
+            ),
           );
         },
       );

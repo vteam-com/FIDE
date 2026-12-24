@@ -739,6 +739,30 @@ class PackageStrings {
   static String latestIsHeldBack(String latest, String name, String? kept) =>
       '$latest is held back, keeping $name at $kept:';
 
+  /// The [version] a package moves to, with the [count] packages moving
+  /// with it (`3 packages`), as an action names them.
+  static String versionAndItsNeeds(String version, String count) =>
+      '$version and the $count it needs';
+
+  /// What upgrading a package to [version] raises with it, heading the
+  /// packages listed, [count] of them.
+  static String upgradeRaisesWithIt(String version, String count) =>
+      'Upgrading to $version raises the $count it needs with it:';
+
+  /// What overriding a package with [version] forces with it, heading
+  /// the packages listed, [count] of them.
+  static String overrideForcesWithIt(String version, String count) =>
+      'Overriding with $version forces the $count it needs with it:';
+
+  /// A cascade not followed to its end: a release's pubspec missing from
+  /// pub's cache, or a package with no version to move to.
+  static const String cascadeMayNeedMore =
+      'Pub may name more: not every version it moves could be read';
+
+  /// The fact of a package to review whose upgrade raises [packages]
+  /// with it, in the findings shared.
+  static String raisesWithIt(String packages) => 'raises $packages with it';
+
   /// A package's version taken from a path or Git, not pub.dev.
   static const String anotherSource = 'a path or Git';
 

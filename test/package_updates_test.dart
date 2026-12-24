@@ -7,6 +7,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dead_package.dart';
 import 'package:fide/models/dead_package_report.dart';
+import 'package:fide/models/package_cascade.dart';
 import 'package:fide/models/package_declaration.dart';
 import 'package:fide/models/package_freshness.dart';
 import 'package:fide/models/package_health.dart';
@@ -14,6 +15,7 @@ import 'package:fide/models/package_hold.dart';
 import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/package_name_use.dart';
+import 'package:fide/models/package_resolution.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/package_usage.dart';
 import 'package:fide/models/packages_findings.dart';
@@ -193,13 +195,15 @@ class _Maintenance extends ProjectMaintenanceService {
       'pubspec_overrides.yaml';
 
   @override
-  Future<void> overrideVersion(
+  Future<void> overrideVersions(
     String projectPath,
-    String name,
-    String version,
+    Map<String, String> versions,
   ) async {
     if (failure case final error?) throw error;
-    overridden.add('$name $version');
+    overridden.addAll([
+      for (final MapEntry(key: name, value: version) in versions.entries)
+        '$name $version',
+    ]);
   }
 
   @override
@@ -279,7 +283,19 @@ void main() {
       PackagesFindings(
         lists: lists,
         dead: _dead('path'),
-        holds: holds,
+        resolution: PackageResolution(
+          holds: holds,
+          upgrades: {
+            'http': PackageCascade(
+              moves: [
+                PackageMove(
+                  _package('1.15.0', '1.17.0', '1.17.0', name: 'meta'),
+                  '1.17.0',
+                ),
+              ],
+            ),
+          },
+        ),
       ).shareText('Demo'),
       'Demo\n\n'
       'Dead packages (1):\n'
@@ -287,7 +303,8 @@ void main() {
       '\n\n'
       'To review (1):\n'
       '- http 1.0.0 → 2.0.0: breaking release · '
-      'A security advisory affects http 1.0.0\n\n'
+      'A security advisory affects http 1.0.0 · '
+      'raises meta 1.15.0 → 1.17.0 with it\n\n'
       'Held back (2):\n'
       '- yaml 1.0.0 → 2.0.0: may not be mutually compatible\n'
       '- xml 5.0.0 → 6.0.0: flutter (Flutter SDK) needs xml 5.0.0',
@@ -705,6 +722,33 @@ void main() {
       expect(maintenance.checks, 2);
     });
 
+    test('upgrades a package with the packages its version needs, in one '
+        'pub get', () async {
+      await container.read(packageUpdatesProvider.future);
+      final cascade = PackageCascade(
+        moves: [
+          PackageMove(
+            _package('4.7.1', '4.8.0', '4.8.0', name: 'archive'),
+            '4.8.0',
+          ),
+          PackageMove(
+            _package('7.1.0', '7.2.0', '7.2.0', name: 'xml'),
+            '7.2.0',
+          ),
+        ],
+      );
+
+      final outcome = await container
+          .read(packageUpdatesProvider.notifier)
+          .upgradeWith(_package('1.0.0', '1.1.0', '1.1.0'), cascade);
+
+      expect(
+        outcome?.message,
+        'Upgraded http to 1.1.0 and the 2 packages it needs',
+      );
+      expect(maintenance.upgraded, ['http', 'archive', 'xml']);
+    });
+
     test('the Packages tab counts what to review, never checking', () async {
       final badge = leftPanelTabs
           .firstWhere((spec) => spec.tab == LeftPanelTab.packages)
@@ -811,6 +855,32 @@ void main() {
       expect(maintenance.checks, 2);
     });
 
+    test('overrides a package with the latest of those it needs', () async {
+      await container.read(packageUpdatesProvider.future);
+      final cascade = PackageCascade(
+        moves: [
+          PackageMove(
+            _package('6.0.0', '6.0.0', '7.0.0', name: 'petitparser'),
+            '7.0.0',
+          ),
+        ],
+      );
+
+      final outcome = await container
+          .read(packageUpdatesProvider.notifier)
+          .overrideLatest(
+            _package('7.0.1', '7.0.1', '7.2.0', name: 'xml'),
+            cascade,
+          );
+
+      expect(
+        outcome?.message,
+        'Overrode xml with 7.2.0 and the 1 package it needs in '
+        'pubspec_overrides.yaml',
+      );
+      expect(maintenance.overridden, ['xml 7.2.0', 'petitparser 7.0.0']);
+    });
+
     test('an override pub can\'t resolve says its file is unchanged', () async {
       maintenance.failure = const VersionConflictException(
         'xml 7.2.0 conflicts',
@@ -864,18 +934,55 @@ void main() {
         ...fakeDiskUsageOverrides(),
         projectMaintenanceServiceProvider.overrideWithValue(maintenance),
         // The Flutter SDK pins xml; path is overridden
-        packageHoldsProvider.overrideWith(
-          (ref) async => const PackageHolds(
-            byPackage: {
-              'xml': [
-                PackageHold(
-                  HoldKind.flutterSdk,
-                  holder: 'flutter',
-                  accepts: '7.0.1',
-                ),
-              ],
+        packageResolutionProvider.overrideWith(
+          (ref) async => const PackageResolution(
+            holds: PackageHolds(
+              byPackage: {
+                'xml': [
+                  PackageHold(
+                    HoldKind.flutterSdk,
+                    holder: 'flutter',
+                    accepts: '7.0.1',
+                  ),
+                ],
+              },
+              overrides: {'path': '3.0.0'},
+            ),
+            // http's new version needs a newer meta than pubspec.yaml pins;
+            // xml's latest a petitparser not in pub's cache
+            upgrades: {
+              'http': PackageCascade(
+                moves: [
+                  PackageMove(
+                    PubOutdatedPackage(
+                      name: 'meta',
+                      kind: PubOutdatedPackage.directKind,
+                      current: '1.15.0',
+                      resolvable: '1.17.0',
+                      latest: '1.17.0',
+                    ),
+                    '1.17.0',
+                  ),
+                ],
+              ),
             },
-            overrides: {'path': '3.0.0'},
+            overrides: {
+              'xml': PackageCascade(
+                moves: [
+                  PackageMove(
+                    PubOutdatedPackage(
+                      name: 'petitparser',
+                      kind: 'transitive',
+                      current: '6.0.0',
+                      resolvable: '6.0.0',
+                      latest: '7.0.0',
+                    ),
+                    '7.0.0',
+                  ),
+                ],
+                isComplete: false,
+              ),
+            },
           ),
         ),
         packageChangelogProvider.overrideWith(
@@ -966,6 +1073,12 @@ void main() {
     expect(find.textContaining('drops'), findsOneWidget);
     expect(find.textContaining('First release'), findsNothing);
     expect(find.textContaining('keep http at 1.2.0'), findsOneWidget);
+    // What its upgrade raises with it, listed before Upgrade is pressed
+    expect(
+      find.text('Upgrading to 1.2.0 raises the 1 package it needs with it:'),
+      findsOneWidget,
+    );
+    expect(find.text('meta 1.15.0 → 1.17.0'), findsOneWidget);
     // Its health, before its changes
     // Its health in brief, before its changes: a line per tone
     expect(
@@ -1000,10 +1113,16 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('flutter (Flutter SDK) needs xml 7.0.1'), findsOneWidget);
+    expect(
+      find.text('Overriding with 7.2.0 forces the 1 package it needs with it:'),
+      findsOneWidget,
+    );
+    expect(find.text('petitparser 6.0.0 → 7.0.0'), findsOneWidget);
+    expect(find.text(PackageStrings.cascadeMayNeedMore), findsOneWidget);
     await tester.ensureVisible(find.text('Override').first);
     await tester.tap(find.text('Override').first);
     await tester.pumpAndSettle();
-    expect(maintenance.overridden, ['xml 7.2.0']);
+    expect(maintenance.overridden, ['xml 7.2.0', 'petitparser 7.0.0']);
     await tester.tap(find.text(AppStrings.close).last);
     await tester.pumpAndSettle();
 
@@ -1044,7 +1163,9 @@ void main() {
         ...fakeDiskUsageOverrides(),
         projectMaintenanceServiceProvider.overrideWithValue(maintenance),
         packageHealthProvider.overrideWith((ref) async => null),
-        packageHoldsProvider.overrideWith((ref) async => PackageHolds.none),
+        packageResolutionProvider.overrideWith(
+          (ref) async => PackageResolution.none,
+        ),
         deadPackagesProvider.overrideWith((ref) async => _dead('path')),
       ],
     );

@@ -1,6 +1,8 @@
 /// The providers of the services analyzing a project, and creating one.
 library;
 
+import 'dart:io';
+
 import 'package:fide/providers/ai_service_providers.dart';
 import 'package:fide/providers/build_service_providers.dart';
 import 'package:fide/providers/git_service_providers.dart';
@@ -13,7 +15,7 @@ import 'package:fide/services/dead_parameter_analyzer.dart';
 import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/package_health_service.dart';
-import 'package:fide/services/package_hold_reader.dart';
+import 'package:fide/services/package_resolution_reader.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_analyzer.dart';
 import 'package:fide/services/project_creation_service.dart';
@@ -35,10 +37,13 @@ final packageHealthServiceProvider = Provider<PackageHealthService>(
   (ref) => PackageHealthService(ref.watch(httpClientProvider)),
 );
 
-/// Provides the [PackageHoldReader] telling who holds a project's
-/// packages back from their latest versions, offline, from the pub cache.
-final packageHoldReaderProvider = Provider<PackageHoldReader>(
-  (ref) => PackageHoldReader(PubDev(ref.watch(httpClientProvider))),
+/// Provides the [PackageResolutionReader] telling who holds a project's
+/// packages back and what moves with each upgrade or override, offline,
+/// from the user's pub cache.
+final packageResolutionReaderProvider = Provider<PackageResolutionReader>(
+  (_) => PackageResolutionReader(
+    pubCache: PubDev.defaultPubCache(Platform.environment),
+  ),
 );
 
 /// Provides the [CodeReview] that runs fcheck for the AI reviews, the

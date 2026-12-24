@@ -1,8 +1,8 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_lists.dart';
+import 'package:fide/models/package_resolution.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/pub_outdated.dart';
 
@@ -12,14 +12,14 @@ import 'package:fide/models/pub_outdated.dart';
 /// versions held back and who holds them; each package on a line,
 /// `- name 1.0.0 → 2.0.0: what was found`, its facts joined by ` · `.
 class PackagesFindings {
-  /// Creates the findings of [lists], [health], [dead] and [holds]
-  /// telling each package's weaknesses, why it is dead and who holds it
-  /// back, when read.
+  /// Creates the findings of [lists], [health], [dead] and [resolution]
+  /// telling each package's weaknesses, why it is dead, what its upgrade
+  /// raises with it and who holds it back, when read.
   const PackagesFindings({
     required this.lists,
     this.health,
     this.dead,
-    this.holds,
+    this.resolution,
   });
 
   /// The packages sorted as the tab lists them.
@@ -31,8 +31,9 @@ class PackagesFindings {
   /// The dead packages' report; null until read.
   final DeadPackageReport? dead;
 
-  /// Who holds the packages back; null until read.
-  final PackageHolds? holds;
+  /// Who holds the packages back and what moves with each; null until
+  /// read.
+  final PackageResolution? resolution;
 
   /// The findings as text, a section per list holding some, headed by
   /// [title]; `All up to date` under it when nothing needs telling.
@@ -52,6 +53,11 @@ class PackagesFindings {
               PackageStrings.breakingRelease,
             ...package.warnings,
             ...?health?.of(package.name)?.weaknesses,
+            if (resolution?.upgradeOf(package.name).moves case final moves?
+                when moves.isNotEmpty)
+              PackageStrings.raisesWithIt(
+                moves.map((move) => move.text).join(', '),
+              ),
           ]),
       ]),
       _section(PackageStrings.weakPackages, [
@@ -60,7 +66,7 @@ class PackagesFindings {
       ]),
       _section(PackageStrings.heldBackHeading, [
         for (final package in lists.heldBack)
-          _line(package, switch (holds?.reasonsOf(package)) {
+          _line(package, switch (resolution?.holds.reasonsOf(package)) {
             final reasons? when reasons.isNotEmpty => reasons,
             _ => const [PackageStrings.mayNotBeMutuallyCompatible],
           }),

@@ -90,7 +90,7 @@ class ProjectMaintenanceService {
   }
 
   /// The file whose `dependency_overrides` pub reads for the project at
-  /// [projectPath], where [overrideVersion] writes: its
+  /// [projectPath], where [overrideVersions] writes: its
   /// `pubspec_overrides.yaml` when that declares some, as pub then
   /// ignores the pubspec's, else pubspec.yaml.
   Future<String> overridesFile(String projectPath) async {
@@ -102,18 +102,17 @@ class ProjectMaintenanceService {
     );
   }
 
-  /// Forces the package [name] to [version] in the `dependency_overrides`
-  /// pub reads ([overridesFile]), whatever the other packages accept,
-  /// then runs `flutter pub get`; the file is put back as it was when pub
-  /// fails, so a failed override changes nothing. Throws as [upgrade]
-  /// does.
-  Future<void> overrideVersion(
+  /// Forces each package of [versions] to its version in the
+  /// `dependency_overrides` pub reads ([overridesFile]), whatever the
+  /// other packages accept, then runs `flutter pub get`; the file is put
+  /// back as it was when pub fails, so a failed override changes nothing.
+  /// Throws as [upgrade] does.
+  Future<void> overrideVersions(
     String projectPath,
-    String name,
-    String version,
+    Map<String, String> versions,
   ) async => _editThenGet(
     projectPath,
-    (yaml) => PubspecUpgrader.withOverride(yaml, name, version),
+    (yaml) => PubspecUpgrader.withOverrides(yaml, versions),
     file: await overridesFile(projectPath),
   );
 

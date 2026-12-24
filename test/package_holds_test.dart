@@ -4,8 +4,9 @@ import 'package:fide/models/package_hold.dart';
 import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_manifest.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/services/pub_dev.dart';
 import 'package:fide/models/pubspec.dart';
-import 'package:fide/services/package_hold_reader.dart';
+import 'package:fide/services/package_resolution_reader.dart';
 import 'package:fide/services/pubspec_upgrader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -155,16 +156,15 @@ void main() {
     });
   });
 
-  group('PubspecUpgrader.withOverride', () {
+  group('PubspecUpgrader.withOverrides', () {
     test('adds the section, keeping the rest', () {
       expect(
-        PubspecUpgrader.withOverride(
+        PubspecUpgrader.withOverrides(
           'name: demo\n'
-              'dependencies:\n'
-              '  # Pinned by the Flutter SDK\n'
-              '  material_color_utilities: ^0.13.0\n',
-          'material_color_utilities',
-          '0.13.1',
+          'dependencies:\n'
+          '  # Pinned by the Flutter SDK\n'
+          '  material_color_utilities: ^0.13.0\n',
+          const {'material_color_utilities': '0.13.1'},
         ),
         'name: demo\n'
         'dependencies:\n'
@@ -175,7 +175,7 @@ void main() {
       );
     });
 
-    test('raises an override, or adds one beside the others', () {
+    test('raises an override, and adds others beside it', () {
       const overrides =
           'dependency_overrides:\n'
           '  meta: 1.15.0\n'
@@ -183,17 +183,22 @@ void main() {
           '    path: ../fcheck\n';
 
       expect(
-        PubspecUpgrader.withOverride(overrides, 'meta', '1.19.0'),
-        contains('  meta: 1.19.0\n'),
-      );
-      expect(
-        PubspecUpgrader.withOverride(overrides, 'xml', '7.0.0'),
-        allOf(contains('  xml: 7.0.0'), contains('    path: ../fcheck')),
+        PubspecUpgrader.withOverrides(overrides, const {
+          'meta': '1.19.0',
+          'xml': '7.0.0',
+          'archive': '4.8.0',
+        }),
+        allOf(
+          contains('  meta: 1.19.0\n'),
+          contains('  xml: 7.0.0'),
+          contains('  archive: 4.8.0'),
+          contains('    path: ../fcheck'),
+        ),
       );
     });
   });
 
-  group('PackageHoldReader', () {
+  group('PackageResolutionReader', () {
     final folder = useTempDir('fide_holds_');
 
     test('reads the packages pub resolved, the latest listed and the SDK', () {
@@ -223,8 +228,8 @@ void main() {
           'flutterRoot': 'file://$flutter',
         }),
       );
-      final listing = writeFile(
-        '$root/cache/x-versions.json',
+      writeFile(
+        PubDev.listingIn('$root/cache', 'x')!.path,
         jsonEncode({
           'versions': [
             {
@@ -239,13 +244,13 @@ void main() {
       );
       final x = _held('x', '1.0.0', '2.0.0');
 
-      final holds = PackageHoldReader.readSync(
+      final resolution = PackageResolutionReader.readSync(
         project,
-        [x],
-        listings: {'x': listing.path},
+        PubOutdated([x]),
+        pubCache: '$root/cache',
       );
 
-      expect(holds.reasonsOf(x), [
+      expect(resolution.holds.reasonsOf(x), [
         'flutter (Flutter SDK) needs x 1.0.0',
         'x 2.0.0 needs Dart ^3.15.0, and Dart 3.14.3 is installed',
         'pubspec.yaml asks for ^1.0.0',
