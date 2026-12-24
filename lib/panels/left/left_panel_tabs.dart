@@ -33,7 +33,7 @@ final List<PanelTabSpec<LeftPanelTab>> leftPanelTabs = [
     LeftPanelTab.packages,
     build: () => ProjectScoped((path) => PackagesPanel(projectPath: path)),
     // Following the check: the header never starts it
-    badge: packagesToReviewCountProvider,
+    badge: packagesToActOnCountProvider,
     busy: packagesBusyProvider,
   ),
   PanelTabSpec(

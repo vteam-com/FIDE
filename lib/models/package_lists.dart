@@ -64,4 +64,8 @@ class PackageLists {
   /// Whether a package to review needs attention: a security advisory, a
   /// retracted version or a discontinued package.
   bool get isUrgent => toReview.any((package) => package.needsAttention);
+
+  /// How many packages the user can act on now, the Packages tab's badge:
+  /// the dead ones to remove and those to review, each counted once.
+  int get actionable => dead.length + toReview.length;
 }

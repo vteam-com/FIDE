@@ -677,7 +677,7 @@ void main() {
       expect(container.read(badge), 1);
     });
 
-    test('the Packages tab counts a dead package to review nowhere', () async {
+    test('the Packages tab counts a dead package once, to remove', () async {
       final dead = testContainer(
         overrides: [
           currentProjectPathProvider.overrideWith((_) => '/demo'),
@@ -693,8 +693,9 @@ void main() {
       await dead.read(packageUpdatesProvider.future);
       await dead.read(deadPackagesProvider.future);
 
-      expect(dead.read(badge), 0);
+      expect(dead.read(badge), 1);
       expect(dead.read(packageListsProvider)?.dead.single.name, 'http');
+      expect(dead.read(packageListsProvider)?.toReview, isEmpty);
     });
 
     test('removes a dead package, then checks again', () async {

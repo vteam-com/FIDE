@@ -128,10 +128,10 @@ final packageListsProvider = Provider<PackageLists?>((ref) {
   );
 });
 
-/// How many packages the Packages tab lists to review, its badge: none
-/// until the check is done.
-final packagesToReviewCountProvider = Provider<int>(
-  (ref) => ref.watch(packageListsProvider)?.toReview.length ?? 0,
+/// How many packages the Packages tab lists to act on, its badge: the
+/// dead ones to remove and those to review; none until the check is done.
+final packagesToActOnCountProvider = Provider<int>(
+  (ref) => ref.watch(packageListsProvider)?.actionable ?? 0,
 );
 
 /// How much the open project uses the package of a name: the files
