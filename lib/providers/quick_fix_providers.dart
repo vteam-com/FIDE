@@ -111,8 +111,10 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
       ref.read(arbKeyRemoverProvider),
     ),
     QuickFix.removeDeadCode: RemoveDeadCodeHandler(
-      // Read when it runs: the finder is the open project's
+      // Read when they run: the remover and the resolution are the open
+      // project's
       () => ref.read(deadCodeRemoverProvider),
+      () => ref.read(referenceFinderProvider),
     ),
     QuickFix.removeDeadParameters: RemoveDeadParametersHandler(
       ref.read(deadParameterAnalyzerProvider),

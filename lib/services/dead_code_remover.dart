@@ -9,33 +9,26 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_code_plan.dart';
+import 'package:fide/models/dead_code_removal.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unique_name.dart';
+import 'package:fide/models/unused_code.dart';
 import 'package:fide/services/dead_declaration_cut.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
 
-/// A dead declaration to remove: the project-relative [path] of its file,
-/// its [name], [where] it is for the summary, its [cut], and whether
-/// another file naming it keeps it ([named]: a local variable is named in
-/// its own file only).
-typedef _Removal = ({
-  String path,
-  String name,
-  String where,
-  TextEdit cut,
-  bool named,
-});
-
 /// Removes the dead code fCheck finds, by code alone, without AI: the
 /// files no entry point reaches, with the tests testing only them, and
 /// the classes, functions, methods and local variables nothing uses,
-/// with the imports only they used. The change is checked to compile
-/// before anything is written.
+/// with the imports only they used; and the dead code `dart analyze`
+/// reports ([UnusedCode]): the private declarations, fields and
+/// variables nothing reads, labels nothing jumps to and statements
+/// nothing reaches. The change is checked to compile before anything is
+/// written.
 ///
 /// What a removal would break is left, saying why: a file another file
 /// still imports, a declaration a test names, an override, a parameter
@@ -63,16 +56,19 @@ class DeadCodeRemover {
   }
 
   /// What removing [metrics]' dead code from the project at
-  /// [projectPath] takes; reads and parses the project's Dart files in a
-  /// background isolate, so the UI stays responsive.
+  /// [projectPath] takes, with the [unused] code the analyzer reports;
+  /// reads and parses the project's Dart files in a background isolate,
+  /// so the UI stays responsive.
   static Future<DeadCodePlan> plan(
     String projectPath,
-    fcheck.ProjectMetrics metrics,
-  ) => _planInIsolate(
+    fcheck.ProjectMetrics metrics, {
+    UnusedCode unused = UnusedCode.none,
+  }) => _planInIsolate(
     projectPath,
     metrics.deadCodeIssues,
     analysisRootPath: metrics.analysisRootPath,
     packageName: metrics.projectName,
+    unused: unused,
   );
 
   /// [_plan] run in an isolate, sent only the findings and names it reads.
@@ -81,22 +77,26 @@ class DeadCodeRemover {
     List<fcheck.DeadCodeIssue> issues, {
     required String analysisRootPath,
     required String packageName,
+    required UnusedCode unused,
   }) => Isolate.run(
     () => _plan(
       projectPath,
       issues,
       analysisRootPath: analysisRootPath,
       packageName: packageName,
+      unused: unused,
     ),
   );
 
   /// What removing the dead code [issues] tell from the project at
-  /// [projectPath] takes, their paths relative to [analysisRootPath].
+  /// [projectPath] takes, their paths relative to [analysisRootPath],
+  /// with the [unused] code the analyzer reports.
   static Future<DeadCodePlan> _plan(
     String projectPath,
     List<fcheck.DeadCodeIssue> issues, {
     required String analysisRootPath,
     required String packageName,
+    required UnusedCode unused,
   }) async {
     final paths = ProjectPaths(projectPath);
     final contents = <String, String>{};
@@ -141,6 +141,16 @@ class DeadCodeRemover {
       for (final MapEntry(key: path, value: issues) in byFile.entries)
         ..._removalsIn(path, contents[path]!, issues, kept),
     ];
+    // The analyzer's too, but in a file going whole or what fCheck's
+    // removals already take
+    removals.addAll([
+      for (final removal in unused.removals)
+        if (!deleted.contains(removal.path) &&
+            contents.containsKey(removal.path) &&
+            !_isTaken(removal, removals))
+          removal,
+    ]);
+    kept.addAll(unused.kept);
     // A name used only in what goes doesn't keep it, so names are looked
     // for in the files as the removals leave them; keeping a declaration
     // keeps the names it uses, so repeat until none is kept
@@ -221,14 +231,14 @@ class DeadCodeRemover {
   /// The removals of [issues]' declarations from the file at [path],
   /// whose text is [content]; adds to [kept] why each declaration that
   /// can't go is left.
-  static List<_Removal> _removalsIn(
+  static List<DeadCodeRemoval> _removalsIn(
     String path,
     String content,
     List<fcheck.DeadCodeIssue> issues,
     List<String> kept,
   ) {
     final unit = parseDart(content).unit;
-    final removals = <_Removal>[];
+    final removals = <DeadCodeRemoval>[];
     for (final issue in issues) {
       final where = '$path:${issue.lineNumber ?? 1} ${issue.name}';
       final finder = _DeclarationFinder(issue, unit);
@@ -251,25 +261,42 @@ class DeadCodeRemover {
         kept.add(QualityStrings.keptWithOtherVariables(where));
         continue;
       }
-      removals.add((
-        path: path,
-        name: issue.name,
-        where: where,
-        cut: cut,
-        named: issue.type != fcheck.DeadCodeIssueType.unusedVariable,
-      ));
+      removals.add(
+        DeadCodeRemoval(
+          path: path,
+          name: issue.name,
+          where: where,
+          cuts: [cut],
+          named: issue.type != fcheck.DeadCodeIssueType.unusedVariable,
+        ),
+      );
     }
     return removals;
   }
 
+  /// Whether every cut of [removal] lies within one of [removals] in its
+  /// file, the same code found by fCheck and the analyzer.
+  static bool _isTaken(
+    DeadCodeRemoval removal,
+    List<DeadCodeRemoval> removals,
+  ) => removal.cuts.every(
+    (cut) => removals.any(
+      (other) =>
+          other.path == removal.path &&
+          other.cuts.any(
+            (taken) => taken.offset <= cut.offset && taken.end >= cut.end,
+          ),
+    ),
+  );
+
   /// [files]' texts, by project-relative path, once [removals] are made.
   static Map<String, String> _after(
     Map<String, String> files,
-    List<_Removal> removals,
+    List<DeadCodeRemoval> removals,
   ) {
     final cutsByFile = <String, List<TextEdit>>{};
     for (final removal in removals) {
-      (cutsByFile[removal.path] ??= []).add(removal.cut);
+      (cutsByFile[removal.path] ??= []).addAll(removal.cuts);
     }
     return {
       ...files,

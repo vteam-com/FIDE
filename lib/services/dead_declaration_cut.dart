@@ -9,25 +9,32 @@ import 'package:fide/models/text_offsets.dart';
 /// something staying.
 abstract final class DeadDeclarationCut {
   /// The cut removing [node] from [content], its documentation and
-  /// annotations included, whole lines; an unused variable's initializer
-  /// stays as a statement when it may do something, in its place. Null
-  /// for a variable declared with others.
+  /// annotations included, whole lines; a local variable's initializer
+  /// stays as a statement when it may do something, in its place, a
+  /// top-level variable or a field going whole. Null for a variable
+  /// declared with others.
   static TextEdit? of(AstNode node, String content) {
     var target = node;
     // The initializer kept as a statement, empty when none is
     var kept = '';
     if (node is VariableDeclaration) {
       final list = node.parent;
-      final statement = list?.parent;
-      if (list is! VariableDeclarationList ||
-          list.variables.length > 1 ||
-          statement is! VariableDeclarationStatement) {
+      if (list is! VariableDeclarationList || list.variables.length > 1) {
         return null;
       }
-      target = statement;
-      final value = node.initializer;
-      if (value != null && list.lateKeyword == null && !_isInert(value)) {
-        kept = '${value.toSource()};';
+      switch (list.parent) {
+        case final VariableDeclarationStatement statement:
+          target = statement;
+          final value = node.initializer;
+          if (value != null && list.lateKeyword == null && !isInert(value)) {
+            kept = '${value.toSource()};';
+          }
+        case final AstNode declaration
+            when declaration is TopLevelVariableDeclaration ||
+                declaration is FieldDeclaration:
+          target = declaration;
+        default:
+          return null;
       }
     }
     final lineStart = TextOffsets.lineStartOf(content, target.offset);
@@ -139,7 +146,7 @@ abstract final class DeadDeclarationCut {
 
   /// Whether evaluating [value] does nothing but give a value: a literal,
   /// a name, or a constant.
-  static bool _isInert(Expression value) => switch (value) {
+  static bool isInert(Expression value) => switch (value) {
     Literal() || Identifier() || FunctionExpression() => true,
     InstanceCreationExpression(:final isConst) => isConst,
     _ => false,

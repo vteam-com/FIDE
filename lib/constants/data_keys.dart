@@ -13,6 +13,12 @@ class DataKeys {
   /// The `error` data id.
   static const String error = 'error';
 
+  /// The `dart analyze` code of statements nothing reaches.
+  static const String deadCode = 'dead_code';
+
+  /// The `dart analyze` code of a label nothing jumps to.
+  static const String unusedLabel = 'unused_label';
+
   /// The `log` data id.
   static const String log = 'log';
 

@@ -2,6 +2,7 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/ignore_comment.dart';
 
 /// What a quick fix did: one line for the user and the files it wrote.
 typedef QuickFixOutcome = ({String summary, List<String> changedFiles});
@@ -68,13 +69,20 @@ enum QuickFix {
     localizationProblems: {'unusedKey'},
   ),
 
-  /// Remove the dead code fCheck finds: the files nothing reaches, with
-  /// the tests testing only them, and the declarations nothing uses.
+  /// Remove the dead code fCheck finds (the files nothing reaches, with
+  /// the tests testing only them, and the declarations nothing uses) and
+  /// the dead code `dart analyze` reports, which `dart fix` leaves.
   removeDeadCode(
     AppStrings.removeDeadCode,
     QualityStrings.removeDeadCodePurpose,
     topics: {'dead code', 'unused code', 'dead file'},
     domain: fcheck.AnalyzerDomain.deadCode,
+    // The dead code `dart analyze` reports that `dart fix` leaves
+    dartCodes: {
+      ...IgnoreComment.unusedCodes,
+      DataKeys.unusedLabel,
+      DataKeys.deadCode,
+    },
   ),
 
   /// Remove the parameters every call gives the same value, writing that

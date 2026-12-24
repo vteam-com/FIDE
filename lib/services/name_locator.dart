@@ -20,14 +20,15 @@ class NameLocator {
   /// and the name a declaration declares (a class's, a variable's, a
   /// method's) to what it declares.
   static Element? elementAt(CompilationUnit unit, int offset) =>
-      _elementOf(_innermostAt(unit, offset), offset) ??
-      _elementOf(_innermostAt(unit, offset - 1), offset - 1);
+      _elementOf(nodeAt(unit, offset), offset) ??
+      _elementOf(nodeAt(unit, offset - 1), offset - 1);
 
-  /// The innermost node under [node] spanning the character at [offset].
-  static AstNode _innermostAt(AstNode node, int offset) {
+  /// The innermost node under [node] spanning the character at [offset],
+  /// such as the declaration whose name a diagnostic points at.
+  static AstNode nodeAt(AstNode node, int offset) {
     for (final child in node.childEntities) {
       if (child is AstNode && child.offset <= offset && offset < child.end) {
-        return _innermostAt(child, offset);
+        return nodeAt(child, offset);
       }
     }
     return node;

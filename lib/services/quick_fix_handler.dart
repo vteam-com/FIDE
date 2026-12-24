@@ -34,6 +34,7 @@ import 'package:fide/services/pubspec_sorter.dart';
 import 'package:fide/services/resolved_code_runner.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/string_fixer.dart';
+import 'package:fide/services/unused_code_finder.dart';
 import 'package:path/path.dart' as p;
 
 part 'quick_fix_handler.add_lint_rules_handler.dart';

@@ -21,7 +21,7 @@ Analyzing demo...
 
   error - lib/a.dart:2:23 - The operator '-' isn't defined for the type 'String'. Try defining the operator '-'. - undefined_operator
 warning - lib/a.dart:1:8 - Unused import: 'dart:io'. Try removing the import directive. - unused_import
-warning - lib/b.dart:9:1 - Dead code. - dead_code
+warning - lib/b.dart:9:1 - The member 'state' can only be used within instance members of subclasses of 'Notifier'. - invalid_use_of_protected_member
    info • lib/c.dart:4:3 • Unnecessary 'this.' qualifier. • unnecessary_this
 
 4 issues found.''';
@@ -103,7 +103,7 @@ void main() {
       expect(warnings.findings.map((finding) => finding.location.line), [1, 9]);
       expect(warnings.findings.last.location.path, '/demo/lib/b.dart');
       expect(warnings.shownPath(warnings.findings.last), 'lib/b.dart');
-      expect(warnings.fixRequest, contains('lib/b.dart:9: Dead code.'));
+      expect(warnings.fixRequest, contains("lib/b.dart:9: The member 'state'"));
       expect(issues.last.findings.single.location.path, '/demo/lib/c.dart');
     });
 
@@ -201,6 +201,25 @@ void main() {
 
       expect(issues.single.quickFixes, [QuickFix.applyDartFixes]);
       expect(issues.single.fixRequest, isNull);
+    });
+
+    test('offers code, never the AI, for the dead code dart fix leaves', () {
+      // What story's dart analyze printed: constants a removed caption left
+      const story = '''
+warning - lib/screens/pages/page_art_annotation_overlay.dart:12:14 - The declaration '_markerTagFontSize' isn't referenced. Try removing the declaration of '_markerTagFontSize'. - unused_element
+warning - lib/screens/pages/page_art_annotation_overlay.dart:34:18 - The declaration '_markerTagPadding' isn't referenced. Try removing the declaration of '_markerTagPadding'. - unused_element
+   info - lib/models/book.dart:140:17 - Unnecessary 'this.' qualifier. Try removing 'this.'. - unnecessary_this
+   info - lib/services/ai/onnx_diffusion_engine.dart:152:5 - Use 'const' for final variables initialized to a constant value. Try replacing 'final' with 'const'. - prefer_const_declarations
+''';
+
+      final [warnings, infos] = DartAnalysis.parse(story, rootPath: '/story')
+          .withFixableCodes({'unnecessary_this', 'prefer_const_declarations'})
+          .issues;
+
+      expect(warnings.quickFixes, [QuickFix.removeDeadCode]);
+      expect(warnings.fixRequest, isNull);
+      expect(infos.quickFixes, [QuickFix.applyDartFixes]);
+      expect(infos.fixRequest, isNull);
     });
 
     test('a clean project has no issue', () {

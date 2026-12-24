@@ -134,7 +134,7 @@ class QualityStrings {
 
   /// The `deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods and local variables nothing uses, with the imports only they used` text.
   static const String removeDeadCodePurpose =
-      'deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods and local variables nothing uses, with the imports only they used';
+      'deletes the files nothing reaches, with the tests testing only them, and removes the classes, functions, methods, fields and variables nothing uses, with the imports only they used, the labels nothing jumps to and the statements nothing reaches';
 
   /// The `removes the ARB keys the code never uses from every ARB file, with their metadata, and regenerates the classes` text.
   static const String removeUnusedKeysPurpose =
@@ -797,6 +797,35 @@ class QualityStrings {
   /// The `{where}: declared with other variables` text, given its values.
   static String keptWithOtherVariables(String where) =>
       '$where: declared with other variables';
+
+  /// What the analyzer's dead code finding names when no declaration is
+  /// found: the statements nothing reaches.
+  static const String unreachableCode = 'unreachable code';
+
+  /// The `{where}: not whole statements of a block` text, given its
+  /// values: unreachable code or a label code can't cut alone.
+  static String keptNotWholeStatements(String where) =>
+      '$where: not whole statements of a block';
+
+  /// The `{where}: an enum value` text, given its values.
+  static String keptEnumValue(String where) => '$where: an enum value';
+
+  /// The `{where}: its class's only constructor` text, given its values,
+  /// as removing it would let others build the class.
+  static String keptOnlyConstructor(String where) =>
+      "$where: its class's only constructor";
+
+  /// The `{where}: its value may do something` text, given its values.
+  static String keptValueMayDoSomething(String where) =>
+      '$where: its value may do something';
+
+  /// The `{where}: set in {file}` text, given its values: a private name
+  /// set in another file of its library.
+  static String keptSetIn(String where, String file) => '$where: set in $file';
+
+  /// The `{where}: set inside an expression` text, given its values.
+  static String keptStillSet(String where) =>
+      '$where: set inside an expression';
 
   /// The `its widget` text.
   static const String itsWidget = 'its widget';
