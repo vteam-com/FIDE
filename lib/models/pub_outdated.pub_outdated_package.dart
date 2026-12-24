@@ -128,6 +128,10 @@ class PubOutdatedPackage {
   /// version that resolves with them.
   bool get isLatestIncompatible => _isNewer(latest, resolvable ?? current);
 
+  /// Whether the project declares the package and its latest version is
+  /// out but held back: something keeps it from resolving.
+  bool get isLatestHeldBack => hasUpdate && isLatestIncompatible;
+
   /// Whether upgrading to [resolvable] crosses a breaking version, as
   /// semantic versioning marks it: the next major version, or the next
   /// minor one before 1.0.0.

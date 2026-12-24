@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/pub_outdated.dart';
@@ -8,12 +9,18 @@ import 'package:fide/models/pub_outdated.dart';
 /// What the Packages tab finds, as text to share with another developer
 /// or an AI agent: the dead packages and why, the packages to review with
 /// their warnings and weaknesses, the weak packages, then the newer
-/// versions not yet compatible; each package on a line, `- name 1.0.0 →
-/// 2.0.0: what was found`, its facts joined by ` · `.
+/// versions held back and who holds them; each package on a line,
+/// `- name 1.0.0 → 2.0.0: what was found`, its facts joined by ` · `.
 class PackagesFindings {
-  /// Creates the findings of [lists], [health] and [dead] telling each
-  /// package's weaknesses and why it is dead, when read.
-  const PackagesFindings({required this.lists, this.health, this.dead});
+  /// Creates the findings of [lists], [health], [dead] and [holds]
+  /// telling each package's weaknesses, why it is dead and who holds it
+  /// back, when read.
+  const PackagesFindings({
+    required this.lists,
+    this.health,
+    this.dead,
+    this.holds,
+  });
 
   /// The packages sorted as the tab lists them.
   final PackageLists lists;
@@ -23,6 +30,9 @@ class PackagesFindings {
 
   /// The dead packages' report; null until read.
   final DeadPackageReport? dead;
+
+  /// Who holds the packages back; null until read.
+  final PackageHolds? holds;
 
   /// The findings as text, a section per list holding some, headed by
   /// [title]; `All up to date` under it when nothing needs telling.
@@ -48,9 +58,12 @@ class PackagesFindings {
         for (final weak in health?.weak ?? const [])
           if (!listed.contains(weak.name)) _line(weak.package, weak.weaknesses),
       ]),
-      _section(PackageStrings.notYetCompatibleHeading, [
-        for (final package in lists.incompatible)
-          _line(package, [PackageStrings.mayNotBeMutuallyCompatible]),
+      _section(PackageStrings.heldBackHeading, [
+        for (final package in lists.heldBack)
+          _line(package, switch (holds?.reasonsOf(package)) {
+            final reasons? when reasons.isNotEmpty => reasons,
+            _ => const [PackageStrings.mayNotBeMutuallyCompatible],
+          }),
       ]),
     ].nonNulls;
     return [

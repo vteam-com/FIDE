@@ -35,9 +35,9 @@ class _MemoryPubspecReader extends ProjectConfigReader {
   final List<String> writes = [];
 
   @override
-  Future<bool> updatePubspec(
-    String projectPath,
-    String Function(String yaml) change,
+  Future<bool> updateFile(
+    String path,
+    String Function(String text) change,
   ) async {
     final changed = change(yaml);
     if (changed != yaml) writes.add(yaml = changed);
@@ -189,6 +189,23 @@ Because demo depends on both http ^0.13.0 and foo any, version solving failed.
     expect(conflict.package, 'http');
     expect(conflict.summary, startsWith('Because demo depends on both http'));
     expect(VersionConflictException.isConflict(error), isTrue);
+    // Pub reasons before the failure, then advises: the reasoning alone
+    expect(
+      VersionConflictException.fromPubError('''
+Resolving dependencies...
+Because desktop_drop >=0.9.0 depends on cross_file ^0.4.0 and file_picker 13.6.3 depends on cross_file ^0.3.5+4, desktop_drop >=0.9.0 is incompatible with file_picker 13.6.3.
+So, because money depends on both file_picker 13.6.3 and desktop_drop 0.9.2, version solving failed.
+
+
+You can try the following suggestion to make the pubspec resolve:
+* Consider downgrading your constraint on file_picker: flutter pub add file_picker:^7.0.2
+''').summary,
+      'Because desktop_drop >=0.9.0 depends on cross_file ^0.4.0 and '
+      'file_picker 13.6.3 depends on cross_file ^0.3.5+4, desktop_drop '
+      '>=0.9.0 is incompatible with file_picker 13.6.3. So, because money '
+      'depends on both file_picker 13.6.3 and desktop_drop 0.9.2, version '
+      'solving failed.',
+    );
     expect(
       VersionConflictException.fromPubError('boom').summary,
       'Dependency conflict detected',

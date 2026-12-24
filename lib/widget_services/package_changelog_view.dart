@@ -1,10 +1,12 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/changelog.dart';
+import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
+import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
 import 'package:fide/widget_services/package_usage_section.dart';
 import 'package:fide/widgets/empty_label.dart';
@@ -16,12 +18,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The review of a [package]: why it needs attention or is dead, what
-/// weakens it
-/// and what makes it sound (its last release, pub points, likes and
-/// publisher), when the version in use was released and the SDKs it
-/// requires, how much of it the project uses, whether its upgrade breaks the API or other packages hold it
-/// back, then, when a newer version is out, what each release after its
-/// current version changed, up to the latest, as its changelog tells.
+/// weakens it and what makes it sound (its last release, pub points,
+/// likes and publisher), when the version in use was released and the
+/// SDKs it requires, how much of it the project uses, whether its upgrade
+/// breaks the API, who holds its latest version back (another package,
+/// the Flutter SDK, an override, the SDK installed), then, when a newer
+/// version is out, what each release after its current version changed,
+/// up to the latest, as its changelog tells.
 class PackageChangelogView extends ConsumerWidget {
   /// Creates the review of [package].
   const PackageChangelogView(this.package, {super.key});
@@ -67,15 +70,7 @@ class PackageChangelogView extends ConsumerWidget {
               ),
             ),
           if (package.isLatestIncompatible)
-            incompatibleNote(
-              context,
-              PackageStrings.latestMayNotBeMutuallyCompatibleWithTheOtherDependencies(
-                package.latest,
-                PackageStrings.mayNotBeMutuallyCompatible,
-                name,
-                package.resolvable ?? current,
-              ),
-            ),
+            _heldBack(context, ref.watch(lastValueOf(packageHoldsProvider))),
           if (current != null &&
               target != null &&
               package.hasUpdate &&
@@ -98,6 +93,36 @@ class PackageChangelogView extends ConsumerWidget {
                 ),
         ],
       ),
+    );
+  }
+
+  /// Why the latest version is held back: who holds it, a line each
+  /// under a heading, as [holds] tells; pub's own words when it can't.
+  Widget _heldBack(BuildContext context, PackageHolds? holds) {
+    final reasons = holds?.reasonsOf(package) ?? const [];
+    final latest = '${package.latest}';
+    final kept = package.resolvable ?? package.current;
+    if (reasons.isEmpty) {
+      return incompatibleNote(
+        context,
+        PackageStrings.latestMayNotBeMutuallyCompatibleWithTheOtherDependencies(
+          latest,
+          PackageStrings.mayNotBeMutuallyCompatible,
+          package.name,
+          kept,
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.tiny,
+      children: [
+        incompatibleNote(
+          context,
+          PackageStrings.latestIsHeldBack(latest, package.name, kept),
+        ),
+        for (final reason in reasons) incompatibleNote(context, reason),
+      ],
     );
   }
 

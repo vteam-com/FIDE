@@ -168,7 +168,7 @@ PubOutdatedPackage _outdated(String name, {bool advisory = false}) =>
 PackageLists _packages(List<PubOutdatedPackage> toReview) => PackageLists(
   dead: const [],
   toReview: toReview,
-  incompatible: const [],
+  heldBack: const [],
   upToDate: const [],
 );
 

@@ -54,13 +54,20 @@ class PubOutdated {
       if (package.canUpgrade && !package.needsAttention) package,
   ];
 
-  /// The direct and dev dependencies whose newer version may not be
-  /// compatible with the other dependencies, and that nothing else puts
-  /// to review: none of them can be upgraded yet.
-  List<PubOutdatedPackage> get incompatible => [
+  /// The direct and dev dependencies whose newer version something holds
+  /// back, and that nothing else puts to review: none of them can be
+  /// upgraded yet, only overridden.
+  List<PubOutdatedPackage> get heldBack => [
     for (final package in declared)
       if (package.hasUpdate && !package.canUpgrade && !package.needsAttention)
         package,
+  ];
+
+  /// The direct and dev dependencies whose latest version something holds
+  /// back, whether or not an older one can be upgraded to.
+  List<PubOutdatedPackage> get latestHeldBack => [
+    for (final package in declared)
+      if (package.isLatestHeldBack) package,
   ];
 
   /// The direct and dev dependencies whose constraint can be raised: those

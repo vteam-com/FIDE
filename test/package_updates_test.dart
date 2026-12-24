@@ -10,6 +10,8 @@ import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/package_declaration.dart';
 import 'package:fide/models/package_freshness.dart';
 import 'package:fide/models/package_health.dart';
+import 'package:fide/models/package_hold.dart';
+import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/package_name_use.dart';
 import 'package:fide/models/package_risks.dart';
@@ -166,6 +168,7 @@ class _Maintenance extends ProjectMaintenanceService {
   final PubOutdated report;
   final List<String> upgraded = [];
   final List<String> removed = [];
+  final List<String> overridden = [];
   Object? failure;
   int checks = 0;
 
@@ -183,6 +186,20 @@ class _Maintenance extends ProjectMaintenanceService {
     if (failure case final error?) throw error;
     upgraded.addAll(packages.map((package) => package.name));
     return packages.toList();
+  }
+
+  @override
+  Future<String> overridesFile(String projectPath) async =>
+      'pubspec_overrides.yaml';
+
+  @override
+  Future<void> overrideVersion(
+    String projectPath,
+    String name,
+    String version,
+  ) async {
+    if (failure case final error?) throw error;
+    overridden.add('$name $version');
   }
 
   @override
@@ -242,6 +259,7 @@ void main() {
     final outdated = PubOutdated([
       _package('1.0.0', '2.0.0', '2.0.0', advisory: true),
       _package('1.0.0', '1.0.0', '2.0.0', name: 'yaml'),
+      _package('5.0.0', '5.0.0', '6.0.0', name: 'xml'),
       _package('3.0.0', '3.0.0', '3.0.0', name: 'path'),
     ]);
     final lists = PackageLists.of(
@@ -249,9 +267,20 @@ void main() {
       isHosted: (_) => true,
       isDead: (name) => name == 'path',
     );
+    const holds = PackageHolds(
+      byPackage: {
+        'xml': [
+          PackageHold(HoldKind.flutterSdk, holder: 'flutter', accepts: '5.0.0'),
+        ],
+      },
+    );
 
     expect(
-      PackagesFindings(lists: lists, dead: _dead('path')).shareText('Demo'),
+      PackagesFindings(
+        lists: lists,
+        dead: _dead('path'),
+        holds: holds,
+      ).shareText('Demo'),
       'Demo\n\n'
       'Dead packages (1):\n'
       '- path 3.0.0: No file of the project imports it, and no tool runs it'
@@ -259,8 +288,9 @@ void main() {
       'To review (1):\n'
       '- http 1.0.0 → 2.0.0: breaking release · '
       'A security advisory affects http 1.0.0\n\n'
-      'Not yet compatible (1):\n'
-      '- yaml 1.0.0 → 2.0.0: may not be mutually compatible',
+      'Held back (2):\n'
+      '- yaml 1.0.0 → 2.0.0: may not be mutually compatible\n'
+      '- xml 5.0.0 → 6.0.0: flutter (Flutter SDK) needs xml 5.0.0',
     );
     expect(
       PackagesFindings(
@@ -305,7 +335,7 @@ void main() {
       ]);
 
       expect(report.toReview.map((package) => package.name), ['c', 'a']);
-      expect(report.incompatible.map((package) => package.name), ['xml']);
+      expect(report.heldBack.map((package) => package.name), ['xml']);
       expect(report.upgradable.map((package) => package.name), ['a']);
     });
 
@@ -330,7 +360,7 @@ void main() {
       ];
       expect(names(lists.dead), ['dead']);
       expect(names(lists.toReview), ['c', 'a']);
-      expect(names(lists.incompatible), ['xml']);
+      expect(names(lists.heldBack), ['xml']);
       expect(names(lists.upToDate), ['b']);
       expect(lists.isUrgent, isTrue);
     });
@@ -764,6 +794,37 @@ void main() {
       expect(maintenance.removed, ['http']);
     });
 
+    test('overrides a package held back, then checks again', () async {
+      await container.read(packageUpdatesProvider.future);
+
+      final outcome = await container
+          .read(packageUpdatesProvider.notifier)
+          .overrideLatest(_package('7.0.1', '7.0.1', '7.2.0', name: 'xml'));
+      await container.read(packageUpdatesProvider.future);
+
+      expect(
+        outcome?.message,
+        'Overrode xml with 7.2.0 in '
+        'pubspec_overrides.yaml',
+      );
+      expect(maintenance.overridden, ['xml 7.2.0']);
+      expect(maintenance.checks, 2);
+    });
+
+    test('an override pub can\'t resolve says its file is unchanged', () async {
+      maintenance.failure = const VersionConflictException(
+        'xml 7.2.0 conflicts',
+        'xml',
+      );
+
+      final outcome = await container
+          .read(packageUpdatesProvider.notifier)
+          .overrideLatest(_package('7.0.1', '7.0.1', '7.2.0', name: 'xml'));
+
+      expect(outcome?.tone, StatusTone.error);
+      expect(outcome?.message, contains('pubspec_overrides.yaml is unchanged'));
+    });
+
     test('a conflict says pubspec.yaml is unchanged', () async {
       maintenance.failure = const VersionConflictException(
         'http 1.1.0 conflicts',
@@ -794,14 +855,28 @@ void main() {
       ),
       _package('7.0.1', '7.0.1', '7.2.0', name: 'xml'),
     ]);
+    final maintenance = _Maintenance(report);
     final container = await pumpApp(
       tester,
       const PackagesPanel(projectPath: '/demo'),
       overrides: [
         currentProjectPathProvider.overrideWith((_) => '/demo'),
         ...fakeDiskUsageOverrides(),
-        projectMaintenanceServiceProvider.overrideWithValue(
-          _Maintenance(report),
+        projectMaintenanceServiceProvider.overrideWithValue(maintenance),
+        // The Flutter SDK pins xml; path is overridden
+        packageHoldsProvider.overrideWith(
+          (ref) async => const PackageHolds(
+            byPackage: {
+              'xml': [
+                PackageHold(
+                  HoldKind.flutterSdk,
+                  holder: 'flutter',
+                  accepts: '7.0.1',
+                ),
+              ],
+            },
+            overrides: {'path': '3.0.0'},
+          ),
         ),
         packageChangelogProvider.overrideWith(
           (ref, _) async => Changelog.parse(_changelog),
@@ -859,15 +934,16 @@ void main() {
     );
     expect(container.read(centerViewProvider), CenterView.packageDependencies);
     expect(find.text('2 packages to review'), findsOneWidget);
-    expect(find.textContaining('1 newer version may not be'), findsOneWidget);
+    expect(find.text('1 newer version held back'), findsOneWidget);
     expect(find.text('1.0.0 → 1.2.0'), findsOneWidget);
     // Each list split by pubspec section
     expect(find.text('Dependencies'), findsOneWidget);
     expect(find.text('Dev Dependencies'), findsOneWidget);
     expect(find.text('5.0.0 → 6.0.0'), findsOneWidget);
-    // Not counted to review: in its own section, closed
-    expect(find.text('Not Yet Compatible'), findsOneWidget);
-    expect(find.text('xml'), findsNothing);
+    // Not counted to review, but open, telling who holds it back
+    expect(find.text('Held Back'), findsOneWidget);
+    expect(find.text('xml'), findsOneWidget);
+    expect(find.text('held back by Flutter SDK'), findsOneWidget);
     // Accepted once reviewed: no upgrade before the review opens
     expect(find.text('Upgrade'), findsNothing);
     // Each package scored, the weak ones told on the card
@@ -915,13 +991,30 @@ void main() {
     expect(find.text('Upgrade'), findsWidgets);
     expect(find.text('Inline'), findsWidgets);
 
-    // Nothing to tell at full score: a check
+    // Its review tells who holds it back, and offers to force it
+    await tester.ensureVisible(find.text('xml'));
+    await tester.tap(find.text('xml'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('7.2.0 is held back, keeping xml at 7.0.1:'),
+      findsOneWidget,
+    );
+    expect(find.text('flutter (Flutter SDK) needs xml 7.0.1'), findsOneWidget);
+    await tester.ensureVisible(find.text('Override').first);
+    await tester.tap(find.text('Override').first);
+    await tester.pumpAndSettle();
+    expect(maintenance.overridden, ['xml 7.2.0']);
+    await tester.tap(find.text(AppStrings.close).last);
+    await tester.pumpAndSettle();
+
+    // Nothing to tell at full score: a check; an override is told
     await tester.ensureVisible(find.text('Up to Date'));
     await tester.tap(find.text('Up to Date'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('path', skipOffstage: false));
     await tester.pumpAndSettle();
     expect(find.text('100%'), findsNothing);
+    expect(find.text('Overridden'), findsOneWidget);
     expect(
       find.descendant(
         of: find.ancestor(
@@ -951,6 +1044,7 @@ void main() {
         ...fakeDiskUsageOverrides(),
         projectMaintenanceServiceProvider.overrideWithValue(maintenance),
         packageHealthProvider.overrideWith((ref) async => null),
+        packageHoldsProvider.overrideWith((ref) async => PackageHolds.none),
         deadPackagesProvider.overrideWith((ref) async => _dead('path')),
       ],
     );

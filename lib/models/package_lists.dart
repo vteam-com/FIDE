@@ -5,15 +5,14 @@ import 'package:fide/models/pub_outdated.dart';
 /// overview's Packages row all count, so they never disagree: the dead
 /// ones, nothing of the project using them, listed there alone, as
 /// removing a package beats reviewing it; those to review; those whose
-/// newer version may not be compatible with the others yet; then those up
-/// to date. The packages not on pub.dev, such as the Flutter SDK's, are
+/// newer version something holds back; then those up to date. The packages not on pub.dev, such as the Flutter SDK's, are
 /// left out.
 class PackageLists {
   /// Creates the lists, each in pub's order.
   const PackageLists({
     required this.dead,
     required this.toReview,
-    required this.incompatible,
+    required this.heldBack,
     required this.upToDate,
   });
 
@@ -31,15 +30,15 @@ class PackageLists {
         if (isDead(package.name)) package,
     ];
     final toReview = report.toReview.where(isLive).toList();
-    final incompatible = report.incompatible.where(isLive).toList();
+    final heldBack = report.heldBack.where(isLive).toList();
     final listed = {
-      for (final package in [...dead, ...toReview, ...incompatible])
+      for (final package in [...dead, ...toReview, ...heldBack])
         package.name,
     };
     return PackageLists(
       dead: dead,
       toReview: toReview,
-      incompatible: incompatible,
+      heldBack: heldBack,
       upToDate: [
         for (final package in report.declared)
           if (isHosted(package.name) && !listed.contains(package.name)) package,
@@ -54,9 +53,9 @@ class PackageLists {
   /// then those that can be upgraded.
   final List<PubOutdatedPackage> toReview;
 
-  /// The packages whose newer version may not be compatible with the
-  /// other dependencies yet: nothing to act on until those move.
-  final List<PubOutdatedPackage> incompatible;
+  /// The packages whose newer version something holds back: nothing to
+  /// act on until it moves, unless the user overrides it.
+  final List<PubOutdatedPackage> heldBack;
 
   /// The packages no other list holds.
   final List<PubOutdatedPackage> upToDate;

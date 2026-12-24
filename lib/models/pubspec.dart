@@ -25,6 +25,14 @@ class Pubspec {
   /// Key of the dev dependencies section.
   static const String devDependenciesKey = 'dev_dependencies';
 
+  /// Key of the section forcing a package's version, whatever the other
+  /// packages accept.
+  static const String dependencyOverridesKey = 'dependency_overrides';
+
+  /// Name of the file whose [dependencyOverridesKey], when it has one,
+  /// pub reads in place of the pubspec's, often kept out of Git.
+  static const String overridesFileName = 'pubspec_overrides.yaml';
+
   /// Name of the package manifest file.
   static const String fileName = 'pubspec.yaml';
 
@@ -76,6 +84,13 @@ class Pubspec {
   /// The `dev_dependencies:` section; empty when absent.
   final Map<String, Object?> devDependencies;
 
+  /// The `dependency_overrides:` section; empty when absent.
+  final Map<String, Object?> dependencyOverrides;
+
+  /// Whether the file has a `dependency_overrides:` key, even an empty
+  /// one, which in [overridesFileName] replaces the pubspec's.
+  final bool hasDependencyOverrides;
+
   /// The top-level `flutter:` section; empty when absent or empty.
   final Map<String, Object?> flutterSection;
 
@@ -112,6 +127,8 @@ class Pubspec {
     required this.description,
     required this.dependencies,
     required this.devDependencies,
+    required this.dependencyOverrides,
+    required this.hasDependencyOverrides,
     required this.flutterSection,
     required this.hasFlutterSection,
     required this.launcherIconsSection,
@@ -139,6 +156,8 @@ class Pubspec {
       description: map[descriptionKey]?.toString(),
       dependencies: _section(map[dependenciesKey]),
       devDependencies: _section(map[devDependenciesKey]),
+      dependencyOverrides: _section(map[dependencyOverridesKey]),
+      hasDependencyOverrides: map.containsKey(dependencyOverridesKey),
       flutterSection: _section(map[flutterKey]),
       hasFlutterSection: map.containsKey(flutterKey),
       launcherIconsSection: _section(map['flutter_launcher_icons']),

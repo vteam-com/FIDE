@@ -13,10 +13,12 @@ import 'package:fide/services/dead_parameter_analyzer.dart';
 import 'package:fide/services/health_checker.dart';
 import 'package:fide/services/package_changelog_service.dart';
 import 'package:fide/services/package_health_service.dart';
+import 'package:fide/services/package_hold_reader.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_analyzer.dart';
 import 'package:fide/services/project_creation_service.dart';
 import 'package:fide/services/project_overview_service.dart';
+import 'package:fide/services/pub_dev.dart';
 import 'package:fide/services/pubspec_sorter.dart';
 import 'package:fide/services/spelling_analyzer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +33,12 @@ final packageChangelogServiceProvider = Provider<PackageChangelogService>(
 /// packages are, from the pub cache and pub.dev.
 final packageHealthServiceProvider = Provider<PackageHealthService>(
   (ref) => PackageHealthService(ref.watch(httpClientProvider)),
+);
+
+/// Provides the [PackageHoldReader] telling who holds a project's
+/// packages back from their latest versions, offline, from the pub cache.
+final packageHoldReaderProvider = Provider<PackageHoldReader>(
+  (ref) => PackageHoldReader(PubDev(ref.watch(httpClientProvider))),
 );
 
 /// Provides the [CodeReview] that runs fcheck for the AI reviews, the

@@ -124,4 +124,8 @@ class ProjectPaths {
 
   /// The resolved dependency lock file.
   String get pubspecLock => p.join(root, Pubspec.lockFileName);
+
+  /// The project's `pubspec_overrides.yaml`, whose `dependency_overrides`
+  /// pub reads in place of the pubspec's.
+  String get pubspecOverrides => p.join(root, Pubspec.overridesFileName);
 }

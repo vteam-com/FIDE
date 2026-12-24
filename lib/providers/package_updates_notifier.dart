@@ -6,6 +6,7 @@ import 'package:fide/models/changelog.dart';
 import 'package:fide/models/dead_package_report.dart';
 import 'package:fide/models/dependency_version.dart';
 import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/package_risks.dart';
 import 'package:fide/models/package_usage.dart';
@@ -92,6 +93,18 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
   );
 }, retry: (_, _) => null);
 
+/// Who holds the open project's packages back from their latest
+/// versions, and the `dependency_overrides` pub reads ([PackageHolds]),
+/// read offline once [packageUpdatesProvider]'s check is done; null
+/// without a project. Kept, so the Packages tab's rows, reviews and
+/// findings share one read.
+final packageHoldsProvider = FutureProvider<PackageHolds?>((ref) async {
+  final projectPath = ref.watch(currentProjectPathProvider);
+  final report = await ref.watch(packageUpdatesProvider.future);
+  if (projectPath == null || report == null) return null;
+  return ref.read(packageHoldReaderProvider).read(projectPath, report);
+}, retry: (_, _) => null);
+
 /// The dependencies of the current project's pubspec.yaml nothing uses,
 /// or null without a project: listed by the Packages tab and part of the
 /// project's quality; run again once saves pause and after a removal, one
@@ -150,13 +163,14 @@ final packageUsageProvider = FutureProvider.autoDispose
 
 /// Whether the packages' check, the search for dead packages (waiting
 /// its turn among the quality's analyses), the read of their health or
-/// the measure of the disk usage runs, as the Packages tab rings its icon
-/// whichever tab is selected, until its badge counts all it will:
-/// followed, so the tab never starts any.
+/// of who holds them back, or the measure of the disk usage runs, as the
+/// Packages tab rings its icon whichever tab is selected, until its badge
+/// counts all it will: followed, so the tab never starts any.
 final packagesBusyProvider = followAnyLoading([
   packageUpdatesProvider,
   deadPackagesProvider,
   packageHealthProvider,
+  packageHoldsProvider,
   projectDiskUsageProvider,
   sharedDiskUsageProvider,
 ]);
@@ -173,7 +187,8 @@ final packageChangelogProvider =
     );
 
 /// Checks the open project's packages for updates, and upgrades them, all
-/// at once or one at a time, or removes the dead ones.
+/// at once or one at a time, overrides one something holds back, or
+/// removes the dead ones.
 class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
   @override
   Future<PubOutdated?> build() async {
@@ -219,6 +234,32 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     }
   }
 
+  /// Forces [package] to its latest version in the `dependency_overrides`
+  /// pub reads, whatever holds it back, and gets it, then checks again; a
+  /// resolution pub can't make leaves the file unchanged. Null without a
+  /// project.
+  Future<ActionOutcome?> overrideLatest(PubOutdatedPackage package) async {
+    final projectPath = ref.read(currentProjectPathProvider);
+    final latest = package.latest;
+    if (projectPath == null || latest == null) return null;
+    final maintenance = ref.read(projectMaintenanceServiceProvider);
+    try {
+      final file = await maintenance.overridesFile(projectPath);
+      return await _guarded(
+        PackageStrings.overrideThePackage,
+        file: file,
+        () async {
+          await maintenance.overrideVersion(projectPath, package.name, latest);
+          return ActionOutcome.success(
+            PackageStrings.overrodePackage(package.name, latest, file),
+          );
+        },
+      );
+    } finally {
+      check();
+    }
+  }
+
   /// Removes [names] from pubspec.yaml, every dead package code may
   /// remove (plugins left to the user) when null, found again so what is
   /// dead now goes, then gets the others and checks again; pubspec.yaml is
@@ -257,24 +298,27 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     String projectPath,
   ) async => (await Isolate.run(() => analyzer.analyze(projectPath))).names;
 
-  /// The outcome of [task], a change to pubspec.yaml, through
-  /// [ActionGuard.run], failing to [failure]; pub unable to resolve it
-  /// tells so ([_unresolved]).
+  /// The outcome of [task], a change to [file], pubspec.yaml unless
+  /// given, through [ActionGuard.run], failing to [failure]; pub unable to
+  /// resolve it tells so ([_unresolved]).
   static Future<ActionOutcome> _guarded(
     String failure,
-    Future<ActionOutcome> Function() task,
-  ) => ActionGuard.run(failure, () async {
+    Future<ActionOutcome> Function() task, {
+    String file = Pubspec.fileName,
+  }) => ActionGuard.run(failure, () async {
     try {
       return await task();
     } on VersionConflictException catch (conflict) {
-      return _unresolved(conflict);
+      return _unresolved(conflict, file);
     }
   });
 
-  /// The failure of a change to pubspec.yaml pub can't resolve, which
-  /// leaves it unchanged.
-  static ActionOutcome _unresolved(VersionConflictException conflict) =>
-      ActionOutcome.failure(
-        PackageStrings.pubCouldNotResolve(conflict.summary),
-      );
+  /// The failure of a change to [file] pub can't resolve, which leaves it
+  /// unchanged.
+  static ActionOutcome _unresolved(
+    VersionConflictException conflict,
+    String file,
+  ) => ActionOutcome.failure(
+    PackageStrings.pubCouldNotResolve(file, conflict.summary),
+  );
 }

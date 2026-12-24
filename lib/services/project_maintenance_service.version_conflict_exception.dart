@@ -12,8 +12,9 @@ class VersionConflictException extends MaintenanceException {
   /// What pub says when it doesn't explain the failure.
   static const String _unexplainedConflict = 'Dependency conflict detected';
 
-  /// Start of pub's advice lines, which don't explain the failure.
-  static const String _advicePrefix = '* Consider';
+  /// End of pub's progress lines, such as `Resolving dependencies...`,
+  /// which don't explain the failure.
+  static const String _progressSuffix = '...';
 
   /// The pattern of "X depends on both `<package>`" lines naming the
   /// package in conflict.
@@ -29,25 +30,30 @@ class VersionConflictException extends MaintenanceException {
   /// Whether pub's [error] output reports a failed resolution.
   static bool isConflict(String error) => error.contains(versionSolvingFailed);
 
-  /// Summarizes pub's version-solving [error]: the first explanatory line
-  /// after the failure marker, and the package named in "X depends on both
-  /// `<package>`" when pub reports one.
+  /// Summarizes pub's version-solving [error]: the reasoning ending with
+  /// the failure marker, which pub writes before it (`Because a depends
+  /// on c ^1.0.0 and b on c ^2.0.0, … So, … version solving failed.`),
+  /// and the package named in "X depends on both `<package>`" when pub
+  /// reports one.
   factory VersionConflictException.fromPubError(String error) {
     final lines = error.split('\n').map((line) => line.trim()).toList();
     final failureLine = lines.indexWhere(
       (line) => line.contains('$versionSolvingFailed.'),
     );
-    final summary = failureLine == -1
-        ? null
-        : lines
-              .skip(failureLine + 1)
-              .where(
-                (line) => line.isNotEmpty && !line.startsWith(_advicePrefix),
-              )
-              .firstOrNull;
+    var start = failureLine;
+    while (start > 0 && _explains(lines[start - 1])) {
+      start--;
+    }
     return VersionConflictException(
-      summary ?? _unexplainedConflict,
+      failureLine == -1
+          ? _unexplainedConflict
+          : lines.sublist(start, failureLine + 1).join(' '),
       _blamedPackage.firstMatch(error)?.group(1),
     );
   }
+
+  /// Whether pub's output [line] is part of its reasoning: neither blank
+  /// nor a progress line.
+  static bool _explains(String line) =>
+      line.isNotEmpty && !line.endsWith(_progressSuffix);
 }

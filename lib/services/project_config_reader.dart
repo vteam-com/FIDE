@@ -77,12 +77,18 @@ class ProjectConfigReader {
   Future<bool> updatePubspec(
     String projectPath,
     String Function(String yaml) change,
+  ) => updateFile(ProjectPaths(projectPath).pubspec, change);
+
+  /// Rewrites the file at [path] with what [change] makes of its text,
+  /// when that differs; false when there is no such file.
+  Future<bool> updateFile(
+    String path,
+    String Function(String text) change,
   ) async {
-    final path = ProjectPaths(projectPath).pubspec;
-    final yaml = await readIfExists(path);
-    if (yaml == null) return false;
-    final changed = change(yaml);
-    if (changed != yaml) await File(path).writeAsString(changed);
+    final text = await readIfExists(path);
+    if (text == null) return false;
+    final changed = change(text);
+    if (changed != text) await File(path).writeAsString(changed);
     return true;
   }
 

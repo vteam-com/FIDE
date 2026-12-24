@@ -3,20 +3,24 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/lint_setup.dart';
+import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/sdk_floor.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/pubspec_upgrader.dart';
+import 'package:path/path.dart' as p;
 
 part 'project_maintenance_service.maintenance_exception.dart';
 part 'project_maintenance_service.version_conflict_exception.dart';
 
 /// Dependency chores for a Flutter project: `pub outdated`, upgrading
-/// pubspec constraints, all of them or the packages the user picks, and
-/// turning on the recommended lint rules.
+/// pubspec constraints, all of them or the packages the user picks,
+/// overriding one past what holds it back, and turning on the recommended
+/// lint rules.
 ///
 /// Chores that can't finish throw a [MaintenanceException]; an upgrade pub
 /// can't resolve throws its [VersionConflictException].
@@ -84,6 +88,34 @@ class ProjectMaintenanceService {
     });
     return upgraded;
   }
+
+  /// The file whose `dependency_overrides` pub reads for the project at
+  /// [projectPath], where [overrideVersion] writes: its
+  /// `pubspec_overrides.yaml` when that declares some, as pub then
+  /// ignores the pubspec's, else pubspec.yaml.
+  Future<String> overridesFile(String projectPath) async {
+    final yaml = await _config.readIfExists(
+      ProjectPaths(projectPath).pubspecOverrides,
+    );
+    return PackageHolds.overridesFileOf(
+      yaml == null ? null : Pubspec.parse(yaml),
+    );
+  }
+
+  /// Forces the package [name] to [version] in the `dependency_overrides`
+  /// pub reads ([overridesFile]), whatever the other packages accept,
+  /// then runs `flutter pub get`; the file is put back as it was when pub
+  /// fails, so a failed override changes nothing. Throws as [upgrade]
+  /// does.
+  Future<void> overrideVersion(
+    String projectPath,
+    String name,
+    String version,
+  ) async => _editThenGet(
+    projectPath,
+    (yaml) => PubspecUpgrader.withOverride(yaml, name, version),
+    file: await overridesFile(projectPath),
+  );
 
   /// Raises the Dart and Flutter SDK constraints of the app at
   /// [projectPath] to the oldest SDKs its locked packages accept, as
@@ -174,20 +206,22 @@ class ProjectMaintenanceService {
     return removed;
   }
 
-  /// Rewrites the pubspec.yaml of the project at [projectPath] with
-  /// [edit], then runs `flutter pub get`, putting pubspec.yaml back as it
-  /// was when pub fails, so a failed change changes nothing; [edit]
-  /// changing nothing runs nothing.
+  /// Rewrites the [file] of the project at [projectPath], its
+  /// pubspec.yaml unless given, with [edit], then runs `flutter pub get`,
+  /// putting the file back as it was when pub fails, so a failed change
+  /// changes nothing; [edit] changing nothing runs nothing.
   ///
-  /// Throws a [MaintenanceException] when pubspec.yaml is missing or the
+  /// Throws a [MaintenanceException] when the file is missing or the
   /// command fails, a [VersionConflictException] when pub can't resolve.
   Future<void> _editThenGet(
     String projectPath,
-    String Function(String yaml) edit,
-  ) async {
+    String Function(String yaml) edit, {
+    String file = Pubspec.fileName,
+  }) async {
+    final path = p.join(projectPath, file);
     String? original;
     var changed = false;
-    final found = await _config.updatePubspec(projectPath, (yaml) {
+    final found = await _config.updateFile(path, (yaml) {
       original = yaml;
       final edited = edit(yaml);
       changed = edited != yaml;
@@ -205,7 +239,7 @@ class ProjectMaintenanceService {
       ], workingDirectory: projectPath);
     } on MaintenanceException {
       if (original case final original?) {
-        await _config.updatePubspec(projectPath, (_) => original);
+        await _config.updateFile(path, (_) => original);
       }
       rethrow;
     }

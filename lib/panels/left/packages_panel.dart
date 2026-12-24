@@ -16,6 +16,7 @@ import 'package:fide/providers/disk_usage_providers.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/package_inline_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
+import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widget_services/disk_usage_view.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
@@ -50,8 +51,10 @@ import 'package:path/path.dart' as p;
 /// published, or a security advisory, retraction or discontinuation),
 /// each opening its review: its health and what its new releases change,
 /// read from its changelog, then upgraded on its own by its Upgrade once
-/// reviewed; then, closed, those whose newer version may not be
-/// compatible with the other dependencies; then the packages up to date;
+/// reviewed; then those whose newer version something holds back, each
+/// naming who (the Flutter SDK, another package, an override, the SDK
+/// installed) and forced past it by its Override once reviewed, should
+/// the user choose so; then the packages up to date;
 /// each list split into the dependencies and the dev dependencies, each
 /// package showing its score and opening its review. Below, in a pane of
 /// its own, folding to its header, the disk the project and the folders
@@ -87,8 +90,9 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   Widget build(BuildContext context) {
     final projectPath = widget.projectPath;
     final updates = ref.watch(packageUpdatesProvider);
-    // Watched, so the rows show the scores once read
+    // Watched, so the rows show the scores and who holds them once read
     ref.watch(packageHealthProvider);
+    ref.watch(lastValueOf(packageHoldsProvider));
     final checking = ref.watch(packagesBusyProvider);
     final canUpgrade = updates.value?.upgradable.isNotEmpty ?? false;
     // The dead packages' analysis, created here, as the lists follow it
@@ -168,6 +172,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     lists: lists,
     health: ref.read(packageHealthProvider).value,
     dead: ref.read(deadPackagesProvider).value,
+    holds: ref.read(packageHoldsProvider).value,
   ).shareText(PackageStrings.packagesOf(p.basename(widget.projectPath)));
 
   /// Checks the packages and measures the disk usage again.
@@ -177,11 +182,10 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   }
 
   /// The packages [lists] sorts: the dead ones, those to review, then
-  /// those whose newer version may not be compatible with the others yet,
-  /// then those up to date.
+  /// those whose newer version something holds back, then those up to
+  /// date.
   Widget _packages(PackageLists lists) {
-    final PackageLists(:dead, toReview: review, :incompatible, :upToDate) =
-        lists;
+    final PackageLists(:dead, toReview: review, :heldBack, :upToDate) = lists;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.large,
@@ -203,13 +207,15 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
             isExpanded: true,
             child: _byKind(review, _review),
           ),
-        // Nothing to act on until the other dependencies move: closed
-        if (incompatible.isNotEmpty)
+        // Not counted, as waiting is fine, but open: the user should know
+        // what holds each back, and may override it
+        if (heldBack.isNotEmpty)
           SectionPanel(
-            title: PackageStrings.notYetCompatible,
-            icon: Icons.schedule,
-            count: incompatible.length,
-            child: _byKind(incompatible, _review),
+            title: PackageStrings.heldBack,
+            icon: Icons.lock_outline,
+            count: heldBack.length,
+            isExpanded: true,
+            child: _byKind(heldBack, _review),
           ),
         if (upToDate.isNotEmpty)
           SectionPanel(
@@ -269,12 +275,15 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   }
 
   /// The row of [package], with its score, opening its review and, once
-  /// open, offering its upgrade when a newer version resolves.
+  /// open, offering its upgrade when a newer version resolves, else its
+  /// override when something holds its latest version back.
   Widget _review(PubOutdatedPackage package) {
     final name = package.name;
     final isOpen = _open.contains(name);
     final current = package.current ?? '';
     final health = ref.read(packageHealthProvider).value?.of(name);
+    final holds = ref.read(packageHoldsProvider).value;
+    final heldBy = holds?.heldBy(name);
     final isDead = ref.read(deadPackagesProvider).value?.of(name) != null;
     return TreeBranch.toggled(
       name: name,
@@ -292,8 +301,13 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         if (!package.canUpgrade && package.isLatestIncompatible)
           PackageChangelogView.incompatibleNote(
             context,
-            PackageStrings.mayNotBeMutuallyCompatible,
+            heldBy == null
+                ? PackageStrings.mayNotBeMutuallyCompatible
+                : PackageStrings.heldBackBy(heldBy),
           ),
+        // A pin the user set, which holds until removed
+        if (holds?.isOverridden(name) ?? false)
+          BadgeStatus.tone(StatusTone.neutral, text: PackageStrings.overridden),
         if (package.canUpgrade && package.isBreaking)
           BadgeStatus.tone(StatusTone.warning, text: PackageStrings.breaking),
         if (health != null && health.isScored)
@@ -320,6 +334,17 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
               '${package.resolvable}',
             ),
             onPressed: () => _upgrade(package),
+          )
+        else if (isOpen && holds != null && holds.canOverride(package))
+          CompactTextButton(
+            icon: Icons.lock_open,
+            label: PackageStrings.override,
+            tooltip: PackageStrings.overrideTooltip(
+              name,
+              '${package.latest}',
+              holds.overridesFile,
+            ),
+            onPressed: () => _override(package),
           ),
         if (isOpen &&
             !isDead &&
@@ -375,6 +400,16 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     action: PackageStrings.upgrade,
     step: PackageStrings.raisingPackage(package.name, '${package.resolvable}'),
     run: (_) => ref.read(packageUpdatesProvider.notifier).upgrade([package]),
+  );
+
+  /// Forces [package] to its latest version in the `dependency_overrides`
+  /// pub reads; pressing Override under its review is the confirmation.
+  Future<void> _override(PubOutdatedPackage package) => _runOn(
+    package.name,
+    action: PackageStrings.override,
+    step: PackageStrings.overridingPackage(package.name, '${package.latest}'),
+    run: (_) =>
+        ref.read(packageUpdatesProvider.notifier).overrideLatest(package),
   );
 
   /// Runs [run], the [action] on the package [name], the app blocked

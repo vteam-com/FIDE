@@ -1,10 +1,11 @@
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
+import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
 /// Rewrites a pubspec's dependencies, raising constraints to newer
-/// versions or removing packages: text in, text out, with no process or
-/// disk access.
+/// versions, overriding them or removing packages: text in, text out,
+/// with no process or disk access.
 abstract final class PubspecUpgrader {
   /// Raises the constraints of [packages] in [pubspecYaml] to their
   /// resolvable versions, keeping its formatting and comments; only the
@@ -31,6 +32,24 @@ abstract final class PubspecUpgrader {
       }
     }
     return (yaml: editor.toString(), upgraded: upgraded);
+  }
+
+  /// [yaml], a pubspec or its `pubspec_overrides.yaml`, forcing the
+  /// package [name] to [version] in its `dependency_overrides`, the
+  /// section added when missing, keeping its formatting and comments.
+  static String withOverride(String yaml, String name, String version) {
+    final editor = YamlEditor(yaml);
+    const section = [Pubspec.dependencyOverridesKey];
+    final overrides = editor.parseAt(
+      section,
+      orElse: () => wrapAsYamlNode(null),
+    );
+    if (overrides is YamlMap) {
+      editor.update([...section, name], version);
+    } else {
+      editor.update(section, {name: version});
+    }
+    return editor.toString();
   }
 
   /// The constraint that accepts any version, such as the one `dart fix`

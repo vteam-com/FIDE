@@ -5,10 +5,15 @@ import 'package:path/path.dart' as p;
 
 /// The packages a Dart project resolves, as `pub get` writes them in its
 /// `.dart_tool/package_config.json`: the `lib` folder of each, so a
-/// `package:` URI maps to its file, and the Flutter SDK's folder.
+/// `package:` URI maps to its file, the root of each, holding its
+/// pubspec.yaml, and the Flutter SDK's folder.
 class DartPackageConfig {
   /// Creates the config.
-  const DartPackageConfig({this.libFolders = const {}, this.flutterRoot});
+  const DartPackageConfig({
+    this.libFolders = const {},
+    this.roots = const {},
+    this.flutterRoot,
+  });
 
   /// The config file's path, relative to the project.
   static const String file =
@@ -20,6 +25,9 @@ class DartPackageConfig {
 
   /// Each package's `lib` folder, absolute, by package name.
   final Map<String, String> libFolders;
+
+  /// Each package's root folder, absolute, by package name.
+  final Map<String, String> roots;
 
   /// The Flutter SDK's folder; null when the config doesn't name it.
   final String? flutterRoot;
@@ -35,23 +43,29 @@ class DartPackageConfig {
         from.resolve(uri.endsWith('/') ? uri : '$uri/');
     String path(Uri uri) => p.normalize(uri.toFilePath());
     final packages = decoded['packages'];
-    final root = decoded['flutterRoot'];
+    final flutterRoot = decoded['flutterRoot'];
+    final entries = [
+      if (packages is List)
+        for (final package in packages.whereType<Map<String, Object?>>())
+          if ((package['name'], package['rootUri']) case (
+            final String name,
+            final String rootUri,
+          ))
+            (
+              name: name,
+              root: folder(base, rootUri),
+              lib: package['packageUri'] as String? ?? _defaultPackageUri,
+            ),
+    ];
     return DartPackageConfig(
       libFolders: {
-        if (packages is List)
-          for (final package in packages.whereType<Map<String, Object?>>())
-            if ((package['name'], package['rootUri']) case (
-              final String name,
-              final String rootUri,
-            ))
-              name: path(
-                folder(
-                  folder(base, rootUri),
-                  package['packageUri'] as String? ?? _defaultPackageUri,
-                ),
-              ),
+        for (final (:name, :root, :lib) in entries)
+          name: path(folder(root, lib)),
       },
-      flutterRoot: root is String ? path(folder(base, root)) : null,
+      roots: {for (final (:name, :root, lib: _) in entries) name: path(root)},
+      flutterRoot: flutterRoot is String
+          ? path(folder(base, flutterRoot))
+          : null,
     );
   }
 

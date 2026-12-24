@@ -17,9 +17,9 @@ import 'package:material_ui/material_ui.dart';
 /// project opens, how many to review (in the error tone when one is
 /// discontinued, retracted or under a security advisory), how many are
 /// weak (stale or short of pub points), the Dart and Flutter SDKs
-/// pubspec.yaml requires beside the oldest its packages accept, and how
-/// many newer versions may not be mutually compatible yet, which is no
-/// alarm, and how many are dead, nothing of the project using them.
+/// pubspec.yaml requires beside the oldest its packages accept, how many
+/// newer versions something holds back, which is no alarm, and how many
+/// are dead, nothing of the project using them.
 class PackagesCard extends ConsumerWidget {
   /// Creates the Packages tab's description.
   const PackagesCard({super.key});
@@ -32,7 +32,7 @@ class PackagesCard extends ConsumerWidget {
     final updates = ref.watch(packageUpdatesProvider);
     // Counted as the tab lists them, so the card and the badge agree
     final lists = ref.watch(packageListsProvider);
-    final incompatible = lists?.incompatible.length ?? 0;
+    final heldBack = lists?.heldBack.length ?? 0;
     final health = ref.watch(packageHealthProvider).value;
     final weak = health?.weak.length ?? 0;
     final dead = ref.watch(deadPackagesProvider).value?.packages.length ?? 0;
@@ -82,10 +82,11 @@ class PackagesCard extends ConsumerWidget {
       details: [
         PackageDependencyGraph.countsOf(direct: direct, dev: dev),
         ..._sdks(health),
-        // Told, not counted: nothing to do until the others move
-        if (incompatible > 0)
-          '${incompatible.count('newer version')} '
-              '${PackageStrings.mayNotBeMutuallyCompatible}',
+        // Told, not counted: nothing to do until what holds them moves
+        if (heldBack > 0)
+          PackageStrings.heldBackCount(
+            heldBack.count(PackageStrings.newerVersionNoun),
+          ),
       ],
       isDescription: true,
     );

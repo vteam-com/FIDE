@@ -117,11 +117,11 @@ class PackageStrings {
   /// The outcome of a removal of the [packages] listed.
   static String removedPackages(String packages) => 'Removed $packages';
 
-  /// The failure of a change to pubspec.yaml pub can't resolve, with its
-  /// [summary].
-  static String pubCouldNotResolve(String summary) =>
-      'Pub could not resolve the dependencies, so pubspec.yaml is '
-      'unchanged: $summary';
+  /// The failure of a change to [file], pubspec.yaml or its overrides,
+  /// pub can't resolve, with its [summary].
+  static String pubCouldNotResolve(String file, String summary) =>
+      'Pub could not resolve the dependencies, so $file is unchanged: '
+      '$summary';
 
   /// The tooltip of [removeUnused].
   static const String removeUnusedTooltip =
@@ -168,8 +168,9 @@ class PackageStrings {
   /// The Packages tab's box of packages to review.
   static const String toReview = 'To Review';
 
-  /// The Packages tab's box of newer versions not yet compatible.
-  static const String notYetCompatible = 'Not Yet Compatible';
+  /// The Packages tab's box of packages whose latest version something
+  /// holds back.
+  static const String heldBack = 'Held Back';
 
   /// The Packages tab's box of packages up to date.
   static const String upToDate = 'Up to Date';
@@ -280,8 +281,8 @@ class PackageStrings {
   /// The `Weak packages` text.
   static const String weakPackages = 'Weak packages';
 
-  /// The `Not yet compatible` text.
-  static const String notYetCompatibleHeading = 'Not yet compatible';
+  /// The heading of the packages held back, in the findings shared.
+  static const String heldBackHeading = 'Held back';
 
   /// The `Complex dependency` text.
   static const String complexDependency = 'Complex dependency';
@@ -698,4 +699,78 @@ class PackageStrings {
   /// The `{package} is not resolved: run pub get.` text, given its values.
   static String packageIsNotResolvedRunPub(String package) =>
       '$package is not resolved: run pub get.';
+
+  /// Forcing a package's latest version past what holds it back.
+  static const String override = 'Override';
+
+  /// What overriding a package failed to do.
+  static const String overrideThePackage = 'override the package';
+
+  /// The tag of a package `dependency_overrides` forces.
+  static const String overridden = 'Overridden';
+
+  /// The tooltip of Override on [name], forced to [version] in the
+  /// `dependency_overrides` of [file].
+  static String overrideTooltip(String name, String version, String file) =>
+      'Force $name $version in the dependency_overrides of $file, whatever '
+      'the packages holding it back accept';
+
+  /// The first step of overriding the package [name] with [version].
+  static String overridingPackage(String name, String version) =>
+      'Overriding $name with $version and running flutter pub get…';
+
+  /// The outcome of overriding the package [name] with [version] in
+  /// [file].
+  static String overrodePackage(String name, String version, String file) =>
+      'Overrode $name with $version in $file';
+
+  /// A newer version, counted: `1 newer version`.
+  static const String newerVersionNoun = 'newer version';
+
+  /// How many newer versions something holds back, [count] of them
+  /// (`2 newer versions`).
+  static String heldBackCount(String count) => '$count held back';
+
+  /// Who holds a package back, in its row: [holders], joined.
+  static String heldBackBy(String holders) => 'held back by $holders';
+
+  /// The [latest] version of [name] held back, which stays at [kept],
+  /// heading the reasons.
+  static String latestIsHeldBack(String latest, String name, String? kept) =>
+      '$latest is held back, keeping $name at $kept:';
+
+  /// A package's version taken from a path or Git, not pub.dev.
+  static const String anotherSource = 'a path or Git';
+
+  /// The `dependency_overrides` of [file].
+  static String overridesIn(String file) => 'dependency_overrides in $file';
+
+  /// The project's [file] asking for [constraint] of a package.
+  static String fileAsksFor(String file, String constraint) =>
+      '$file asks for $constraint';
+
+  /// [holder] forcing [version] of a package.
+  static String holderPins(String holder, String version) =>
+      '$holder pins $version';
+
+  /// [holder] needing [what], a package and the versions it accepts.
+  static String holderNeeds(String holder, String what) =>
+      '$holder needs $what';
+
+  /// The [release] of a package needing [needs], an SDK and the versions
+  /// it accepts, older than the one [installed].
+  static String latestNeedsSdk(
+    String release,
+    String needs,
+    String installed,
+  ) => '$release needs $needs, and $installed is installed';
+
+  /// The [release] of a package needing [needs], a dependency and the
+  /// versions it accepts, none of which [holder] [accepts].
+  static String latestNeedsHeldDependency(
+    String release,
+    String needs,
+    String holder,
+    String accepts,
+  ) => '$release needs $needs, but $holder needs $accepts';
 }

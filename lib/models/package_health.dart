@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_freshness.dart';
+import 'package:fide/models/pub_listing.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/relative_time.dart';
@@ -38,14 +39,10 @@ class PackageHealth {
     Map<String, dynamic>? listing,
     Map<String, dynamic>? score,
   }) {
-    final versions = [
-      for (final version in listing?[_versionsKey] as List? ?? const [])
-        if (version is Map<String, dynamic>) version,
-    ];
-    final current = versions
-        .where((version) => version[_versionKey] == package.current)
-        .firstOrNull;
-    final environment = current?[_pubspecKey]?[Pubspec.environmentKey];
+    final versions = PubListing.releases(listing);
+    final current = PubListing.release(listing, package.current);
+    final environment =
+        current?[PubListing.pubspecKey]?[Pubspec.environmentKey];
     final tags = [
       for (final tag in score?[_tagsKey] as List? ?? const []) '$tag',
     ];
@@ -76,12 +73,6 @@ class PackageHealth {
           .firstOrNull,
     );
   }
-
-  /// JSON keys of a version listing.
-  static const String _versionsKey = 'versions';
-  static const String _versionKey = 'version';
-  static const String _publishedKey = 'published';
-  static const String _pubspecKey = 'pubspec';
 
   /// JSON keys of a score.
   static const String _grantedPointsKey = 'grantedPoints';
@@ -213,5 +204,5 @@ class PackageHealth {
 
   /// The date [version] of a listing was published; null when unknown.
   static DateTime? _published(Map<String, dynamic> version) =>
-      DateTime.tryParse('${version[_publishedKey]}');
+      DateTime.tryParse('${version[PubListing.publishedKey]}');
 }
