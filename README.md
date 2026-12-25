@@ -78,7 +78,7 @@ FIDE never reimplements analysis. When FIDE needs a new finding or metric, it is
 
 An analysis still being evaluated can start in FIDE, written the way fCheck's analyzers are, and moves into fCheck once it proves its value: today the Analyzer tab's **File Layout** and **Repeated Widget Settings**, and the **Color contrast** and **Widget States** checks.
 
-FIDE holds itself to the same standard: its own code must score 100% with `fcheck --strict` (see `tool/check.sh`).
+FIDE holds itself to the same standard: its own code must score 100% with `fcheck --strict` and pass fCheck's layers check, with no file skipping it (see `tool/check.sh`, and CI on every push and pull request).
 
 ## Features
 
@@ -210,13 +210,13 @@ Contributions are welcome. Please:
 
 1. Open an issue first to discuss what you'd like to change
 2. Follow the rules in [AGENTS.md](AGENTS.md)
-3. Run `tool/check.sh` before opening a pull request: analyze, tests and an fCheck score of 100%
+3. Run `tool/check.sh` before opening a pull request: analyze, the layers check, tests and an fCheck score of 100%
 
 To refresh the screenshots, run `tool/screenshots.sh` on macOS: it opens this repository in FIDE and saves each view to `docs/screenshots`.
 
 ## Architecture
 
-fCheck draws the project's structure. FIDE's folders and their dependencies:
+fCheck draws the project's structure, refreshed at each release by `tool/release.sh`. FIDE's folders and their dependencies:
 
 ![FIDE folders, drawn by fCheck](fcheck_folders.svg)
 

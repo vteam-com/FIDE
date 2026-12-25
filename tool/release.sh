@@ -1,7 +1,8 @@
 #!/bin/bash
 # Releases FIDE: sets the new version in pubspec.yaml, adds the release to
 # CHANGELOG.md (one line per commit since the last release), checks and
-# builds the code, then commits, tags and pushes it. The pushed tag starts
+# builds the code, refreshes the README's architecture pictures, then
+# commits, tags and pushes it. The pushed tag starts
 # the Release workflow, which builds macOS, Windows and Linux and publishes
 # them as the latest GitHub Release, the README's downloads.
 #
@@ -13,13 +14,14 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-# shellcheck source=tool/fcheck.env
-. tool/fcheck.env
-
 RELEASE_BRANCH="main"
 REMOTE="origin"
 PUBSPEC="pubspec.yaml"
 CHANGELOG="CHANGELOG.md"
+# The README's architecture pictures, refreshed by fCheck at each release
+# only, so ordinary commits never carry them
+FOLDERS_PICTURE="fcheck_folders.svg"
+LOC_PICTURE="fcheck_loc.svg"
 # The commits that only set a version, left out of the changelog
 RELEASE_COMMIT='^Release v'
 
@@ -102,8 +104,8 @@ read -r answer
 [[ "$answer" =~ ^[Yy]$ ]] || fail "cancelled"
 
 # --- Set the version and the changelog, then check and build ---------------
-# Until the commit, any failure puts both files back as they were
-trap 'git checkout --quiet -- "$PUBSPEC" "$CHANGELOG"' EXIT
+# Until the commit, any failure puts these files back as they were
+trap 'git checkout --quiet -- "$PUBSPEC" "$CHANGELOG" "$FOLDERS_PICTURE" "$LOC_PICTURE"' EXIT
 sed -i.bak "s/^version: .*/version: $version+$build/" "$PUBSPEC"
 rm "$PUBSPEC.bak"
 # The new release goes above the one before, under the file's introduction
@@ -121,17 +123,19 @@ flutter analyze --no-pub
 echo "--- Test"
 flutter test --no-pub --reporter=compact
 echo "--- fCheck"
-dart pub global activate fcheck "$FCHECK_VERSION" >/dev/null
-dart pub global run fcheck --strict
+tool/fcheck.sh --strict --svg-folders --svg-loc
 echo "--- Build macOS"
 flutter build macos --release
 
-others="$(git status --porcelain -- ":(exclude)$PUBSPEC" ":(exclude)$CHANGELOG")"
+released="$PUBSPEC $CHANGELOG $FOLDERS_PICTURE $LOC_PICTURE"
+others="$(git status --porcelain -- ":(exclude)$PUBSPEC" ":(exclude)$CHANGELOG" \
+	":(exclude)$FOLDERS_PICTURE" ":(exclude)$LOC_PICTURE")"
 [ -z "$others" ] ||
-	fail "the checks changed more files than $PUBSPEC and $CHANGELOG: $(echo "$others" | tr '\n' ' ')"
+	fail "the checks changed more files than $released: $(echo "$others" | tr '\n' ' ')"
 
 # --- Commit, tag and push ----------------------------------------------------
-git commit --quiet -m "Release $tag" -- "$PUBSPEC" "$CHANGELOG"
+git commit --quiet -m "Release $tag" -- "$PUBSPEC" "$CHANGELOG" \
+	"$FOLDERS_PICTURE" "$LOC_PICTURE"
 trap - EXIT
 # --force moves a tag never pushed (stale_tag); one on the remote stopped above
 git tag --force -a "$tag" -m "FIDE $version" >/dev/null

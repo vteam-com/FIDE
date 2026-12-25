@@ -17,6 +17,14 @@ jobs:
 
     - uses: ./.github/actions/setup-flutter
 
+    # The checks AGENTS.md requires at every step, before the slower tests
+    - name: Analyze
+      run: dart analyze --fatal-infos lib test integration_test
+
+    - name: fCheck
+      run: tool/fcheck.sh --strict
+
+    # Includes test/fide_layers_test.dart, tool/check.sh's Layers step
     - name: Run tests
       run: flutter test
 

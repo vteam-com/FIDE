@@ -7,6 +7,8 @@ FIDE is an offline, secure, private and fast IDE built in Flutter for Flutter/Da
 - no magic numbers; document every public class, method and function
 - `fcheck --strict` scores 100%; `fcheck --fix` can reformat unrelated files: revert what it changes outside the task
 - `dart analyze` is clean (no error, warning or info) across lib, test and integration_test at every step, not only at the end: a change renaming, moving or removing a name migrates every use (imports included) in the same step, so the tree never sits broken, even while several agents work in parallel
+- the layers check always runs and always passes, on every `tool/check.sh` (its Layers step) and in the tests: `test/fide_layers_test.dart` fails when `.fcheck` turns fCheck's layers analyzer off, a file skips it (`// ignore: fcheck_layers`) or an import goes against the layers, which the score alone can't tell; never weaken that test to get past it
+- CI runs `dart analyze`, `fcheck --strict` (through `tool/fcheck.sh`, the pinned version `tool/check.sh` and `tool/release.sh` run too) and the tests on every push and pull request
 
 ## DRY
 
@@ -99,4 +101,5 @@ Read an area's file before working on it; a rule of an area is written there, no
 # Workflow
 
 - after making changes, always offer a one-line git commit message covering all pending changed files; don't commit unless asked
+- generated reports (`fcheck_*.svg`, `graph.*`, `layers.svg`) never go in a change's commit: `tool/check.sh` writes none, and `tool/release.sh` refreshes the README's two pictures (`fcheck_folders.svg`, `fcheck_loc.svg`) in the release commit
 - when given a new rule or standing instruction, add it to this file when it holds everywhere, else to its area's file under `docs/agents/` (a new area gets a file and a line in Area rules), not only to private agent memory

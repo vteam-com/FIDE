@@ -45,5 +45,14 @@ app.*.map.json
 /android/app/release
 /test_output/**
 
+# Reports the tools generate (fCheck, tool/graph.sh, tool/layers.sh): never
+# committed; the README's fcheck_folders.svg and fcheck_loc.svg stay, as
+# tool/release.sh refreshes them at each release
+/fcheck_files.svg
+/fcheck_packages.svg
+/graph.dot
+/graph.svg
+/layers.svg
+
 # local path overrides (e.g. fcheck: path: ../fcheck), never committed: CI has no ../fcheck
 pubspec_overrides.yaml
