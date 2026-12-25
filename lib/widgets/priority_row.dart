@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart';
 import 'package:fide/widgets/shown_children_render.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The parts of a [PriorityRow], the slots of its children.
@@ -200,7 +200,9 @@ class _RenderPriorityRow extends RenderBox
       parentUsesSize: true,
     );
 
-    final height = shownChildren.map((child) => child.size.height).reduce(math.max);
+    final height = shownChildren
+        .map((child) => child.size.height)
+        .reduce(math.max);
     size = constraints.constrain(
       Size(
         leadingWidth +

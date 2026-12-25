@@ -27,39 +27,38 @@ Future<void> _pumpRow(
   WidgetTester tester,
   double leadingWidth, {
   bool withExtra = false,
-}) =>
-    tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: _rowWidth,
+}) => tester.pumpWidget(
+  Directionality(
+    textDirection: TextDirection.ltr,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: _rowWidth,
+        height: _rowHeight,
+        child: LeadingCenterRow(
+          spacing: _spacing,
+          leading: SizedBox(
+            key: _leading,
+            width: leadingWidth,
             height: _rowHeight,
-            child: LeadingCenterRow(
-              spacing: _spacing,
-              leading: SizedBox(
-                key: _leading,
-                width: leadingWidth,
-                height: _rowHeight,
-              ),
-              center: const SizedBox(
-                key: _center,
-                width: _centerWidth,
-                height: _rowHeight,
-              ),
-              extra: withExtra
-                  ? const SizedBox(
-                      key: _extra,
-                      width: _extraWidth,
-                      height: _rowHeight,
-                    )
-                  : null,
-            ),
           ),
+          center: const SizedBox(
+            key: _center,
+            width: _centerWidth,
+            height: _rowHeight,
+          ),
+          extra: withExtra
+              ? const SizedBox(
+                  key: _extra,
+                  width: _extraWidth,
+                  height: _rowHeight,
+                )
+              : null,
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   testWidgets('centers its child in the room the leading one leaves', (

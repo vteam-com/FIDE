@@ -79,10 +79,7 @@ class PackageResolutionReader {
       for (final MapEntry(key: name, value: root) in config.roots.entries)
         if (name != project)
           if (_yamlAt(p.join(root, Pubspec.fileName)) case final pubspec?)
-            name: PackageManifest.of(
-              pubspec,
-              isSdk: config.isSdkPackage(name),
-            ),
+            name: PackageManifest.of(pubspec, isSdk: config.isSdkPackage(name)),
     };
   }
 

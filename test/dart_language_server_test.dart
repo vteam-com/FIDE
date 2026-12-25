@@ -1,4 +1,3 @@
-
 import 'package:fide/panels/center/editor/editor_diagnostics.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/services/dart_language_server.dart';

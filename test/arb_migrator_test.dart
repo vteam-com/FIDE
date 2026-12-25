@@ -147,9 +147,7 @@ void main() {
   });
 
   test('writes every locale to ARB and moves the hand-written code', () async {
-    final generator = _writing(
-      fileAt('lib/l10n/app_localizations_de.dart'),
-    );
+    final generator = _writing(fileAt('lib/l10n/app_localizations_de.dart'));
 
     final migration = await migratorWith(
       _countingAnalyzer([0, 0]),

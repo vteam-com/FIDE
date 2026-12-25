@@ -303,13 +303,12 @@ class LocalizationSetup {
 
   /// Turns on `flutter: generate: true` in the project's pubspec, creating
   /// the `flutter:` section when it is missing or empty.
-  Future<void> _enableGenerate(String projectPath) =>
-      _config.updatePubspec(
-        projectPath,
-        (yaml) => (YamlEditor(
-          yaml,
-        )..setIn(Pubspec.flutterKey, Pubspec.generateKey, true)).toString(),
-      );
+  Future<void> _enableGenerate(String projectPath) => _config.updatePubspec(
+    projectPath,
+    (yaml) => (YamlEditor(
+      yaml,
+    )..setIn(Pubspec.flutterKey, Pubspec.generateKey, true)).toString(),
+  );
 
   /// Adds [package] to the project with `flutter pub add`, from [sdk] when
   /// it is an SDK package, throwing with the tool's stderr on failure.

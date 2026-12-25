@@ -123,7 +123,9 @@ class _RenderLeadingCenterRow extends RenderBox
     final centerX = start + Alignment.center.alongOffset(Offset(free, 0)).dx;
     placeCentered(leading, 0);
     placeCentered(center, centerX);
-    if (extra != null) placeCentered(extra, centerX + center.size.width + _spacing);
+    if (extra != null) {
+      placeCentered(extra, centerX + center.size.width + _spacing);
+    }
   }
 
   @override

@@ -234,9 +234,10 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     PubOutdatedPackage package,
     PackageCascade cascade,
   ) => _change(PackageStrings.upgradeThePackages, (projectPath, _) async {
-    final upgraded = await ref
-        .read(projectMaintenanceServiceProvider)
-        .upgrade(projectPath, [package, ...cascade.packages]);
+    final upgraded = await ref.read(projectMaintenanceServiceProvider).upgrade(
+      projectPath,
+      [package, ...cascade.packages],
+    );
     return upgraded.isEmpty
         ? const ActionOutcome.info(PackageStrings.packagesAtLatestResolvable)
         : ActionOutcome.success(

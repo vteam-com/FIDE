@@ -63,7 +63,9 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
         p.posix.dirname(move.target),
         move.parts.isEmpty
             ? ''
-            : AnalyzerStrings.withParts(move.parts.length.count(AppStrings.partNoun)),
+            : AnalyzerStrings.withParts(
+                move.parts.length.count(AppStrings.partNoun),
+              ),
       ),
       fixes: [
         if (blocker == null)

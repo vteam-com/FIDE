@@ -113,7 +113,9 @@ void main() {
       overrides: [
         currentProjectPathProvider.overrideWithValue(projectPath),
         localizationSetupProvider.overrideWithValue(service),
-        l10nGeneratorProvider.overrideWithValue(FakeL10nGenerator(onGenerate: (_) => actions.act())),
+        l10nGeneratorProvider.overrideWithValue(
+          FakeL10nGenerator(onGenerate: (_) => actions.act()),
+        ),
         arbServiceProvider.overrideWithValue(diskArb),
         openDocumentsProvider.overrideWith(
           () => documents = ReloadRecordingDocuments(),

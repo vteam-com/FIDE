@@ -34,7 +34,10 @@ class UpdateButton extends ConsumerWidget {
       await ref.read(appUpdateProvider.notifier).install();
     } catch (error) {
       if (context.mounted) {
-        MessageBox.showError(context, ReadableError.failed(ProjectStrings.updateVerb, error));
+        MessageBox.showError(
+          context,
+          ReadableError.failed(ProjectStrings.updateVerb, error),
+        );
       }
     }
   }

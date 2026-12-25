@@ -85,7 +85,9 @@ class GitSyncBar extends ConsumerWidget {
       prominent: hasPending,
       running: repo.activity == activity,
       onRun: repo.activity == null ? onPressed : null,
-      tooltip: hasPending ? '$label ${pending.count(AppStrings.commitNoun)}' : label,
+      tooltip: hasPending
+          ? '$label ${pending.count(AppStrings.commitNoun)}'
+          : label,
     );
   }
 }
