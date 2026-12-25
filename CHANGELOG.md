@@ -2,6 +2,15 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.9.5 - 2026-12-25
+
+- CI runs dart analyze and fCheck strict; check.sh always runs the layers check (fide_layers_test: analyzer on, no file skipping it, no violation); generated SVGs untracked, README pictures refreshed only by release.sh (tool/fcheck.sh shared runner)
+- DRY review: one FixAction for every fix button, shared package/pub helpers (PubSdk, version moves, pub cache, overrides), one wording per message (exit codes, Layers refusals, counted nouns, percent), Ollama failures worded once, LspSeverity, Clickable, shared test helpers; shared-blocks.md lists them
+- DRY review: one FixAction for every fix button, shared package/pub helpers (PubSdk, version moves, pub cache, overrides), one wording per message (exit codes, Layers refusals, counted nouns, percent), Ollama failures worded once, LspSeverity, Clickable, shared test helpers; shared-blocks.md lists them
+- Spelling: a word's wand is now the editor's Rename, filled with the word itself and proposing no name; SpellingSuggester removed, so the check no longer looks for a nearest word on every finding
+- Labeled task buttons keep their label while running, the red Stop in their icon's place; the title bar names what its debug toolbar targets (macOS · Debug, Chrome for the web), opening the Run & Debug tab at a click and hiding before the project's name narrows
+- Update Homebrew formula to v1.9.4
+
 ## 1.9.4 - 2026-12-24
 
 - target latest flutter/dart
