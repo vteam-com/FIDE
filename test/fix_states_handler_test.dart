@@ -22,7 +22,7 @@ void main() {
   final project = useTempDir('fide_fix_states_');
 
   setUp(() {
-    for (final MapEntry(key: path, value: content) in {
+    writeFiles(project().path, {
       'pubspec.yaml': 'name: sample\n',
       'lib/counter.dart':
           "part 'counter_state.dart';\n\n"
@@ -37,9 +37,7 @@ void main() {
       'lib/dial_state.dart':
           "import 'dial.dart';\n\n"
           'class _DialState extends State<Dial> {}\n',
-    }.entries) {
-      writeFile(p.join(project().path, path), content);
-    }
+    });
   });
 
   test('tidies the States of each widget file, deleting the part files it '

@@ -35,6 +35,14 @@ class SemanticVersion {
     return range is VersionRange ? range.min : null;
   }
 
+  /// Whether [version] is newer than [than]; false when either isn't a
+  /// version.
+  static bool isNewer(String? version, String? than) {
+    final newer = tryParse(version);
+    final older = tryParse(than);
+    return newer != null && older != null && newer > older;
+  }
+
   /// Whether moving from the version [from] to [to] crosses a breaking
   /// version, as semantic versioning marks it: the next major version, or
   /// the next minor one before 1.0.0; false when either isn't a version.

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/project_node.dart';
 import 'package:fide/panels/left/folder_panel.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/project_rename.dart';
@@ -15,14 +14,12 @@ import 'package:path/path.dart' as p;
 
 import 'notifier_container.dart';
 import 'open_project_helper.dart';
+import 'project_node_test_support.dart';
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
-/// How long real time passes between frames while a move runs on disk.
-const Duration _diskStep = Duration(milliseconds: 100);
-
-/// Most waits of [_diskStep] for a move on disk to end.
-const int _diskWaits = 100;
+/// Longest a move on disk may take before the test gives up.
+const Duration _moveWithin = Duration(seconds: 10);
 
 void main() {
   late Directory project;
@@ -38,12 +35,8 @@ void main() {
 
   /// Writes [content] at the project-relative [path]; returns its
   /// absolute path.
-  String write(String path, String content) {
-    final file = File(p.join(project.path, path))
-      ..createSync(recursive: true)
-      ..writeAsStringSync(content);
-    return file.path;
-  }
+  String write(String path, String content) =>
+      writeFile(p.join(project.path, path), content).path;
 
   /// The text of the project-relative [path].
   String read(String path) =>
@@ -57,18 +50,7 @@ void main() {
     String to, {
     bool isDirectory = false,
   }) async {
-    late WidgetRef widgetRef;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: Consumer(
-          builder: (_, ref, _) {
-            widgetRef = ref;
-            return const SizedBox.shrink();
-          },
-        ),
-      ),
-    );
+    final (_, widgetRef) = await pumpContext(tester, container: container);
     await tester.runAsync(
       () => renameInProject(
         widgetRef.read,
@@ -160,30 +142,9 @@ void main() {
     write('test/score_test.dart', "import 'package:demo/score.dart';\n");
     final models = Directory(p.join(project.path, 'lib/models'))..createSync();
     final lib = p.join(project.path, 'lib');
-    final root = ProjectNode(
-      name: 'demo',
-      path: project.path,
-      type: ProjectNodeType.directory,
-      children: [
-        ProjectNode(
-          name: 'lib',
-          path: lib,
-          type: ProjectNodeType.directory,
-          children: [
-            ProjectNode(
-              name: 'models',
-              path: models.path,
-              type: ProjectNodeType.directory,
-            ),
-            ProjectNode(
-              name: 'score.dart',
-              path: score,
-              type: ProjectNodeType.file,
-            ),
-          ],
-        ),
-      ],
-    );
+    final root = folderNode(project.path, [
+      folderNode(lib, [folderNode(models.path), fileNode(score)]),
+    ]);
     final explorer = ProviderContainer(
       parent: container,
       overrides: [
@@ -208,10 +169,11 @@ void main() {
     // The move runs on disk: real time passes between frames until its
     // outcome shows
     final moved = find.textContaining('Moved score.dart into lib/models');
-    for (var wait = 0; wait < _diskWaits && moved.evaluate().isEmpty; wait++) {
-      await tester.runAsync(() => Future<void>.delayed(_diskStep));
-      await tester.pump();
-    }
+    await settle(
+      tester,
+      until: () => moved.evaluate().isNotEmpty,
+      within: _moveWithin,
+    );
 
     expect(read('lib/models/score.dart'), 'class Score {}\n');
     expect(read('lib/main.dart'), "import 'models/score.dart';\n");

@@ -8,6 +8,7 @@ import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/localization_checks.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
+import 'package:fide/models/yaml_map.dart';
 import 'package:fide/services/app_widget_localizer.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/file_content_reader.dart';
@@ -20,7 +21,6 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
 /// A Dart file of a project and its text.
@@ -79,7 +79,9 @@ class LocalizationSetup {
   /// Throws when [locale] has an ARB file already.
   Future<String> addLocale(String projectPath, String locale) async {
     final path = await createArbFile(projectPath, locale);
-    if (path == null) throw Exception('$locale already has an ARB file');
+    if (path == null) {
+      throw Exception(LocalizationStrings.localeHasArbFile(locale));
+    }
     await _regenerate(projectPath, await _config.l10nConfig(projectPath));
     return path;
   }
@@ -168,17 +170,19 @@ class LocalizationSetup {
   Future<String> removeLocale(String projectPath, String locale) async {
     final config = await _config.l10nConfig(projectPath);
     if (locale == config.templateParts?.locale) {
-      throw Exception('$locale is the template the other locales fall back to');
+      throw Exception(LocalizationStrings.localeIsTemplate(locale));
     }
     final files = await _localeFiles.byLocale(projectPath, config);
     final path = files.remove(locale);
-    if (path == null) throw Exception('$locale has no ARB file');
+    if (path == null) {
+      throw Exception(LocalizationStrings.localeHasNoArbFile(locale));
+    }
     final regional = files.keys.where(
       (other) => LanguageCatalog.languageOf(other) == locale,
     );
     if (regional.isNotEmpty) {
       throw Exception(
-        'Remove ${regional.join(', ')} first: it falls back to $locale',
+        LocalizationStrings.removeRegionalFirst(regional.join(', '), locale),
       );
     }
     await _localeFiles.delete(path);
@@ -200,9 +204,7 @@ class LocalizationSetup {
   Future<String> wireApp(String projectPath) async {
     final app = await _appSource(projectPath);
     if (app == null) {
-      throw Exception(
-        'No MaterialApp, CupertinoApp or WidgetsApp found in lib',
-      );
+      throw Exception(LocalizationStrings.noAppWidget);
     }
     final packageName =
         await _config.packageName(projectPath) ?? _fallbackPackageName;
@@ -302,18 +304,12 @@ class LocalizationSetup {
   /// Turns on `flutter: generate: true` in the project's pubspec, creating
   /// the `flutter:` section when it is missing or empty.
   Future<void> _enableGenerate(String projectPath) =>
-      _config.updatePubspec(projectPath, (yaml) {
-        final editor = YamlEditor(yaml);
-        final flutterSection = editor.parseAt([
-          Pubspec.flutterKey,
-        ], orElse: () => wrapAsYamlNode(null));
-        if (flutterSection is YamlMap) {
-          editor.update([Pubspec.flutterKey, Pubspec.generateKey], true);
-        } else {
-          editor.update([Pubspec.flutterKey], {Pubspec.generateKey: true});
-        }
-        return editor.toString();
-      });
+      _config.updatePubspec(
+        projectPath,
+        (yaml) => (YamlEditor(
+          yaml,
+        )..setIn(Pubspec.flutterKey, Pubspec.generateKey, true)).toString(),
+      );
 
   /// Adds [package] to the project with `flutter pub add`, from [sdk] when
   /// it is an SDK package, throwing with the tool's stderr on failure.

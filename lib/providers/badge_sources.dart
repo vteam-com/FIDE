@@ -1,10 +1,8 @@
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/providers/analyzer_tab_providers.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/file_layout_review_provider.dart';
 import 'package:fide/providers/git_repo_controller.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
-import 'package:fide/providers/repeated_settings_review_provider.dart';
-import 'package:fide/providers/view_dialog_review_provider.dart';
 import 'package:fide/services/idle_gate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -39,9 +37,7 @@ final badgeSourcesProvider = Provider<void>((ref) {
     projectQualityProvider,
     spellingProvider,
     packageUpdatesProvider,
-    fileLayoutReviewProvider,
-    repeatedSettingsReviewProvider,
-    viewDialogReviewProvider,
+    ...analyzerReviewSources,
   ];
   final drop = ref.watch(userIdleProvider).whenIdle(() {
     for (final source in sources) {

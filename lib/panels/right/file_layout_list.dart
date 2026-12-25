@@ -63,7 +63,7 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
         p.posix.dirname(move.target),
         move.parts.isEmpty
             ? ''
-            : AnalyzerStrings.withParts(move.parts.length.count('part')),
+            : AnalyzerStrings.withParts(move.parts.length.count(AppStrings.partNoun)),
       ),
       fixes: [
         if (blocker == null)
@@ -172,7 +172,7 @@ class FileLayoutList extends AnalyzerFindingsList<CodeCategory, FileMove> {
       title: title,
       step: AnalyzerStrings.movingFilesAndPointingEveryImport(
         moves.length.count(AppStrings.fileNoun),
-        moves.length.choose('it', 'them'),
+        moves.length.choose(AppStrings.itPronoun, AppStrings.themPronoun),
       ),
       run: (task) => ref
           .read(analyzerFixControllerProvider.notifier)

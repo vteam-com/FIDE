@@ -10,7 +10,6 @@ import 'package:fide/models/lookup_field.dart';
 import 'package:fide/models/lookup_plan.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/lookup_field_resolver.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/string_localizer.dart';
 import 'package:fide/services/string_lookup_passer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +17,7 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_code_formatter.dart';
+import 'fake_l10n_generator.dart';
 import 'fake_source_writer.dart';
 import 'test_files.dart';
 
@@ -77,17 +77,6 @@ class _FakeResolver implements LookupFieldResolver {
         answers[site.offset] ?? (field: null, error: _noField),
     ];
   }
-}
-
-/// `flutter gen-l10n` doing nothing, counting its runs.
-class _CountingGenerator extends L10nGenerator {
-  _CountingGenerator() : super(const ProcessRunner(), arb: diskArb);
-
-  /// How many times the classes were generated.
-  int runs = 0;
-
-  @override
-  Future<void> generateClasses(String projectPath) async => runs++;
 }
 
 void main() {
@@ -159,7 +148,7 @@ void main() {
   ]) => StringLookupPasser(
     resolver,
     FakeSourceWriter(const FakeCodeFormatter()),
-    generator ?? _CountingGenerator(),
+    generator ?? FakeL10nGenerator(),
     diskArb,
   );
 
@@ -246,7 +235,7 @@ void main() {
 
   test('apply turns the field into a lookup and adds its key', () async {
     final shown = stringOf(_welcome);
-    final generator = _CountingGenerator();
+    final generator = FakeL10nGenerator();
 
     final rewrite = await passerWith(_FakeResolver(), generator).apply(
       planOf({shown: StringLocalizer.noContext}),

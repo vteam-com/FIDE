@@ -7,16 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 /// How long [settle] lets real work run between frames.
 const _settleStep = Duration(milliseconds: 20);
 
-/// The most frames [settle] waits for its condition.
-const _settleAttemptsMax = 100;
+/// How long [settle] waits for its condition at most, by default.
+const _settleWithin = Duration(seconds: 2);
 
 /// The frames [settle] waits when given no condition.
 const _settleAttemptsDefault = 10;
 
 /// Lets real file and isolate work run, frame by frame, until [until]
-/// holds or a while has passed.
-Future<void> settle(WidgetTester tester, {bool Function()? until}) async {
-  for (var attempt = 0; attempt < _settleAttemptsMax; attempt++) {
+/// holds or about [within] has passed (two seconds when not given).
+Future<void> settle(
+  WidgetTester tester, {
+  bool Function()? until,
+  Duration within = _settleWithin,
+}) async {
+  final attempts = within.inMicroseconds ~/ _settleStep.inMicroseconds;
+  for (var attempt = 0; attempt < attempts; attempt++) {
     await tester.runAsync(() => Future<void>.delayed(_settleStep));
     await tester.pump();
     if (until?.call() ?? attempt > _settleAttemptsDefault) return;

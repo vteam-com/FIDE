@@ -1,12 +1,14 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
 import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/models/output_fix.dart';
 import 'package:fide/providers/ai_request.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/output_panel.dart';
 import 'package:fide/widget_services/run_actions.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,7 +72,7 @@ class CommandOutput extends ConsumerWidget {
       fix: isLastBuildFailure
           ? _buildFix(ref)
           : log.hasErrorEntries
-          ? OutputFix(
+          ? FixAction(
               RunStrings.fixErrors,
               // The entries read once pressed, not at each new line
               () => ref
@@ -79,6 +81,7 @@ class CommandOutput extends ConsumerWidget {
                     ref.read(commandRunnerProvider).logOf(logKey).errorEntries,
                     errorSource,
                   ),
+              usesAi: true,
             )
           : null,
     );
@@ -87,19 +90,23 @@ class CommandOutput extends ConsumerWidget {
   /// The fix of the last failed build, shown in this log: the one code
   /// runs for its cause on [platform] when it knows one, never the AI,
   /// else the AI's Fix Build.
-  OutputFix _buildFix(WidgetRef ref) {
-    final cause = ref.watch(lastBuildFailureProvider).cause;
-    if (platform case final platform?
-        when cause != null && cause.fixesOn(platform)) {
-      return OutputFix(
+  FixAction _buildFix(WidgetRef ref) {
+    final failure = ref.watch(lastBuildFailureProvider);
+    if ((platform, failure.cause) case (final platform?, final cause?)
+        when failure.isFixedByCodeOn(platform)) {
+      return FixAction(
         cause.fixLabel,
         () => RunActions.fixBuild(ref, platform, cause),
-        usesAi: false,
+        // Opening Xcode fixes nothing itself: the glyph of what it does
+        icon: cause == BuildFailureCause.xcodeAccountMissing
+            ? FileAction.openWithDefaultApp.icon
+            : AppIcon.fix,
       );
     }
-    return OutputFix(
+    return FixAction(
       AiAction.fixBuild.label,
       () => ref.read(aiRequestsProvider).fixBuild(),
+      usesAi: true,
     );
   }
 }

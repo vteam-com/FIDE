@@ -35,7 +35,6 @@ class CompactTextButton extends StatelessWidget {
       AppSize.compactTextButtonMinWidth,
       AppSize.compactControl,
     ),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     textStyle: AppTextStyle.caption,
   );
 

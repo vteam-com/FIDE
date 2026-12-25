@@ -23,9 +23,10 @@ class _ClassMover {
     for (final state in states) {
       if (WidgetStates.widgetOf(state.declaredFragment!.element) == element) {
         throw ClassSplitException(
-          'Can\'t move ${element.name}: other files use its State, '
-          '${state.namePart.typeName.lexeme}, which goes with it; '
-          'move the two together',
+          QualityStrings.cantMoveClass(
+            '${element.name}',
+            QualityStrings.stateGoesWithIt(state.namePart.typeName.lexeme),
+          ),
         );
       }
     }
@@ -110,7 +111,10 @@ class _ClassMover {
     final newPath = move.newPath;
     if (_plan.changed.containsKey(newPath) || File(newPath).existsSync()) {
       throw ClassSplitException(
-        'Can\'t move ${move.moved.name}: ${p.basename(newPath)} already exists',
+        QualityStrings.cantMoveClass(
+          '${move.moved.name}',
+          AppStrings.alreadyExists(p.basename(newPath)),
+        ),
       );
     }
     final String newContent;

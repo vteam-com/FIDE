@@ -52,10 +52,6 @@ class ArchitecturePanel extends ConsumerStatefulWidget {
 
 class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
     with SingleTickerProviderStateMixin {
-  /// The project and orientation the view was last framed for, so it
-  /// frames once for each, not after each re-analysis.
-  (String, ArchitectureOrientation)? _framed;
-
   /// The folders open in the folder layers, and their layout.
   final ArchitectureFolderArrangement _folders =
       ArchitectureFolderArrangement();
@@ -120,20 +116,16 @@ class _ArchitecturePanelState extends ConsumerState<ArchitecturePanel>
   ArchitectureFocus _filterOf(ArchitectureGraph graph) =>
       _filter = ArchitectureFocus.reused(_filter, graph, query: _query.text);
 
-  /// Frames [layout] the first time its project shows in its orientation:
-  /// around the [selected] file, kept in view when the orientation
-  /// changes, else whole.
-  void _frameOnce(ArchitectureLayout layout, String? selected) {
-    final key = (layout.graph.rootPath, layout.orientation);
-    if (_framed == key) return;
-    _framed = key;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      selected == null
-          ? _viewport.fit(layout.size)
-          : _viewport.reveal(layout.nodes[selected]);
-    });
-  }
+  /// Frames [layout] the first time its project shows in its orientation,
+  /// not after each re-analysis: around the [selected] file, kept in view
+  /// when the orientation changes, else whole.
+  void _frameOnce(ArchitectureLayout layout, String? selected) =>
+      _viewport.frameOnce(
+        (layout.graph.rootPath, layout.orientation),
+        (_) => selected == null
+            ? _viewport.fit(layout.size)
+            : _viewport.reveal(layout.nodes[selected]),
+      );
 
   /// Opens [file] in the editor; closing it returns to this view.
   void _open(String file) => openFile(ref.read, file);

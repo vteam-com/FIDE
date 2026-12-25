@@ -3,7 +3,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_cascade.dart';
 import 'package:fide/models/status_tone.dart';
-import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widget_services/package_versions_label.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,18 +32,9 @@ class PackageCascadeList extends StatelessWidget {
           StatusIndicator.tone(
             StatusTone.info,
             label: heading(moves.length.count(AppStrings.packageNoun)),
-          ),
-        for (final move in moves)
-          Wrap(
-            spacing: AppSpacing.medium,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(move.text, style: AppTextStyle.secondary(context)),
-              if (move.isBreaking)
-                BadgeStatus.tone(
-                  StatusTone.warning,
-                  text: PackageStrings.breaking,
-                ),
+            details: [
+              for (final move in moves)
+                PackageVersionsLabel(move.text, isBreaking: move.isBreaking),
             ],
           ),
         if (!cascade.isComplete)

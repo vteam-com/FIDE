@@ -233,6 +233,9 @@ void main() {
     expect(find.textContaining('Demo.app', findRichText: true), findsWidgets);
     expect(find.textContaining(EditorStrings.revealIn), findsNothing);
 
+    // The path's row ends the platform's pane, scrolled into view
+    await tester.ensureVisible(find.byTooltip(AppStrings.moreActions));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(AppStrings.moreActions));
     await tester.pumpAndSettle();
 

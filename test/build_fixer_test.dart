@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/services/build_fixer.dart';
+import 'package:fide/services/desktop_shell.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -23,7 +24,7 @@ void main() {
   }) async {
     final runner = ScriptedProcessRunner(exitCode: exitCode, stderr: stderr);
     final errors = <String>[];
-    final code = await BuildFixer(runner).fix(
+    final code = await BuildFixer(runner, MacDesktopShell(runner)).fix(
       project().path,
       cause,
       platform,

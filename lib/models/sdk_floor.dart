@@ -1,4 +1,4 @@
-import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/pub_sdk.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/semantic_version.dart';
 import 'package:fide/models/yaml_map.dart';
@@ -43,7 +43,7 @@ class SdkFloor {
     final sdks = _lockSdks(lock);
     if (sdks == null) return none;
     final gaps = <SdkGap>[];
-    for (final (key, lockKey, name) in _sdks) {
+    for (final PubSdk(:key, :lockKey, label: name) in PubSdk.values) {
       final floor = SemanticVersion.lowerBound(sdks[lockKey]?.toString());
       final constraint = pubspec.environment[key]?.toString();
       final allowed = SemanticVersion.lowerBound(constraint);
@@ -67,14 +67,7 @@ class SdkFloor {
   /// The pubspec.lock key of the SDK range pub resolved.
   static const String _sdksKey = 'sdks';
 
-  /// Each SDK: its key in the pubspec's `environment`, in pubspec.lock's
-  /// `sdks`, and its name.
-  static const List<(String, String, String)> _sdks = [
-    (Pubspec.sdkKey, 'dart', AppStrings.dart),
-    (Pubspec.flutterKey, 'flutter', 'Flutter'),
-  ];
-
-  /// The SDKs the packages need more of, in [_sdks]' order; empty when
+  /// The SDKs the packages need more of, in [PubSdk]'s order; empty when
   /// the pubspec allows none older than they need.
   final List<SdkGap> gaps;
 
@@ -84,11 +77,8 @@ class SdkFloor {
   /// `>=3.13.0`.
   static String raise(String pubspec, List<SdkGap> gaps) {
     final editor = YamlEditor(pubspec);
-    if (gaps.isNotEmpty && Pubspec.parse(pubspec).environment.isEmpty) {
-      editor.update([Pubspec.environmentKey], <String, String>{});
-    }
     for (final gap in gaps) {
-      editor.update([Pubspec.environmentKey, gap.key], raised(gap));
+      editor.setIn(Pubspec.environmentKey, gap.key, raised(gap));
     }
     return editor.toString();
   }

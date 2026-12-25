@@ -2,8 +2,8 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/services/spelling_checker.dart';
 
@@ -76,7 +76,7 @@ class _UseCollector extends RecursiveAstVisitor<void> {
 
   @override
   void visitFieldDeclaration(FieldDeclaration node) {
-    if (_overrides(node.metadata)) {
+    if (isOverriding(node)) {
       node.fields.variables.map((variable) => variable.name).forEach(_use);
     }
     super.visitFieldDeclaration(node);
@@ -84,7 +84,7 @@ class _UseCollector extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    if (_overrides(node.metadata)) _use(node.name);
+    if (isOverriding(node)) _use(node.name);
     super.visitMethodDeclaration(node);
   }
 
@@ -130,9 +130,4 @@ class _UseCollector extends RecursiveAstVisitor<void> {
     names.add(token.lexeme);
     offsets.add(token.offset);
   }
-
-  /// Whether [metadata] marks a member overriding another.
-  static bool _overrides(List<Annotation> metadata) => metadata.any(
-    (annotation) => annotation.name.name == CodeTaxonomy.overrideAnnotation,
-  );
 }

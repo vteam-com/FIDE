@@ -9,6 +9,8 @@ import 'package:fide/services/ollama_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
+import 'git_test_support.dart';
+
 /// How many commits to replay, from `FIDE_AI_REPLAY`; null skips the
 /// replay, which needs the local Ollama model and takes minutes.
 final int? _count = int.tryParse(Platform.environment['FIDE_AI_REPLAY'] ?? '');
@@ -65,11 +67,7 @@ Reply with the message only: no quotes, no prefix, no explanation.
 ${changes.truncated(AppMetric.aiCommitDiffChars)}''';
 
 /// Runs git with [args] in [_repo]; its output.
-String _git(List<String> args) {
-  final result = Process.runSync('git', args, workingDirectory: _repo);
-  if (result.exitCode != 0) throw StateError('git $args: ${result.stderr}');
-  return result.stdout.toString();
-}
+String _git(List<String> args) => git(_repo!, args);
 
 /// The area of [message], the text before its colon; null without one.
 String? _areaOf(String message) {

@@ -1,12 +1,21 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 /// Writes [content] to the file at [path], creating its folders, and
 /// returns that file.
 File writeFile(String path, String content) => File(path)
   ..createSync(recursive: true)
   ..writeAsStringSync(content);
+
+/// Writes each of [files], its path relative to [folder] then its content,
+/// creating their folders.
+void writeFiles(String folder, Map<String, String> files) {
+  for (final MapEntry(key: path, value: content) in files.entries) {
+    writeFile(p.join(folder, path), content);
+  }
+}
 
 /// A new temporary folder named after [prefix], its path with symbolic
 /// links resolved (macOS's `/var` is `/private/var`), as tools reading it

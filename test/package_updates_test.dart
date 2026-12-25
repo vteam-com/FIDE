@@ -298,14 +298,14 @@ void main() {
         ),
       ).shareText('Demo'),
       'Demo\n\n'
-      'Dead packages (1):\n'
+      'Dead Packages (1):\n'
       '- path 3.0.0: No file of the project imports it, and no tool runs it'
       '\n\n'
-      'To review (1):\n'
+      'To Review (1):\n'
       '- http 1.0.0 → 2.0.0: breaking release · '
       'A security advisory affects http 1.0.0 · '
       'raises meta 1.15.0 → 1.17.0 with it\n\n'
-      'Held back (2):\n'
+      'Held Back (2):\n'
       '- yaml 1.0.0 → 2.0.0: may not be mutually compatible\n'
       '- xml 5.0.0 → 6.0.0: flutter (Flutter SDK) needs xml 5.0.0',
     );
@@ -1030,9 +1030,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Named once, in the header: the card's lines describe the tab, with
-    // no box, title nor headline; Upgrade All while a package can be
+    // no box, title nor headline; Upgrade Packages while a package can be
     expect(find.text('Packages'), findsOneWidget);
-    expect(find.text('Upgrade All'), findsOneWidget);
+    expect(find.text(QualityStrings.upgradePackages), findsOneWidget);
     expect(find.text('0 dependencies, 0 dev'), findsOneWidget);
 
     // The graph of the packages opens in the center panel
@@ -1201,7 +1201,7 @@ void main() {
     expect(
       copied,
       'Packages of demo\n\n'
-      'Dead packages (1):\n'
+      'Dead Packages (1):\n'
       '- path 3.0.0: No file of the project imports it, and no tool runs it',
     );
 

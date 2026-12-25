@@ -48,7 +48,7 @@ class PlannedEdits {
         task?.cancelToken.throwIfCancelled();
         if (planned.isNotEmpty) {
           task?.report(
-            AppStrings.writingFiles(planned.length.count(AppStrings.fileNoun)),
+            AppStrings.writing(planned.length.count(AppStrings.fileNoun)),
           );
         }
         return planned;

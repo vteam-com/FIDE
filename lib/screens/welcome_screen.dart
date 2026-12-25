@@ -81,7 +81,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   }
 
   /// The recent projects [mruFoldersProvider] keeps, a row each opening
-  /// it, scrolling past a few; null when there are none.
+  /// it, its version and last change after its path, as the title bar's
+  /// project menu shows them ([recentProjectFactsProvider]), scrolling
+  /// past a few; null when there are none.
   Widget? _buildRecentProjects() {
     final folders = ref.watch(mruFoldersProvider);
     if (folders.isEmpty) return null;
@@ -101,6 +103,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             name: p.basename(path),
             path: path,
             showPath: true,
+            // The facts the title bar's project menu shows under its name
+            detail: ref
+                .watch(recentProjectFactsProvider(path))
+                .value
+                ?.summary(),
             onTap: accessibleFolders.contains(path)
                 ? () => ref.read(appViewProvider.notifier).loadProject(path)
                 : null,

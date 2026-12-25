@@ -55,6 +55,13 @@ enum BuildFailureCause {
     return null;
   }
 
+  /// The outcome of its fix once it succeeded: what to do next.
+  String get succeeded => switch (this) {
+    xcodeAccountMissing => RunStrings.openedInXcode,
+    signingProfileOutdated ||
+    podSpecsOutdated => RunStrings.buildFixSucceeded(fixLabel),
+  };
+
   /// Whether code fixes this cause on [platform]: those of Xcode on iOS
   /// and macOS, the outdated profile on macOS alone, as iOS builds
   /// already let Xcode renew it.

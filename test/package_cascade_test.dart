@@ -1,14 +1,12 @@
-import 'dart:convert';
-
 import 'package:fide/models/package_cascade.dart';
 import 'package:fide/models/package_manifest.dart';
 import 'package:fide/models/package_resolution.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/services/package_resolution_reader.dart';
-import 'package:fide/services/pub_dev.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package_test_support.dart';
 import 'test_files.dart';
 
 /// The package [name], declared unless [kind] says otherwise, at
@@ -253,32 +251,17 @@ void main() {
           'name: $name\nversion: 1.0.0\ndependencies:\n  $needs\n',
         );
       }
-      writeFile(
-        '$project/.dart_tool/package_config.json',
-        jsonEncode({
-          'configVersion': 2,
-          'packages': [
-            {'name': 'app', 'rootUri': '../'},
-            for (final name in ['a', 'b'])
-              {'name': name, 'rootUri': 'file://$root/packages/$name'},
-          ],
-        }),
-      );
+      writePackageConfig(project, {
+        'app': '../',
+        for (final name in ['a', 'b']) name: 'file://$root/packages/$name',
+      });
       for (final (name, needs) in [
         ('a', {'b': '^1.1.0'}),
         ('b', const <String, String>{}),
       ]) {
-        writeFile(
-          PubDev.listingIn(cache, name)!.path,
-          jsonEncode({
-            'versions': [
-              {
-                'version': '1.1.0',
-                'pubspec': {'name': name, 'dependencies': needs},
-              },
-            ],
-          }),
-        );
+        writePubListing(cache, name, {
+          '1.1.0': {'name': name, 'dependencies': needs},
+        });
       }
 
       final resolution = PackageResolutionReader.readSync(

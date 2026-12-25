@@ -44,7 +44,7 @@ class _Privatizer {
     final privateName = WidgetStates.privateNameOf(name);
     if (library.element.getClass(privateName) != null) {
       throw ClassSplitException(
-        'Can\'t make $name private: the library has a $privateName already',
+        QualityStrings.cantMakePrivate(name, privateName),
       );
     }
     final declared = state.namePart.typeName.offset;

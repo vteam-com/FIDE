@@ -3,37 +3,16 @@ import 'package:fide/providers/active_editor.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/editor_navigation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'notifier_container.dart';
+import 'widget_test_support.dart';
 
 void main() {
-  /// A [WidgetRef] of [container], from a widget built in it.
-  Future<WidgetRef> refOf(
-    WidgetTester tester,
-    ProviderContainer container,
-  ) async {
-    late WidgetRef widgetRef;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: Consumer(
-          builder: (_, ref, _) {
-            widgetRef = ref;
-            return const SizedBox.shrink();
-          },
-        ),
-      ),
-    );
-    return widgetRef;
-  }
-
   testWidgets('opening the active file from a center view shows it, and '
       'remembers the view to go back to', (tester) async {
     final container = testContainer();
-    final ref = await refOf(tester, container);
+    final (_, ref) = await pumpContext(tester, container: container);
     container
         .read(selectedFileProvider.notifier)
         .set(FileSystemItem.fromPath('/p/lib/a.dart'));
@@ -52,7 +31,7 @@ void main() {
   testWidgets('opening a changed file asks for its diff, shown once the '
       'editor loads it', (tester) async {
     final container = testContainer();
-    final ref = await refOf(tester, container);
+    final (_, ref) = await pumpContext(tester, container: container);
     final editor = container.read(activeEditorProvider);
 
     openFileDiff(
@@ -74,7 +53,7 @@ void main() {
     tester,
   ) async {
     final container = testContainer();
-    final ref = await refOf(tester, container);
+    final (_, ref) = await pumpContext(tester, container: container);
     final editor = container.read(activeEditorProvider);
 
     openFileDiff(

@@ -21,6 +21,7 @@ import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/widget_services/disk_usage_view.dart';
 import 'package:fide/widget_services/package_changelog_view.dart';
+import 'package:fide/widget_services/package_versions_label.dart';
 import 'package:fide/widget_services/packages_card.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/center_view_button.dart';
@@ -114,7 +115,8 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
               // confirmed alike; only while one can be
               if (canUpgrade)
                 CompactTextButton(
-                  label: PackageStrings.upgradeAll,
+                  icon: QuickFix.upgradePackages.icon,
+                  label: QuickFix.upgradePackages.label,
                   tooltip: PackageStrings.upgradeAllTooltip,
                   onPressed: checking
                       ? null
@@ -264,7 +266,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.medium,
+      spacing: AppSpacing.large,
       children: [
         for (final (title, group) in groups)
           if (group.isNotEmpty)
@@ -282,7 +284,6 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   Widget _review(PubOutdatedPackage package) {
     final name = package.name;
     final isOpen = _open.contains(name);
-    final current = package.current ?? '';
     final health = ref.read(packageHealthProvider).value?.of(name);
     final resolution =
         ref.read(packageResolutionProvider).value ?? PackageResolution.none;
@@ -295,13 +296,10 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       onToggle: () => setState(() => _open.toggle(name)),
       trailing: [
         if (package.needsAttention) StatusIndicator.tone(StatusTone.error),
-        _version(switch (package) {
-          PubOutdatedPackage(canUpgrade: true, :final resolvable) =>
-            '$current → $resolvable',
-          PubOutdatedPackage(hasUpdate: true, :final latest) =>
-            '$current → $latest',
-          _ => current,
-        }),
+        PackageVersionsLabel(
+          package.versions,
+          isBreaking: package.canUpgrade && package.isBreaking,
+        ),
         if (!package.canUpgrade && package.isLatestIncompatible)
           PackageChangelogView.incompatibleNote(
             context,
@@ -312,8 +310,6 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         // A pin the user set, which holds until removed
         if (holds.isOverridden(name))
           BadgeStatus.tone(StatusTone.neutral, text: PackageStrings.overridden),
-        if (package.canUpgrade && package.isBreaking)
-          BadgeStatus.tone(StatusTone.warning, text: PackageStrings.breaking),
         if (health != null && health.isScored)
           // Nothing to tell at full score: a check, the others stand out
           health.score == AppMetric.maxScore
@@ -340,10 +336,6 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
       children: () => [TreeIndent(child: PackageChangelogView(package))],
     );
   }
-
-  /// [version] as a row shows it, dimmed.
-  Widget _version(String version) =>
-      Text(version, style: AppTextStyle.secondary(context));
 
   /// The button opening [package]'s page on pub.dev.
   static Widget _pubDevButton(PubOutdatedPackage package) => OpenOnSiteButton(
@@ -432,7 +424,7 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
   }) async {
     await BlockingTaskDialog.runToOutcome(
       context,
-      title: PackageStrings.actionOn(action, name),
+      title: AppStrings.actionOn(action, name),
       step: step,
       run: run,
       onOutcome: (outcome) {

@@ -4,6 +4,7 @@ import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_edit.dart';
+import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:path/path.dart' as p;
 
@@ -50,7 +51,7 @@ class FileMover {
         throw StateError(EditorStrings.fromIsGoneCheckAgain(from));
       }
       if (await reader.exists(absolute(to))) {
-        throw StateError(EditorStrings.toAlreadyExists(to));
+        throw StateError(AppStrings.alreadyExists(to));
       }
     }
     // Only a file whose text names a moved file can need a rewrite
@@ -103,9 +104,6 @@ class _Repointer {
 
   /// The blank line a run of them collapses to.
   static const String _blankLine = '\n\n';
-
-  /// The line break a file ends with.
-  static const String _lineBreak = '\n';
 
   final String _from;
 
@@ -214,7 +212,7 @@ class _Repointer {
   static String _tidied(String content) {
     final first = parseDart(content).unit.declarations.firstOrNull;
     // A file of directives only ends with one line break
-    if (first == null) return '${content.trimRight()}$_lineBreak';
+    if (first == null) return '${content.trimRight()}${TextOffsets.newline}';
     return content
             .substring(0, first.offset)
             .replaceAll(_blankLines, _blankLine) +

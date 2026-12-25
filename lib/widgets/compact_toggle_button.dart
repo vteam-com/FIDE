@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +41,7 @@ class CompactToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tooltip = '${this.tooltip} (${isOn ? 'ON' : 'OFF'})';
+    final tooltip = AppStrings.toggleState(this.tooltip, isOn: isOn);
     void onPressed() => onChanged(!isOn);
     return _isHeader
         ? CompactIconButton.header(

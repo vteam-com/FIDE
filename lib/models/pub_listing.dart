@@ -1,3 +1,5 @@
+import 'package:fide/models/package_manifest.dart';
+
 /// A package's version listing, as pub.dev's API serves it at
 /// `/api/packages/<name>` and pub keeps it in its cache: each published
 /// version with its pubspec and release date.
@@ -29,4 +31,15 @@ abstract final class PubListing {
       releases(listing)
           .where((release) => release[_versionKey] == version)
           .firstOrNull;
+
+  /// What the [release] of [version] in [listing] asks of the other
+  /// packages and the SDKs, as its pubspec says; null when it lists no
+  /// such release, or no pubspec for it.
+  static PackageManifest? manifestOf(
+    Map<String, dynamic>? listing,
+    String? version,
+  ) => switch (release(listing, version)?[pubspecKey]) {
+    final Map<Object?, Object?> pubspec => PackageManifest.of(pubspec),
+    _ => null,
+  };
 }

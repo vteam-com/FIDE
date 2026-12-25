@@ -61,7 +61,7 @@ class PackageChangelogService {
   /// The changelog in the archive pub.dev serves for [package] at
   /// [version]; null when the archive has none.
   Future<String?> _downloaded(String package, String version) async {
-    final info = await _pubDev.api('/api/packages/$package/versions/$version');
+    final info = await _pubDev.api(PubDev.versionPath(package, version));
     final archiveUrl = info[_archiveUrlKey];
     if (archiveUrl is! String) {
       throw FormatException(

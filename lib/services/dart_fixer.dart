@@ -89,9 +89,11 @@ class DartFixer {
   ];
 
   /// Applies `dart fix` for [codes] to the project at [projectPath];
-  /// returns the absolute paths of the files it changed. Throws with the
-  /// tool's message when it fails.
+  /// returns the absolute paths of the files it changed, none when
+  /// [codes] is empty. Throws with the tool's message when it fails.
   Future<List<String>> apply(String projectPath, Set<String> codes) async {
+    // No code is every code to `dart fix`: never run it so
+    if (codes.isEmpty) return const [];
     final result = await _runner.runChecked(
       await _dart(),
       applyArguments(codes),

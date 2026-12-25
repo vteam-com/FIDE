@@ -2,6 +2,8 @@ import 'package:fide/models/project_node.dart';
 import 'package:fide/panels/left/tree_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'project_node_test_support.dart';
+
 /// A filter counting the names it tests.
 class _CountingFilter extends TreeFilter {
   _CountingFilter() : super(onChanged: () {});
@@ -15,34 +17,19 @@ class _CountingFilter extends TreeFilter {
   }
 }
 
-/// A folder node at [path] holding [children].
-ProjectNode _folder(String path, List<ProjectNode> children) => ProjectNode(
-  name: path.split('/').last,
-  path: path,
-  type: ProjectNodeType.directory,
-  children: children,
-);
-
-/// A file node at [path].
-ProjectNode _file(String path) => ProjectNode(
-  name: path.split('/').last,
-  path: path,
-  type: ProjectNodeType.file,
-);
-
 void main() {
   late ProjectNode root;
   late int changes;
   late TreeFilter filter;
 
   setUp(() {
-    root = _folder('/p', [
-      _folder('/p/lib', [
-        _file('/p/lib/main.dart'),
-        _folder('/p/lib/widgets', [_file('/p/lib/widgets/button.dart')]),
+    root = folderNode('/p', [
+      folderNode('/p/lib', [
+        fileNode('/p/lib/main.dart'),
+        folderNode('/p/lib/widgets', [fileNode('/p/lib/widgets/button.dart')]),
       ]),
-      _folder('/p/test', [_file('/p/test/main_test.dart')]),
-      _file('/p/README.md'),
+      folderNode('/p/test', [fileNode('/p/test/main_test.dart')]),
+      fileNode('/p/README.md'),
     ]);
     changes = 0;
     filter = TreeFilter(onChanged: () => changes++);
@@ -88,9 +75,9 @@ void main() {
   test('a query tests each name once, however deep the tree', () {
     // A chain of folders, each holding one file, the match at the bottom
     const depth = 200;
-    var node = _folder('/p/d$depth', [_file('/p/d$depth/needle.dart')]);
+    var node = folderNode('/p/d$depth', [fileNode('/p/d$depth/needle.dart')]);
     for (var level = depth - 1; level >= 0; level--) {
-      node = _folder('/p/d$level', [node, _file('/p/d$level/f.dart')]);
+      node = folderNode('/p/d$level', [node, fileNode('/p/d$level/f.dart')]);
     }
     final deep = _CountingFilter();
     addTearDown(deep.dispose);

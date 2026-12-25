@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 import 'test_files.dart';
 
@@ -82,7 +83,7 @@ void main() {
     writeFile('${project().path}/lib/a.dart', '/// A.\nclass A {}\n');
     notices = [];
     translator = _FakeTranslator();
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [
         arbTranslatorProvider.overrideWithValue(translator),
         quickFixRunnerProvider.overrideWith(
@@ -102,10 +103,6 @@ void main() {
       ],
     );
     openProjectAt(container, project().path);
-  });
-
-  tearDown(() {
-    container.dispose();
   });
 
   /// Applies [fix], confirming it, recording the messages in [notices].

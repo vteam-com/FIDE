@@ -21,9 +21,6 @@ class TerminalPanel extends ConsumerStatefulWidget {
 }
 
 class _TerminalPanelState extends ConsumerState<TerminalPanel> {
-  /// Clears the screen and moves the cursor to the top.
-  static const String _clearScreen = '\x1b[2J\x1b[H';
-
   final TerminalController controller = TerminalController();
 
   /// The terminal's focus, taken when the panel opens so the user types
@@ -142,20 +139,22 @@ class _TerminalPanelState extends ConsumerState<TerminalPanel> {
       setState(() {});
     } catch (e) {
       if (!mounted) return;
-      terminal.write('${ReadableError.failed('start the terminal', e)}\r\n');
+      terminal.write(
+        '${ReadableError.failed(RunStrings.startTheTerminal, e)}\r\n',
+      );
       setState(() {});
     }
   }
 
   void _restartShell() {
     _session.stop();
-    terminal.write(_clearScreen);
+    terminal.write(ActiveTerminal.clearScreen);
     _startShell();
   }
 
   void _closeTerminal() {
     _session.stop();
-    terminal.write(_clearScreen);
+    terminal.write(ActiveTerminal.clearScreen);
     terminal.write(EditorStrings.projectClosedTerminalStopped);
     terminal.write(EditorStrings.loadAProjectToStart);
   }

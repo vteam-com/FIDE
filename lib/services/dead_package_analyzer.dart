@@ -161,7 +161,7 @@ class DeadPackageAnalyzer {
   /// The pubspec.yaml of the package [name] as [config] resolves it;
   /// null when it doesn't, or its pubspec can't be read.
   static Pubspec? _traitsOf(DartPackageConfig config, String name) {
-    final root = _rootOf(config, name);
+    final root = config.roots[name];
     if (root == null) return null;
     return ProjectConfigReader.pubspecIn(root);
   }
@@ -180,7 +180,7 @@ class DeadPackageAnalyzer {
         pubspec.bundlesFiles) {
       return true;
     }
-    final root = _rootOf(config, name)!;
+    final root = config.roots[name]!;
     return _hasCommands(root) ||
         _hasBuilders(root) ||
         (pubspec.isPlugin &&
@@ -188,14 +188,6 @@ class DeadPackageAnalyzer {
                 .of(root, dartPackages: config.libFolders.keys.toSet())
                 .isNotEmpty);
   }
-
-  /// The folder of the package [name], holding its pubspec.yaml; null
-  /// when [config] doesn't resolve it.
-  static String? _rootOf(DartPackageConfig config, String name) =>
-      switch (config.libFolders[name]) {
-        final lib? => p.dirname(lib),
-        null => null,
-      };
 
   /// Whether the package at [root] has Dart commands in its `bin` folder.
   static bool _hasCommands(String root) => const ProjectFileWalker()

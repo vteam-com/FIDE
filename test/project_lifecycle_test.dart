@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_process_runner.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
 
 void main() {
@@ -79,7 +80,7 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       pickedFolder = null;
-      container = ProviderContainer(
+      container = testContainer(
         overrides: [
           folderPickerProvider.overrideWithValue(() async => pickedFolder),
           projectTreeLoaderProvider.overrideWithValue(loadProjectTreeInline),
@@ -91,9 +92,6 @@ void main() {
           ),
         ],
       );
-    });
-    tearDown(() {
-      container.dispose();
     });
 
     /// Creates a Flutter project folder named [name].

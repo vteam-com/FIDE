@@ -273,10 +273,7 @@ void main() {
         contains("import 'package:demo/dialogs/delete_dialog.dart';"),
       );
       expect(edited, contains("import 'package:demo/labels.dart';"));
-      for (final MapEntry(key: path, value: content)
-          in applied.contents.entries) {
-        writeFile(p.join(project, path), content);
-      }
+      writeFiles(project, applied.contents);
       expect(await _errorsIn(project, testDartSdkPath), isEmpty);
     },
   );

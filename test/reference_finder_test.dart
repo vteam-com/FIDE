@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/hardcoded_string.dart';
@@ -10,11 +8,8 @@ import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'resolved_code_helper.dart';
 import 'test_files.dart';
-
-/// The Dart SDK the tests run on, found without launching flutter.
-Future<String> _testSdkPath() async =>
-    p.join(Platform.environment['FLUTTER_ROOT']!, 'bin', 'cache', 'dart-sdk');
 
 void main() {
   late String project;
@@ -22,8 +17,7 @@ void main() {
 
   setUp(() {
     project = tempDir('fide_refs_').path;
-    finder = ReferenceFinder(projectPath: project, dartSdkPath: _testSdkPath);
-    addTearDown(finder.dispose);
+    finder = resolvedCodeOf(project);
   });
 
   String write(String relativePath, String content) {
@@ -37,7 +31,7 @@ void main() {
     // say so rather than wait forever on a worker that died
     final broken = ReferenceFinder(
       projectPath: '$project/',
-      dartSdkPath: _testSdkPath,
+      dartSdkPath: () async => testDartSdkPath,
     );
     addTearDown(broken.dispose);
     final path = write('lib/a.dart', 'class A {}');

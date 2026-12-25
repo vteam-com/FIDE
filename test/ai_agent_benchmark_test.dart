@@ -27,6 +27,8 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'open_project_helper.dart';
+import 'resolved_code_helper.dart';
+import 'test_files.dart';
 
 /// Runs of each task, from `FIDE_AI_BENCH`; null skips the benchmark,
 /// which needs the local Ollama model and takes minutes.
@@ -390,11 +392,7 @@ final List<_Task> _tasks = [
     name: _signingTask,
     project: null,
     run: (agent, root) {
-      for (final MapEntry(key: path, value: code) in _macosProject.entries) {
-        File(p.join(root, path))
-          ..createSync(recursive: true)
-          ..writeAsStringSync(code);
-      }
+      writeFiles(root, _macosProject);
       return agent.fixBuild(_signingFailure(root), '');
     },
     check: (outcome) {
@@ -510,13 +508,8 @@ void main() {
   test(
     'the local model carries out the reference tasks',
     () async {
-      final base = Directory.systemTemp.createTempSync('fide_bench_app');
-      addTearDown(() => base.deleteSync(recursive: true));
-      for (final MapEntry(key: path, value: code) in _app.entries) {
-        File(p.join(base.path, path))
-          ..parent.createSync(recursive: true)
-          ..writeAsStringSync(code);
-      }
+      final base = tempDir('fide_bench_app');
+      writeFiles(base.path, _app);
       final pubGet = await Process.run('flutter', [
         'pub',
         'get',
@@ -546,12 +539,7 @@ void main() {
           final projectRoot = task.project ?? root.path;
           final finder = ReferenceFinder(
             projectPath: projectRoot,
-            dartSdkPath: () async => p.join(
-              Platform.environment['FLUTTER_ROOT']!,
-              'bin',
-              'cache',
-              'dart-sdk',
-            ),
+            dartSdkPath: () async => testDartSdkPath,
           );
           final agent = CodeEditAgent(
             model,

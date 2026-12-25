@@ -99,7 +99,7 @@ abstract final class RunActions {
       icon: AppIcon.clean,
       title: AppStrings.clean,
       description: AppStrings.cleanDescription,
-      details: AppStrings.cleanDetails,
+      details: RunStrings.cleanDetails,
       onRun: () => _clean(ref, platform),
     ),
     for (final build in platform.buildActions)
@@ -118,15 +118,15 @@ abstract final class RunActions {
       icon: Icons.rocket_launch_rounded,
       title: RunStrings.run,
       description: RunStrings.runDescription,
-      details: AppStrings.runDetails,
+      details: RunStrings.runDetails,
       onRun: canBuild ? () => _runApp(ref, platform, isDebug: false) : null,
     ),
     PanelAction(
       id: platform.debugActionId,
-      icon: Icons.bug_report_rounded,
+      icon: AppIcon.play,
       title: RunStrings.debug,
       description: RunStrings.debugDescription,
-      details: AppStrings.debugDetails,
+      details: RunStrings.debugDetails,
       onRun: canBuild ? () => _runApp(ref, platform, isDebug: true) : null,
     ),
   ];
@@ -167,7 +167,7 @@ abstract final class RunActions {
     startMessages: [RunStrings.fixingBuild(cause.fixLabel)],
     command: (projectPath, output) =>
         ref.read(buildFixerProvider).fix(projectPath, cause, platform, output),
-    successMessage: RunStrings.buildFixSucceeded(cause.fixLabel),
+    successMessage: cause.succeeded,
     failureMessage: (exitCode) =>
         RunStrings.buildFixFailedWith(cause.fixLabel, exitCode),
     errorPrefix: RunStrings.buildFixError,

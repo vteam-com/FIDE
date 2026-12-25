@@ -7,8 +7,9 @@ class TextOffsets {
   /// and the commas it adds after or removes from a last argument.
   static const Set<String> _layout = {' ', '\t', '\r', '\n', ','};
 
-  /// The line separator [positionOf] counts.
-  static const String _newline = '\n';
+  /// The line break of a text: what [positionOf] counts, a text is split
+  /// into lines at and a file ends with.
+  static const String newline = '\n';
 
   /// The offset just past the line break at or after [offset] in [text];
   /// its end when no line break follows.
@@ -20,7 +21,7 @@ class TextOffsets {
   /// The offset of the line break at or after [offset] in [text], ending
   /// its line; its end when no line break follows.
   static int lineEndOf(String text, int offset) {
-    final lineBreak = text.indexOf(_newline, offset);
+    final lineBreak = text.indexOf(newline, offset);
     return lineBreak == -1 ? text.length : lineBreak;
   }
 
@@ -33,7 +34,7 @@ class TextOffsets {
 
   /// The offset of the start of the line [offset] is on in [text].
   static int lineStartOf(String text, int offset) =>
-      offset == 0 ? 0 : text.lastIndexOf(_newline, offset - 1) + 1;
+      offset == 0 ? 0 : text.lastIndexOf(newline, offset - 1) + 1;
 
   /// The offset in [formatted], [text] laid out again by a code formatter,
   /// of the code at [offset] in [text]: found by counting the characters
@@ -59,12 +60,12 @@ class TextOffsets {
     var line = 1;
     var lastNewline = -1;
     for (
-      var newline = text.indexOf(_newline);
-      newline != -1 && newline < end;
-      newline = text.indexOf(_newline, newline + 1)
+      var lineBreak = text.indexOf(newline);
+      lineBreak != -1 && lineBreak < end;
+      lineBreak = text.indexOf(newline, lineBreak + 1)
     ) {
       line++;
-      lastNewline = newline;
+      lastNewline = lineBreak;
     }
     return LineColumn(line, end - lastNewline);
   }

@@ -95,14 +95,6 @@ class PubOutdatedPackage {
     return version == null || version.isEmpty ? null : version;
   }
 
-  /// Whether [version] is newer than [than]; false when either isn't a
-  /// version.
-  static bool _isNewer(String? version, String? than) {
-    final newer = SemanticVersion.tryParse(version);
-    final older = SemanticVersion.tryParse(than);
-    return newer != null && older != null && newer > older;
-  }
-
   /// Whether the project declares the package itself, as a direct or dev
   /// dependency.
   bool get isDeclared => kind == directKind || kind == devKind;
@@ -117,20 +109,38 @@ class PubOutdatedPackage {
 
   /// Whether a resolvable version newer than the current one exists, so
   /// raising the constraint to [resolvable] upgrades the package.
-  bool get canUpgrade => _isNewer(resolvable, current);
+  bool get canUpgrade => SemanticVersion.isNewer(resolvable, current);
 
   /// Whether the project declares the package and a version newer than
   /// the current one is published, whether or not it resolves.
-  bool get hasUpdate => isDeclared && _isNewer(latest, current);
+  bool get hasUpdate => isDeclared && SemanticVersion.isNewer(latest, current);
 
   /// Whether [latest] may not be compatible with the other dependencies,
   /// as `flutter pub outdated` puts it: it is newer than the newest
   /// version that resolves with them.
-  bool get isLatestIncompatible => _isNewer(latest, resolvable ?? current);
+  bool get isLatestIncompatible =>
+      SemanticVersion.isNewer(latest, resolvable ?? current);
 
   /// Whether the project declares the package and its latest version is
   /// out but held back: something keeps it from resolving.
   bool get isLatestHeldBack => hasUpdate && isLatestIncompatible;
+
+  /// The version the package can move to: [resolvable] when it upgrades,
+  /// else [latest] when the project declares it and a newer one is out;
+  /// null when there is none.
+  String? get target => canUpgrade ? resolvable : (hasUpdate ? latest : null);
+
+  /// Its versions as a row tells them: `4.7.1 → 4.8.0` toward [target],
+  /// [current] alone without one, empty when none is resolved.
+  String get versions => versionMove(current, target);
+
+  /// The move [from] a version [to] another as rows tell it:
+  /// `4.7.1 → 4.8.0`, [from] alone without [to], empty without [from].
+  static String versionMove(String? from, String? to) => switch ((from, to)) {
+    (final from?, final to?) => '$from → $to',
+    (final from?, null) => from,
+    _ => '',
+  };
 
   /// Whether upgrading to [resolvable] crosses a breaking version, as
   /// semantic versioning marks it: the next major version, or the next

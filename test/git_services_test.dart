@@ -17,15 +17,8 @@ import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 
+import 'git_test_support.dart';
 import 'test_files.dart';
-
-// Runs git in [dir], failing the test on a non-zero exit
-void _git(String dir, List<String> args) {
-  final result = Process.runSync('git', args, workingDirectory: dir);
-  if (result.exitCode != 0) {
-    fail('git ${args.join(' ')} failed: ${result.stderr}');
-  }
-}
 
 /// Runs the real git.
 const GitRunner _runner = GitRunner(ProcessRunner());
@@ -54,16 +47,13 @@ void main() {
 
   setUp(() {
     repo = tempDir('fide_git_');
-    _git(repo.path, ['init', '-q']);
-    _git(repo.path, ['config', 'user.email', 'test@example.com']);
-    _git(repo.path, ['config', 'user.name', 'Test']);
+    initGitRepo(repo.path);
 
     // A file below the repo root catches repo-relative path mistakes
     Directory(path.join(repo.path, 'lib')).createSync();
     nestedFile = path.join(repo.path, 'lib', 'main.dart');
     File(nestedFile).writeAsStringSync('committed\n');
-    _git(repo.path, ['add', '.']);
-    _git(repo.path, ['commit', '-q', '-m', 'init']);
+    commitAll(repo.path);
   });
 
   test('headContent reads a nested file by absolute path', () async {
@@ -82,10 +72,9 @@ void main() {
   test('headBytes reads binary content from HEAD', () async {
     final image = path.join(repo.path, 'lib', 'pixel.bin');
     File(image).writeAsBytesSync([0, 255, 10, 0, 13, 0]);
-    _git(repo.path, ['add', '.']);
-    _git(repo.path, ['commit', '-q', '-m', 'binary']);
+    commitAll(repo.path, message: 'binary');
     File(image).writeAsBytesSync([1, 2]);
-    _git(repo.path, ['add', '.']);
+    git(repo.path, ['add', '.']);
     File(image).writeAsBytesSync([3]);
 
     expect(await diffs.headBytes(image), [0, 255, 10, 0, 13, 0]);
@@ -95,8 +84,7 @@ void main() {
   test('a changed binary file has changes without line counts', () async {
     final image = path.join(repo.path, 'lib', 'pixel.bin');
     File(image).writeAsBytesSync([0, 255, 10, 0, 13, 0]);
-    _git(repo.path, ['add', '.']);
-    _git(repo.path, ['commit', '-q', '-m', 'binary']);
+    commitAll(repo.path, message: 'binary');
     File(image).writeAsBytesSync([0, 255, 10, 0, 13, 1]);
 
     final stats = await fileDiffStats(image);
@@ -116,12 +104,12 @@ void main() {
   group('a merge conflict', () {
     setUp(() {
       // Two branches edit the same line, so merging them conflicts
-      _git(repo.path, ['checkout', '-q', '-b', 'other']);
+      git(repo.path, ['checkout', '-q', '-b', 'other']);
       File(nestedFile).writeAsStringSync('theirs\n');
-      _git(repo.path, ['commit', '-qam', 'theirs']);
-      _git(repo.path, ['checkout', '-q', '-']);
+      git(repo.path, ['commit', '-qam', 'theirs']);
+      git(repo.path, ['checkout', '-q', '-']);
       File(nestedFile).writeAsStringSync('ours\n');
-      _git(repo.path, ['commit', '-qam', 'ours']);
+      git(repo.path, ['commit', '-qam', 'ours']);
       final merge = Process.runSync('git', [
         'merge',
         'other',
@@ -161,16 +149,16 @@ void main() {
 
   test('canAmend is false once the commit is on a remote branch', () async {
     final remote = tempDir('fide_git_remote_');
-    _git(remote.path, ['init', '-q', '--bare']);
-    _git(repo.path, ['remote', 'add', 'origin', remote.path]);
-    _git(repo.path, ['push', '-q', 'origin', 'HEAD']);
+    git(remote.path, ['init', '-q', '--bare']);
+    git(repo.path, ['remote', 'add', 'origin', remote.path]);
+    git(repo.path, ['push', '-q', 'origin', 'HEAD']);
 
     expect(await history.canAmend(repo.path), isFalse);
   });
 
   test('amend with an empty message keeps the last commit message', () async {
     File(nestedFile).writeAsStringSync('amended\n');
-    _git(repo.path, ['add', 'lib/main.dart']);
+    git(repo.path, ['add', 'lib/main.dart']);
 
     await workTree.amend(repo.path, '');
 
@@ -188,7 +176,7 @@ void main() {
 
   test('staged diff names staged files and leaves out unstaged ones', () async {
     File(nestedFile).writeAsStringSync('staged\n');
-    _git(repo.path, ['add', '.']);
+    git(repo.path, ['add', '.']);
     File(path.join(repo.path, 'other.txt')).writeAsStringSync('unstaged\n');
 
     final diff = await diffs.stagedDiff(repo.path);
@@ -225,7 +213,7 @@ void main() {
   });
 
   test('staged diff shows a moved file as renamed', () async {
-    _git(repo.path, ['mv', 'lib/main.dart', 'lib/app.dart']);
+    git(repo.path, ['mv', 'lib/main.dart', 'lib/app.dart']);
 
     final diff = await diffs.stagedDiff(repo.path);
 
@@ -240,25 +228,24 @@ void main() {
 
       final remote = tempDir('fide_git_remote_');
       final other = tempDir('fide_git_other_');
-      _git(remote.path, ['init', '-q', '--bare']);
-      _git(repo.path, ['remote', 'add', 'origin', remote.path]);
-      _git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
+      git(remote.path, ['init', '-q', '--bare']);
+      git(repo.path, ['remote', 'add', 'origin', remote.path]);
+      git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
 
       File(nestedFile).writeAsStringSync('local\n');
-      _git(repo.path, ['commit', '-qam', 'local']);
+      git(repo.path, ['commit', '-qam', 'local']);
       expect(
         await history.syncCounts(repo.path),
         const GitSyncCounts(ahead: 1, behind: 0),
       );
 
       // Another clone pushes a commit this repo hasn't fetched yet
-      _git(other.path, ['clone', '-q', remote.path, '.']);
-      _git(other.path, ['config', 'user.email', 'test@example.com']);
-      _git(other.path, ['config', 'user.name', 'Test']);
+      git(other.path, ['clone', '-q', remote.path, '.']);
+      setGitIdentity(other.path);
       File(path.join(other.path, 'remote.txt')).writeAsStringSync('remote\n');
-      _git(other.path, ['add', '.']);
-      _git(other.path, ['commit', '-qm', 'remote']);
-      _git(other.path, ['push', '-q']);
+      git(other.path, ['add', '.']);
+      git(other.path, ['commit', '-qm', 'remote']);
+      git(other.path, ['push', '-q']);
 
       expect(await history.fetch(repo.path), isTrue);
       expect(
@@ -271,10 +258,9 @@ void main() {
   test('status tells added, modified and deleted files apart', () async {
     File(path.join(repo.path, 'added.txt')).writeAsStringSync('a\n');
     File(path.join(repo.path, 'gone.txt')).writeAsStringSync('g\n');
-    _git(repo.path, ['add', '.']);
-    _git(repo.path, ['commit', '-q', '-m', 'more']);
+    commitAll(repo.path, message: 'more');
     File(path.join(repo.path, 'new.txt')).writeAsStringSync('n\n');
-    _git(repo.path, ['add', 'new.txt']);
+    git(repo.path, ['add', 'new.txt']);
     File(path.join(repo.path, 'gone.txt')).deleteSync();
     File(nestedFile).writeAsStringSync('edited\n');
 
@@ -291,7 +277,7 @@ void main() {
 
   test('changeStats counts lines per staged and unstaged file', () async {
     File(nestedFile).writeAsStringSync('one\ntwo\n');
-    _git(repo.path, ['add', '.']);
+    git(repo.path, ['add', '.']);
     File(path.join(repo.path, 'new.txt')).writeAsStringSync('x\ny\nz');
 
     final stats = await counter.changeStats(
@@ -318,11 +304,11 @@ void main() {
 
   test('recentCommits dates commits and flags unpushed ones', () async {
     final remote = tempDir('fide_git_remote_');
-    _git(remote.path, ['init', '-q', '--bare']);
-    _git(repo.path, ['remote', 'add', 'origin', remote.path]);
-    _git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
+    git(remote.path, ['init', '-q', '--bare']);
+    git(repo.path, ['remote', 'add', 'origin', remote.path]);
+    git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
     File(nestedFile).writeAsStringSync('local\n');
-    _git(repo.path, ['commit', '-q', '-am', 'local only']);
+    git(repo.path, ['commit', '-q', '-am', 'local only']);
 
     final commits = await history.recentCommits(repo.path);
 
@@ -338,7 +324,7 @@ void main() {
 
   test('diffStatsIn counts staged and unstaged edits against HEAD', () async {
     File(nestedFile).writeAsStringSync('staged\n');
-    _git(repo.path, ['add', 'lib/main.dart']);
+    git(repo.path, ['add', 'lib/main.dart']);
     File(nestedFile).writeAsStringSync('staged\nworking\n');
 
     final stats = await fileDiffStats(nestedFile);
@@ -368,10 +354,10 @@ void main() {
 
   test('diffStatsIn counts a staged file before the first commit', () {
     final fresh = tempDir('fide_git_fresh_');
-    _git(fresh.path, ['init', '-q']);
+    git(fresh.path, ['init', '-q']);
     final file = path.join(fresh.path, 'a.txt');
     File(file).writeAsStringSync('one\ntwo\n');
-    _git(fresh.path, ['add', '.']);
+    git(fresh.path, ['add', '.']);
 
     expect(
       fileDiffStats(file),
@@ -415,7 +401,7 @@ void main() {
 
   test('diffAgainstHead reads the working copy, staged or not', () async {
     File(nestedFile).writeAsStringSync('staged\n');
-    _git(repo.path, ['add', 'lib/main.dart']);
+    git(repo.path, ['add', 'lib/main.dart']);
     File(nestedFile).writeAsStringSync('working\n');
 
     final diff = await diffs.diffAgainstHead(nestedFile);
@@ -437,7 +423,7 @@ void main() {
 
     setUp(() {
       File(nestedFile).writeAsStringSync(committed);
-      _git(repo.path, ['commit', '-q', '-am', 'longer']);
+      git(repo.path, ['commit', '-q', '-am', 'longer']);
       moved = path.join(repo.path, 'lib', 'views', 'main.dart');
       Directory(path.dirname(moved)).createSync();
       File(nestedFile).renameSync(moved);
@@ -469,7 +455,7 @@ void main() {
       expect((unstaged.added, unstaged.removed), (1, 0));
       expect(unstaged.movedFrom, 'lib/main.dart');
 
-      _git(repo.path, ['add', '-A']);
+      git(repo.path, ['add', '-A']);
       final status = await statusReader.status(repo.path);
       expect(status.stagedMovedFrom, {'lib/views/main.dart': 'lib/main.dart'});
       final staged = (await counter.changeStats(
@@ -484,7 +470,7 @@ void main() {
       expect(utf8.decode((await diffs.headBytes(moved))!), committed);
       expect((await fileDiffStats(moved))!.added, 1);
 
-      _git(repo.path, ['add', '-A']);
+      git(repo.path, ['add', '-A']);
       expect(await diffs.headContent(moved), committed);
       expect((await fileDiffStats(moved))!.removed, 0);
     });

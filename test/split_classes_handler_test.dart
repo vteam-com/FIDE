@@ -33,7 +33,7 @@ void main() {
   final project = useTempDir('fide_split_classes_');
 
   setUp(() {
-    for (final MapEntry(key: path, value: content) in {
+    writeFiles(project().path, {
       'pubspec.yaml': 'name: sample\n',
       'lib/shapes.dart': 'class Shapes {}\n\nclass Circle {}\n',
       'lib/menu.dart': 'class Menu {}\n\nclass Item {}\n',
@@ -41,9 +41,7 @@ void main() {
       'lib/legacy.dart':
           '// ignore: fcheck_one_class_per_file\n'
           'class Legacy {}\n\nclass Old {}\n',
-    }.entries) {
-      writeFile(p.join(project().path, path), content);
-    }
+    });
   });
 
   test('splits each file breaking the rule, not one opting out, writing '

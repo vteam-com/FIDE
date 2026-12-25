@@ -21,9 +21,9 @@ typedef BuildAction = ({
 /// target, the project's platform folder, and the value saved in preferences.
 enum FlutterPlatform {
   android(RunStrings.android, 'android'),
-  ios('iOS', 'ios'),
+  ios(RunStrings.ios, 'ios'),
   web(RunStrings.web, 'chrome'),
-  macos('macOS', 'macos'),
+  macos(RunStrings.macos, 'macos'),
   linux(RunStrings.linux, 'linux'),
   windows(RunStrings.windows, 'windows');
 

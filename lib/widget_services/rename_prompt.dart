@@ -63,7 +63,7 @@ class RenamePrompt {
       );
     } catch (e) {
       if (context.mounted) {
-        MessageBox.showError(context, ReadableError.failed('rename', e));
+        MessageBox.showError(context, ReadableError.failed(EditorStrings.renameVerb, e));
       }
     }
   }

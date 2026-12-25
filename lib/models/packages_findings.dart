@@ -42,11 +42,11 @@ class PackagesFindings {
       for (final package in [...lists.dead, ...lists.toReview]) package.name,
     };
     final sections = [
-      _section(PackageStrings.deadPackagesHeading, [
+      _section(PackageStrings.deadPackages, [
         for (final package in lists.dead)
           _line(package, [?dead?.of(package.name)?.reason]),
       ]),
-      _section(PackageStrings.toReviewHeading, [
+      _section(PackageStrings.toReview, [
         for (final package in lists.toReview)
           _line(package, [
             if (package.canUpgrade && package.isBreaking)
@@ -64,7 +64,7 @@ class PackagesFindings {
         for (final weak in health?.weak ?? const [])
           if (!listed.contains(weak.name)) _line(weak.package, weak.weaknesses),
       ]),
-      _section(PackageStrings.heldBackHeading, [
+      _section(PackageStrings.heldBack, [
         for (final package in lists.heldBack)
           _line(package, switch (resolution?.holds.reasonsOf(package)) {
             final reasons? when reasons.isNotEmpty => reasons,
@@ -87,15 +87,8 @@ class PackagesFindings {
   /// [package]'s line: its name, its version and the one it can move to,
   /// then [facts].
   static String _line(PubOutdatedPackage package, List<String> facts) {
-    final current = package.current;
-    final target = package.canUpgrade
-        ? package.resolvable
-        : (package.hasUpdate ? package.latest : null);
-    final version = switch ((current, target)) {
-      (final from?, final to?) => ' $from → $to',
-      (final from?, null) => ' $from',
-      _ => '',
-    };
+    final versions = package.versions;
+    final version = versions.isEmpty ? '' : ' $versions';
     final told = facts.isEmpty
         ? ''
         : ': ${facts.join(AppStrings.factSeparator)}';

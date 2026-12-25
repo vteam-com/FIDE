@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/app_release.dart';
@@ -134,7 +135,11 @@ abstract class AppUpdater {
       final newApp = appIn(unpacked);
       if (!await FileSystemEntity.isDirectory(newApp)) {
         throw StateError(
-          '$assetName of ${release.version} holds no ${p.basename(newApp)}',
+          ProjectStrings.updateHoldsNoApp(
+            assetName,
+            release.version,
+            p.basename(newApp),
+          ),
         );
       }
       await startReplacer(newApp, staging.path);
@@ -160,10 +165,7 @@ abstract class AppUpdater {
       await probe.writeAsString('');
       await probe.delete();
     } on FileSystemException {
-      throw StateError(
-        "${AppName.short} can't write in $writtenFolder: move "
-        '${AppName.short} to a folder you can write in, then update again',
-      );
+      throw StateError(ProjectStrings.cantWriteToUpdate(writtenFolder));
     }
   }
 

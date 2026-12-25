@@ -14,7 +14,7 @@ class RemoveUnusedKeysHandler implements QuickFixHandler {
     if (!await request.confirm(
       QualityStrings.keysKeysCountNotUsedByThe(
         keys.join(', '),
-        keys.length.choose('is', 'are'),
+        keys.length.choose(AppStrings.isVerb, AppStrings.areVerb),
       ),
     )) {
       return null;

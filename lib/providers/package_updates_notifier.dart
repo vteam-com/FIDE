@@ -80,10 +80,8 @@ final packageHealthProvider = FutureProvider<PackagesHealth?>((ref) async {
   final pubspec = await ref.watch(checkedPubspecProvider.future);
   if (projectPath == null || report == null) return null;
   // The SDK's, path and git packages have no pub.dev listing, or another's
-  bool isHosted(PubOutdatedPackage package) => DependencyVersion.fromPubspec(
-    pubspec?.dependencies[package.name] ??
-        pubspec?.devDependencies[package.name],
-  ).isHosted;
+  bool isHosted(PubOutdatedPackage package) =>
+      DependencyVersion.fromPubspec(pubspec?.declared(package.name)).isHosted;
   return PackagesHealth(
     await ref.read(packageHealthServiceProvider).read([
       for (final package in report.declared)
@@ -207,14 +205,9 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
   /// resolvable version in pubspec.yaml and gets them, then checks again;
   /// a resolution pub can't make leaves pubspec.yaml unchanged. Null
   /// without a project.
-  Future<ActionOutcome?> upgrade([
-    Iterable<PubOutdatedPackage>? packages,
-  ]) async {
-    final projectPath = ref.read(currentProjectPathProvider);
-    if (projectPath == null) return null;
-    final maintenance = ref.read(projectMaintenanceServiceProvider);
-    try {
-      return await _guarded(PackageStrings.upgradeThePackages, () async {
+  Future<ActionOutcome?> upgrade([Iterable<PubOutdatedPackage>? packages]) =>
+      _change(PackageStrings.upgradeThePackages, (projectPath, _) async {
+        final maintenance = ref.read(projectMaintenanceServiceProvider);
         final upgraded = packages == null
             ? await maintenance.upgradeToResolvable(projectPath)
             : await maintenance.upgrade(projectPath, packages);
@@ -232,10 +225,6 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
           ),
         };
       });
-    } finally {
-      check();
-    }
-  }
 
   /// Raises [package] and the packages its new version needs raised with
   /// it ([cascade]) to their resolvable versions in pubspec.yaml, in one
@@ -244,31 +233,19 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
   Future<ActionOutcome?> upgradeWith(
     PubOutdatedPackage package,
     PackageCascade cascade,
-  ) async {
-    final projectPath = ref.read(currentProjectPathProvider);
-    if (projectPath == null) return null;
-    final maintenance = ref.read(projectMaintenanceServiceProvider);
-    try {
-      return await _guarded(PackageStrings.upgradeThePackages, () async {
-        final upgraded = await maintenance.upgrade(projectPath, [
-          package,
-          ...cascade.packages,
-        ]);
-        return upgraded.isEmpty
-            ? const ActionOutcome.info(
-                PackageStrings.packagesAtLatestResolvable,
-              )
-            : ActionOutcome.success(
-                PackageStrings.upgradedPackage(
-                  package.name,
-                  cascade.withMoves('${package.resolvable}'),
-                ),
-              );
-      });
-    } finally {
-      check();
-    }
-  }
+  ) => _change(PackageStrings.upgradeThePackages, (projectPath, _) async {
+    final upgraded = await ref
+        .read(projectMaintenanceServiceProvider)
+        .upgrade(projectPath, [package, ...cascade.packages]);
+    return upgraded.isEmpty
+        ? const ActionOutcome.info(PackageStrings.packagesAtLatestResolvable)
+        : ActionOutcome.success(
+            PackageStrings.upgradedPackage(
+              package.name,
+              cascade.withMoves('${package.resolvable}'),
+            ),
+          );
+  });
 
   /// Forces [package] to its latest version in the `dependency_overrides`
   /// pub reads, whatever holds it back, with the packages it needs forced
@@ -278,32 +255,26 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     PubOutdatedPackage package, [
     PackageCascade cascade = PackageCascade.none,
   ]) async {
-    final projectPath = ref.read(currentProjectPathProvider);
     final latest = package.latest;
-    if (projectPath == null || latest == null) return null;
+    if (latest == null) return null;
     final maintenance = ref.read(projectMaintenanceServiceProvider);
-    try {
-      final file = await maintenance.overridesFile(projectPath);
-      return await _guarded(
-        PackageStrings.overrideThePackage,
-        file: file,
-        () async {
-          await maintenance.overrideVersions(projectPath, {
-            package.name: latest,
-            for (final move in cascade.moves) move.package.name: move.to,
-          });
-          return ActionOutcome.success(
-            PackageStrings.overrodePackage(
-              package.name,
-              cascade.withMoves(latest),
-              file,
-            ),
-          );
-        },
-      );
-    } finally {
-      check();
-    }
+    return _change(
+      PackageStrings.overrideThePackage,
+      file: maintenance.overridesFile,
+      (projectPath, file) async {
+        await maintenance.overrideVersions(projectPath, {
+          package.name: latest,
+          for (final move in cascade.moves) move.package.name: move.to,
+        });
+        return ActionOutcome.success(
+          PackageStrings.overrodePackage(
+            package.name,
+            cascade.withMoves(latest),
+            file,
+          ),
+        );
+      },
+    );
   }
 
   /// Removes [names] from pubspec.yaml, every dead package code may
@@ -311,11 +282,12 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
   /// dead now goes, then gets the others and checks again; pubspec.yaml is
   /// put back when pub fails. Null without a project.
   Future<ActionOutcome?> remove([Iterable<String>? names]) async {
-    final projectPath = ref.read(currentProjectPathProvider);
-    if (projectPath == null) return null;
     final analyzer = ref.read(deadPackageAnalyzerProvider);
     try {
-      return await _guarded(PackageStrings.removeThePackages, () async {
+      return await _change(PackageStrings.removeThePackages, (
+        projectPath,
+        _,
+      ) async {
         final removed = await ref
             .read(projectMaintenanceServiceProvider)
             .removeDependencies(
@@ -331,7 +303,6 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
       });
     } finally {
       ref.invalidate(deadPackagesProvider);
-      check();
     }
   }
 
@@ -343,6 +314,30 @@ class PackageUpdatesNotifier extends AsyncNotifier<PubOutdated?> {
     DeadPackageAnalyzer analyzer,
     String projectPath,
   ) async => (await Isolate.run(() => analyzer.analyze(projectPath))).names;
+
+  /// The outcome of [task] changing the open project through [_guarded],
+  /// failing to [failure], given the project's path and the file it
+  /// changes: the one [file] names for the project, pubspec.yaml unless
+  /// given. The updates are checked again however it ends; null without
+  /// a project.
+  Future<ActionOutcome?> _change(
+    String failure,
+    Future<ActionOutcome> Function(String projectPath, String file) task, {
+    Future<String> Function(String projectPath)? file,
+  }) async {
+    final projectPath = ref.read(currentProjectPathProvider);
+    if (projectPath == null) return null;
+    try {
+      final changed = await file?.call(projectPath) ?? Pubspec.fileName;
+      return await _guarded(
+        failure,
+        file: changed,
+        () => task(projectPath, changed),
+      );
+    } finally {
+      check();
+    }
+  }
 
   /// The outcome of [task], a change to [file], pubspec.yaml unless
   /// given, through [ActionGuard.run], failing to [failure]; pub unable to

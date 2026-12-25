@@ -3,7 +3,9 @@ import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/lint_setup.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/quick_fix.dart';
-import 'package:fide/services/dart_fixer.dart';
+import 'package:fide/models/dart_analysis.dart';
+import 'package:fide/services/analyzer_fixer.dart';
+import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/quick_fix_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,8 +22,16 @@ ${withLints ? 'dev_dependencies:\n  flutter_lints: ^6.0.0' : ''}
 /// A plain Dart package's pubspec.yaml.
 final Pubspec _dartPackage = Pubspec.parse('name: tool\n');
 
-/// A `dart fix` proposing fixes for [proposed], changing [changed].
-class _FakeFixer implements DartFixer {
+/// What `dart analyze` finds in the project before and after the fix.
+const DartAnalysis _analysis = DartAnalysis(
+  rootPath: '/demo',
+  diagnostics: [],
+  output: '',
+);
+
+/// An [AnalyzerFixer] whose `dart fix` proposes fixes for [proposed],
+/// changing [changed].
+class _FakeFixer implements AnalyzerFixer {
   _FakeFixer(this.proposed, this.changed);
 
   /// The codes the dry run proposes fixes for.
@@ -30,20 +40,25 @@ class _FakeFixer implements DartFixer {
   /// The files applying the fixes changes.
   final List<String> changed;
 
-  /// The codes each apply ran for.
+  /// The codes each fix ran for.
   final List<Set<String>> applied = [];
 
   @override
-  Future<List<String>> apply(String projectPath, Set<String> codes) async {
-    applied.add(codes);
-    return changed;
-  }
-
-  @override
-  Future<Set<String>?> fixableCodes(
+  Future<AnalyzerFixResult> fix(
     String projectPath, {
-    Future<void>? stop,
-  }) async => proposed;
+    required Set<String> Function(Set<String> fixable) select,
+    Set<String> tidy = const {},
+    AiCancelToken? cancel,
+    void Function(String step)? onProgress,
+  }) async {
+    final codes = select(proposed);
+    if (codes.isNotEmpty) applied.add(codes);
+    return (
+      changedFiles: codes.isEmpty ? const <String>[] : changed,
+      before: _analysis,
+      after: _analysis,
+    );
+  }
 }
 
 void main() {

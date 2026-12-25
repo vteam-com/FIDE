@@ -38,7 +38,7 @@ Future<Map<String, String>> renameInProject(
   }
   // A file moved onto another would replace it
   if (entries.exists(to)) {
-    throw StateError(EditorStrings.toAlreadyExists(paths.relativeOf(to)));
+    throw StateError(AppStrings.alreadyExists(paths.relativeOf(to)));
   }
   final mover = read(fileMoverProvider);
   final dartFiles = isDirectory

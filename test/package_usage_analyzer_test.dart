@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:fide/services/code_edit_agent.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_file_store.dart';
@@ -7,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'package_test_support.dart';
 import 'test_files.dart';
 
 /// The stub package's files, by path in its folder.
@@ -52,18 +51,8 @@ final Dot dot = Dot();
 final String loud = 'a'.shout();
 ''');
     writeFile(p.join(project, 'lib', 'other.dart'), 'class Line {}\n');
-    for (final MapEntry(key: path, value: content) in _package.entries) {
-      writeFile(p.join(root().path, 'dots', path), content);
-    }
-    writeFile(
-      p.join(project, '.dart_tool', 'package_config.json'),
-      jsonEncode({
-        'configVersion': 2,
-        'packages': [
-          {'name': 'dots', 'rootUri': '../../dots'},
-        ],
-      }),
-    );
+    writeFiles(p.join(root().path, 'dots'), _package);
+    writePackageConfig(project, {'dots': '../../dots'});
   });
 
   group('PackageUsageAnalyzer', () {

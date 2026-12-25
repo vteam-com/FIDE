@@ -99,6 +99,7 @@ class AiChatNotifier extends Notifier<AiChat> {
       projectPath: () => ref.read(currentProjectPathProvider),
       selectedFile: () => ref.read(selectedFileProvider),
       buildErrors: () => ref.read(lastBuildErrorsProvider),
+      buildFailure: () => ref.read(lastBuildFailureProvider),
     );
   }
 

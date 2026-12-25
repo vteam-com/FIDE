@@ -127,9 +127,10 @@ class _CascadeFinder {
   String? _targetOf(String name, VersionConstraint? needed) {
     final package = report[name];
     final target = isForcing ? package?.latest : package?.resolvable;
-    final current = SemanticVersion.tryParse(package?.current);
     final version = SemanticVersion.tryParse(target);
-    if (current == null || version == null || version <= current) return null;
+    if (version == null || !SemanticVersion.isNewer(target, package?.current)) {
+      return null;
+    }
     return needed == null || needed.allows(version) ? target : null;
   }
 

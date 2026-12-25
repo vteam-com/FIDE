@@ -53,7 +53,7 @@ class FileOperations {
       onRefresh,
       () => _files.delete(node.path, isDirectory: node.isDirectory),
       successMessage: EditorStrings.deletedNodeName(node.name),
-      failedAction: 'delete',
+      failedAction: EditorStrings.deleteVerb,
     );
   }
 

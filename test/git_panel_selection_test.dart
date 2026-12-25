@@ -21,25 +21,27 @@ GitStatus _changedFiles() => GitStatus(
   untracked: [],
 );
 
-/// The Git panel of the repository at `/repo` whose status [status]
+/// Pumps the Git panel of the repository at `/repo` whose status [status]
 /// builds, by default [_changedFiles].
-Widget _panel([GitStatus Function() status = _changedFiles]) => ProviderScope(
+Future<void> _pumpPanel(
+  WidgetTester tester, [
+  GitStatus Function() status = _changedFiles,
+]) => pumpApp(
+  tester,
+  const GitPanel(projectPath: '/repo'),
   overrides: fakeGitOverrides(status),
-  child: appOf(const GitPanel(projectPath: '/repo')),
 );
 
 void main() {
   testWidgets('a moved file is one row, with where it moved from', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _panel(() {
-        final status = GitStatus(staged: [], unstaged: [], untracked: []);
-        GitPorcelain.classify(' D', 'lib/widgets/home.dart', status);
-        GitPorcelain.classify('??', 'lib/views/home.dart', status);
-        return status..addMove('lib/widgets/home.dart', 'lib/views/home.dart');
-      }),
-    );
+    await _pumpPanel(tester, () {
+      final status = GitStatus(staged: [], unstaged: [], untracked: []);
+      GitPorcelain.classify(' D', 'lib/widgets/home.dart', status);
+      GitPorcelain.classify('??', 'lib/views/home.dart', status);
+      return status..addMove('lib/widgets/home.dart', 'lib/views/home.dart');
+    });
     await tester.pumpAndSettle();
 
     expect(find.byType(FileNameWidget), findsOneWidget);
@@ -55,14 +57,12 @@ void main() {
   testWidgets('a conflict shows in its pane, above, and blocks Commit', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _panel(() {
-        final status = GitStatus(staged: [], unstaged: [], untracked: []);
-        GitPorcelain.classify('UU', 'lib/a.dart', status);
-        GitPorcelain.classify('M ', 'lib/b.dart', status);
-        return status;
-      }),
-    );
+    await _pumpPanel(tester, () {
+      final status = GitStatus(staged: [], unstaged: [], untracked: []);
+      GitPorcelain.classify('UU', 'lib/a.dart', status);
+      GitPorcelain.classify('M ', 'lib/b.dart', status);
+      return status;
+    });
     await tester.pumpAndSettle();
 
     expect(find.text('Conflicts'), findsOneWidget);
@@ -89,13 +89,11 @@ void main() {
   testWidgets(
     'without a conflict, no Conflicts pane and Commit enabled once a message is typed',
     (tester) async {
-      await tester.pumpWidget(
-        _panel(() {
-          final status = GitStatus(staged: [], unstaged: [], untracked: []);
-          GitPorcelain.classify('M ', 'lib/b.dart', status);
-          return status;
-        }),
-      );
+      await _pumpPanel(tester, () {
+        final status = GitStatus(staged: [], unstaged: [], untracked: []);
+        GitPorcelain.classify('M ', 'lib/b.dart', status);
+        return status;
+      });
       await tester.pumpAndSettle();
 
       expect(find.text('Conflicts'), findsNothing);
@@ -117,7 +115,7 @@ void main() {
   testWidgets('selecting a file rebuilds its row, not every changed file', (
     tester,
   ) async {
-    await tester.pumpWidget(_panel());
+    await _pumpPanel(tester);
     await tester.pumpAndSettle();
     // Only the rows in view are built, not every changed file
     expect(

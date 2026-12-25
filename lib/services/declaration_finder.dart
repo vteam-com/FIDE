@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/code_declaration.dart';
 import 'package:fide/models/code_declaration_kind.dart';
@@ -52,8 +53,7 @@ class DeclarationFinder {
         '$name is a constructor: name its type instead.',
       ),
       [] => throw UnresolvedNameException(
-        'No declaration of $name in ${path ?? 'the project\'s Dart code'}: it may '
-        'come from a package or the SDK, or be spelled otherwise.',
+        AiStrings.noDeclarationOf(name, path ?? AiStrings.projectDartCode),
       ),
       _ => throw UnresolvedNameException(_ambiguous(name, found)),
     };

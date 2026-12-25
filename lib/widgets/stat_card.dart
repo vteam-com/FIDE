@@ -19,6 +19,7 @@ class StatCard extends StatelessWidget {
     this.rows = const [],
     this.details = const [],
     this.isDescription = false,
+    this.rightWidget,
   });
 
   /// Smaller lines explaining [value].
@@ -30,6 +31,10 @@ class StatCard extends StatelessWidget {
   /// Whether the card describes the panel it heads, shown without box,
   /// title or headline, which its tab and [details] already tell.
   final bool isDescription;
+
+  /// An action at the end of the card's header, such as Copy Findings;
+  /// none when null, or when the card [isDescription].
+  final Widget? rightWidget;
 
   /// Lines explaining [value], such as the `IssueRow`s of the problems
   /// behind it.
@@ -58,6 +63,7 @@ class StatCard extends StatelessWidget {
       title: title,
       icon: icon,
       isExpanded: true,
+      rightWidget: rightWidget,
       child: content,
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/jsonc_word_list.dart';
 import 'package:fide/models/yaml_map.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -25,7 +26,7 @@ class CspellWords {
   /// The configuration file names cSpell looks for, in its order.
   static const List<String> configNames = [
     '.cspell.json',
-    'cspell.json',
+    newConfigName,
     '.cSpell.json',
     'cSpell.json',
     '.cspell.jsonc',
@@ -97,7 +98,7 @@ class CspellWords {
           ? _settingsWords.write(text, words)
           : _configWords.write(
               text.trim().isEmpty
-                  ? '{\n${JsoncWordList.defaultIndent}"version": '
+                  ? '{\n$jsonIndent"version": '
                         '"$_newConfigVersion"\n}\n'
                   : text,
               words,

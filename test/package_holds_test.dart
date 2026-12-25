@@ -4,12 +4,12 @@ import 'package:fide/models/package_hold.dart';
 import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_manifest.dart';
 import 'package:fide/models/pub_outdated.dart';
-import 'package:fide/services/pub_dev.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/services/package_resolution_reader.dart';
 import 'package:fide/services/pubspec_upgrader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package_test_support.dart';
 import 'test_files.dart';
 
 /// The direct dependency [name], at [current], whose [latest] version
@@ -217,31 +217,16 @@ void main() {
         '$flutter/bin/cache/flutter.version.json',
         jsonEncode({'frameworkVersion': '3.50.3', 'dartSdkVersion': '3.14.3'}),
       );
-      writeFile(
-        '$project/.dart_tool/package_config.json',
-        jsonEncode({
-          'configVersion': 2,
-          'packages': [
-            {'name': 'app', 'rootUri': '../'},
-            {'name': 'flutter', 'rootUri': 'file://$flutter/packages/flutter'},
-          ],
-          'flutterRoot': 'file://$flutter',
-        }),
-      );
-      writeFile(
-        PubDev.listingIn('$root/cache', 'x')!.path,
-        jsonEncode({
-          'versions': [
-            {
-              'version': '2.0.0',
-              'pubspec': {
-                'name': 'x',
-                'environment': {'sdk': '^3.15.0'},
-              },
-            },
-          ],
-        }),
-      );
+      writePackageConfig(project, {
+        'app': '../',
+        'flutter': 'file://$flutter/packages/flutter',
+      }, flutterRoot: 'file://$flutter');
+      writePubListing('$root/cache', 'x', {
+        '2.0.0': {
+          'name': 'x',
+          'environment': {'sdk': '^3.15.0'},
+        },
+      });
       final x = _held('x', '1.0.0', '2.0.0');
 
       final resolution = PackageResolutionReader.readSync(

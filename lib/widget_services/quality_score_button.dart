@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The open project's quality score, always beside its name in the title
-/// bar, after its version (`ProjectVersionLabel`): a light bulb first
+/// bar, after its version (`DimmedLabel`): a light bulb first
 /// while something needs fixing, the score's badge, the most pressing
 /// issue as tooltip; pressing it shows the overview and the Test tab's
 /// Quality view. Nothing until the quality is known.

@@ -36,6 +36,33 @@ mixin ProjectTreePanelState<T extends ConsumerStatefulWidget>
   /// The panel's tree of [root], the loaded project.
   Widget buildProjectTree(ProjectNode root);
 
+  /// The file last revealed, highlighted until another file is selected.
+  String? revealedPath;
+
+  /// Marks the row of [revealedPath], to scroll it into view.
+  final GlobalKey revealedKey = GlobalKey();
+
+  /// Reveals, through [reveal], the file [request] asks for, asked while
+  /// the tab was hidden or just now, once the frame is built, and drops
+  /// the highlight of [revealedPath] when another file is selected. Call
+  /// it from `build`.
+  void followRevealRequests(
+    SettableProvider<String?> request,
+    void Function(String path) reveal,
+  ) {
+    ref.listen<FileSystemItem?>(selectedFileProvider, (previous, next) {
+      if (previous?.path != next?.path && revealedPath != null) {
+        setState(() => revealedPath = null);
+      }
+    });
+    if (ref.watch(request) case final path?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Several builds may schedule it; the first one handles it
+        if (mounted && ref.read(request) == path) reveal(path);
+      });
+    }
+  }
+
   /// Loads [node]'s children if it is a directory that hasn't been loaded.
   Future<LoadChildrenResult> ensureDirectoryLoaded(ProjectNode node) async {
     if (!node.isDirectory || node.children.isNotEmpty) {

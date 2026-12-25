@@ -2,7 +2,8 @@ part of 'quick_fix_handler.dart';
 
 /// Runs [QuickFix.addLintRules]: turns on the recommended lint rules, as
 /// the maintenance service does, then applies what `dart fix` fixes of
-/// what they report, as [QuickFix.applyDartFixes] does.
+/// what they report through the [AnalyzerFixer] behind
+/// [QuickFix.applyDartFixes], completed and checked.
 class AddLintRulesHandler implements QuickFixHandler {
   /// Creates the handler turning the rules on with [_add], then fixing
   /// with [_fixer].
@@ -12,7 +13,7 @@ class AddLintRulesHandler implements QuickFixHandler {
   /// whose rules it included, null when the project lints already.
   final Future<String?> Function(String projectPath) _add;
 
-  final DartFixer _fixer;
+  final AnalyzerFixer _fixer;
 
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
@@ -22,12 +23,13 @@ class AddLintRulesHandler implements QuickFixHandler {
     if (package == null) {
       return _nothingToDo(QualityStrings.projectLintsAlready);
     }
-    request.onProgress?.call(QualityStrings.applyingDartFixes);
-    final codes = await _unclaimedFixableCodes(_fixer, projectPath);
-    // No code is every code to `dart fix`: never run it so
-    final fixed = codes.isEmpty
-        ? const <String>[]
-        : await _fixer.apply(projectPath, codes);
+    final (changedFiles: fixed, before: _, after: _) = await _fixer.fix(
+      projectPath,
+      select: QuickFix.unclaimedAmong,
+      tidy: QuickFix.removeUnusedImports.dartCodes,
+      cancel: request.cancel,
+      onProgress: request.onProgress,
+    );
     if (fixed.isNotEmpty) request.onFilesDone?.call(fixed, succeeded: true);
     final paths = ProjectPaths(projectPath);
     return (
@@ -38,12 +40,12 @@ class AddLintRulesHandler implements QuickFixHandler {
             fixed.length.count(AppStrings.fileNoun),
           ),
       ].join(AppStrings.factSeparator),
-      changedFiles: [
+      changedFiles: {
         paths.analysisOptions,
         paths.pubspec,
         paths.pubspecLock,
         ...fixed,
-      ],
+      }.toList(),
     );
   }
 }

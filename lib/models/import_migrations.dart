@@ -83,9 +83,7 @@ class ImportMigrations {
     final unit = parseDart(content).unit;
     return {
       for (final directive in unit.directives.whereType<NamespaceDirective>())
-        if (lines.contains(
-          unit.lineInfo.getLocation(directive.offset).lineNumber,
-        ))
+        if (lines.contains(unit.lineInfo.lineAt(directive.offset)))
           ?directive.uri.stringValue,
     };
   }

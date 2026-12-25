@@ -334,7 +334,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
           confirmLabel: LocalizationStrings.acceptAll,
         );
         if (!confirmed || task.isCancelled) return null;
-        task.report(LocalizationStrings.writing(file));
+        task.report(AppStrings.writing(file));
         return SpellingCard.acceptWords(ref, root, words);
       },
     );

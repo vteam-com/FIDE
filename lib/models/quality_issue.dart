@@ -87,6 +87,13 @@ class QualityIssue {
   static int deductionOf(int count, {required int points, required int max}) =>
       (count * points).clamp(0, max);
 
+  /// The findings [issues] count, an issue without listed findings counting
+  /// once, as a tab's badge and the overview count them.
+  static int countedFindings(Iterable<QualityIssue> issues) => issues.fold(
+    0,
+    (sum, issue) => sum + (issue.findings.isEmpty ? 1 : issue.findings.length),
+  );
+
   @override
   int get hashCode => Object.hash(
     label,
@@ -155,6 +162,11 @@ class QualityIssue {
         ...findingLines,
       ].join('\n'),
   ].join('\n\n');
+
+  /// [issues] as text to share, each its [shareText], a blank line
+  /// apart: what Copy Findings copies of several issues.
+  static String shareTextOf(Iterable<QualityIssue> issues) =>
+      issues.map((issue) => issue.shareText).join('\n\n');
 
   /// The issue with only [kept] of its findings, its other fields the
   /// same.

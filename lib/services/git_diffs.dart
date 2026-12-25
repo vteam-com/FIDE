@@ -43,7 +43,7 @@ class GitDiffs {
         (await _git.outputOf(root, args))?.trimRight() ?? '';
     return GitChanges(
       log: await git([
-        'log',
+        DataKeys.log,
         '-$commits',
         '--date=relative',
         '--format=%h %ad %s',

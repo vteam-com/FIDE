@@ -39,12 +39,6 @@ class TaskButton extends StatelessWidget {
     this.stopTooltip = AppStrings.stopEsc,
   });
 
-  /// Both buttons as drawn, on every platform: no touch target padding
-  /// around them.
-  static const ButtonStyle _shrinkWrapped = ButtonStyle(
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
-
   /// Glyph of the idle button, naming the task.
   final IconData icon;
 
@@ -96,7 +90,6 @@ class TaskButton extends StatelessWidget {
             tooltip: tooltip,
             constraints: constraints,
             padding: EdgeInsets.zero,
-            style: _shrinkWrapped,
             icon: Icon(icon, size: AppIconSize.medium),
           );
     return TaskRing(

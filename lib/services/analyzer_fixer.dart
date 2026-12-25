@@ -15,6 +15,7 @@ import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/deprecated_import_hider.dart';
 import 'package:fide/services/file_snapshot.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:fide/services/pubspec_upgrader.dart';
@@ -111,7 +112,7 @@ class AnalyzerFixer {
       cancel?.throwIfCancelled();
       final again = await _fixableCodes(projectPath);
       final last = {...select(again), ...again.intersection(tidy)};
-      if (last.isNotEmpty) await _fixer.apply(projectPath, last);
+      await _fixer.apply(projectPath, last);
       cancel?.throwIfCancelled();
       onProgress?.call(QualityStrings.runningDartAnalyze);
       final after = await _analyzer.analyze(projectPath);
@@ -192,10 +193,10 @@ class AnalyzerFixer {
     FileSnapshot snapshot,
     Map<String, Set<int>> deprecatedLines,
   ) async {
-    final dart = snapshot.paths.where(_isDart).toList();
+    final dart = snapshot.paths.where(isDartPath).toList();
     final current = {
       for (final path in dart)
-        if (File(path).existsSync()) path: File(path).readAsStringSync(),
+        path: ?ProjectConfigReader.readIfExistsSync(path),
     };
     final migrations = ImportMigrations.learnedFrom(
       {
@@ -224,7 +225,7 @@ class AnalyzerFixer {
     final resolved = _resolved();
     if (resolved == null) return;
     final paths = (await Isolate.run(snapshot.changedPaths))
-        .where(_isDart)
+        .where(isDartPath)
         .toList();
     final fixes = await resolved.runResolved(
       (units) => DeprecatedImportHider.fixesIn(units, paths),
@@ -274,8 +275,4 @@ class AnalyzerFixer {
                   _pubspecNames.contains(p.basename(entity.path))))
             p.normalize(entity.path),
       ];
-
-  /// Whether [path] is a Dart file.
-  static bool _isDart(String path) =>
-      p.extension(path) == '.${FileExtension.dart}';
 }

@@ -127,8 +127,7 @@ class AgentFileTools {
       _addSearchTerms(path);
     }
     if (found.isEmpty) {
-      return 'No declaration of $name in the project\'s Dart code: it may '
-          'come from a package or the SDK, or be spelled otherwise.';
+      return AiStrings.noDeclarationOf(name, AiStrings.projectDartCode);
     }
     _addSearchTerms(name);
     return found.join('\n');
@@ -482,15 +481,12 @@ class _FileExcerpts {
   late final LineInfo _lineStarts = LineInfo([
     0,
     for (
-      var at = _content.indexOf(_newline);
+      var at = _content.indexOf(TextOffsets.newline);
       at != -1;
-      at = _content.indexOf(_newline, at + 1)
+      at = _content.indexOf(TextOffsets.newline, at + 1)
     )
-      at + _newline.length,
+      at + TextOffsets.newline.length,
   ]);
-
-  /// The line break [_lineStarts] follows.
-  static const String _newline = '\n';
 
   /// [heading] then [parts], each on its own line, cut to
   /// [AppMetric.aiEditHintChars] as [TextTruncation.truncated] cuts it,
@@ -503,7 +499,7 @@ class _FileExcerpts {
       text
         ..write(separator)
         ..write(part);
-      separator = _newline;
+      separator = TextOffsets.newline;
     }
     return text.toString().truncated(AppMetric.aiEditHintChars);
   }

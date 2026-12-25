@@ -79,6 +79,11 @@ extension LocaleNumber on num {
   /// This number in short, such as `4.1M`, in the user's locale.
   String get compact => locale.formatCompact(this);
 
+  /// This number, a percent, rounded to a whole and [localized], then
+  /// `%`: `42%`; a share of one is multiplied by `AppMetric.percent`
+  /// first.
+  String get percent => '${round().localized}%';
+
   /// This number [localized], then [noun], plural unless the number is
   /// one: `1 issue`, `1,204 issues`; the plural is [noun] with an `s`
   /// unless [plural] spells it (`classes`).

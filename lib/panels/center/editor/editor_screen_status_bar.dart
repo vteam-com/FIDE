@@ -111,7 +111,7 @@ class EditorScreenStatusBar extends StatelessWidget {
     EditorStrings.lnCurrentLineNumber(currentLineNumber),
     EditorStrings.colCurrentColumnNumber(currentColumnNumber),
     if (matchCount > 0)
-      EditorStrings.valueOfMatchCount(currentMatchIndex + 1, matchCount),
+      AppStrings.positionOf(currentMatchIndex + 1, matchCount),
   ].join(AppStrings.factSeparator);
 
   /// [findings] on one line, ellipsized, in full on hover; empty space

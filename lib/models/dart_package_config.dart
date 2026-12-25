@@ -84,8 +84,13 @@ class DartPackageConfig {
   bool isSdk(String uri) {
     if (uri.startsWith(dartScheme)) return true;
     final name = packageOfUri(uri);
-    if (name == null) return false;
-    final folder = libFolders[name];
+    return name != null && isSdkPackage(name);
+  }
+
+  /// Whether the package [name] is one of the Flutter SDK's, such as
+  /// `flutter` or `flutter_test`; false for one the config doesn't list.
+  bool isSdkPackage(String name) {
+    final folder = libFolders[name] ?? roots[name];
     return folder != null && _isInSdk(folder);
   }
 

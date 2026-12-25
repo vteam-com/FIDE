@@ -4,6 +4,7 @@ import 'package:fide/services/class_splitter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'resolved_code_helper.dart';
 import 'test_files.dart';
 
 /// Reads files from disk, appending each path read to the file [log], so
@@ -60,14 +61,7 @@ String _counter(String state) =>
 void main() {
   late String project;
 
-  final splitter = ClassSplitter(
-    dartSdkPath: p.join(
-      Platform.environment['FLUTTER_ROOT']!,
-      'bin',
-      'cache',
-      'dart-sdk',
-    ),
-  );
+  final splitter = ClassSplitter(dartSdkPath: testDartSdkPath);
 
   setUp(() {
     project = tempDir('fide_split_').path;

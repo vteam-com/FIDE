@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/json_map.dart';
 import 'package:fide/services/http_answer.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
@@ -55,14 +56,13 @@ class PubDev {
   Directory? cachedPackage(String package, String version) =>
       _cached('$package-$version');
 
-  /// The listing of [package]'s versions pub keeps, as pub.dev's API
-  /// serves it at `/api/packages/<package>`; null when the pub cache can't
-  /// be found. It may not exist.
-  File? cachedListing(String package) => listingIn(_pubCache, package);
+  /// The pub cache folder this reads; null when it can't be found.
+  String? get pubCache => _pubCache;
 
-  /// The listing of [package]'s versions pub keeps in the pub cache at
-  /// [pubCache], as [cachedListing] finds it, for code without a [PubDev],
-  /// such as an isolate's; null when [pubCache] is.
+  /// The file of the listing of [package]'s versions pub keeps in the pub
+  /// cache at [pubCache], as pub.dev's API serves it at
+  /// `/api/packages/<package>`; null when [pubCache] is. It may not
+  /// exist.
   static File? listingIn(String? pubCache, String package) {
     final path = _cachedIn(
       pubCache,
@@ -70,6 +70,20 @@ class PubDev {
     );
     return path == null ? null : File(path.path);
   }
+
+  /// The listing of [package]'s versions pub keeps in the pub cache at
+  /// [pubCache] ([listingIn]), decoded; null when it is missing or not
+  /// JSON, such as while pub writes it. Synchronous, for an isolate.
+  static Map<String, dynamic>? readListingIn(
+    String? pubCache,
+    String package,
+  ) => switch (listingIn(pubCache, package)) {
+    final file? => switch (ProjectConfigReader.readOrNullSync(file.path)) {
+      final text? => jsonMapOf(text),
+      null => null,
+    },
+    null => null,
+  };
 
   /// [relative], within the pub cache's folder of pub.dev packages; null
   /// when the pub cache can't be found.
@@ -82,8 +96,19 @@ class PubDev {
       ? null
       : Directory(p.joinAll([pubCache, ..._hostedFolder, relative]));
 
+  /// The path of [package]'s version listing in pub.dev's API:
+  /// `/api/packages/<package>`.
+  static String listingPath(String package) => '/api/packages/$package';
+
+  /// The path of [package]'s score in pub.dev's API.
+  static String scorePath(String package) => '${listingPath(package)}/score';
+
+  /// The path of [package]'s release of [version] in pub.dev's API.
+  static String versionPath(String package, String version) =>
+      '${listingPath(package)}/versions/$version';
+
   /// The JSON object pub.dev's API answers at [path], such as
-  /// `/api/packages/http/score`.
+  /// [scorePath]'s.
   ///
   /// Throws an [HttpException] when pub.dev can't be reached or answers
   /// with an error, a [FormatException] when it answers no JSON object.

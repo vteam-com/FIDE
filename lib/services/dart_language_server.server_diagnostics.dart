@@ -8,23 +8,6 @@ class ServerDiagnostics extends ChangeNotifier {
   ServerDiagnostics(String projectPath)
     : _projectPath = p.normalize(projectPath);
 
-  /// The LSP severity of an error, which a diagnostic giving none has.
-  static const int _errorSeverity = 1;
-
-  /// The LSP severity of a warning.
-  static const int _warningSeverity = 2;
-
-  /// The LSP severity of an information.
-  static const int _infoSeverity = 3;
-
-  /// What `dart analyze` prints, by the LSP severity the server reports;
-  /// a hint, which it never prints, has none.
-  static const Map<int, StatusTone> _printedTones = {
-    _errorSeverity: StatusTone.error,
-    _warningSeverity: StatusTone.warning,
-    _infoSeverity: StatusTone.info,
-  };
-
   /// What the server puts between a diagnostic's problem and how to fix
   /// it, where `dart analyze` puts a space.
   static const String _correctionSeparator = '\n';
@@ -55,7 +38,11 @@ class ServerDiagnostics extends ChangeNotifier {
     for (final MapEntry(key: path, value: diagnostics) in _byFile.entries) {
       if (!p.isWithin(_projectPath, path)) continue;
       for (final diagnostic in diagnostics) {
-        final tone = _printedTones[diagnostic.severity];
+        // A hint, which dart analyze never prints, has no tone printed
+        final tone = switch (LspSeverity.of(diagnostic.severity)) {
+          LspSeverity.hint || null => null,
+          final severity => severity.tone,
+        };
         final code = diagnostic.code;
         if (tone == null || code == null) return null;
         if (diagnostic.range case {
@@ -121,7 +108,7 @@ class ServerDiagnostics extends ChangeNotifier {
           'message': final String message,
         })
           PublishedDiagnostic(
-            severity: item['severity'] as int? ?? _errorSeverity,
+            severity: item['severity'] as int? ?? LspSeverity.error.code,
             range: range,
             message: message,
             code: item['code'] is String ? item['code'] as String : null,

@@ -12,13 +12,11 @@ void main() {
   late CodeReferenceResolver resolver;
 
   setUp(() {
-    for (final MapEntry(key: path, value: content) in {
+    writeFiles(project().path, {
       'lib/cart.dart': 'class Cart {\n  void add() {}\n}\n',
       'lib/a.dart': 'void build() {}\n',
       'lib/b.dart': 'void build() {}\n',
-    }.entries) {
-      writeFile(p.join(project().path, path), content);
-    }
+    });
     resolver = CodeReferenceResolver(
       ProjectFileStore(
         project().path,

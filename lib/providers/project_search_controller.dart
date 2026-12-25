@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/editor_search.dart';
 import 'package:fide/models/project_paths.dart';
@@ -105,7 +106,7 @@ class ProjectSearchController extends Notifier<ProjectSearchState> {
   }) async {
     final ProjectSearchState(:query, :options, :matchingFiles) = state;
     try {
-      return await ActionGuard.run('replace', () async {
+      return await ActionGuard.run(EditorStrings.replaceVerb, () async {
         var count = 0;
         final files = await ref.read(projectEditorProvider).applyEdits(
           () async {

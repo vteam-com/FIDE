@@ -5,11 +5,11 @@ import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
-import 'package:fide/services/reference_finder.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'resolved_code_helper.dart';
 import 'test_files.dart';
 
 void main() {
@@ -17,7 +17,7 @@ void main() {
 
   setUp(() {
     project = tempDir('fide_dead_code_');
-    for (final MapEntry(key: path, value: content) in {
+    writeFiles(project.path, {
       'pubspec.yaml': 'name: sample\n',
       'lib/main.dart':
           "import 'package:sample/used.dart';\n\n"
@@ -51,9 +51,7 @@ class Gone {
       'test/used_test.dart':
           "import 'package:sample/used.dart';\n\n"
           'void main() => testedOnly();\n',
-    }.entries) {
-      writeFile(p.join(project.path, path), content);
-    }
+    });
   });
 
   test('deletes the dead files with the tests testing only them, removes '
@@ -428,16 +426,7 @@ void used() => print('used');
 /// Never called.
 int neverCalled() => max(1, 2);
 ''');
-    final finder = ReferenceFinder(
-      projectPath: project.path,
-      dartSdkPath: () async => p.join(
-        Platform.environment['FLUTTER_ROOT']!,
-        'bin',
-        'cache',
-        'dart-sdk',
-      ),
-    );
-    addTearDown(finder.dispose);
+    final finder = resolvedCodeOf(project.path);
     const runner = ProcessRunner();
     final remover = DeadCodeRemover(
       SourceWriter(

@@ -64,11 +64,13 @@ class ProjectVerdict {
       if (!measure.isGood && !measure.kind.isQualitySource) measure,
   ]..sort((a, b) => _urgency(a.tone).compareTo(_urgency(b.tone)));
 
-  /// The issues and measures worth a look, one per line, as copied.
+  /// What is worth a look as Copy Findings copies it: the issues as the
+  /// Quality view's copy shares them ([QualityIssue.shareTextOf]), then
+  /// the measures, one per line.
   String get toLookText => [
-    for (final issue in issues) issue.label,
-    for (final measure in toLook) measure.label,
-  ].join('\n');
+    if (issues.isNotEmpty) QualityIssue.shareTextOf(issues),
+    if (toLook.isNotEmpty) toLook.map((measure) => measure.label).join('\n'),
+  ].join('\n\n');
 
   /// How many things are worth a look: [issues] and [toLook] together.
   int get toLookCount => issues.length + toLook.length;

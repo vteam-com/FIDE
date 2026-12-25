@@ -79,7 +79,7 @@ class LocalizationController extends Notifier<LocalizationState>
   Future<ActionOutcome?> addLocale(String locale) => _changeLocale(
     locale,
     _setup.addLocale,
-    failure: 'add',
+    failure: LocalizationStrings.addVerb,
     success: LocalizationStrings.added,
   );
 
@@ -142,7 +142,7 @@ class LocalizationController extends Notifier<LocalizationState>
   Future<ActionOutcome?> removeLocale(String locale) => _changeLocale(
     locale,
     _setup.removeLocale,
-    failure: 'remove',
+    failure: LocalizationStrings.removeVerb,
     success: LocalizationStrings.removed,
   );
 
@@ -186,10 +186,12 @@ class LocalizationController extends Notifier<LocalizationState>
     required String success,
   }) {
     final label = LanguageCatalog.labelOf(locale);
-    return runAction('$failure $label', _busy, (projectPath) async {
+    return runAction(AppStrings.actionOn(failure, label), _busy, (
+      projectPath,
+    ) async {
       await _reloadWritten([await change(projectPath, locale)]);
       await reload();
-      return ActionOutcome.success('$success $label');
+      return ActionOutcome.success(AppStrings.actionOn(success, label));
     });
   }
 

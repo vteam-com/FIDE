@@ -160,17 +160,17 @@ class DartAnalysis {
   static const Map<StatusTone, ({String noun, int points, int maxPoints})>
   _severities = {
     StatusTone.error: (
-      noun: 'error',
+      noun: AppStrings.errorNoun,
       points: AppMetric.dartErrorPoints,
       maxPoints: AppMetric.dartErrorPointsMax,
     ),
     StatusTone.warning: (
-      noun: 'warning',
+      noun: AppStrings.warningNoun,
       points: AppMetric.dartWarningPoints,
       maxPoints: AppMetric.dartWarningPointsMax,
     ),
     StatusTone.info: (
-      noun: 'info',
+      noun: AppStrings.infoNoun,
       points: AppMetric.dartInfoPoints,
       maxPoints: AppMetric.dartInfoPointsMax,
     ),

@@ -91,8 +91,8 @@ class AppIcon {
   /// Starting over, such as Hot Restart or restarting the previews.
   static const IconData restart = Icons.restart_alt;
 
-  /// Starts or resumes the app: the title bar's Play, starting a debug
-  /// run, and the debug toolbar's Continue.
+  /// Starts or resumes the app: the title bar's Play and the Run & Debug
+  /// tab's Debug, starting a debug run, and the debug toolbar's Continue.
   static const IconData play = Icons.play_arrow_rounded;
 
   /// Play crossed out: the title bar's Play while a debug run can't start,

@@ -44,7 +44,7 @@ class _MovePlanner {
     String? blockerOf(FileMove move) {
       for (final target in move.paths.values) {
         if (File(ProjectPaths(projectPath).absoluteOf(target)).existsSync()) {
-          return AnalyzerStrings.targetAlreadyExists(target);
+          return AppStrings.alreadyExists(target);
         }
         if (writers[target]! > 1) {
           return AnalyzerStrings.valueFilesWouldMoveToTarget(

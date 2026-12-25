@@ -6,6 +6,42 @@ part of 'app_strings.dart';
 class TestStrings {
   TestStrings._();
 
+  /// The help [TestStrings.runAllTests] shows.
+  static const List<String> runAllTestsDetails = [
+    'Runs every test under test/, unit tests and widget tests, measuring line and branch coverage',
+    'Writes coverage/lcov.info, which the Coverage views read',
+    'Counts the files of lib no test imports, at 0%',
+    'Reports test failures; coverage is measured even when some fail',
+    'Integration tests (integration_test/) need a device and are not included',
+  ];
+
+  /// The help [TestStrings.unitTests] shows.
+  static const List<String> unitTestsDetails = [
+    'Runs the test files under test/ that have no widget tests (no testWidgets)',
+    'Fast execution for pure Dart business logic',
+    'No Flutter rendering or UI dependencies',
+    'Good for TDD and continuous integration',
+    'Typically the largest set of tests',
+  ];
+
+  /// The help [TestStrings.widgetTests] shows.
+  static const List<String> widgetTestsDetails = [
+    'Runs the test files under test/ that call testWidgets',
+    'Tests individual widgets and their behavior',
+    'Verifies UI interactions and rendering',
+    'Useful for component testing',
+    'Require test environment setup',
+  ];
+
+  /// The help [TestStrings.validateTests] shows.
+  static const List<String> validateTestsDetails = [
+    'Validates test organization and naming conventions',
+    'Checks test file locations',
+    'Validates test naming patterns',
+    'Sorts tests into unit and widget tests',
+    'Helps maintain test quality standards',
+  ];
+
   /// The `Ignore in Coverage` text.
   static const String ignoreInCoverage = 'Ignore in Coverage';
 
@@ -182,7 +218,7 @@ class TestStrings {
 
   /// The `Tests failed with exit code {exitCode}` text, given its values.
   static String testsFailedWithExitCodeExitCode(int exitCode) =>
-      'Tests failed with exit code $exitCode';
+      AppStrings.failedWithExitCode(AppStrings.tests, exitCode);
 
   /// The `Test error:` text.
   static const String testError = 'Test error: ';

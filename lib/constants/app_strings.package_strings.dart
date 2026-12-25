@@ -146,10 +146,7 @@ class PackageStrings {
   /// The outcome of [removeUnused], having freed [size].
   static String freed(String size) => 'Freed $size';
 
-  /// The Packages tab's Upgrade All.
-  static const String upgradeAll = 'Upgrade All';
-
-  /// What [upgradeAll] does.
+  /// What Upgrade Packages does, as the Packages tab's header offers it.
   static const String upgradeAllTooltip =
       'Raise every constraint to its latest resolvable version';
 
@@ -205,9 +202,6 @@ class PackageStrings {
   /// The first step of upgrading the package [name] to [version].
   static String raisingPackage(String name, String version) =>
       'Raising $name to $version and running flutter pub get…';
-
-  /// The title of [action] run on the package [name].
-  static String actionOn(String action, String name) => '$action $name';
 
   /// The `inline {name}` text, given its values.
   static String inlineName(String name) => 'inline $name';
@@ -269,20 +263,14 @@ class PackageStrings {
     String? introducedBy,
   ) => '$packageName $version, through $introducedBy';
 
-  /// The `Dead packages` text.
+  /// The dead packages' quality issue, named as the other issues are.
   static const String deadPackagesHeading = 'Dead packages';
-
-  /// The `To review` text.
-  static const String toReviewHeading = 'To review';
 
   /// The `breaking release` text.
   static const String breakingRelease = 'breaking release';
 
   /// The `Weak packages` text.
   static const String weakPackages = 'Weak packages';
-
-  /// The heading of the packages held back, in the findings shared.
-  static const String heldBackHeading = 'Held back';
 
   /// The `Complex dependency` text.
   static const String complexDependency = 'Complex dependency';
@@ -332,12 +320,12 @@ class PackageStrings {
 
   /// The `No file of the project imports it, and its native code bu…` text.
   static const String noFileOfTheProject =
-      'No file of the project imports it, and its native code bundles '
-      'no library: it only answers its own Dart API';
+      '${AppStrings.noFileImportsIt}, and its native code bundles no '
+      'library: it only answers its own Dart API';
 
   /// The `No file of the project imports it, and no tool runs it` text.
   static const String noFileImportsItNoToolRunsIt =
-      'No file of the project imports it, and no tool runs it';
+      '${AppStrings.noFileImportsIt}, and no tool runs it';
 
   /// The `Flutter` text.
   static const String flutter = 'Flutter';
@@ -465,7 +453,7 @@ class PackageStrings {
 
   /// The `Command failed with exit code {exitCode} {error}` text, given its values.
   static String commandFailedWithExitCodeExitCode(int exitCode, String error) =>
-      'Command failed with exit code $exitCode\n$error';
+      '${AppStrings.failedWithExitCode('Command', exitCode)}\n$error';
 
   /// The `Dependencies already sorted` text.
   static const String dependenciesAlreadySorted = 'Dependencies already sorted';
@@ -483,10 +471,6 @@ class PackageStrings {
 
   /// The `it is not a dependency of the app` text.
   static const String itIsNotADependency = 'it is not a dependency of the app';
-
-  /// The `no file of the project imports it` text.
-  static const String noFileOfTheProjectImportsIt =
-      'no file of the project imports it';
 
   /// The `it is a plugin, with native code` text.
   static const String itIsAPluginWith = 'it is a plugin, with native code';
@@ -513,10 +497,6 @@ class PackageStrings {
   static const String itsLicenseIsNotMit =
       'its license is not MIT, BSD or Apache';
 
-  /// The `Planning the copy of {package}…` text, given its values.
-  static String planningTheCopyOfPackage(String package) =>
-      'Planning the copy of $package…';
-
   /// The `Checking the copy compiles…` text.
   static const String checkingTheCopyCompiles = 'Checking the copy compiles…';
 
@@ -526,10 +506,6 @@ class PackageStrings {
   /// The `Writing the copy into {folder}…` text, given its values.
   static String writingTheCopyIntoFolder(String folder) =>
       'Writing the copy into $folder…';
-
-  /// The `Removing {package} and running flutter pub get…` text, given its values.
-  static String removingPackageAndRunningFlutterPub(String package) =>
-      'Removing $package and running flutter pub get…';
 
   /// The `Fitting the copy to the project's lints…` text.
   static const String fittingTheCopyToThe =
@@ -692,9 +668,10 @@ class PackageStrings {
   static String packageIsNotInlinedReason(String package, String reason) =>
       '$package is not inlined: $reason.';
 
-  /// The `Inlining would add a Layers issue: {message}` text, given its values.
+  /// Why a package isn't inlined: it would add the Layers issue
+  /// [message].
   static String inliningWouldAddALayersIssue(String message) =>
-      'Inlining would add a Layers issue: $message';
+      AppStrings.wouldAddLayersIssue('Inlining', message);
 
   /// The `{package} is not resolved: run pub get.` text, given its values.
   static String packageIsNotResolvedRunPub(String package) =>

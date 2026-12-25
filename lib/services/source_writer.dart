@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_fix.dart';
 import 'package:fide/services/code_formatter.dart';
@@ -27,9 +28,6 @@ class SourceWriter {
   final CodeFormatter _formatter;
 
   final ProcessRunner _runner;
-
-  /// The diagnostic code of an import nothing uses.
-  static const String _unusedImport = 'unused_import';
 
   /// [contents], by absolute path, formatted, once they compile no worse
   /// than the files do now; throws, saying what breaks, naming the change
@@ -84,7 +82,7 @@ class SourceWriter {
   /// formats them again; a path may name a folder.
   Future<void> tidy(
     Iterable<String> paths, {
-    Set<String> codes = const {_unusedImport},
+    Set<String> codes = const {DataKeys.unusedImport},
   }) async {
     final dart = await _dart();
     for (final path in paths) {

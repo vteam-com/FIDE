@@ -24,7 +24,7 @@ import 'package:fide/widgets/dropdown_menu_button.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
 import 'package:fide/widgets/leading_center_row.dart';
 import 'package:fide/widgets/priority_row.dart';
-import 'package:fide/widgets/project_version_label.dart';
+import 'package:fide/widgets/dimmed_label.dart';
 import 'package:fide/widgets/recent_project_label.dart';
 import 'package:fide/widgets/truncated_text.dart';
 import 'package:fide/widgets/window_buttons.dart';
@@ -37,7 +37,7 @@ import 'package:window_manager/window_manager.dart';
 // Widgets
 
 /// The window's title bar: the project menu, naming the project and its
-/// version ([ProjectVersionLabel]), telling apart two windows on copies of
+/// version ([DimmedLabel]), telling apart two windows on copies of
 /// one project, each recent project listed with its version and last
 /// change ([RecentProjectLabel]), and its
 /// quality score ([QualityScoreButton]) beside it, the app menus where the
@@ -209,10 +209,10 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
     );
   }
 
-  /// The [ProjectVersionLabel] of [label]; null when there is none.
+  /// The [DimmedLabel] of [label]; null when there is none.
   Widget? _buildVersion(String? label) => label == null
       ? null
-      : ProjectVersionLabel(label, key: const Key('keyProjectVersion'));
+      : DimmedLabel(label, key: const Key('keyProjectVersion'));
 
   /// Builds the centred app title text widget.
   Widget _buildAppTitle() {

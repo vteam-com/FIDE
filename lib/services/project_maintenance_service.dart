@@ -93,14 +93,10 @@ class ProjectMaintenanceService {
   /// [projectPath], where [overrideVersions] writes: its
   /// `pubspec_overrides.yaml` when that declares some, as pub then
   /// ignores the pubspec's, else pubspec.yaml.
-  Future<String> overridesFile(String projectPath) async {
-    final yaml = await _config.readIfExists(
-      ProjectPaths(projectPath).pubspecOverrides,
-    );
-    return PackageHolds.overridesFileOf(
-      yaml == null ? null : Pubspec.parse(yaml),
-    );
-  }
+  Future<String> overridesFile(String projectPath) async =>
+      PackageHolds.overridesFileOf(
+        ProjectConfigReader.pubspecOverridesIn(projectPath),
+      );
 
   /// Forces each package of [versions] to its version in the
   /// `dependency_overrides` pub reads ([overridesFile]), whatever the
@@ -154,12 +150,9 @@ class ProjectMaintenanceService {
     final setup = LintSetup.of(pubspec, options);
     if (setup.hasRules) return null;
     if (!setup.isDeclaredIn(pubspec)) {
-      await _runChecked(FlutterSdk.executable, [
-        DataKeys.pub,
-        DataKeys.add,
-        _devFlag,
-        setup.package,
-      ], workingDirectory: projectPath);
+      await addDependencies(projectPath, [
+        '${PubspecUpgrader.devPrefix}${setup.package}',
+      ]);
     }
     await File(path).writeAsString(setup.withInclude(options));
     return setup.package;
@@ -232,10 +225,7 @@ class ProjectMaintenanceService {
     if (!changed) return;
 
     try {
-      await _runChecked(FlutterSdk.executable, [
-        DataKeys.pub,
-        DataKeys.get,
-      ], workingDirectory: projectPath);
+      await getDependencies(projectPath);
     } on MaintenanceException {
       if (original case final original?) {
         await _config.updateFile(path, (_) => original);
@@ -243,9 +233,6 @@ class ProjectMaintenanceService {
       rethrow;
     }
   }
-
-  /// The flag of `pub add` adding a dev dependency.
-  static const String _devFlag = '--dev';
 
   /// Runs a command to completion.
   ///

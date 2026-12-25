@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/language_catalog.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -145,13 +146,10 @@ class SpellingAnalyzer {
     final locale = config.templateParts?.locale;
     final template = File(config.templatePathIn(projectPath));
     final isEnglish =
-        locale == englishLanguage ||
-        (locale?.startsWith('${englishLanguage}_') ?? false);
+        locale != null &&
+        LanguageCatalog.languageOf(locale) == LanguageCatalog.english;
     return isEnglish && template.existsSync() ? template.path : null;
   }
-
-  /// The language code of the known words.
-  static const String englishLanguage = 'en';
 
   /// The Dart files of the checked folders, leaving out generated ones and
   /// those in skipped folders.

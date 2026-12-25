@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/ai_action.dart';
-import 'package:fide/models/output_fix.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/ai_button.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widget_services/output_panel.dart';
@@ -36,7 +36,7 @@ void main() {
       onClear: onClear ?? () {},
       fix: onFixBuild == null
           ? null
-          : OutputFix(AiAction.fixBuild.label, onFixBuild),
+          : FixAction(AiAction.fixBuild.label, onFixBuild, usesAi: true),
     ),
   );
 

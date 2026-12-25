@@ -4,30 +4,18 @@ import 'package:fide/constants/app_strings.dart';
 /// ready.
 enum OllamaStep {
   /// The `ollama` executable is missing.
-  notInstalled(
-    AiStrings.ollamaIsNotInstalled,
-    AiStrings.installOllama,
-    AiStrings.errorInstallingOllama,
-  ),
+  notInstalled(AiStrings.ollamaIsNotInstalled, AiStrings.installOllama),
 
   /// Ollama is installed but its server does not answer.
-  notRunning(
-    AiStrings.ollamaIsInstalledButNot,
-    AiStrings.runOllama,
-    AiStrings.startOllama,
-  ),
+  notRunning(AiStrings.ollamaIsInstalledButNot, AiStrings.runOllama),
 
   /// The server runs but no usable model is downloaded.
-  noModel(
-    AiStrings.ollamaIsRunningButNo,
-    AiStrings.downloadModel,
-    AiStrings.downloadTheModel,
-  ),
+  noModel(AiStrings.ollamaIsRunningButNo, AiStrings.downloadModel),
 
   /// Ollama and a model are ready.
   ready(AiStrings.ollamaIsReadyToUse);
 
-  const OllamaStep(this.message, [this.actionLabel, this.failedAction]);
+  const OllamaStep(this.message, [this.actionLabel]);
 
   /// What the setup card says at this step.
   final String message;
@@ -35,8 +23,4 @@ enum OllamaStep {
   /// Label of the button that fixes this step; null when there is nothing
   /// to do.
   final String? actionLabel;
-
-  /// What fixing this step does, as the message saying it failed names
-  /// it: `start Ollama`.
-  final String? failedAction;
 }

@@ -11,8 +11,8 @@ import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/strings_view.dart';
 import 'package:fide/providers/repeated_strings_controller.dart';
 import 'package:fide/widget_services/file_location_row.dart';
-import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_label.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/tree_branch.dart';
@@ -75,11 +75,10 @@ class _RepeatedStringsSectionState
       count: repeated.length + arbRepeats.length,
       rightWidget: repeated.isEmpty
           ? null
-          : CompactTextButton(
-              icon: AppIcon.fix,
-              label: LocalizationStrings.shareStrings,
-              onPressed: () => _share(repeated),
-            ),
+          : FixAction(
+              LocalizationStrings.shareStrings,
+              () => _share(repeated),
+            ).compactButton(isRunning: false),
       builder: (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.medium,

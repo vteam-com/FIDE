@@ -153,7 +153,7 @@ class ArchitectureLayout {
       captions.add(
         ArchitectureCaption(
           text: graph.isLayered
-              ? QualityStrings.layerLayer(layer)
+              ? QualityStrings.layerNumber(layer)
               : QualityStrings.unlayered,
           detail: fileCount.count(AppStrings.fileNoun),
           rect: origin & const Size(nodeWidth, layerCaptionHeight),

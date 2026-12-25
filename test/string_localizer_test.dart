@@ -9,14 +9,13 @@ import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/services/code_review.dart';
 import 'package:fide/services/hardcoded_string_finder.dart';
-import 'package:fide/services/l10n_generator.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/string_localizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_code_formatter.dart';
+import 'fake_l10n_generator.dart';
 import 'fake_source_writer.dart';
 import 'test_files.dart';
 
@@ -39,17 +38,6 @@ final banner = Text('Outside any build');
 
 /// The template ARB file of the project, before any string is localized.
 const String _templateArb = '{"@@locale": "en"}\n';
-
-/// `flutter gen-l10n` doing nothing, counting its runs.
-class _CountingGenerator extends L10nGenerator {
-  _CountingGenerator() : super(const ProcessRunner(), arb: diskArb);
-
-  /// How many times the classes were generated.
-  int runs = 0;
-
-  @override
-  Future<void> generateClasses(String projectPath) async => runs++;
-}
 
 /// The site of [literal] in [content], as fCheck reports it.
 fcheck.HardcodedStringSite _siteOf(
@@ -207,7 +195,7 @@ Widget build(BuildContext context) => Center(child: Text(AppLocalizations.of(con
   group('StringLocalizer on a project', () {
     final project = useTempDir('fide_localizer_');
     late String homePath;
-    late _CountingGenerator generator;
+    late FakeL10nGenerator generator;
 
     String fileAt(String relative) => p.join(project().path, relative);
 
@@ -230,7 +218,7 @@ Widget build(BuildContext context) => Center(child: Text(AppLocalizations.of(con
 
     setUp(() {
       homePath = fileAt('lib/home.dart');
-      generator = _CountingGenerator();
+      generator = FakeL10nGenerator();
       write(
         'pubspec.yaml',
         'name: sample\ndependencies:\n  flutter:\n    sdk: flutter\n',

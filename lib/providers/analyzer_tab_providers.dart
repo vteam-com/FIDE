@@ -6,6 +6,7 @@ import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/repeated_settings_review_provider.dart';
 import 'package:fide/providers/view_dialog_review_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 
 /// The project-relative paths of the files the File Layout review moves,
 /// in order, without starting it: none until it has run.
@@ -59,14 +60,18 @@ final _dialogsExtractableProvider = follow(
   none: 0,
 );
 
-/// Whether any of the Analyzer tab's reviews runs. The tab rings its
-/// icon meanwhile, so it shows from the other tabs, never starting a
-/// review itself.
-final analyzerBusyProvider = followAnyLoading([
+/// The Analyzer tab's reviews, which its icon's ring follows and the
+/// badges' start runs.
+final List<ProviderBase<AsyncValue<Object?>>> analyzerReviewSources = [
   fileLayoutReviewProvider,
   repeatedSettingsReviewProvider,
   viewDialogReviewProvider,
-]);
+];
+
+/// Whether any of the Analyzer tab's reviews runs. The tab rings its
+/// icon meanwhile, so it shows from the other tabs, never starting a
+/// review itself.
+final analyzerBusyProvider = followAnyLoading(analyzerReviewSources);
 
 /// How many changes each of the Analyzer tab's reviews offers, as its
 /// list counts them, badging its button in the tab's review picker: the

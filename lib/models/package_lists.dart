@@ -1,4 +1,7 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/status_tone.dart';
 
 /// The open project's declared pub.dev packages sorted into the Packages
 /// tab's lists, the one sorting its badge, its card, its lists and the
@@ -66,4 +69,21 @@ class PackageLists {
   /// How many packages the user can act on now, the Packages tab's badge:
   /// the dead ones to remove and those to review, each counted once.
   int get actionable => dead.length + toReview.length;
+
+  /// The tone of the packages to review, as the card and the overview
+  /// show it: the error one when one [isUrgent], the warning one while
+  /// some are to review, success with none.
+  StatusTone get reviewTone => toReview.isEmpty
+      ? StatusTone.success
+      : isUrgent
+      ? StatusTone.error
+      : StatusTone.warning;
+
+  /// What the card and the overview tell of the packages to review: how
+  /// many, or all up to date.
+  String get reviewFact => toReview.isEmpty
+      ? AppStrings.allUpToDate
+      : AppStrings.packagesToReview(
+          toReview.length.count(AppStrings.packageNoun),
+        );
 }

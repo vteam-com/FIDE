@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -86,7 +87,7 @@ class BadgeStatus extends StatelessWidget {
     : this.tone(
         StatusTone.ofScore(score),
         key: key,
-        text: '$score%',
+        text: score.percent,
         large: large,
       );
 

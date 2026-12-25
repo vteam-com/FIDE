@@ -23,7 +23,7 @@ class PackageManifest {
     final dependencies = pubspec[Pubspec.dependenciesKey];
     final environment = pubspec[Pubspec.environmentKey];
     return PackageManifest(
-      name: '${pubspec[_nameKey]}',
+      name: '${pubspec[Pubspec.nameKey]}',
       version: pubspec[Pubspec.versionKey]?.toString(),
       isSdk: isSdk,
       dependencies: {
@@ -38,12 +38,6 @@ class PackageManifest {
       },
     );
   }
-
-  /// Key of a pubspec's package name.
-  static const String _nameKey = 'name';
-
-  /// Key of a hosted dependency's version constraint, when it is a map.
-  static const String _versionConstraintKey = 'version';
 
   /// The package's name.
   final String name;
@@ -71,7 +65,7 @@ class PackageManifest {
   /// set, which accepts any.
   static String? constraintOf(Object? value) => switch (value) {
     final String constraint => constraint,
-    {_versionConstraintKey: final String constraint} => constraint,
+    {Pubspec.versionKey: final String constraint} => constraint,
     _ => null,
   };
 }

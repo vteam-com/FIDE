@@ -7,7 +7,9 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/image_details.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/svg_size.dart';
+import 'package:fide/models/wcag_color.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:image/image.dart' as img;
 
@@ -48,10 +50,6 @@ class ImageInspector {
   static const int _green = 1;
   static const int _blue = 2;
 
-  /// Shift of each channel in a color, red highest.
-  static const int _redShift = 16;
-  static const int _greenShift = 8;
-
   /// Decimals of a PNG gamma.
   static const int _gammaDecimals = 2;
 
@@ -65,15 +63,6 @@ class ImageInspector {
   static final RegExp _svgHexColor = RegExp(
     r'#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b',
   );
-
-  /// Short hexadecimal colors have one digit per channel.
-  static const int _shortHexLength = 3;
-
-  /// Base of hexadecimal digits.
-  static const int _hexRadix = 16;
-
-  /// Opaque alpha of an ARGB color.
-  static const int _opaque = 0xFF000000;
 
   /// An ICO directory entry's size byte of zero means this many pixels.
   static const int _icoZeroSize = 256;
@@ -139,7 +128,7 @@ class ImageInspector {
       colorMode: palette != null
           ? RunStrings.indexedNumColorsColors(palette.numColors)
           : _channelModes[image.numChannels] ??
-                RunStrings.numChannelsChannels(image.numChannels),
+                image.numChannels.count(AppStrings.channelNoun),
       bitsPerChannel: image.bitsPerChannel,
       frames: image.numFrames,
       transparentShare:
@@ -212,11 +201,12 @@ class ImageInspector {
   }
 
   /// The opaque color of red, green and blue [channels].
-  static int _argb(List<int> channels) =>
-      _opaque |
-      channels[_red] << _redShift |
-      channels[_green] << _greenShift |
-      channels[_blue];
+  static int _argb(List<int> channels) => WcagColor.fromChannels(
+    WcagColor.channelMax,
+    channels[_red],
+    channels[_green],
+    channels[_blue],
+  ).argb;
 
   /// PNG-only facts: bit depth layout, interlacing, resolution, gamma and
   /// text chunks.
@@ -274,11 +264,7 @@ class ImageInspector {
     final size = SvgSize.of(text);
     final counts = <int, int>{};
     for (final match in _svgHexColor.allMatches(text)) {
-      var hex = match.group(1)!;
-      if (hex.length == _shortHexLength) {
-        hex = hex.split('').map((digit) => '$digit$digit').join();
-      }
-      final argb = _opaque | int.parse(hex, radix: _hexRadix);
+      final argb = WcagColor.opaqueHex(match.group(1)!).argb;
       counts.update(argb, (count) => count + 1, ifAbsent: () => 1);
     }
     final total = counts.values.fold(0, (sum, count) => sum + count);

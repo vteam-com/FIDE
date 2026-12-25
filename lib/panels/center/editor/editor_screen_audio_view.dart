@@ -5,6 +5,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/audio_clip.dart';
 import 'package:fide/models/audio_edit.dart';
 import 'package:fide/models/clock_time.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/audio_edit_controller.dart';
@@ -187,7 +188,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
           ),
           _buildLabel(
             EditorStrings.speed,
-            '${(edit.tempo * AppMetric.percent).round()}%',
+            (edit.tempo * AppMetric.percent).percent,
             CompactSlider(
               value: edit.tempo * AppMetric.percent,
               min: EditorConfig.audioMinTempoPercent.toDouble(),
@@ -253,7 +254,7 @@ class _EditorScreenAudioViewState extends ConsumerState<EditorScreenAudioView>
       switch (clip.channels.length) {
         1 => EditorStrings.mono,
         _stereoChannels => EditorStrings.stereo,
-        final count => EditorStrings.channels(count),
+        final count => count.count(AppStrings.channelNoun),
       };
 
   /// Reports [save] to [EditorScreenAudioView.onSaveChanged] once this

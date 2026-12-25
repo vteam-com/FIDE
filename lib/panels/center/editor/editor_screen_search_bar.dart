@@ -72,7 +72,7 @@ class EditorScreenSearchBar extends StatelessWidget {
               const Spacer(),
               if (controller.matchCount > 0)
                 PreviousNextButtons(
-                  label: EditorStrings.positionOf(
+                  label: AppStrings.positionOf(
                     controller.currentIndex + 1,
                     controller.matchCount,
                   ),

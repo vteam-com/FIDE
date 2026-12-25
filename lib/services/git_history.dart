@@ -33,7 +33,7 @@ class GitHistory {
   /// a merge's against its first parent; empty when git fails.
   Future<List<GitCommitFile>> commitFiles(String path, String hash) async {
     const base = [
-      'show',
+      DataKeys.show,
       '--format=',
       '--diff-merges=first-parent',
       '-M',

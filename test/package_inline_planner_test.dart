@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:fide/services/package_inline_planner.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'package_test_support.dart';
 import 'test_files.dart';
 
 /// The stub package's files, by path in its folder: its entry library
@@ -87,22 +86,9 @@ import 'package:dots/dots.dart';
 final Dots dots = Dots();
 final DotOptions options = DotOptions();
 ''');
-    for (final MapEntry(key: path, value: content) in _package.entries) {
-      writeFile(p.join(root().path, 'dots', path), content);
-    }
-    for (final MapEntry(key: path, value: content) in _kit.entries) {
-      writeFile(p.join(root().path, 'kit', path), content);
-    }
-    writeFile(
-      p.join(project, '.dart_tool', 'package_config.json'),
-      jsonEncode({
-        'configVersion': 2,
-        'packages': [
-          {'name': 'dots', 'rootUri': '../../dots'},
-          {'name': 'kit', 'rootUri': '../../kit'},
-        ],
-      }),
-    );
+    writeFiles(p.join(root().path, 'dots'), _package);
+    writeFiles(p.join(root().path, 'kit'), _kit);
+    writePackageConfig(project, {'dots': '../../dots', 'kit': '../../kit'});
   });
 
   group('PackageInlinePlanner', () {

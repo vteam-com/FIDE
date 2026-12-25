@@ -108,7 +108,7 @@ class _SplitPlan {
     );
     if (result is! ResolvedLibraryResult) {
       throw ClassSplitException(
-        'Couldn\'t analyze ${p.basename(path)}; run `flutter pub get` first',
+        QualityStrings.cantAnalyzeRunPubGet(p.basename(path)),
       );
     }
     return result;

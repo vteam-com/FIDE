@@ -44,6 +44,13 @@ class ProjectConfigReader {
     return yaml == null ? null : Pubspec.parse(yaml);
   }
 
+  /// The `pubspec_overrides.yaml` of the project at [projectPath], read at
+  /// once; null when it has none.
+  static Pubspec? pubspecOverridesIn(String projectPath) {
+    final yaml = readIfExistsSync(ProjectPaths(projectPath).pubspecOverrides);
+    return yaml == null ? null : Pubspec.parse(yaml);
+  }
+
   /// The package name of the project at [projectPath]; null without a
   /// pubspec or a name in it.
   Future<String?> packageName(String projectPath) async =>

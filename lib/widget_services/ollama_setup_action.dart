@@ -34,38 +34,30 @@ class OllamaSetupAction extends ConsumerWidget {
       action: actionLabel == null || isFixing
           ? null
           : PrimaryButton(
-              onPressed: () => _fix(context, ref, step),
+              onPressed: () => _fix(context, ref),
               label: actionLabel,
             ),
     );
   }
 
-  /// Runs the action completing [step], telling over [context] what it
-  /// did or why it failed.
-  static Future<void> _fix(
-    BuildContext context,
-    WidgetRef ref,
-    OllamaStep step,
-  ) => report(
-    context,
-    ref.read(ollamaStatusProvider.notifier).fix,
-    step.failedAction!,
-  );
+  /// Runs the action completing the current step, telling over [context]
+  /// what it did or why it failed.
+  static Future<void> _fix(BuildContext context, WidgetRef ref) =>
+      report(context, ref.read(ollamaStatusProvider.notifier).fix);
 
   /// Runs [setup], a step of the Ollama setup such as downloading a model,
   /// telling over [context] what it did, when it says, or why it failed,
-  /// saying it failed to [failedAction].
+  /// as the installer words it: `Failed to install Ollama: …`.
   static Future<void> report(
     BuildContext context,
     Future<String?> Function() setup,
-    String failedAction,
   ) async {
     try {
       final done = await setup();
       if (context.mounted && done != null) MessageBox.showInfo(context, done);
     } catch (e) {
       if (context.mounted) {
-        MessageBox.showError(context, ReadableError.failed(failedAction, e));
+        MessageBox.showError(context, ReadableError.describe(e));
       }
     }
   }

@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/services/reference_finder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'package_test_support.dart';
 import 'test_files.dart';
 
 /// The Dart SDK bundled with the Flutter running the tests, found without
@@ -42,18 +42,9 @@ String tempPackage(String prefix, {Map<String, String> packages = const {}}) {
     p.join(project, 'pubspec.yaml'),
     'name: $testPackageName\npublish_to: none\n',
   );
-  writeFile(
-    p.join(project, '.dart_tool', 'package_config.json'),
-    jsonEncode({
-      'configVersion': 2,
-      'packages': [
-        for (final (name, folder) in [
-          (testPackageName, ''),
-          for (final MapEntry(:key, :value) in packages.entries) (key, value),
-        ])
-          {'name': name, 'rootUri': '../$folder', 'packageUri': 'lib/'},
-      ],
-    }),
-  );
+  writePackageConfig(project, {
+    testPackageName: '../',
+    for (final MapEntry(:key, :value) in packages.entries) key: '../$value',
+  });
   return project;
 }

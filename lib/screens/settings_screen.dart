@@ -228,7 +228,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _ when !canUpdate => ProjectStrings.runningRunsFromItsSourceCode(running),
       AsyncError(:final error) =>
         '$running: '
-            '${ReadableError.failed('check for a newer version', error)}',
+            '${ReadableError.failed(ProjectStrings.checkForNewerVersion, error)}',
       _ when release != null => ProjectStrings.runningVersionVersionIsAvailable(
         running,
         release.version,

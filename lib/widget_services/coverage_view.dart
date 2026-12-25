@@ -92,12 +92,13 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
                 'step:${step.kind.name}',
                 name: step.kind.title,
                 trailing: Text(
-                  '${step.lines.count(AppStrings.lineNoun)} → ${step.percentAfter}%',
+                  '${step.lines.count(AppStrings.lineNoun)} → ${step.percentAfter.percent}',
                   style: AppTextStyle.secondary(context),
                 ),
                 actions: [
                   if (step.kind.closesAtOnce)
                     CompactTextButton(
+                      icon: step.kind.actionIcon,
                       label: step.kind.actionLabel,
                       onPressed: () => CoverageActions.close(
                         context,

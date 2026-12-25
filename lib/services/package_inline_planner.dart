@@ -12,6 +12,7 @@ import 'package:fide/models/package_inline_plan.dart';
 import 'package:fide/models/package_usage.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
+import 'package:fide/models/text_case.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
@@ -58,7 +59,7 @@ class PackageInlinePlanner {
     if (!project.dependencies.containsKey(name)) {
       return PackageStrings.itIsNotADependency;
     }
-    if (usage.isUnused) return PackageStrings.noFileOfTheProjectImportsIt;
+    if (usage.isUnused) return AppStrings.noFileImportsIt.uncapitalized;
     if (package.isPlugin) return PackageStrings.itIsAPluginWith;
     if (package.bundlesFiles) return PackageStrings.itBundlesAssetsOrFonts;
     if (package.hasExecutables) return PackageStrings.itHasCommands;

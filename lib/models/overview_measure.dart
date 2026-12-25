@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/overview_measure_kind.dart';
 import 'package:fide/models/status_tone.dart';
 
@@ -34,7 +35,7 @@ class OverviewMeasure {
   /// The measure's name with its score, `Code coverage 92%`.
   String get title {
     final score = this.score;
-    return score == null ? kind.label : '${kind.label} $score%';
+    return score == null ? kind.label : '${kind.label} ${score.percent}';
   }
 
   /// The measure on one line: [title], then its [facts].

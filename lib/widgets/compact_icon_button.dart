@@ -65,12 +65,6 @@ class CompactIconButton extends StatelessWidget {
        iconSize = AppIconSize.medium,
        size = AppSize.compactControl;
 
-  /// The button as drawn, on every platform: no touch target padding
-  /// around it.
-  static const ButtonStyle _shrinkWrapped = ButtonStyle(
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  );
-
   /// Icon color; the theme's when null.
   final Color? color;
 
@@ -112,13 +106,12 @@ class CompactIconButton extends StatelessWidget {
       tooltip: tooltip,
       padding: EdgeInsets.zero,
       constraints: BoxConstraints(minWidth: size, minHeight: size),
-      // As drawn, on every platform: no touch target padding around it
       style: fill == null
-          ? _shrinkWrapped
+          ? null
           : IconButton.styleFrom(
               backgroundColor: fill,
               foregroundColor: AppTheme.onFill(fill),
-            ).merge(_shrinkWrapped),
+            ),
     );
   }
 }

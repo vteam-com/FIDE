@@ -4,6 +4,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/json_map.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/process_runner.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:path/path.dart' as p;
 
 part 'flutter_sdk.flutter_sdk_not_found_exception.dart';
@@ -31,8 +32,24 @@ class FlutterSdk {
   /// The folder of a Dart or Flutter SDK holding its tools.
   static const String _sdkBinFolder = 'bin';
 
+  /// The folder of the Flutter SDK's downloads, under [_sdkBinFolder].
+  static const String _cacheFolder = 'cache';
+
   /// Where the Flutter SDK keeps its Dart SDK, under [_sdkBinFolder].
-  static const List<String> _bundledDartSdk = ['cache', 'dart-sdk'];
+  static const List<String> _bundledDartSdk = [_cacheFolder, 'dart-sdk'];
+
+  /// Where the Flutter SDK records its version and its Dart SDK's, under
+  /// [_sdkBinFolder].
+  static const List<String> _versionFile = [
+    _cacheFolder,
+    'flutter.version.json',
+  ];
+
+  /// Key of the Flutter SDK's version in [_versionFile].
+  static const String _flutterVersionKey = 'frameworkVersion';
+
+  /// Key of the Dart SDK's version in [_versionFile].
+  static const String _dartVersionKey = 'dartSdkVersion';
 
   final ProcessRunner _runner;
 
@@ -61,6 +78,28 @@ class FlutterSdk {
       root = p.dirname(root);
     }
     return root;
+  }
+
+  /// The Flutter and Dart versions of the Flutter SDK at [flutterRoot],
+  /// read from the version file it keeps, launching nothing; either null
+  /// when the file doesn't tell it. Synchronous, for an isolate.
+  static ({String? flutter, String? dart}) installedVersionsIn(
+    String flutterRoot,
+  ) {
+    final text = ProjectConfigReader.readIfExistsSync(
+      p.joinAll([flutterRoot, _sdkBinFolder, ..._versionFile]),
+    );
+    final versions = text == null ? null : jsonMapOf(text);
+    return (
+      flutter: switch (versions?[_flutterVersionKey]) {
+        final String version => version,
+        _ => null,
+      },
+      dart: switch (versions?[_dartVersionKey]) {
+        final String version => version,
+        _ => null,
+      },
+    );
   }
 
   /// The Dart tool of the Dart SDK at [sdkPath], as [dartSdkPath] finds

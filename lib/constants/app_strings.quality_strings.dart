@@ -174,6 +174,47 @@ class QualityStrings {
   /// The `Splitting` text.
   static const String splitting = 'Splitting';
 
+  /// Why Split Classes refuses [file]: it has [errors], counted, the
+  /// [first] of them shown.
+  static String splitFileHasErrors(String file, String errors, String first) =>
+      '$file has $errors; fix them, or run `flutter pub get`, and try '
+      'again:\n$first';
+
+  /// Why Fix States changes nothing: every State is in place already.
+  static const String statesInPlaceAlready =
+      'Its widgets\' States are beside them already, and private unless '
+      'other files use them';
+
+  /// Why Split Classes changes nothing: one public class is left.
+  static const String fileHasOnePublicClass =
+      'The file already has one public class';
+
+  /// Why Split Classes doesn't move the class [name]: [reason].
+  static String cantMoveClass(String name, String reason) =>
+      "Can't move $name: $reason";
+
+  /// Why a widget can't move alone: other files use its [state], which
+  /// goes with it.
+  static String stateGoesWithIt(String state) =>
+      'other files use its State, $state, which goes with it; move the two '
+      'together';
+
+  /// Why Fix States can't make the State [name] private: its library
+  /// declares [privateName] already.
+  static String cantMakePrivate(String name, String privateName) =>
+      "Can't make $name private: the library has a $privateName already";
+
+  /// Why Split Classes can't read the file at [path]: its library doesn't
+  /// resolve.
+  static String cantAnalyzeRunPubGet(String path) =>
+      '${EditorStrings.cantAnalyze(path)}; run `flutter pub get` first';
+
+  /// Why Fix States can't clean a test: at [where], `file:line`, it
+  /// reaches into [state] outside a test.
+  static String reachesIntoState(String where, String state) =>
+      '$where reaches into $state outside a test; check its widget there '
+      'instead first';
+
   /// The architecture view's file layers drawn top down.
   static const String fileLayersTopDown = 'File layers, top down';
 
@@ -219,6 +260,20 @@ class QualityStrings {
 
   /// The `Master image: {error}` text, given its values.
   static String masterImageError(String error) => 'Master image: $error';
+
+  /// Why Fix App Icons can't read the master image at [path]: [error].
+  static String cantReadMaster(String path, String error) =>
+      'Cannot read $path: $error';
+
+  /// Why Fix App Icons refuses the master at [path]: it is no image.
+  static String masterIsNoImage(String path) =>
+      '$path is not an image FIDE can read';
+
+  /// Why Fix App Icons can't set the Linux window's icon in [path]: the
+  /// [code] to add there by hand.
+  static String linuxIconByHand(String path, String code) =>
+      'Could not find where the window is set up in $path; add the icon '
+      'there by hand:\n$code';
 
   /// The `Writing the {platformLabel} icons…` text, given its values.
   static String writingThePlatformLabelIcons(String platformLabel) =>
@@ -326,9 +381,6 @@ class QualityStrings {
   /// The `{name} is taken: pick another name` text, given its values.
   static String nameIsTakenPickAnotherName(String name) =>
       '$name is taken: pick another name';
-
-  /// The `Layer {layer}` text, given its values.
-  static String layerLayer(int layer) => 'Layer $layer';
 
   /// The `{state} belongs beside {widget}, in {widgetFilePath}` text, given its values.
   static String stateBelongsBesideWidget(
@@ -986,9 +1038,10 @@ class QualityStrings {
       "uses.\n\nEnd the parameter's line, or its function's, with `// "
       "ignore: fcheck_dead_parameter` to keep it.";
 
-  /// The `its import would add a Layers issue: {message}` text, given its values.
+  /// Why a dead parameter is kept: its import would add the Layers issue
+  /// [message].
   static String itsImportWouldAddALayers(String message) =>
-      'its import would add a Layers issue: $message';
+      AppStrings.wouldAddLayersIssue('its import', message);
 
   /// The `a generated file calls it` text.
   static const String aGeneratedFileCallsIt = 'a generated file calls it';

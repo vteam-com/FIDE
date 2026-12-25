@@ -7,6 +7,7 @@ import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/preview_item.dart';
 import 'package:fide/models/preview_scope.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/models/text_case.dart';
 import 'package:fide/panels/right/preview_card.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -24,10 +25,10 @@ import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/filter_field.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/path_text.dart';
-import 'package:fide/widgets/primary_button.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/theme_mode_buttons.dart';
 import 'package:fide/widgets/tree_branch.dart';
@@ -405,12 +406,11 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
         spacing: AppSpacing.medium,
         children: [
           if (_generatable(state, generation) > 0)
-            PrimaryButton(
-              label: _generateLabel,
-              icon: AppIcon.fix,
-              // The Preview tab's ring shows the previews being written
-              onPressed: generation.isGenerating ? null : _generate,
-            ),
+            // The Preview tab's ring shows the previews being written
+            FixAction(
+              _generateLabel,
+              _generate,
+            ).button(isRunning: generation.isGenerating),
           ?unpreviewable,
         ],
       ),
@@ -424,7 +424,7 @@ class _PreviewPanelState extends ConsumerState<PreviewPanel> {
     final library = state.libraryPath;
     if (library != null) return p.basename(library);
     return capitalized
-        ? EditorStrings.thisFileCapitalized
+        ? EditorStrings.thisFile.capitalized
         : EditorStrings.thisFile;
   }
 

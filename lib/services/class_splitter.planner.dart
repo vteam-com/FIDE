@@ -37,10 +37,11 @@ class _Planner {
     final existing = await _plan.analysis.errorsIn(filePath);
     if (existing.isNotEmpty) {
       throw ClassSplitException(
-        '${p.basename(filePath)} has '
-        '${existing.length.count('compile error')}; '
-        'fix them, or run `flutter pub get`, and try again:\n'
-        '${existing.first}',
+        QualityStrings.splitFileHasErrors(
+          p.basename(filePath),
+          existing.length.count(AppStrings.compileErrorNoun),
+          existing.first,
+        ),
       );
     }
     await _StateGatherer(_plan).gather();
@@ -85,9 +86,8 @@ class _Planner {
     if (_plan.changed.isEmpty) {
       throw ClassSplitException(
         _statesOnly
-            ? 'Its widgets\' States are beside them already, and private '
-                  'unless other files use them'
-            : 'The file already has one public class',
+            ? QualityStrings.statesInPlaceAlready
+            : QualityStrings.fileHasOnePublicClass,
       );
     }
     await _checkErrors();
@@ -130,8 +130,10 @@ class _Planner {
     ).added;
     if (added.isNotEmpty) {
       throw ClassSplitException(
-        'Splitting would add a Layers issue fCheck reports: '
-        '${added.first.message}',
+        AppStrings.wouldAddLayersIssue(
+          QualityStrings.splitting,
+          added.first.message,
+        ),
       );
     }
   }

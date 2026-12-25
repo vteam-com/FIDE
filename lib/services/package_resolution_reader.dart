@@ -1,14 +1,13 @@
 import 'dart:isolate';
 
 import 'package:fide/models/dart_package_config.dart';
-import 'package:fide/models/json_map.dart';
 import 'package:fide/models/package_manifest.dart';
 import 'package:fide/models/package_resolution.dart';
-import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pub_listing.dart';
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/yaml_map.dart';
+import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/pub_dev.dart';
 import 'package:path/path.dart' as p;
@@ -25,20 +24,6 @@ class PackageResolutionReader {
 
   /// The pub cache folder; null when it can't be found.
   final String? _pubCache;
-
-  /// Where the Flutter SDK records its version and its Dart SDK's, from
-  /// its root.
-  static const List<String> _sdkVersionFile = [
-    'bin',
-    'cache',
-    'flutter.version.json',
-  ];
-
-  /// Key of the Flutter SDK's version in [_sdkVersionFile].
-  static const String _flutterVersionKey = 'frameworkVersion';
-
-  /// Key of the Dart SDK's version in [_sdkVersionFile].
-  static const String _dartVersionKey = 'dartSdkVersion';
 
   /// What [report] tells of the project at [projectPath], read in a
   /// background isolate, as it reads the pubspec of every package
@@ -57,12 +42,7 @@ class PackageResolutionReader {
   }) {
     final pubspec =
         ProjectConfigReader.pubspecIn(projectPath) ?? Pubspec.parse('');
-    final overrides = switch (ProjectConfigReader.readIfExistsSync(
-      ProjectPaths(projectPath).pubspecOverrides,
-    )) {
-      final yaml? => Pubspec.parse(yaml),
-      null => null,
-    };
+    final overrides = ProjectConfigReader.pubspecOverridesIn(projectPath);
     if (report.latestHeldBack.isEmpty && report.upgradable.isEmpty) {
       return PackageResolution.of(
         report,
@@ -80,11 +60,9 @@ class PackageResolutionReader {
       release: (name, version) {
         final listing = listings.putIfAbsent(
           name,
-          () => _listing(pubCache, name),
+          () => PubDev.readListingIn(pubCache, name),
         );
-        final release = PubListing.release(listing, version);
-        final manifest = release?[PubListing.pubspecKey];
-        return manifest is Map ? PackageManifest.of(manifest) : null;
+        return PubListing.manifestOf(listing, version);
       },
       sdks: _sdks(config?.flutterRoot),
     );
@@ -97,43 +75,23 @@ class PackageResolutionReader {
     String? project,
   }) {
     if (config == null) return const {};
-    final flutterRoot = config.flutterRoot;
     return {
       for (final MapEntry(key: name, value: root) in config.roots.entries)
         if (name != project)
           if (_yamlAt(p.join(root, Pubspec.fileName)) case final pubspec?)
             name: PackageManifest.of(
               pubspec,
-              isSdk: flutterRoot != null && p.isWithin(flutterRoot, root),
+              isSdk: config.isSdkPackage(name),
             ),
     };
-  }
-
-  /// The version listing of [package] pub keeps in the pub cache at
-  /// [pubCache]; null when it can't be read.
-  static Map<String, dynamic>? _listing(String? pubCache, String package) {
-    final file = PubDev.listingIn(pubCache, package);
-    final text = file == null
-        ? null
-        : ProjectConfigReader.readIfExistsSync(file.path);
-    return text == null ? null : jsonMapOf(text);
   }
 
   /// The versions of the SDKs installed with the Flutter SDK at
   /// [flutterRoot], by `environment:` key; empty when unknown.
   static Map<String, String> _sdks(String? flutterRoot) {
-    final text = flutterRoot == null
-        ? null
-        : ProjectConfigReader.readIfExistsSync(
-            p.joinAll([flutterRoot, ..._sdkVersionFile]),
-          );
-    final versions = text == null ? null : jsonMapOf(text);
-    return {
-      if (versions?[_dartVersionKey] case final String dart)
-        Pubspec.sdkKey: dart,
-      if (versions?[_flutterVersionKey] case final String flutter)
-        Pubspec.flutterKey: flutter,
-    };
+    if (flutterRoot == null) return const {};
+    final (:flutter, :dart) = FlutterSdk.installedVersionsIn(flutterRoot);
+    return {Pubspec.sdkKey: ?dart, Pubspec.flutterKey: ?flutter};
   }
 
   /// The YAML map in the file at [path]; null when it can't be read or

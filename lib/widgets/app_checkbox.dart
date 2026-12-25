@@ -29,7 +29,6 @@ class AppCheckbox extends StatelessWidget {
       child: Checkbox(
         value: value,
         visualDensity: _density,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         onChanged: onChanged == null
             ? null
             : (checked) => onChanged(checked ?? false),

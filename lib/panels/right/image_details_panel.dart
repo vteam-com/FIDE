@@ -34,9 +34,6 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
   /// The details of [ImageDetailsPanel.path], read once per file.
   late Future<ImageDetails> _details;
 
-  /// Percent in a share of 1.
-  static const int _percent = 100;
-
   /// Pixels in a megapixel.
   static const int _pixelsPerMegapixel = 1000000;
 
@@ -138,7 +135,7 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
                   null => EditorStrings.noneNoAlphaChannel,
                   0 => EditorStrings.alphaChannelEveryPixelOpaque,
                   final share => EditorStrings.valueOfPixels(
-                    (share * _percent).localized,
+                    (share * AppMetric.percent).localized,
                   ),
                 },
               ),
@@ -149,8 +146,10 @@ class _ImageDetailsPanelState extends ConsumerState<ImageDetailsPanel> {
               for (final color in details.dominantColors)
                 DetailRow(
                   WcagColor(color.argb).opaque.hex,
-                  '${(color.share * _percent).round()}%'
-                  '${isRaster ? '' : ' of uses'}',
+                  switch ((color.share * AppMetric.percent).percent) {
+                    final share when isRaster => share,
+                    final share => EditorStrings.shareOfUses(share),
+                  },
                   leading: ColorSample(color.argb),
                 ),
             ],

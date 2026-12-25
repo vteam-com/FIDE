@@ -17,6 +17,10 @@ class ActiveTerminal {
   /// Erases the lines scrolled off the top of the screen.
   static const String _eraseScrollback = '\x1b[3J';
 
+  /// Erases the screen and moves the cursor to its top-left corner, as a
+  /// shell restarted or stopped leaves a blank screen.
+  static const String clearScreen = '${_controlSequence}2J$_cursorHome';
+
   Terminal? _terminal;
 
   /// Makes [terminal] the target of subsequent commands.

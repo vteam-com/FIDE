@@ -28,13 +28,6 @@ class _HoldFinder {
   /// The versions of the SDKs installed, by `environment:` key.
   final Map<String, String> sdks;
 
-  /// The SDKs a package's `environment:` constrains, by key, with their
-  /// names.
-  static const List<(String, String)> _sdkNames = [
-    (Pubspec.sdkKey, AppStrings.dart),
-    (Pubspec.flutterKey, PackageStrings.flutter),
-  ];
-
   /// Who holds [package] back from its latest version, whose pubspec
   /// [manifest] gives when known: an override, the packages and SDKs,
   /// then the project's own constraint.
@@ -45,9 +38,7 @@ class _HoldFinder {
     final name = package.name;
     final latest = SemanticVersion.tryParse(package.latest);
     if (latest == null) return const [];
-    final declared = PackageManifest.constraintOf(
-      pubspec.dependencies[name] ?? pubspec.devDependencies[name],
-    );
+    final declared = PackageManifest.constraintOf(pubspec.declared(name));
     return [
       ?_override(name, (forced) => !forced.allows(latest)),
       ..._holders(name, (accepted) => !accepted.allows(latest)),
@@ -143,7 +134,7 @@ class _HoldFinder {
 
   /// The SDKs installed older than [manifest], the latest version, needs.
   Iterable<PackageHold> _sdkHolds(PackageManifest manifest) sync* {
-    for (final (key, sdk) in _sdkNames) {
+    for (final PubSdk(:key, label: sdk) in PubSdk.values) {
       final needed = manifest.environment[key];
       final installed = sdks[key];
       final constraint = SemanticVersion.constraintOf(needed);

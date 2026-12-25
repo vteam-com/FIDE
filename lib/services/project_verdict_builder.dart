@@ -73,7 +73,7 @@ class ProjectVerdictBuilder {
           review: OverviewMeasureKind.architecture,
         ),
         OverviewFact(
-          '${(code.commentRatio * AppMetric.percent).round()}%',
+          (code.commentRatio * AppMetric.percent).percent,
           RunStrings.commentLines,
         ),
         if (code.hasTests) ...[
@@ -85,7 +85,7 @@ class ProjectVerdictBuilder {
             ),
           ),
           OverviewFact(
-            '${overview.testReachPercent}%',
+            overview.testReachPercent.percent,
             RunStrings.reachableFromTests,
           ),
         ] else
@@ -240,23 +240,10 @@ class ProjectVerdictBuilder {
   /// quality issues.
   static OverviewMeasure? _packages(PackageLists? packages) {
     if (packages == null) return null;
-    final review = packages.toReview;
-    final urgent = packages.isUrgent;
     return OverviewMeasure(
       kind: OverviewMeasureKind.packages,
-      tone: review.isEmpty
-          ? StatusTone.success
-          : urgent
-          ? StatusTone.error
-          : StatusTone.warning,
-      facts: [
-        if (review.isEmpty)
-          AppStrings.allUpToDate
-        else
-          AppStrings.packagesToReview(
-            review.length.count(AppStrings.packageNoun),
-          ),
-      ],
+      tone: packages.reviewTone,
+      facts: [packages.reviewFact],
     );
   }
 
@@ -271,7 +258,7 @@ class ProjectVerdictBuilder {
       kind: OverviewMeasureKind.platforms,
       tone: StatusTone.success,
       facts: [
-        RunStrings.platformsCountOfValuesCount(
+        AppStrings.positionOf(
           platforms.length.localized,
           FlutterPlatform.values.length.localized,
         ),

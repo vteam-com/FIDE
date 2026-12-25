@@ -3,20 +3,25 @@ import 'dart:io';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/services/desktop_shell.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:path/path.dart' as p;
 
 /// Runs the fix of a failed build's [BuildFailureCause] on a platform,
 /// one no code change makes, streaming the commands' output as a build
-/// does: opens the platform's project in Xcode, renews the signing with
-/// xcodebuild, or installs the pods updating their specs. Holds no
-/// wording: the caller tells how it went from the exit code.
+/// does: opens the platform's project in Xcode through the desktop, as
+/// Open in Default App does, renews the signing with xcodebuild, or
+/// installs the pods updating their specs. Holds no wording: the caller
+/// tells how it went from the exit code.
 class BuildFixer {
-  /// Creates a fixer launching its commands through [_runner].
-  const BuildFixer(this._runner);
+  /// Creates a fixer launching its commands through [_runner] and opening
+  /// the project with [_shell].
+  const BuildFixer(this._runner, this._shell);
 
   final ProcessRunner _runner;
+
+  final DesktopShell _shell;
 
   /// The Xcode workspace a platform folder holds once it uses CocoaPods.
   static const String _workspace = 'Runner.xcworkspace';
@@ -45,17 +50,19 @@ class BuildFixer {
   ) async {
     final folder = p.join(projectPath, platform.name);
     final xcode = await _xcodeProjectIn(folder);
-    final (executable, arguments) = switch (cause) {
-      BuildFailureCause.xcodeAccountMissing => (DataKeys.open, [xcode]),
-      BuildFailureCause.signingProfileOutdated => (
-        _xcodebuild,
-        _signingArguments(projectPath, platform, xcode),
-      ),
-      BuildFailureCause.podSpecsOutdated => (
-        DataKeys.pod,
-        const ['install', '--repo-update'],
-      ),
-    };
+    final String executable;
+    final List<String> arguments;
+    switch (cause) {
+      case BuildFailureCause.xcodeAccountMissing:
+        await _shell.openWithDefaultApp(xcode);
+        return 0;
+      case BuildFailureCause.signingProfileOutdated:
+        executable = _xcodebuild;
+        arguments = _signingArguments(projectPath, platform, xcode);
+      case BuildFailureCause.podSpecsOutdated:
+        executable = DataKeys.pod;
+        arguments = const ['install', '--repo-update'];
+    }
     return _runner.stream(
       executable,
       arguments,

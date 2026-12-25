@@ -16,8 +16,23 @@ class WcagColor {
           _channel(green) << _greenShift |
           _channel(blue);
 
+  /// Creates the opaque color of the hexadecimal [digits], six (`1e78c8`)
+  /// or three (`fff`, each digit doubled) as CSS and SVG write them.
+  factory WcagColor.opaqueHex(String digits) {
+    final full = digits.length == _shortRgbDigits
+        ? digits.split('').map((digit) => '$digit$digit').join()
+        : digits;
+    return WcagColor(_opaqueAlpha | int.parse(full, radix: _hexRadix));
+  }
+
   /// Largest value of a channel.
   static const int channelMax = 0xFF;
+
+  /// The alpha bits of an opaque color.
+  static const int _opaqueAlpha = channelMax << _alphaShift;
+
+  /// Hex digits of a color written short, one per channel.
+  static const int _shortRgbDigits = 3;
 
   /// Least contrast of text against its background, WCAG 2 level AA.
   static const double minTextContrast = 4.5;

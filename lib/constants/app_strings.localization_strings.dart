@@ -7,6 +7,33 @@ part of 'app_strings.dart';
 class LocalizationStrings {
   LocalizationStrings._();
 
+  /// The components localization requires.
+  static const List<String> localizationComponents = [
+    'ARB files (translation files in lib/l10n/)',
+    'Generated AppLocalizations class',
+    'Integration in the app widget',
+  ];
+
+  /// Why [locale] can't be added: it has an ARB file already.
+  static String localeHasArbFile(String locale) =>
+      '$locale already has an ARB file';
+
+  /// Why [locale] can't be removed: it has no ARB file.
+  static String localeHasNoArbFile(String locale) => '$locale has no ARB file';
+
+  /// Why the template [locale] can't be removed.
+  static String localeIsTemplate(String locale) =>
+      '$locale is the template the other locales fall back to';
+
+  /// Why [locale] can't be removed before the [regional] locales falling
+  /// back to it, listed.
+  static String removeRegionalFirst(String regional, String locale) =>
+      'Remove $regional first: it falls back to $locale';
+
+  /// Why the app can't be wired for localization: no app widget in lib.
+  static const String noAppWidget =
+      'No MaterialApp, CupertinoApp or WidgetsApp found in lib';
+
   /// The `Ignore in Code` text: writing the comment that leaves a place
   /// out of a check.
   static const String ignoreInCode = 'Ignore in Code';
@@ -57,6 +84,12 @@ class LocalizationStrings {
 
   /// The `Removed` text.
   static const String removed = 'Removed';
+
+  /// What a failed locale removal names: `Failed to remove German: …`.
+  static const String removeVerb = 'remove';
+
+  /// What a failed locale addition names: `Failed to add German: …`.
+  static const String addVerb = 'add';
 
   /// The step of wiring localization into the app widget, shown while it
   /// runs.
@@ -312,9 +345,6 @@ class LocalizationStrings {
   static String acceptWordsQuestion(String words, String file) =>
       'Adds the $words shown to the word list in $file, shared with VS '
       "Code's spell checker.";
-
-  /// The step writing [file].
-  static String writing(String file) => 'Writing $file…';
 
   /// The `share the strings` text.
   static const String shareTheStrings = 'share the strings';

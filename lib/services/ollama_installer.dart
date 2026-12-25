@@ -4,6 +4,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/model_http.dart';
 import 'package:fide/services/ollama_model_catalog.dart';
 import 'package:fide/services/process_runner.dart';
@@ -82,11 +83,16 @@ class OllamaInstaller {
   );
 
   /// Starts the Ollama server detached and waits until it answers, at
-  /// most [AppDuration.ollamaStartupTimeout].
+  /// most [AppDuration.ollamaStartupTimeout]; throws, the failure worded
+  /// (`Failed to start Ollama: …`), when it can't be launched.
   Future<void> start() async {
-    await _runner.start(DataKeys.ollama, [
-      'serve',
-    ], mode: ProcessStartMode.detached);
+    try {
+      await _runner.start(DataKeys.ollama, [
+        'serve',
+      ], mode: ProcessStartMode.detached);
+    } on ProcessException catch (e) {
+      throw Exception(ReadableError.failed(AiStrings.startOllama, e));
+    }
     final deadline = DateTime.now().add(AppDuration.ollamaStartupTimeout);
     while (!await isRunning() && DateTime.now().isBefore(deadline)) {
       await Future.delayed(AppDuration.ollamaStartupPoll);

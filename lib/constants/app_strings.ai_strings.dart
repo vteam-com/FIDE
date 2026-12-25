@@ -7,6 +7,18 @@ part of 'app_strings.dart';
 class AiStrings {
   AiStrings._();
 
+  /// The reply shown when a review has no project to review.
+  static const String openAProjectToReview = 'Open a project to review it.';
+
+  /// Where the agent looks for a declaration when no file is named.
+  static const String projectDartCode = "the project's Dart code";
+
+  /// The agent's reply when [name] is declared nowhere in [where], such
+  /// as [projectDartCode] or a file's path.
+  static String noDeclarationOf(String name, String where) =>
+      'No declaration of $name in $where: it may come from a package or the '
+      'SDK, or be spelled otherwise.';
+
   /// The `run {line}` action, as a project command's failure names it.
   static String runCommand(String line) => 'run $line';
 
@@ -47,7 +59,7 @@ class AiStrings {
 
   /// The AI's progress note while fCheck analyzes the project.
   static const String aiAnalyzingProject =
-      '🔍 Analyzing the project with fcheck…';
+      '🔍 ${AppStrings.analyzingProjectWithFCheck}';
 
   /// The `: the model may be too large for the memory free, or the prompt too long` text.
   static const String aiSlowHint =
@@ -229,9 +241,6 @@ class AiStrings {
   /// The `Install Ollama` text.
   static const String installOllama = 'Install Ollama';
 
-  /// The `Error installing Ollama` text.
-  static const String errorInstallingOllama = 'Error installing Ollama';
-
   /// The `Ollama is installed but not running.` text.
   static const String ollamaIsInstalledButNot =
       'Ollama is installed but not running.';
@@ -245,9 +254,6 @@ class AiStrings {
   /// The `Ollama is running but no model is downloaded.` text.
   static const String ollamaIsRunningButNo =
       'Ollama is running but no model is downloaded.';
-
-  /// The `download the model` text.
-  static const String downloadTheModel = 'download the model';
 
   /// The `Ollama is ready to use!` text.
   static const String ollamaIsReadyToUse = 'Ollama is ready to use!';

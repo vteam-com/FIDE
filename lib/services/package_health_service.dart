@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:fide/models/json_map.dart';
 import 'package:fide/models/package_health.dart';
 import 'package:fide/models/pub_outdated.dart';
-import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/pub_dev.dart';
 import 'package:http/http.dart' as http;
 
@@ -28,11 +26,9 @@ class PackageHealthService {
     Iterable<PubOutdatedPackage> packages,
   ) async {
     final checkedAt = DateTime.now();
-    final cached = await _decodeAll({
-      for (final package in packages)
-        if (_pubDev.cachedListing(package.name) case final file?)
-          package.name: file.path,
-    });
+    final cached = await _cachedListings([
+      for (final package in packages) package.name,
+    ]);
     return Future.wait([
       for (final package in packages)
         (_listing(package.name, cached), _score(package.name)).wait.then(
@@ -51,34 +47,28 @@ class PackageHealthService {
   Future<Map<String, dynamic>?> _listing(
     String package,
     Map<String, Map<String, dynamic>> cached,
-  ) async => cached[package] ?? await _api('/api/packages/$package');
+  ) async => cached[package] ?? await _api(PubDev.listingPath(package));
 
-  /// The listings of the files of [paths], by package, read and decoded
+  /// The listings pub keeps of [packages], by package, read and decoded
   /// in one background isolate, as one can weigh half a megabyte; a
   /// listing missing, or one pub was writing, left out, so pub.dev is
   /// asked instead.
-  static Future<Map<String, Map<String, dynamic>>> _decodeAll(
-    Map<String, String> paths,
-  ) async => paths.isEmpty
-      ? const {}
-      : Isolate.run(
-          () => {
-            for (final MapEntry(key: package, value: path) in paths.entries)
-              package: ?_decoded(path),
-          },
-        );
-
-  /// The JSON object in the file at [path]; null when it is missing, or
-  /// not one, such as while pub writes it.
-  static Map<String, dynamic>? _decoded(String path) =>
-      switch (ProjectConfigReader.readOrNullSync(path)) {
-        final text? => jsonMapOf(text),
-        null => null,
-      };
+  Future<Map<String, Map<String, dynamic>>> _cachedListings(
+    List<String> packages,
+  ) async {
+    if (packages.isEmpty) return const {};
+    final pubCache = _pubDev.pubCache;
+    return Isolate.run(
+      () => {
+        for (final package in packages)
+          package: ?PubDev.readListingIn(pubCache, package),
+      },
+    );
+  }
 
   /// pub.dev's score of [package]; null when it can't be read.
   Future<Map<String, dynamic>?> _score(String package) =>
-      _api('/api/packages/$package/score');
+      _api(PubDev.scorePath(package));
 
   /// What pub.dev's API answers at [path]; null when it can't be reached
   /// or answers no package, the health then left unknown.

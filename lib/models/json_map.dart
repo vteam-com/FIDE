@@ -1,5 +1,10 @@
 import 'dart:convert';
 
+/// The indentation FIDE writes JSON with, and assumes of a JSON file whose
+/// own can't be told: two spaces, as `dart format` writes ARB files and VS
+/// Code its settings.
+const String jsonIndent = '  ';
+
 /// The JSON [text] read as an object, such as a configuration file or a
 /// tool's report; null when it isn't JSON, so a file being written never
 /// fails what reads it, or holds anything but an object; the twin of

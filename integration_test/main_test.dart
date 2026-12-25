@@ -6,12 +6,9 @@ import 'package:fide/models/folder_view.dart';
 import 'package:fide/models/test_view.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/screens/create_project_step3.dart';
-import 'package:fide/app_bootstrap.dart';
-import 'package:fide/main.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_system_watcher.dart';
-import 'package:fide/services/project_service.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,29 +107,6 @@ Future<void> _testPanelToggle(WidgetTester tester, SidePanel panel) async {
   await settleFor(tester, _uiSettle);
 }
 
-/// Helper function to wait for a widget to appear
-Future<void> waitForWidget(
-  WidgetTester tester,
-  Finder finder,
-  Duration timeout, [
-  String description = '',
-]) async {
-  const pollInterval = Duration(milliseconds: 200);
-  final endTime = DateTime.now().add(timeout);
-
-  while (DateTime.now().isBefore(endTime)) {
-    await tester.pump(pollInterval);
-    if (tester.any(finder)) {
-      return;
-    }
-  }
-
-  fail(
-    'Widget${description.isNotEmpty ? ' ($description)' : ''} did not '
-    'appear within ${timeout.inSeconds} seconds',
-  );
-}
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
@@ -145,32 +119,26 @@ void main() {
     // Set a larger test window to avoid UI layout constraints
     // await tester.binding.setSurfaceSize(const Size(1400, 900));
 
-    // Use the same container setup as in main.dart for consistency
     // Prefilled parent directory for the new-project wizard
     final projectParentDir = path.join(
       Directory.systemTemp.path,
       'fide_test_projects',
     );
-    final container = ProviderContainer(
-      overrides: [
-        projectTreeLoaderProvider.overrideWithValue(loadProjectTreeInline),
-        fileSystemWatcherProvider.overrideWith(
-          (_) => FileSystemWatcher(
-            watchEnabled: !const bool.fromEnvironment('FLUTTER_TEST'),
-          ),
-        ),
-        newProjectParentDirectoryProvider.overrideWithValue(projectParentDir),
-      ],
-    );
+    late ProviderContainer container;
 
     // Verify we're on the welcome screen
     stepStart('Welcome screen');
     {
-      // Initialize window manager like in main.dart
-      await initializeWindowManager();
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(container: container, child: const FIDE()),
+      container = await pumpFide(
+        tester,
+        overrides: [
+          fileSystemWatcherProvider.overrideWith(
+            (_) => FileSystemWatcher(
+              watchEnabled: !const bool.fromEnvironment('FLUTTER_TEST'),
+            ),
+          ),
+          newProjectParentDirectoryProvider.overrideWithValue(projectParentDir),
+        ],
       );
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(find.text('Welcome to FIDE'), findsOneWidget);

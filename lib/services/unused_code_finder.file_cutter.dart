@@ -40,8 +40,11 @@ class _FileCutter {
               _content.substring(offset, end),
         _ => _content.substring(offset, end),
       };
-      final where =
-          '$_path:${_result.lineInfo.getLocation(offset).lineNumber} $name';
+      final where = DeadCodeRemoval.whereOf(
+        _path,
+        _result.lineInfo.lineAt(offset),
+        name,
+      );
       final cuts = switch (code) {
         DataKeys.deadCode => _unreached(node, offset, end),
         DataKeys.unusedLabel => _label(node),

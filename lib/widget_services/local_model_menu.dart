@@ -127,6 +127,5 @@ class LocalModelMenu extends ConsumerWidget {
       OllamaSetupAction.report(
         context,
         () => ref.read(ollamaStatusProvider.notifier).use(tag),
-        OllamaStep.noModel.failedAction!,
       );
 }

@@ -5,6 +5,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_code_removal.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/quick_fix.dart';

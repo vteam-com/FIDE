@@ -3,7 +3,6 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_location.dart';
 import 'package:fide/models/output_entries.dart';
 import 'package:fide/models/output_filter.dart';
-import 'package:fide/models/output_fix.dart';
 import 'package:fide/models/output_log.dart';
 import 'package:fide/models/output_severity.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -12,11 +11,11 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/line_blocks_selection_delegate.dart';
 import 'package:fide/widgets/message_box.dart';
-import 'package:fide/widgets/quick_fix_button.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:flutter/gestures.dart';
@@ -90,7 +89,7 @@ class OutputPanel extends ConsumerStatefulWidget {
   /// The fix the header's button offers: the AI's Fix Build for a failed
   /// build or Fix Errors for other errors, or a fix code makes; no button
   /// when null.
-  final OutputFix? fix;
+  final FixAction? fix;
 
   /// The log shown, in place of [text]; null when [text] is.
   final OutputLog? log;
@@ -196,14 +195,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
       rightWidget: HeaderActions(
         children: [
           ?_buildFilters(filter),
-          if (widget.fix case final fix?)
-            QuickFixButton(
-              icon: AppIcon.fix,
-              label: fix.label,
-              usesAi: fix.usesAi,
-              besideQuickFix: false,
-              onPressed: fix.onPressed,
-            ),
+          ?widget.fix?.button(isRunning: false),
           CopyButton(text: () => _shownText(filter)),
           CompactToggleButton(
             icon: AppIcon.wrap,

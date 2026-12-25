@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/models/project_node.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
 import 'package:fide/services/file_entry_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'project_node_test_support.dart';
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
@@ -34,11 +34,7 @@ void main() {
       renamed.add(p.basename(to));
       return {to: ''};
     });
-    final node = ProjectNode(
-      name: 'old.dart',
-      path: p.join(folder().path, 'old.dart'),
-      type: ProjectNodeType.file,
-    );
+    final node = fileNode(p.join(folder().path, 'old.dart'));
     await pumpApp(
       tester,
       Builder(

@@ -6,7 +6,6 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_code_plan.dart';
 import 'package:fide/models/dead_code_removal.dart';
@@ -240,7 +239,11 @@ class DeadCodeRemover {
     final unit = parseDart(content).unit;
     final removals = <DeadCodeRemoval>[];
     for (final issue in issues) {
-      final where = '$path:${issue.lineNumber ?? 1} ${issue.name}';
+      final where = DeadCodeRemoval.whereOf(
+        path,
+        issue.lineNumber ?? 1,
+        issue.name,
+      );
       final finder = _DeclarationFinder(issue, unit);
       unit.accept(finder);
       final node = finder.found;
@@ -252,7 +255,7 @@ class DeadCodeRemover {
         kept.add(QualityStrings.keptAsParameter(where));
         continue;
       }
-      if (node is MethodDeclaration && _overrides(node)) {
+      if (node is MethodDeclaration && isOverriding(node)) {
         kept.add(QualityStrings.whereAnOverride(where));
         continue;
       }
@@ -318,11 +321,6 @@ class DeadCodeRemover {
       ))
         cut,
   ];
-
-  /// Whether [method] overrides another, as its `@override` says.
-  static bool _overrides(MethodDeclaration method) => method.metadata.any(
-    (annotation) => annotation.name.name == CodeTaxonomy.overrideAnnotation,
-  );
 }
 
 /// The identifiers each file names, by project-relative path, read once

@@ -69,10 +69,22 @@ class EditorStrings {
   static const String original = 'Original';
 
   /// The `Rename…` menu item, opening the prompt for the new name.
-  static const String renameMenu = 'Rename…';
+  static const String renameMenu = '$renameAction…';
 
   /// The `Rename` button, confirming the new name.
   static const String renameAction = 'Rename';
+
+  /// What a failed rename names: `Failed to rename: …`.
+  static const String renameVerb = 'rename';
+
+  /// What a failed delete names: `Failed to delete: …`.
+  static const String deleteVerb = 'delete';
+
+  /// What a failed Replace in Files names: `Failed to replace: …`.
+  static const String replaceVerb = 'replace';
+
+  /// A color's share of an SVG's uses: `{share} of uses`.
+  static String shareOfUses(String share) => '$share of uses';
 
   /// Why a file shown as a placeholder, its text unread, is never saved.
   static const String unreadableNotSaved =
@@ -206,9 +218,6 @@ class EditorStrings {
   /// A sound of two channels.
   static const String stereo = 'Stereo';
 
-  /// A sound of [count] channels.
-  static String channels(int count) => '$count channels';
-
   /// The editor header's note on a file with changes not saved.
   static const String unsavedChanges = 'Unsaved Changes';
 
@@ -223,9 +232,6 @@ class EditorStrings {
 
   /// Stepping on to a diff's next change.
   static const String nextChange = 'Next Change';
-
-  /// Where a list of places is at: [position] of [count], such as `2 of 5`.
-  static String positionOf(int position, int count) => '$position of $count';
 
   /// The editor's find field's hint.
   static const String findInFile = 'Find in file…';
@@ -253,9 +259,6 @@ class EditorStrings {
 
   /// An image diff's caption: the [share] of its pixels changed.
   static String pixelsChanged(String share) => '$share of pixels changed';
-
-  /// An image's size in pixels.
-  static String pixelSize(int width, int height) => '$width × $height px';
 
   /// The outline's row of a file it can't parse.
   static const String parseError = 'Parse error';
@@ -386,9 +389,6 @@ class EditorStrings {
   /// [widgets], counted, in [file] have no preview yet.
   static String noPreviewsYetIn(String widgets, String file) =>
       '$widgets in $file have no preview yet';
-
-  /// The file shown, starting a sentence.
-  static const String thisFileCapitalized = 'This file';
 
   /// The file shown, within a sentence.
   static const String thisFile = 'this file';
@@ -579,10 +579,6 @@ class EditorStrings {
   static String colCurrentColumnNumber(int currentColumnNumber) =>
       'Col $currentColumnNumber';
 
-  /// The `{value} of {matchCount}` text, given its values.
-  static String valueOfMatchCount(int value, int matchCount) =>
-      '$value of $matchCount';
-
   /// The `Are you sure you want to delete "{nodeName}"? This action…` text, given its values.
   static String areYouSureYouWantTo(String nodeName) =>
       'Are you sure you want to delete "$nodeName"? This action cannot '
@@ -649,10 +645,10 @@ class EditorStrings {
   static const String refreshTheProjectTree = 'refresh the project tree';
 
   /// The `New File…` text.
-  static const String newFileEllipsis = 'New File…';
+  static const String newFileEllipsis = '$newFile…';
 
   /// The `New Folder…` text.
-  static const String newFolderEllipsis = 'New Folder…';
+  static const String newFolderEllipsis = '$newFolder…';
 
   /// The `The Organized tab doesn't list this file` text.
   static const String theOrganizedTabDoesntList =
@@ -856,9 +852,6 @@ class EditorStrings {
   /// The `{from} is gone: check again` text, given its values.
   static String fromIsGoneCheckAgain(String from) =>
       '$from is gone: check again';
-
-  /// The `{to} already exists` text, given its values.
-  static String toAlreadyExists(String to) => '$to already exists';
 
   /// The `{nodeName} changed since it was outlined` text, given its values.
   static String nodeNameChangedSinceItWasOutlined(String nodeName) =>

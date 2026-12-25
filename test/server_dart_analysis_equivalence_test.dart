@@ -3,31 +3,11 @@ import 'dart:io';
 import 'package:fide/models/dart_analysis.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/dart_language_server.dart';
-import 'package:fide/services/flutter_sdk.dart';
-import 'package:fide/services/login_shell_environment.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'test_files.dart';
-
-/// Longest the real server may take to analyze the small test project.
-const Duration _analysisTimeout = Duration(seconds: 60);
-
-/// Longest each test may run: the analysis wait, then `dart analyze`.
-const Duration _testTimeout = Duration(minutes: 2);
-
-/// How often [_until] checks its condition.
-const Duration _pollInterval = Duration(milliseconds: 50);
-
-/// Waits until [condition] holds, failing after [_analysisTimeout].
-Future<void> _until(bool Function() condition) async {
-  final deadline = DateTime.now().add(_analysisTimeout);
-  while (!condition()) {
-    if (DateTime.now().isAfter(deadline)) fail('Timed out waiting');
-    await Future<void>.delayed(_pollInterval);
-  }
-}
+import 'language_server_test_support.dart';
 
 /// The project's files, by path from its folder: an error, a warning, info
 /// lints, an options and a pubspec diagnostic, one pointing at another
@@ -85,36 +65,25 @@ const Map<String, String> _files = {
 
 /// The real `dart language-server` and `dart analyze` on the same project.
 void main() {
-  late Directory project;
+  late String project;
   late DartLanguageServer server;
 
   setUpAll(() async {
-    final temp = await Directory.systemTemp.createTemp('fide_lsp_analyze_');
-    project = Directory(temp.resolveSymbolicLinksSync());
-    for (final MapEntry(key: path, value: text) in _files.entries) {
-      writeFile(p.join(project.path, path), text);
-    }
-    server = await DartLanguageServer.start(
-      dart: FlutterSdk.dartExecutable,
-      projectPath: project.path,
-      environment: LoginShellEnvironment().load,
+    (project, server) = await startLanguageServerOn(
+      'fide_lsp_analyze_',
+      _files,
     );
-    await _until(() => server.hasAnalyzed);
-  });
-
-  tearDownAll(() {
-    server.dispose();
-    project.deleteSync(recursive: true);
+    await pollUntil(() => server.hasAnalyzed);
   });
 
   /// What `dart analyze` finds in the project.
   Future<DartAnalysis> analyze() =>
-      const DartAnalyzer(ProcessRunner()).analyze(project.path);
+      const DartAnalyzer(ProcessRunner()).analyze(project);
 
   /// What the server finds in the project once settled.
   Future<DartAnalysis> fromServer() async => DartAnalysis.printed(
     (await server.settledDiagnostics())!,
-    rootPath: project.path,
+    rootPath: project,
   );
 
   test('prints what dart analyze prints, every file and severity', () async {
@@ -144,10 +113,10 @@ void main() {
     expect(expected.output, contains('lib/gen/b.g.dart:'));
     expect(expected.output, contains('The first definition of this name at'));
     expect(expected.output, isNot(contains('excluded/')));
-  }, timeout: const Timeout(_testTimeout));
+  }, timeout: languageServerTestTimeout);
 
   test('reads a file it was told was written at once, as saved', () async {
-    final tool = File(p.join(project.path, 'tool', 't.dart'));
+    final tool = File(p.join(project, 'tool', 't.dart'));
     final original = tool.readAsStringSync();
     addTearDown(() => tool.writeAsStringSync(original));
     tool.writeAsStringSync('void main() { undefinedWritten(); }\n');
@@ -158,5 +127,5 @@ void main() {
 
     expect(actual.output, contains('undefinedWritten'));
     expect(actual.output, (await analyze()).output);
-  }, timeout: const Timeout(_testTimeout));
+  }, timeout: languageServerTestTimeout);
 }

@@ -32,6 +32,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_code_formatter.dart';
 import 'fake_file_content_reader.dart';
+import 'notifier_container.dart';
 import 'open_project_helper.dart';
 import 'widget_test_support.dart';
 
@@ -197,7 +198,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       PrefKeys.analyzerReview: shown.name,
     });
-    final container = ProviderContainer(
+    final container = testContainer(
       overrides: [
         repeatedSettingsReviewProvider.overrideWith(
           (_) => review ?? Completer<RepeatedSettingsReview?>().future,
@@ -222,7 +223,6 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
     openProjectAt(container, '/p');
     await pumpApp(
       tester,

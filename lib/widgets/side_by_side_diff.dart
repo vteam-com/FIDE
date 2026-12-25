@@ -229,7 +229,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
         return PreviousNextButtons(
           label: reached == 0
               ? count.count(AppStrings.changeNoun)
-              : EditorStrings.positionOf(reached, count),
+              : AppStrings.positionOf(reached, count),
           onPrevious: previous == null ? null : () => _jumpTo(previous),
           onNext: next == null ? null : () => _jumpTo(next),
           previousTooltip: EditorStrings.previousChange,

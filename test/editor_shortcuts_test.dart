@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'editor_test_support.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -38,8 +39,7 @@ void main() {
       ),
     );
     // CodeForge loads its font, which asks for a relayout once loaded
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump();
+    await settleFonts(tester);
     controller.selection = const TextSelection.collapsed(offset: caret);
     await tester.pump();
     return controller;

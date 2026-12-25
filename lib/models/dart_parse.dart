@@ -4,6 +4,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/source/line_info.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 
 /// [content] parsed as Dart in the latest language version, keeping what
 /// parses when the code has errors, as code being edited often does.
@@ -126,6 +127,11 @@ List<Expression> returnedBy(FunctionBody body) {
   body.visitChildren(collector);
   return collector.returned;
 }
+
+/// Whether [node], a member, overrides another, as its `@override` says.
+bool isOverriding(AnnotatedNode node) => node.metadata.any(
+  (annotation) => annotation.name.name == CodeTaxonomy.overrideAnnotation,
+);
 
 /// Whether [node] calls the function [name], on no target, anywhere
 /// within it: a test file calling `testWidgets`.

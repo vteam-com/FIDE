@@ -34,11 +34,8 @@ void main() {
     editor.documents = documents;
   });
 
-  String write(String name, String content) {
-    final path = p.join(project().path, name);
-    File(path).writeAsStringSync(content);
-    return path;
-  }
+  String write(String name, String content) =>
+      writeFile(p.join(project().path, name), content).path;
 
   test('writes the files, reloads them and notifies the save', () async {
     final a = write('a.dart', 'class A {}');

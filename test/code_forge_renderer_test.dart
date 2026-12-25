@@ -4,6 +4,7 @@ import 'package:fide/panels/center/editor/no_hover_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'editor_test_support.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -34,7 +35,6 @@ void main() {
     expect(hover.value, isNull);
 
     // CodeForge loads its font, which asks for a relayout once loaded
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump();
+    await settleFonts(tester);
   });
 }

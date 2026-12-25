@@ -10,6 +10,7 @@ import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/build_fixer.dart';
+import 'package:fide/services/desktop_shell.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/widget_services/command_action_buttons.dart';
 import 'package:fide/widget_services/command_output.dart';
@@ -171,7 +172,9 @@ void main() {
       platform: FlutterPlatform.macos,
       overrides: [
         currentProjectPathProvider.overrideWith((_) => root),
-        buildFixerProvider.overrideWithValue(BuildFixer(runner)),
+        buildFixerProvider.overrideWithValue(
+          BuildFixer(runner, MacDesktopShell(runner)),
+        ),
       ],
     );
     output.onError(

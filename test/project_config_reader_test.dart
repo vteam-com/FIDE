@@ -12,7 +12,7 @@ void main() {
   final project = useTempDir('fide_config_');
 
   void write(String name, String content) =>
-      File(p.join(project().path, name)).writeAsStringSync(content);
+      writeFile(p.join(project().path, name), content);
 
   test('platforms lists only platforms with a project folder', () {
     Directory(p.join(project().path, 'android')).createSync();

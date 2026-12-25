@@ -14,10 +14,7 @@ class DartFixHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
-    final codes = _fix.dartCodes;
-    // No code is every code to `dart fix`: never run it so
-    if (codes.isEmpty) return _nothingToDo(QualityStrings.nothingLeftToFix);
-    final changed = await _fixer.apply(request.projectPath, codes);
+    final changed = await _fixer.apply(request.projectPath, _fix.dartCodes);
     if (changed.isEmpty) return _nothingToDo(QualityStrings.nothingLeftToFix);
     request.onFilesDone?.call(changed, succeeded: true);
     return (
@@ -28,16 +25,4 @@ class DartFixHandler implements QuickFixHandler {
       changedFiles: changed,
     );
   }
-}
-
-/// The codes `dart fix`, run by [fixer], can fix in the project at
-/// [projectPath] now, read from a dry run, less those a fix of their own
-/// claims ([QuickFix.unclaimedAmong]); throws when the dry run fails.
-Future<Set<String>> _unclaimedFixableCodes(
-  DartFixer fixer,
-  String projectPath,
-) async {
-  final fixable = await fixer.fixableCodes(projectPath);
-  if (fixable == null) throw Exception(QualityStrings.dartFixDryRunFailed);
-  return QuickFix.unclaimedAmong(fixable);
 }

@@ -169,7 +169,7 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     ),
     QuickFix.addLintRules: AddLintRulesHandler(
       ref.read(projectMaintenanceServiceProvider).addLintRules,
-      ref.read(dartFixerProvider),
+      ref.read(analyzerFixerProvider),
     ),
     QuickFix.removeDeadPackages: RemoveDeadPackagesHandler(
       // Read when it runs: the notifier works on the open project
@@ -182,7 +182,7 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
   };
 });
 
-/// Provides the [AnalyzerFixer] behind Apply Dart Fixes.
+/// Provides the [AnalyzerFixer] behind Apply Dart Fixes and Add Lint Rules.
 final analyzerFixerProvider = Provider<AnalyzerFixer>(
   (ref) => AnalyzerFixer(
     fixer: ref.read(dartFixerProvider),

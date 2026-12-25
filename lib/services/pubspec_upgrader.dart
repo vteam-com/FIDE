@@ -1,6 +1,6 @@
 import 'package:fide/models/pub_outdated.dart';
 import 'package:fide/models/pubspec.dart';
-import 'package:yaml/yaml.dart';
+import 'package:fide/models/yaml_map.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
 /// Rewrites a pubspec's dependencies, raising constraints to newer
@@ -39,17 +39,8 @@ abstract final class PubspecUpgrader {
   /// the section added when missing, keeping its formatting and comments.
   static String withOverrides(String yaml, Map<String, String> versions) {
     final editor = YamlEditor(yaml);
-    const section = [Pubspec.dependencyOverridesKey];
     for (final MapEntry(key: name, value: version) in versions.entries) {
-      final overrides = editor.parseAt(
-        section,
-        orElse: () => wrapAsYamlNode(null),
-      );
-      if (overrides is YamlMap) {
-        editor.update([...section, name], version);
-      } else {
-        editor.update(section, {name: version});
-      }
+      editor.setIn(Pubspec.dependencyOverridesKey, name, version);
     }
     return editor.toString();
   }

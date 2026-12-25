@@ -10,9 +10,8 @@ import 'package:fide/widget_services/file_action.dart';
 import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
-import 'package:fide/widgets/more_menu_button.dart';
-import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/status_indicator.dart';
+import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,31 +107,21 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
             DetailRow(AppStrings.size, _artifacts.size),
           ],
         ),
+        // A path on disk, as Disk Usage's rows show theirs
         if (location != null)
-          Row(
-            spacing: AppSpacing.tiny,
-            children: [
-              Expanded(
-                child: PathText(
-                  location,
-                  rootPath: widget.projectPath,
-                  selectable: true,
-                  style: AppTextStyle.caption,
-                ),
+          TreeRow.filePath(
+            location,
+            rootPath: widget.projectPath,
+            onContextMenu: (position) => showActionMenu(
+              context,
+              position,
+              FileAction.onDiskMenu(
+                context,
+                ref,
+                location,
+                projectPath: widget.projectPath,
               ),
-              MoreMenuButton(
-                onPressed: (position) => showActionMenu(
-                  context,
-                  position,
-                  FileAction.onDiskMenu(
-                    context,
-                    ref,
-                    location,
-                    projectPath: widget.projectPath,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
       ],
     );

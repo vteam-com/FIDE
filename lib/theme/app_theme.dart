@@ -32,6 +32,13 @@ class AppTheme {
     borderRadius: AppRadius.box,
   );
 
+  /// Every control as drawn, on every platform: no touch target padding
+  /// around a button, a segment or a checkbox, which Material 3
+  /// Expressive's buttons would add whatever the theme's
+  /// [ThemeData.materialTapTargetSize], so every button theme sets it too.
+  static const MaterialTapTargetSize _tapTargetSize =
+      MaterialTapTargetSize.shrinkWrap;
+
   /// The style shared by the filled, outlined and text buttons: Material 3
   /// Expressive's extra small size, the standalone control height, in its
   /// square shape, whose corners close from the large radius to the box's
@@ -44,7 +51,7 @@ class AppTheme {
       EdgeInsets.symmetric(horizontal: AppSpacing.large),
     ),
     iconSize: WidgetStatePropertyAll(AppIconSize.medium),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    tapTargetSize: _tapTargetSize,
     visualDensity: VisualDensity.standard,
   );
 
@@ -74,6 +81,8 @@ class AppTheme {
       textTheme: AppTextStyle.textTheme(base.textTheme),
       // An icon given no size takes the default, not Flutter's 24 px
       iconTheme: base.iconTheme.copyWith(size: AppIconSize.medium),
+      // Segments and checkboxes as drawn, as every button
+      materialTapTargetSize: _tapTargetSize,
       // One shape and height for every labeled button, in Material 3
       // Expressive's style: its shape answering a press, the standalone
       // control height, the body text
@@ -92,6 +101,7 @@ class AppTheme {
       // Icon buttons in Material 3 Expressive's style too: round at rest,
       // their corners closing as they are pressed; each keeps its size
       iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(tapTargetSize: _tapTargetSize),
         variant: StyleVariant.material3Expressive,
       ),
       // Progress in the current Material 3 look: rounded ends, a gap

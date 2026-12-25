@@ -6,7 +6,6 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/commit_message_writer.dart';
 import 'package:fide/widgets/task_button.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -75,29 +74,26 @@ void main() {
   });
 
   testWidgets('the commit message survives switching tabs', (tester) async {
-    final panel = appOf(const GitPanel(projectPath: '/repo'));
-    final otherTab = appOf(const SizedBox());
+    const panel = GitPanel(projectPath: '/repo');
+    const otherTab = SizedBox();
     final container = testContainer(
       overrides: fakeGitOverrides(
         () => GitStatus(staged: ['a.txt'], unstaged: [], untracked: []),
       ),
     );
     openProjectAt(container, '/repo');
-    Widget scoped(Widget child) =>
-        UncontrolledProviderScope(container: container, child: child);
-
-    await tester.pumpWidget(scoped(panel));
+    await pumpApp(tester, panel, container: container);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Draft: kept');
-    await tester.pumpWidget(scoped(otherTab));
-    await tester.pumpWidget(scoped(panel));
+    await pumpApp(tester, otherTab, container: container);
+    await pumpApp(tester, panel, container: container);
     await tester.pumpAndSettle();
 
     expect(find.text('Draft: kept'), findsOneWidget);
 
     // Another project opening drops the first one's draft
     openProjectAt(container, '/other');
-    await tester.pumpWidget(scoped(otherTab));
+    await pumpApp(tester, otherTab, container: container);
     await tester.pump();
     expect(container.read(gitCommitDraftProvider('/repo').exists), isFalse);
     expect(container.read(gitRepoControllerProvider('/repo').exists), isFalse);

@@ -69,9 +69,9 @@ class AnalyzerStrings {
   /// The `Extract` text.
   static const String extract = 'Extract';
 
-  /// The `Moving it would add a Layers issue: {issue}` text, given its values.
+  /// Why a file isn't moved: moving it would add [issue].
   static String movingItWouldAddALayers(String issue) =>
-      'Moving it would add a Layers issue: $issue';
+      AppStrings.wouldAddLayersIssue('Moving it', issue);
 
   /// The `From {movePath} to {target}{value}` text, given its values.
   static String fromMovePathToTargetValue(
@@ -218,9 +218,6 @@ class AnalyzerStrings {
   static String extractedWidgetName(String widgetName) =>
       'Extracted $widgetName';
 
-  /// The `{target} already exists` text, given its values.
-  static String targetAlreadyExists(String target) => '$target already exists';
-
   /// The `{value} files would move to {target}` text, given its values.
   static String valueFilesWouldMoveToTarget(int? value, String target) =>
       '$value files would move to $target';
@@ -337,9 +334,9 @@ class AnalyzerStrings {
   static String pathAlreadyExistsPickAnotherName(String path) =>
       '$path already exists: pick another name';
 
-  /// The `Not fixed: it would add a Layers issue fCheck reports: {m…` text, given its values.
+  /// Why a fix is refused: it would add the Layers issue [message].
   static String notFixedItWouldAddA(String message) =>
-      'Not fixed: it would add a Layers issue fCheck reports: $message';
+      'Not fixed: ${AppStrings.wouldAddLayersIssue('it', message)}';
 
   /// The `Rewriting {files}…` text, given its values.
   static String rewritingFiles(String files) => 'Rewriting $files…';

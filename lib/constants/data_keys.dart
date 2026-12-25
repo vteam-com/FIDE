@@ -19,7 +19,10 @@ class DataKeys {
   /// The `dart analyze` code of a label nothing jumps to.
   static const String unusedLabel = 'unused_label';
 
-  /// The `log` data id.
+  /// The `dart analyze` code of an import nothing uses.
+  static const String unusedImport = 'unused_import';
+
+  /// The `log` data id, also git's `log` command.
   static const String log = 'log';
 
   /// The `name` data id.

@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'project_node_test_support.dart';
 import 'widget_test_support.dart';
 
 /// Folders in the project, each holding [_filesPerFolder] files.
@@ -28,27 +29,13 @@ const int _folderCount = 20;
 const int _filesPerFolder = 50;
 
 /// A loaded project of [_folderCount] folders of [_filesPerFolder] files.
-ProjectNode _project() => ProjectNode(
-  name: 'p',
-  path: '/p',
-  type: ProjectNodeType.directory,
-  children: [
-    for (var folder = 0; folder < _folderCount; folder++)
-      ProjectNode(
-        name: 'dir$folder',
-        path: '/p/dir$folder',
-        type: ProjectNodeType.directory,
-        children: [
-          for (var file = 0; file < _filesPerFolder; file++)
-            ProjectNode(
-              name: 'file${folder}_$file.dart',
-              path: '/p/dir$folder/file${folder}_$file.dart',
-              type: ProjectNodeType.file,
-            ),
-        ],
-      ),
-  ],
-);
+ProjectNode _project() => folderNode('/p', [
+  for (var folder = 0; folder < _folderCount; folder++)
+    folderNode('/p/dir$folder', [
+      for (var file = 0; file < _filesPerFolder; file++)
+        fileNode('/p/dir$folder/file${folder}_$file.dart'),
+    ]),
+]);
 
 /// The imports between three files of [_project]: `file0_0` imports
 /// `file1_0`, which imports `file2_0`.
@@ -275,16 +262,8 @@ void main() {
   });
 
   test('an entry moves into any folder but its own and its descendants', () {
-    final file = ProjectNode(
-      name: 'a.dart',
-      path: '/p/lib/a.dart',
-      type: ProjectNodeType.file,
-    );
-    final folder = ProjectNode(
-      name: 'lib',
-      path: '/p/lib',
-      type: ProjectNodeType.directory,
-    );
+    final file = fileNode('/p/lib/a.dart');
+    final folder = folderNode('/p/lib');
 
     expect(ProjectDropTarget.canMove(file, '/p/lib/widgets'), isTrue);
     expect(ProjectDropTarget.canMove(file, '/p'), isTrue);

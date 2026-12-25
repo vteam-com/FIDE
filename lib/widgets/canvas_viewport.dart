@@ -38,6 +38,13 @@ class CanvasViewport {
   /// Zoom and pan of the graph, for the canvas to follow.
   final CanvasController transformation = CanvasController();
 
+  /// What the view was last framed for ([frameOnce]); null before.
+  Object? _framedFor;
+
+  /// Whether [dispose] ran, so a frame waiting for its moment does
+  /// nothing.
+  bool _isDisposed = false;
+
   /// Size of the graph's view in the last layout.
   Size get size => transformation.viewSize;
 
@@ -52,8 +59,22 @@ class CanvasViewport {
 
   /// Releases the glide and the zoom and pan.
   void dispose() {
+    _isDisposed = true;
     _glide.dispose();
     transformation.dispose();
+  }
+
+  /// Frames the view once for each [key] (a project, a graph, an open
+  /// file…), not after each layout for the same one: [frame] runs after
+  /// the frame, once the view knows its size, given the key framed for
+  /// before, null the first time or when of another type.
+  void frameOnce<K extends Object>(K key, void Function(K? previous) frame) {
+    final previous = _framedFor;
+    if (previous == key) return;
+    _framedFor = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isDisposed) frame(previous is K ? previous : null);
+    });
   }
 
   /// Glides to a graph of [content] size whole, centered, at most at

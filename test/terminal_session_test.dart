@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:fide/providers/terminal_providers.dart';
 import 'package:fide/services/login_shell_environment.dart';
@@ -9,58 +7,10 @@ import 'package:flutter_pty2/flutter_pty2.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Records what is written to the shell.
-class _FakeInput implements PtyInput {
-  final List<String> written = [];
-
-  bool closed = false;
-
-  @override
-  Future<void> flush() async {}
-
-  @override
-  PtyWriteResult tryWrite(Uint8List data) => PtyWriteResult.accepted;
-
-  @override
-  Future<void> write(Uint8List data) async {
-    if (closed) throw StateError('closed');
-    written.add(utf8.decode(data));
-  }
-}
-
-/// A shell whose output the test feeds.
-class _FakePty implements PtySession {
-  _FakePty(this.options);
-
-  final PtySpawnOptions options;
-
-  final StreamController<Uint8List> _output = StreamController();
-
-  @override
-  final _FakeInput input = _FakeInput();
-
-  int kills = 0;
-
-  bool closed = false;
-
-  /// Prints [text] as the shell would.
-  void print(String text) => _output.add(Uint8List.fromList(utf8.encode(text)));
-
-  @override
-  Stream<Uint8List> get output => _output.stream;
-
-  @override
-  void kill() => kills++;
-
-  @override
-  Future<void> close() async => closed = true;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import 'fake_pty.dart';
 
 void main() {
-  late List<_FakePty> spawned;
+  late List<FakePty> spawned;
   late Completer<void> spawning;
   late TerminalSession session;
   late List<String> output;
@@ -71,7 +21,7 @@ void main() {
     session = TerminalSession(
       spawn: (options) async {
         await spawning.future;
-        final pty = _FakePty(options);
+        final pty = FakePty(options);
         spawned.add(pty);
         return pty;
       },

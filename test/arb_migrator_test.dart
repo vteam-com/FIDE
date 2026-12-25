@@ -5,13 +5,13 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/services/arb_migrator.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/l10n_generator.dart';
-import 'package:fide/services/process_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_code_formatter.dart';
 import 'fake_dart_analyzer.dart';
+import 'fake_l10n_generator.dart';
 import 'test_files.dart';
 
 /// `dart analyze` output reporting one error.
@@ -94,22 +94,9 @@ const String _templateArb = '''
 ''';
 
 /// `flutter gen-l10n` writing [generatedFile] each time it runs.
-class _RecordingGenerator extends L10nGenerator {
-  _RecordingGenerator(this.generatedFile)
-    : super(const ProcessRunner(), arb: diskArb);
-
-  /// The file each run writes.
-  final String generatedFile;
-
-  /// How many times the classes were generated.
-  int runs = 0;
-
-  @override
-  Future<void> generateClasses(String projectPath) async {
-    runs++;
-    await File(generatedFile).writeAsString('// generated\n');
-  }
-}
+FakeL10nGenerator _writing(String generatedFile) => FakeL10nGenerator(
+  onGenerate: (_) => File(generatedFile).writeAsString('// generated\n'),
+);
 
 /// `dart analyze` reporting, run after run, the error counts of [counts].
 FakeDartAnalyzer _countingAnalyzer(List<int> counts) =>
@@ -160,7 +147,7 @@ void main() {
   });
 
   test('writes every locale to ARB and moves the hand-written code', () async {
-    final generator = _RecordingGenerator(
+    final generator = _writing(
       fileAt('lib/l10n/app_localizations_de.dart'),
     );
 
@@ -213,7 +200,7 @@ void main() {
     () async {
       final migration = await migratorWith(
         _countingAnalyzer([0, 0]),
-        _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
+        _writing(fileAt('lib/l10n/app_localizations.dart')),
       ).migrate(project().path, syncOf(handWritten: const []));
 
       expect(migration.changedFiles, isEmpty);
@@ -233,7 +220,7 @@ void main() {
     await expectLater(
       migratorWith(
         _countingAnalyzer([1, 2]),
-        _RecordingGenerator(generatedSince),
+        _writing(generatedSince),
       ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(
@@ -274,7 +261,7 @@ class AppLocalizationsFr extends AppLocalizations {
     await expectLater(
       migratorWith(
         analyzer,
-        _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
+        _writing(fileAt('lib/l10n/app_localizations.dart')),
       ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(
@@ -294,7 +281,7 @@ class AppLocalizationsFr extends AppLocalizations {
     await expectLater(
       migratorWith(
         _countingAnalyzer([0, 0]),
-        _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
+        _writing(fileAt('lib/l10n/app_localizations.dart')),
       ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(
@@ -312,7 +299,7 @@ class AppLocalizationsFr extends AppLocalizations {
     await expectLater(
       migratorWith(
         _countingAnalyzer([0, 0]),
-        _RecordingGenerator(fileAt('lib/l10n/app_localizations.dart')),
+        _writing(fileAt('lib/l10n/app_localizations.dart')),
       ).migrate(project().path, syncOf()),
       throwsA(
         isA<Exception>().having(

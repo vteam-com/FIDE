@@ -34,6 +34,10 @@ class ProjectQuality {
           other.score == score &&
           listEquals(other.issues, issues);
 
+  /// The issues as text to share ([QualityIssue.shareTextOf]): what Copy
+  /// Findings copies of the Test tab's Quality view.
+  String get shareText => QualityIssue.shareTextOf(issues);
+
   /// Whether the score is below [AppMetric.maxScore] or a warning or error
   /// was found; information, such as large files, lists without asking.
   bool get needsAttention =>

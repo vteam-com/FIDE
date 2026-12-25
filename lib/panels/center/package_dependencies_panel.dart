@@ -35,9 +35,6 @@ class PackageDependenciesPanel extends ConsumerStatefulWidget {
 class _PackageDependenciesPanelState
     extends ConsumerState<PackageDependenciesPanel>
     with SingleTickerProviderStateMixin {
-  /// The graph last framed, so a new one is framed again once.
-  PackageDependencyGraph? _framed;
-
   /// Zoom and pan of the graph, gliding to its width or to the whole.
   late final CanvasViewport _viewport = CanvasViewport(vsync: this);
 
@@ -95,11 +92,6 @@ class _PackageDependenciesPanelState
   );
 
   /// Fits a [graph] not framed yet to its width, once laid out.
-  void _frameOnce(PackageDependencyGraph graph) {
-    if (graph == _framed) return;
-    _framed = graph;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _viewport.fitWidth(graph.size);
-    });
-  }
+  void _frameOnce(PackageDependencyGraph graph) =>
+      _viewport.frameOnce(graph, (_) => _viewport.fitWidth(graph.size));
 }

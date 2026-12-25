@@ -42,7 +42,8 @@ class PackageHealth {
     final versions = PubListing.releases(listing);
     final current = PubListing.release(listing, package.current);
     final environment =
-        current?[PubListing.pubspecKey]?[Pubspec.environmentKey];
+        PubListing.manifestOf(listing, package.current)?.environment ??
+        const {};
     final tags = [
       for (final tag in score?[_tagsKey] as List? ?? const []) '$tag',
     ];
@@ -57,12 +58,8 @@ class PackageHealth {
             (last, date) => last == null || date.isAfter(last) ? date : last,
           ),
       currentRelease: current == null ? null : _published(current),
-      dartConstraint: environment is Map
-          ? environment[Pubspec.sdkKey] as String?
-          : null,
-      flutterConstraint: environment is Map
-          ? environment[Pubspec.flutterKey] as String?
-          : null,
+      dartConstraint: environment[Pubspec.sdkKey],
+      flutterConstraint: environment[Pubspec.flutterKey],
       grantedPoints: score?[_grantedPointsKey] as int?,
       maxPoints: score?[_maxPointsKey] as int?,
       likes: score?[_likesKey] as int?,

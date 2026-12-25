@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_file_content_reader.dart';
+import 'project_node_test_support.dart';
 import 'test_files.dart';
 
 void main() {
@@ -21,11 +22,7 @@ void main() {
   }
 
   Future<ProjectNode> loadedRoot() async {
-    final root = ProjectNode(
-      name: p.basename(project().path),
-      path: project().path,
-      type: ProjectNodeType.directory,
-    );
+    final root = folderNode(project().path);
     await const ProjectTreeReader().loadTree(root);
     return root;
   }

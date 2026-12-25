@@ -7,6 +7,7 @@ import 'package:fide/services/project_tree_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'project_node_test_support.dart';
 import 'test_files.dart';
 
 void main() {
@@ -39,11 +40,7 @@ void main() {
     }
 
     Future<ProjectNode> loadedRoot() async {
-      final root = ProjectNode(
-        name: p.basename(project().path),
-        path: project().path,
-        type: ProjectNodeType.directory,
-      );
+      final root = folderNode(project().path);
       await const ProjectTreeReader().loadChildren(root);
       return root;
     }

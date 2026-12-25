@@ -127,7 +127,11 @@ enum QuickFix {
     QualityStrings.removeUnusedImports,
     QualityStrings.removesTheImportsDartAnalyze,
     topics: {'unused import', 'unnecessary import', 'duplicate import'},
-    dartCodes: {'unused_import', 'unnecessary_import', 'duplicate_import'},
+    dartCodes: {
+      DataKeys.unusedImport,
+      'unnecessary_import',
+      'duplicate_import',
+    },
   ),
 
   /// Apply the fixes `dart fix` has for the diagnostics `dart analyze`

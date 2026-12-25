@@ -1,26 +1,20 @@
 import 'dart:io';
 
-import 'package:fide/app_bootstrap.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/main.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/file_system_watcher.dart';
-import 'package:fide/services/project_service.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/test_files.dart';
+import 'steps.dart';
 
-/// Polling interval while waiting for the async startup chain.
-const Duration _pollInterval = Duration(milliseconds: 200);
-
-/// Upper bound on polls before the startup wait gives up.
-const int _maxPolls = 100;
+/// Longest the async startup chain may take to show the last file.
+const Duration _startupTimeout = Duration(seconds: 20);
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -42,19 +36,13 @@ void main() {
       PrefKeys.lastOpenedFile: mainDart,
     });
 
-    final container = ProviderContainer(
+    final container = await pumpFide(
+      tester,
       overrides: [
-        projectTreeLoaderProvider.overrideWithValue(loadProjectTreeInline),
         fileSystemWatcherProvider.overrideWith(
           (_) => FileSystemWatcher(watchEnabled: false),
         ),
       ],
-    );
-    addTearDown(container.dispose);
-    await initializeWindowManager();
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(container: container, child: const FIDE()),
     );
 
     // Startup awaits preferences and project loading between frames
@@ -62,9 +50,7 @@ void main() {
       of: find.byKey(const Key('keyMruForFiles')),
       matching: find.text('main.dart'),
     );
-    for (var i = 0; i < _maxPolls && openTab.evaluate().isEmpty; i++) {
-      await tester.pump(_pollInterval);
-    }
+    await waitForWidget(tester, openTab, _startupTimeout, 'last file open');
 
     expect(container.read(currentProjectPathProvider), project.path);
     expect(container.read(mruFoldersProvider).first, project.path);

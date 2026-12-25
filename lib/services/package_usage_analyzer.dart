@@ -43,8 +43,11 @@ class PackageUsageAnalyzer {
     final config = ProjectConfigReader.packageConfigIn(projectPath);
     if (config == null) return null;
     final lib = config.libFolders[package];
-    if (lib == null || config.isSdk('$packageScheme$package/')) return null;
-    final libraries = _PackageLibraries(package, lib);
+    final root = config.roots[package];
+    if (lib == null || root == null || config.isSdkPackage(package)) {
+      return null;
+    }
+    final libraries = _PackageLibraries(package, lib, root);
     final files = <String>[];
     final exported = <String>{};
     final uses = <String, List<SourceLocation>>{};
@@ -158,8 +161,9 @@ class _Library {
 /// The libraries of a package, each parsed once, as the project's files
 /// import them.
 class _PackageLibraries {
-  /// Creates the libraries of [package], whose `lib` folder is [lib].
-  _PackageLibraries(this.package, this.lib) : root = p.dirname(lib);
+  /// Creates the libraries of [package], whose `lib` folder is [lib], in
+  /// its [root] folder.
+  _PackageLibraries(this.package, this.lib, this.root);
 
   /// The package's name.
   final String package;

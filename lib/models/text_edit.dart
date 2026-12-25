@@ -44,9 +44,6 @@ class TextEdit {
   /// The line breaks ending a line and the blank line after it.
   static const int _blankLine = 2;
 
-  /// The line break of a text.
-  static const String _newline = '\n';
-
   /// Number of characters replaced.
   final int length;
 
@@ -71,9 +68,10 @@ class TextEdit {
   TextEdit tidiedIn(String content) {
     final blankBefore =
         offset >= _blankLine &&
-        content[offset - 1] == _newline &&
-        content[offset - _blankLine] == _newline;
-    final blankAfter = end < content.length && content[end] == _newline;
+        content[offset - 1] == TextOffsets.newline &&
+        content[offset - _blankLine] == TextOffsets.newline;
+    final blankAfter =
+        end < content.length && content[end] == TextOffsets.newline;
     return blankBefore && blankAfter
         ? TextEdit(offset, length + 1, replacement)
         : this;

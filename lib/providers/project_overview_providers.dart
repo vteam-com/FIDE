@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
@@ -274,11 +272,9 @@ final untranslatedLocalesProvider = Provider<Map<String, Set<String>>?>((ref) {
 /// counting them never starts the overview's analysis.
 final stringIssueCountProvider = follow(
   projectOverviewProvider,
-  (AsyncValue<ProjectOverview?> overview) =>
-      (overview.value?.code.stringIssues ?? const <QualityIssue>[]).fold(
-        0,
-        (sum, issue) => sum + math.max(issue.findings.length, 1),
-      ),
+  (AsyncValue<ProjectOverview?> overview) => QualityIssue.countedFindings(
+    overview.value?.code.stringIssues ?? const <QualityIssue>[],
+  ),
   none: 0,
 );
 
@@ -296,10 +292,11 @@ final spellingCountProvider = follow(
 /// overview's Worth a look lists; 0 until analyzed, never starting it.
 final _stringAttentionCountProvider = follow(
   projectOverviewProvider,
-  (AsyncValue<ProjectOverview?> overview) =>
-      (overview.value?.code.stringIssues ?? const <QualityIssue>[])
-          .where((issue) => issue.tone.needsAttention)
-          .fold(0, (sum, issue) => sum + math.max(issue.findings.length, 1)),
+  (AsyncValue<ProjectOverview?> overview) => QualityIssue.countedFindings(
+    (overview.value?.code.stringIssues ?? const <QualityIssue>[]).where(
+      (issue) => issue.tone.needsAttention,
+    ),
+  ),
   none: 0,
 );
 

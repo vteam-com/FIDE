@@ -1,7 +1,8 @@
 import 'package:fide/models/project_files.dart';
-import 'package:fide/models/project_node.dart';
 import 'package:fide/models/quick_open_matcher.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'project_node_test_support.dart';
 
 const root = '/p';
 
@@ -9,19 +10,6 @@ const limit = 10;
 
 List<String> rank(List<String> paths, String query) =>
     QuickOpenMatcher.rank(paths, query, rootPath: root, limit: limit);
-
-ProjectNode file(String path) => ProjectNode(
-  name: path.split('/').last,
-  path: path,
-  type: ProjectNodeType.file,
-);
-
-ProjectNode folder(String path, List<ProjectNode> children) => ProjectNode(
-  name: path.split('/').last,
-  path: path,
-  type: ProjectNodeType.directory,
-  children: children,
-);
 
 void main() {
   group('QuickOpenMatcher', () {
@@ -87,12 +75,12 @@ void main() {
 
   group('ProjectFiles', () {
     test('lists files, skipping build output and hidden entries', () {
-      final tree = folder('/p', [
-        folder('/p/.git', [file('/p/.git/HEAD')]),
-        folder('/p/build', [file('/p/build/app')]),
-        folder('/p/lib', [file('/p/lib/main.dart')]),
-        file('/p/.env'),
-        file('/p/pubspec.yaml'),
+      final tree = folderNode('/p', [
+        folderNode('/p/.git', [fileNode('/p/.git/HEAD')]),
+        folderNode('/p/build', [fileNode('/p/build/app')]),
+        folderNode('/p/lib', [fileNode('/p/lib/main.dart')]),
+        fileNode('/p/.env'),
+        fileNode('/p/pubspec.yaml'),
       ]);
       expect(ProjectFiles.under(tree), ['/p/lib/main.dart', '/p/pubspec.yaml']);
     });

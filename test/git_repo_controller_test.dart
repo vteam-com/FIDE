@@ -22,15 +22,8 @@ import 'package:path/path.dart' as path;
 
 import 'fake_process_runner.dart';
 import 'notifier_container.dart';
+import 'git_test_support.dart';
 import 'test_files.dart';
-
-// Runs git in [dir], failing the test on a non-zero exit
-void _git(String dir, List<String> args) {
-  final result = Process.runSync('git', args, workingDirectory: dir);
-  if (result.exitCode != 0) {
-    fail('git ${args.join(' ')} failed: ${result.stderr}');
-  }
-}
 
 /// Counts the repository lookups, each folder a repository's root.
 class _CountingLocations extends GitStatusReader {
@@ -67,7 +60,7 @@ class _CountingChanges extends GitDiffStatsReader {
 ProviderContainer _counting(
   _CountingLocations locations,
   _CountingChanges changes,
-) => ProviderContainer(
+) => testContainer(
   overrides: [
     gitStatusReaderProvider.overrideWithValue(locations),
     gitDiffStatsReaderProvider.overrideWithValue(changes),
@@ -83,18 +76,11 @@ void main() {
   late String file;
 
   setUp(() {
-    _git(repo().path, ['init', '-q']);
-    _git(repo().path, ['config', 'user.email', 'test@example.com']);
-    _git(repo().path, ['config', 'user.name', 'Test']);
+    initGitRepo(repo().path);
     file = path.join(repo().path, 'a.txt');
     File(file).writeAsStringSync('one\n');
-    _git(repo().path, ['add', '.']);
-    _git(repo().path, ['commit', '-q', '-m', 'init']);
-    container = ProviderContainer();
-  });
-
-  tearDown(() {
-    container.dispose();
+    commitAll(repo().path);
+    container = testContainer();
   });
 
   /// The repository's state once loaded, kept alive by a listener.
@@ -169,8 +155,7 @@ void main() {
         ..createSync(recursive: true);
       final changed = File(path.join(lib.path, 'b.dart'))
         ..writeAsStringSync('one\n');
-      _git(repo().path, ['add', '.']);
-      _git(repo().path, ['commit', '-q', '-m', 'example']);
+      commitAll(repo().path, message: 'example');
       changed.writeAsStringSync('two\n');
       final untracked = File(path.join(lib.path, 'c.dart'))
         ..writeAsStringSync('one\ntwo\n');
@@ -266,8 +251,7 @@ void main() {
         for (final tab in files) {
           File(tab).writeAsStringSync('line\n');
         }
-        _git(repo().path, ['add', '.']);
-        _git(repo().path, ['commit', '-q', '-m', 'tabs']);
+        commitAll(repo().path, message: 'tabs');
         final controller = gitRepoControllerProvider(repo().path);
         counting.listen(controller, (_, _) {});
         await counting.read(controller.future);
@@ -328,7 +312,6 @@ void main() {
       final locations = _CountingLocations();
       final changes = _CountingChanges();
       final counting = _counting(locations, changes);
-      addTearDown(counting.dispose);
       final stats = gitDiffStatsProvider('/project/a.dart');
       counting.listen(stats, (_, _) {});
 
@@ -348,7 +331,6 @@ void main() {
       final locations = _CountingLocations();
       final changes = _CountingChanges();
       final counting = _counting(locations, changes);
-      addTearDown(counting.dispose);
       for (final name in ['a.dart', 'b.dart', 'c.dart']) {
         final stats = gitDiffStatsProvider('/project/$name');
         counting.listen(stats, (_, _) {});

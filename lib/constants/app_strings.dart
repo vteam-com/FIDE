@@ -283,21 +283,19 @@ class AppStrings {
       'Delete build/ and .dart_tool/ (flutter clean); the next build '
       'writes them again';
 
-  /// The help [clean] shows in the Run & Debug tab.
-  static const List<String> cleanDetails = [
-    'Runs flutter clean',
-    'Deletes the build/ and .dart_tool/ folders',
-    'Removes generated platform files, such as plugin registrants',
-    'The next build starts from scratch',
-  ];
-
   // Nouns counted with `LocaleNumber.count`, which adds the plural `s`.
 
   /// The `call` noun, as counted: `1 call`.
   static const String callNoun = 'call';
 
+  /// The `channel` noun, as counted: `1 channel`.
+  static const String channelNoun = 'channel';
+
   /// The `class` noun, as counted: `1 class`.
   static const String classNoun = 'class';
+
+  /// The `compile error` noun, as counted: `1 compile error`.
+  static const String compileErrorNoun = 'compile error';
 
   /// The `color` noun, as counted: `1 color`.
   static const String colorNoun = 'color';
@@ -438,58 +436,38 @@ class AppStrings {
   /// The plural of [classNoun], which takes `es`.
   static const String classesNoun = 'classes';
 
-  /// The help [TestStrings.runAllTests] shows.
-  static const List<String> runAllTestsDetails = [
-    'Runs every test under test/, unit tests and widget tests, measuring line and branch coverage',
-    'Writes coverage/lcov.info, which the Coverage views read',
-    'Counts the files of lib no test imports, at 0%',
-    'Reports test failures; coverage is measured even when some fail',
-    'Integration tests (integration_test/) need a device and are not included',
-  ];
+  /// The `commit` noun, as counted: `1 commit`.
+  static const String commitNoun = 'commit';
 
-  /// The help [TestStrings.unitTests] shows.
-  static const List<String> unitTestsDetails = [
-    'Runs the test files under test/ that have no widget tests (no testWidgets)',
-    'Fast execution for pure Dart business logic',
-    'No Flutter rendering or UI dependencies',
-    'Good for TDD and continuous integration',
-    'Typically the largest set of tests',
-  ];
+  /// The `info` noun, as counted: `1 info`, as `dart analyze` names its
+  /// least serious diagnostics.
+  static const String infoNoun = 'info';
 
-  /// The help [TestStrings.widgetTests] shows.
-  static const List<String> widgetTestsDetails = [
-    'Runs the test files under test/ that call testWidgets',
-    'Tests individual widgets and their behavior',
-    'Verifies UI interactions and rendering',
-    'Useful for component testing',
-    'Require test environment setup',
-  ];
+  /// The `part` noun, as counted: `1 part`.
+  static const String partNoun = 'part';
 
-  /// The help [TestStrings.validateTests] shows.
-  static const List<String> validateTestsDetails = [
-    'Validates test organization and naming conventions',
-    'Checks test file locations',
-    'Validates test naming patterns',
-    'Sorts tests into unit and widget tests',
-    'Helps maintain test quality standards',
-  ];
+  /// The `platform` noun, as counted: `1 platform`.
+  static const String platformNoun = 'platform';
 
-  /// The help [RunStrings.run] shows in the Run & Debug tab.
-  static const List<String> runDetails = [
-    'Runs the Flutter application in release mode',
-    'Builds and launches the app',
-    'Uses optimized production binaries',
-    'Hot reload disabled for performance',
-    'Designed for production deployment',
-  ];
+  /// The `role` noun, as counted: `1 role`.
+  static const String roleNoun = 'role';
 
-  /// The help [RunStrings.debug] shows.
-  static const List<String> debugDetails = [
-    'Runs the Flutter application in debug mode',
-    "Each save hot reloads the running app, keeping its state; a change hot reload can't apply restarts it",
-    'Hot Reload and Hot Restart, in the title bar or the Run menu, apply the saved code at once',
-    'Includes debugging tools and assertions',
-  ];
+  /// The `time` noun, as counted: `1 time`.
+  static const String timeNoun = 'time';
+
+  // Words agreeing with a number, picked with `num.choose`.
+
+  /// The pronoun of one thing, as `num.choose` picks it.
+  static const String itPronoun = 'it';
+
+  /// The pronoun of several things, as `num.choose` picks it.
+  static const String themPronoun = 'them';
+
+  /// The verb `be` agreeing with one thing.
+  static const String isVerb = 'is';
+
+  /// The verb `be` agreeing with several things.
+  static const String areVerb = 'are';
 
   /// The `Refresh` text: `RefreshButton`'s tooltip unless it names its check.
   static const String refresh = 'Refresh';
@@ -516,13 +494,6 @@ class AppStrings {
   /// What an ARB file holds, counted.
   static const String translationNoun = 'translation';
 
-  /// The components localization requires.
-  static const List<String> localizationComponents = [
-    'ARB files (translation files in lib/l10n/)',
-    'Generated AppLocalizations class',
-    'Integration in the app widget',
-  ];
-
   /// The `unknown word` noun, as counted.
   static const String unknownWordNoun = 'unknown $wordNoun';
 
@@ -541,8 +512,35 @@ class AppStrings {
   /// The `{label} Panel: Show, Hide` text, given its values.
   static String labelPanelShowHide(String label) => '$label Panel: Show, Hide';
 
-  /// The `Writing {files}…` text, given its values.
-  static String writingFiles(String files) => 'Writing $files…';
+  /// A task's step writing [what], such as `3 files` or one file's path:
+  /// `Writing 3 files…`.
+  static String writing(String what) => 'Writing $what…';
+
+  /// Where a list of places is at: [position] of [count], such as `2 of 5`.
+  static String positionOf(Object position, Object count) =>
+      '$position of $count';
+
+  /// [action] on [name], such as a task's title (`Upgrade intl`) or what
+  /// a failure names (`add German`).
+  static String actionOn(String action, String name) => '$action $name';
+
+  /// A toggle's tooltip: its [name], then whether it [isOn]: `Wrap (ON)`.
+  static String toggleState(String name, {required bool isOn}) =>
+      '$name (${isOn ? 'ON' : 'OFF'})';
+
+  /// Why a file or folder can't be written at [path]: `{path} already
+  /// exists`.
+  static String alreadyExists(String path) => '$path already exists';
+
+  /// The outcome of [what], a command or task such as `Build`, once it
+  /// ended with [exitCode]: `Build failed with exit code 1`.
+  static String failedWithExitCode(String what, int exitCode) =>
+      '$what failed with exit code $exitCode';
+
+  /// Why a change, [change] such as `Moving it`, is refused: it would add
+  /// the Layers issue fCheck reports as [issue].
+  static String wouldAddLayersIssue(String change, String issue) =>
+      '$change would add a Layers issue fCheck reports: $issue';
 
   /// The `analyze the project` text.
   static const String analyzeTheProject = 'analyze the project';
@@ -606,7 +604,7 @@ class AppStrings {
       '$files not loaded by any test run';
 
   /// The `Stop (Esc)` text.
-  static const String stopEsc = 'Stop (Esc)';
+  static const String stopEsc = '$stop ($esc)';
 
   /// The `Install` text.
   static const String install = 'Install';
@@ -670,9 +668,6 @@ class AppStrings {
   /// The `Loading {loadingPath}…` text, given its values.
   static String loadingLoadingPath(String loadingPath) =>
       'Loading $loadingPath…';
-
-  /// The `No project loaded` text.
-  static const String noProjectLoaded = 'No project loaded';
 
   /// The `and` text.
   static const String and = ' and ';

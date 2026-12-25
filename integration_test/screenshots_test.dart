@@ -4,17 +4,12 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:fide/models/folder_view.dart';
-import 'package:fide/app_bootstrap.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/main.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/providers/ai_chat_notifier.dart';
 import 'package:fide/providers/app_providers.dart';
-import 'package:fide/providers/service_providers.dart';
-import 'package:fide/services/project_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as path;
@@ -71,23 +66,8 @@ void main() {
   });
 
   testWidgets('README screenshots', (WidgetTester tester) async {
-    final container = ProviderContainer(
-      overrides: [
-        projectTreeLoaderProvider.overrideWithValue(loadProjectTreeInline),
-      ],
-    );
-
     stepStart('Open $_projectPath');
-    await initializeWindowManager();
-    await tester.pumpWidget(
-      RepaintBoundary(
-        key: _appKey,
-        child: UncontrolledProviderScope(
-          container: container,
-          child: const FIDE(),
-        ),
-      ),
-    );
+    final container = await pumpFide(tester, key: _appKey);
     await settleFor(tester, _analysisTime);
     stepStop();
 

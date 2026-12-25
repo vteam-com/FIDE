@@ -1,7 +1,7 @@
-import 'package:fide/constants/constants.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/widget_services/project_drop_target.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
+import 'package:fide/widgets/tree_row.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -33,20 +33,13 @@ class MovableTreeRow extends StatelessWidget {
     child: Draggable<ProjectNode>(
       data: node,
       maxSimultaneousDrags: 1,
+      // The entry as its row shows it, raised under the pointer
       feedback: Card(
-        child: Padding(
-          padding: AppPadding.compact,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.medium,
-            children: [
-              if (node.isDirectory)
-                FileIconUtils.folder()
-              else
-                FileIconUtils.ofPath(node.path),
-              Text(node.name, style: AppTextStyle.body),
-            ],
-          ),
+        child: TreeRow(
+          icon: node.isDirectory
+              ? FileIconUtils.folder()
+              : FileIconUtils.ofPath(node.path),
+          name: node.name,
         ),
       ),
       child: child,

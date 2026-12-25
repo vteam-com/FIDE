@@ -1,7 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_dependency_graph.dart';
-import 'package:fide/models/package_lists.dart';
 import 'package:fide/models/packages_health.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -35,24 +34,16 @@ class PackagesCard extends ConsumerWidget {
     final heldBack = lists?.heldBack.length ?? 0;
     final health = ref.watch(packageHealthProvider).value;
     final weak = health?.weak.length ?? 0;
-    final dead = ref.watch(deadPackagesProvider).value?.packages.length ?? 0;
+    final dead = lists?.dead.length ?? 0;
     return StatCard(
       icon: LeftPanelTab.packages.icon,
       title: LeftPanelTab.packages.label,
       value: StatCard.text((direct + dev).localized),
       rows: [
         switch (lists) {
-          PackageLists(:final toReview, :final isUrgent)
-              when toReview.isNotEmpty =>
-            StatusIndicator.tone(
-              isUrgent ? StatusTone.error : StatusTone.warning,
-              label: AppStrings.packagesToReview(
-                toReview.length.count(AppStrings.packageNoun),
-              ),
-            ),
-          _? => StatusIndicator.tone(
-            StatusTone.success,
-            label: AppStrings.allUpToDate,
+          final lists? => StatusIndicator.tone(
+            lists.reviewTone,
+            label: lists.reviewFact,
           ),
           _ when updates.hasError => StatusIndicator.tone(
             StatusTone.info,
@@ -68,7 +59,7 @@ class PackagesCard extends ConsumerWidget {
             StatusTone.warning,
             label: PackageStrings.deadPackagesNothingUsesDead(
               dead.count(PackageStrings.deadPackage),
-              dead.choose('it', 'them'),
+              dead.choose(AppStrings.itPronoun, AppStrings.themPronoun),
             ),
           ),
         if (weak > 0)

@@ -1,19 +1,12 @@
-import 'package:fide/models/project_node.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
 import 'package:fide/widget_services/file_action.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'project_node_test_support.dart';
+
 void main() {
-  final file = ProjectNode(
-    name: 'a.dart',
-    path: '/p/a.dart',
-    type: ProjectNodeType.file,
-  );
-  final dir = ProjectNode(
-    name: 'lib',
-    path: '/p/lib',
-    type: ProjectNodeType.directory,
-  );
+  final file = fileNode('/p/a.dart');
+  final dir = folderNode('/p/lib');
 
   test('creation actions are offered only on directories', () {
     expect(NodeAction.values.where((a) => a.appliesTo(dir)), NodeAction.values);

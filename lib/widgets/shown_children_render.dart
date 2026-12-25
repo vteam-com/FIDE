@@ -8,6 +8,14 @@ mixin ShownChildrenRender on RenderBox {
   /// The children painted, hit and read out, in paint order.
   List<RenderBox> get shownChildren;
 
+  /// Puts [child] at [x], centered vertically in this box.
+  void placeCentered(RenderBox child, double x) {
+    (child.parentData! as BoxParentData).offset = Offset(
+      x,
+      Alignment.center.alongOffset((size - child.size) as Offset).dy,
+    );
+  }
+
   /// Paints [shownChildren] in [context], the box being at [offset].
   void paintShown(PaintingContext context, Offset offset) {
     for (final child in shownChildren) {

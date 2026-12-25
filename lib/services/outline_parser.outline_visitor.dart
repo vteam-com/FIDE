@@ -49,9 +49,7 @@ class _OutlineVisitor extends RecursiveAstVisitor<void> {
       node.name.toString(),
       OutlineKind.method,
       node.offset,
-      isOverride: node.metadata.any(
-        (a) => a.name.name == CodeTaxonomy.overrideAnnotation,
-      ),
+      isOverride: isOverriding(node),
     );
     _currentLevel++;
     _addWidgetTree(node.returnType, node.body);

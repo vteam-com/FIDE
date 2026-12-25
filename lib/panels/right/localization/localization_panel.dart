@@ -28,7 +28,6 @@ import 'package:fide/widgets/filter_field.dart';
 import 'package:fide/widgets/locale_badges.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
-import 'package:fide/widgets/row_text_indent.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:fide/widgets/section_title.dart';
 import 'package:fide/widgets/split_pane.dart';
@@ -289,7 +288,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
           LocalizationStrings.localizationPartialIntro,
           style: AppTextStyle.body,
         ),
-        const BulletList(AppStrings.localizationComponents),
+        const BulletList(LocalizationStrings.localizationComponents),
         Text(LocalizationStrings.currentStatus, style: AppTextStyle.body),
 
         // Status checks
@@ -439,28 +438,16 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     String label,
     List<String> malformedFiles,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        StatusIndicator.tone(StatusTone.error, label: label),
-        const SizedBox(height: AppSpacing.tiny),
-        RowTextIndent(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                LocalizationStrings.arbFilesWithInvalidJson,
-                style: StatusTone.error.toned(context),
-              ),
-              const SizedBox(height: AppSpacing.tiny),
-              for (final filePath in malformedFiles)
-                TreeRow.filePath(
-                  filePath,
-                  onTap: () => openFile(ref.read, filePath),
-                ),
-            ],
-          ),
+    return StatusIndicator.tone(
+      StatusTone.error,
+      label: label,
+      details: [
+        Text(
+          LocalizationStrings.arbFilesWithInvalidJson,
+          style: StatusTone.error.toned(context),
         ),
+        for (final filePath in malformedFiles)
+          TreeRow.filePath(filePath, onTap: () => openFile(ref.read, filePath)),
       ],
     );
   }

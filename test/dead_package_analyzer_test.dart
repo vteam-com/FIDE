@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/models/dead_package_issues.dart';
@@ -8,6 +7,7 @@ import 'package:fide/services/pubspec_upgrader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'package_test_support.dart';
 import 'test_files.dart';
 
 /// The pubspec.yaml of the app under test.
@@ -116,20 +116,11 @@ export 'stub.dart' if (dart.library.io) 'package:conditional/io.dart';
         p.join(folder, 'pubspec.yaml'),
         files['pubspec.yaml'] ?? 'name: $name\n',
       );
-      for (final MapEntry(key: path, value: content) in files.entries) {
-        writeFile(p.join(folder, path), content);
-      }
+      writeFiles(folder, files);
     }
-    writeFile(
-      p.join(project, '.dart_tool', 'package_config.json'),
-      jsonEncode({
-        'configVersion': 2,
-        'packages': [
-          for (final name in _packages.keys)
-            {'name': name, 'rootUri': '../../packages/$name'},
-        ],
-      }),
-    );
+    writePackageConfig(project, {
+      for (final name in _packages.keys) name: '../../packages/$name',
+    });
   });
 
   group('DeadPackageAnalyzer', () {

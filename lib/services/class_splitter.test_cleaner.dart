@@ -218,8 +218,10 @@ class _TestCleaner {
     }
     final line = _unit.lineInfo.lineAt(reach.offset);
     throw ClassSplitException(
-      '${p.basename(_unit.path)}:$line reaches into ${_state.name} outside '
-      'a test; check its widget there instead first',
+      QualityStrings.reachesIntoState(
+        '${p.basename(_unit.path)}:$line',
+        '${_state.name}',
+      ),
     );
   }
 

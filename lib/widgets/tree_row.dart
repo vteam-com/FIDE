@@ -41,13 +41,15 @@ class TreeRow extends StatelessWidget {
 
   /// The row of the file at [path], with its icon, shown as its path
   /// relative to [rootPath]: folders dimmed and the file name bold, as
-  /// [PathText] shows every path.
+  /// [PathText] shows every path; its menu button opens [onContextMenu]
+  /// when given, such as the actions of a path on disk.
   TreeRow.filePath(
     String path, {
     Key? key,
     String? rootPath,
     bool highlighted = false,
     VoidCallback? onTap,
+    ValueChanged<Offset>? onContextMenu,
   }) : this(
          key: key,
          icon: FileIconUtils.ofPath(path),
@@ -57,6 +59,8 @@ class TreeRow extends StatelessWidget {
          highlighted: highlighted,
          showPath: true,
          onTap: onTap,
+         showMenuButton: onContextMenu != null,
+         onContextMenu: onContextMenu,
        );
 
   /// Buttons acting on the entry, at the row's end: kept within reach

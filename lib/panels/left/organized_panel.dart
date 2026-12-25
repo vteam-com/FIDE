@@ -11,7 +11,6 @@ import 'package:fide/models/quick_fix.dart';
 import 'package:fide/panels/left/shared_panel_utils.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
-import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/project_categories_provider.dart';
@@ -21,6 +20,7 @@ import 'package:fide/widgets/asset_kind_icon.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/container_counter.dart';
 import 'package:fide/widgets/folder_node.dart';
+import 'package:fide/widgets/lazy_row_reveal.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
@@ -48,31 +48,9 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
   /// is computed.
   ProjectCategories? _categories;
 
-  /// The file last revealed through [organizedRevealPathProvider],
-  /// highlighted until another file is selected.
-  String? _revealedPath;
-
-  /// Marks the row of [_revealedPath], to scroll it into view.
-  final GlobalKey _revealedKey = GlobalKey();
-
-  /// Where a revealed row is scrolled to: the middle of the panel.
-  static const double _revealAlignment = 0.5;
-
   @override
   Widget build(BuildContext context) {
-    ref.listen(selectedFileProvider, (previous, next) {
-      if (previous?.path != next?.path && _revealedPath != null) {
-        setState(() => _revealedPath = null);
-      }
-    });
-    // A file to reveal, asked for while this tab was hidden or just now
-    if (ref.watch(organizedRevealPathProvider) case final path?) {
-      WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
-        if (mounted && ref.read(organizedRevealPathProvider) == path) {
-          _reveal(path);
-        }
-      });
-    }
+    followRevealRequests(organizedRevealPathProvider, _reveal);
     return buildPanelContent();
   }
 
@@ -92,14 +70,14 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
       for (final key in keys) {
         expandedState[key] = true;
       }
-      _revealedPath = path;
+      revealedPath = path;
     });
     WidgetsBinding.instance.addPostFrameCallback((_ /* timeStamp */) {
-      final row = _revealedKey.currentContext;
+      final row = revealedKey.currentContext;
       if (mounted && row != null) {
         Scrollable.ensureVisible(
           row,
-          alignment: _revealAlignment,
+          alignment: lazyRowCentered,
           duration: AppDuration.editorScroll,
         );
       }
@@ -324,9 +302,9 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
       );
     } else {
       final classCount = _categories?.multiClassFiles[node.path];
-      final isRevealed = node.path == _revealedPath;
+      final isRevealed = node.path == revealedPath;
       return FileTreeRow(
-        key: isRevealed ? _revealedKey : null,
+        key: isRevealed ? revealedKey : null,
         isRevealed: isRevealed,
         fileItem: item,
         rootPath: projectRoot!.path,
@@ -339,8 +317,8 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
                 count: classCount,
                 tooltip: EditorStrings.definesItemsExpectedOnePerFile(
                   classCount.count(
-                    'public ${AppStrings.classNoun}',
-                    plural: 'public ${AppStrings.classesNoun}',
+                    AppStrings.publicClassNoun(AppStrings.classNoun),
+                    plural: AppStrings.publicClassNoun(AppStrings.classesNoun),
                   ),
                 ),
               ),

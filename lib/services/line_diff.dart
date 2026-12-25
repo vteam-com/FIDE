@@ -4,6 +4,7 @@ import 'package:diff_match_patch/diff_match_patch.dart';
 import 'package:fide/models/diff_row.dart';
 import 'package:fide/models/diff_type.dart';
 import 'package:fide/models/text_edit.dart';
+import 'package:fide/models/text_offsets.dart';
 import 'package:flutter/painting.dart';
 
 /// Compares two versions of a text line by line, as the side-by-side diff
@@ -51,7 +52,7 @@ abstract final class LineDiff {
     var offset = 0;
     for (final row in rows.take(start)) {
       if (row.newLine.isNotEmpty) {
-        offset += row.newContent.length + _newline.length;
+        offset += row.newContent.length + TextOffsets.newline.length;
       }
     }
     var end = start;
@@ -62,12 +63,12 @@ abstract final class LineDiff {
     final added = [
       for (final row in change)
         if (row.newLine.isNotEmpty) row.newContent,
-    ].join(_newline);
+    ].join(TextOffsets.newline);
     final hasAdded = change.any((row) => row.newLine.isNotEmpty);
     final deleted = [
       for (final row in change)
         if (row.oldLine.isNotEmpty) row.oldContent,
-    ].join(_newline);
+    ].join(TextOffsets.newline);
     final hasDeleted = change.any((row) => row.oldLine.isNotEmpty);
     // An unchanged line follows the change, so its lines end with a break
     final hasLineAfter = end < rows.length;
@@ -78,25 +79,25 @@ abstract final class LineDiff {
     if (hasAdded) {
       // The added lines go with the line break between them and the rest
       if (hasLineAfter) {
-        return TextEdit.remove(offset, addedEnd + _newline.length);
+        return TextEdit.remove(offset, addedEnd + TextOffsets.newline.length);
       }
       return TextEdit.remove(
-        offset == 0 ? 0 : offset - _newline.length,
+        offset == 0 ? 0 : offset - TextOffsets.newline.length,
         addedEnd,
       );
     }
     if (hasLineAfter || offset == 0) {
       return TextEdit.insert(
         offset,
-        hasLineAfter ? '$deleted$_newline' : deleted,
+        hasLineAfter ? '$deleted${TextOffsets.newline}' : deleted,
       );
     }
     // Deleted at the end: written back after the last line's break
-    return TextEdit.insert(offset - _newline.length, '$_newline$deleted');
+    return TextEdit.insert(
+      offset - TextOffsets.newline.length,
+      '${TextOffsets.newline}$deleted',
+    );
   }
-
-  /// The line break the texts are split at.
-  static const String _newline = '\n';
 
   /// Compares [oldText] and [newText] line by line and returns one row per
   /// unchanged, deleted, added or modified line, numbered on each side: a
@@ -104,8 +105,10 @@ abstract final class LineDiff {
   ///
   /// Runs on the calling isolate; [computeLinesInBackground] doesn't.
   static List<DiffRow> computeLines(String oldText, String newText) {
-    final oldLines = oldText.isEmpty ? <String>[] : oldText.split(_newline);
-    final newLines = newText.split(_newline);
+    final oldLines = oldText.isEmpty
+        ? <String>[]
+        : oldText.split(TextOffsets.newline);
+    final newLines = newText.split(TextOffsets.newline);
 
     final diffLines = <DiffRow>[];
     int oldLineNum = 1;

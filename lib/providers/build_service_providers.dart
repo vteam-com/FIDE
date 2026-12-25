@@ -39,7 +39,10 @@ final projectCommandServiceProvider = Provider<ProjectCommandService>(
 
 /// Runs the fixes of the failed builds whose cause code knows.
 final buildFixerProvider = Provider<BuildFixer>(
-  (ref) => BuildFixer(ref.watch(processRunnerProvider)),
+  (ref) => BuildFixer(
+    ref.watch(processRunnerProvider),
+    ref.watch(desktopShellProvider),
+  ),
 );
 
 /// Provides the [FlutterBuildService] that runs build, clean and pod commands.

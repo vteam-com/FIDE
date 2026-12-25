@@ -1,3 +1,4 @@
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_edit.dart';
 
 /// One piece of dead code to remove from a file: a declaration nothing
@@ -21,6 +22,11 @@ class DeadCodeRemoval {
 
   /// Where it is, for the summary: `lib/a.dart:3 _unused`.
   final String where;
+
+  /// The [where] of [name] on 1-based [line] of the file at [path]:
+  /// `lib/a.dart:3 _unused`.
+  static String whereOf(String path, int line, String name) =>
+      '${SourceLocation(path, line)} $name';
 
   /// The edits removing it from its file's text: the declaration, and the
   /// statements and initializers only setting it.

@@ -94,7 +94,7 @@ class ProjectCommandService {
     return [
       result.exitCode == 0
           ? '${command.line} succeeded.'
-          : '${command.line} failed with exit code ${result.exitCode}.',
+          : '${AppStrings.failedWithExitCode(command.line, result.exitCode)}.',
       listed.isEmpty
           ? 'No project file changed.'
           : 'Changed: ${listed.join(', ')}.',

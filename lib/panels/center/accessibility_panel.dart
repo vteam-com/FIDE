@@ -149,7 +149,7 @@ class AccessibilityPanel extends ConsumerWidget {
           ? QualityStrings.theCodeOfLibWrites
           : QualityStrings.theCodeOfLibWritesColors(
               colors.length.count(AppStrings.colorNoun),
-              uses.count('time'),
+              uses.count(AppStrings.timeNoun),
             ),
       child: DetailSection(QualityStrings.mostUsedFirst, [
         for (final color in colors)
@@ -179,7 +179,7 @@ class AccessibilityPanel extends ConsumerWidget {
           ? scheme.origin
           : QualityStrings.originTheCodeSetsRoles(
               scheme.origin,
-              given.length.count('role'),
+              given.length.count(AppStrings.roleNoun),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -14,7 +14,8 @@ class PackageMove {
   final String to;
 
   /// The move as a row tells it: `archive 4.7.1 → 4.8.0`.
-  String get text => '${package.name} ${package.current} → $to';
+  String get text =>
+      '${package.name} ${PubOutdatedPackage.versionMove(package.current, to)}';
 
   /// Whether the move crosses a breaking version.
   bool get isBreaking => SemanticVersion.isBreaking(package.current, to);

@@ -3,34 +3,18 @@ import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  /// A [WidgetRef] over a fresh provider scope.
-  Future<WidgetRef> pumpRef(WidgetTester tester) async {
-    late WidgetRef captured;
-    await tester.pumpWidget(
-      ProviderScope(
-        child: Consumer(
-          builder: (_, ref, _) {
-            captured = ref;
-            return const SizedBox();
-          },
-        ),
-      ),
-    );
-    return captured;
-  }
+import 'widget_test_support.dart';
 
+void main() {
   /// The bottom panel's size after each of [clicks], each one large (an
   /// ⌥-click) or not, from hidden: hide, show or large.
   Future<List<String>> bottomSizes(
     WidgetTester tester,
     List<bool> clicks,
   ) async {
-    final ref = await pumpRef(tester);
+    final (_, ref) = await pumpContext(tester);
     ref.read(bottomPanelVisibleProvider.notifier).set(false);
     return [
       for (final large in clicks)
@@ -68,7 +52,7 @@ void main() {
   testWidgets('the panel a shortcut shows becomes the active one', (
     tester,
   ) async {
-    final ref = await pumpRef(tester);
+    final (_, ref) = await pumpContext(tester);
     ref.read(bottomPanelVisibleProvider.notifier).set(false);
 
     togglePanelVisible(ref.read, SidePanel.bottom);
@@ -84,7 +68,7 @@ void main() {
   testWidgets('hiding the active panel makes the editor area active', (
     tester,
   ) async {
-    final ref = await pumpRef(tester);
+    final (_, ref) = await pumpContext(tester);
     ref.read(rightPanelExpandedProvider.notifier).set(true);
     ref.read(activePanelProvider.notifier).set(SidePanel.right);
 
@@ -95,7 +79,7 @@ void main() {
   });
 
   testWidgets('shows the next tab of each panel, looping', (tester) async {
-    final ref = await pumpRef(tester);
+    final (_, ref) = await pumpContext(tester);
     ref.read(activeLeftPanelTabProvider.notifier).set(LeftPanelTab.values.last);
     ref.read(rightPanelVisibleProvider.notifier).set(false);
 
@@ -108,7 +92,7 @@ void main() {
   });
 
   testWidgets('switching to any tab shows a hidden left panel', (tester) async {
-    final ref = await pumpRef(tester);
+    final (_, ref) = await pumpContext(tester);
     for (final tab in LeftPanelTab.values) {
       ref.read(leftPanelVisibleProvider.notifier).set(false);
 
@@ -120,7 +104,7 @@ void main() {
   });
 
   testWidgets('switching to Search asks it to focus its input', (tester) async {
-    final ref = await pumpRef(tester);
+    final (_, ref) = await pumpContext(tester);
 
     switchLeftPanelTab(ref.read, LeftPanelTab.git);
     expect(ref.read(projectSearchRequestProvider), isNull);

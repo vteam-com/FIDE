@@ -271,7 +271,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
     Uint8List? bytes,
     ({int width, int height})? size,
   ) => [
-    if (size != null) EditorStrings.pixelSize(size.width, size.height),
+    if (size != null) AppStrings.widthHeightPx(size.width, size.height),
     if (bytes != null) bytes.length.readableSize,
   ];
 

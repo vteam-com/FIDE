@@ -66,7 +66,7 @@ class AppIconsPanel extends ConsumerWidget {
               ? QualityStrings.everyPlatformIconChecksOut
               : AppStrings.problemsOnPlatforms(
                   issues.length.count(AppStrings.problemNoun),
-                  review!.brokenPlatformCount.count('platform'),
+                  review!.brokenPlatformCount.count(AppStrings.platformNoun),
                 ),
         ),
         _masterCard(

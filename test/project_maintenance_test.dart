@@ -539,7 +539,7 @@ sdks:
       ).addLintRules(project().path);
 
       expect(added, 'flutter_lints');
-      expect(runner.commands.single, endsWith('pub add --dev flutter_lints'));
+      expect(runner.commands.single, endsWith('pub add dev:flutter_lints'));
       expect(options(), 'include: package:flutter_lints/flutter.yaml\n');
     });
 

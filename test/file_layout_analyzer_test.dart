@@ -55,9 +55,7 @@ void main() {
   /// Writes [files], Dart code by project-relative path, then reviews the
   /// project.
   FileLayoutReview review(Map<String, String> files) {
-    for (final MapEntry(key: path, value: content) in files.entries) {
-      writeFile(p.join(project().path, path), content);
-    }
+    writeFiles(project().path, files);
     return const FileLayoutAnalyzer().analyze(project().path);
   }
 

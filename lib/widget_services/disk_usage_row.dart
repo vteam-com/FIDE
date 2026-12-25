@@ -1,4 +1,5 @@
 import 'package:fide/models/byte_size.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/percent_of.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
@@ -70,7 +71,7 @@ class DiskUsageRow extends ConsumerWidget {
       trailing: [
         FactsLabel.only([
           bytes.readableSize,
-          if (whole != null) '${percentOf(bytes, whole)}%',
+          if (whole != null) percentOf(bytes, whole).percent,
           ...facts,
         ]),
       ],

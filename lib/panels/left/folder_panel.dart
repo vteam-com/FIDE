@@ -45,13 +45,6 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
   /// The name filter under the tree.
   late final TreeFilter _filter = TreeFilter(onChanged: _onFilterChanged);
 
-  /// The file last revealed through [explorerRevealPathProvider],
-  /// highlighted until another file is selected.
-  String? _revealedPath;
-
-  /// Marks the row of [_revealedPath], to scroll it into view.
-  final GlobalKey _revealedKey = GlobalKey();
-
   /// Scrolls the tree, to reveal a row.
   final ScrollController _scrollController = ScrollController();
 
@@ -107,16 +100,16 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
     _filter.clear();
     await _expandTo(path);
     if (!mounted) return;
-    setState(() => _revealedPath = path);
+    setState(() => revealedPath = path);
     _scrollToRevealed();
   }
 
   /// Once the current frame is laid out, scrolls the revealed row into
   /// view, jumping near it first while the tree hasn't built it.
   void _scrollToRevealed() => revealLazyRow(
-    key: _revealedKey,
+    key: revealedKey,
     controller: _scrollController,
-    indexOf: () => _rows.indexWhere((row) => row.node.path == _revealedPath),
+    indexOf: () => _rows.indexWhere((row) => row.node.path == revealedPath),
     rowCount: () => _rows.length,
     isMounted: () => mounted,
     alignment: lazyRowCentered,
@@ -145,24 +138,12 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
 
   @override
   Widget build(BuildContext context) {
-    // Follow the selected file: another file drops the revealed one
+    // Follow the selected file, opening the folders down to it
     ref.listen<FileSystemItem?>(selectedFileProvider, (previous, next) {
       final selected = next?.path;
-      if (previous?.path != selected) {
-        setState(() => _revealedPath = null);
-        if (selected != null) _expandTo(selected);
-      }
+      if (previous?.path != selected && selected != null) _expandTo(selected);
     });
-
-    // A file to reveal, asked for while this tab was hidden or just now
-    if (ref.watch(explorerRevealPathProvider) case final path?) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Several builds may schedule it; the first one handles it
-        if (mounted && ref.read(explorerRevealPathProvider) == path) {
-          _reveal(path);
-        }
-      });
-    }
+    followRevealRequests(explorerRevealPathProvider, _reveal);
 
     // Built whatever the view, so the tree keeps following the project
     final tree = buildPanelContent();
@@ -217,8 +198,8 @@ class _FolderPanelState extends ConsumerState<FolderPanel>
         isExpanded: isExpanded(node),
         // A folder is highlighted when its own name matches
         isFiltered: kept != null && _filter.matches(node),
-        revealedPath: _revealedPath,
-        revealedKey: _revealedKey,
+        revealedPath: revealedPath,
+        revealedKey: revealedKey,
         rootPath: root.path,
         onNodeTapped: toggleOrOpenNode,
         onShowContextMenu: showNodeContextMenu,

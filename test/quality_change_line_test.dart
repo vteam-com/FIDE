@@ -9,6 +9,7 @@ import 'package:fide/widgets/quality_change_line.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
 /// The score before the task.
@@ -25,7 +26,7 @@ final SettableProvider<bool> _busy = settableProvider((_) => false);
 
 /// A container whose quality and its analyses' run are [_score] and
 /// [_busy].
-ProviderContainer _container() => ProviderContainer(
+ProviderContainer _container() => testContainer(
   overrides: [
     projectQualityProvider.overrideWith(
       (ref) => ProjectQuality(score: ref.watch(_score), issues: const []),
@@ -36,7 +37,6 @@ ProviderContainer _container() => ProviderContainer(
 
 /// Pumps the line under [container], comparing with the quality as it is.
 Future<void> _pumpLine(WidgetTester tester, ProviderContainer container) {
-  addTearDown(container.dispose);
   final baseline = QualityBaseline(
     score: container.read(projectQualityProvider)?.score,
     savedRevision: container.read(savedFilesRevisionProvider),

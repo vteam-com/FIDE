@@ -32,10 +32,7 @@ class _PureMethods {
             !member.isGetter &&
             !member.isSetter &&
             !member.isOperator &&
-            !member.metadata.any(
-              (annotation) =>
-                  annotation.name.name == CodeTaxonomy.overrideAnnotation,
-            ) &&
+            !isOverriding(member) &&
             scope.lookup(member.name.lexeme).getter == null &&
             !_InstanceUses.anyIn(member, element))
           member,

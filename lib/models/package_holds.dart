@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/package_hold.dart';
 import 'package:fide/models/package_manifest.dart';
 import 'package:fide/models/pub_outdated.dart';
+import 'package:fide/models/pub_sdk.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/semantic_version.dart';
 import 'package:flutter/foundation.dart';

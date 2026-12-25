@@ -2,6 +2,7 @@ import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/dart_analysis.dart';
+import 'package:fide/models/lsp_severity.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue_index.dart';
 import 'package:fide/models/status_tone.dart';
@@ -30,18 +31,6 @@ class EditorDiagnostics extends ChangeNotifier {
     _code.diagnosticsNotifier.addListener(_keepShown);
     server?.addListener(_onServerChanged);
   }
-
-  /// LSP severity of an error.
-  static const int _errorSeverity = 1;
-
-  /// LSP severity of a hint, for tones that are not a problem.
-  static const int _hintSeverity = 4;
-
-  /// LSP severity of an information.
-  static const int _infoSeverity = 3;
-
-  /// LSP severity of a warning.
-  static const int _warningSeverity = 2;
 
   final CodeForgeController _code;
 
@@ -80,7 +69,7 @@ class EditorDiagnostics extends ChangeNotifier {
       onLine
           .map((diagnostic) => diagnostic.message)
           .join(AppStrings.factSeparator),
-      _toneOf(onLine.first.severity),
+      LspSeverity.of(onLine.first.severity)?.tone ?? StatusTone.neutral,
     );
   }
 
@@ -140,27 +129,11 @@ class EditorDiagnostics extends ChangeNotifier {
             if (finding.location.line <= lineCount)
               _lineDiagnostic(
                 finding.location.line - 1,
-                _severityOf(issue.tone),
+                LspSeverity.ofTone(issue.tone).code,
                 issue.describe(finding),
               ),
     ];
     _code.diagnosticsNotifier.value = _shown;
     notifyListeners();
   }
-
-  /// The LSP severity marking [tone].
-  static int _severityOf(StatusTone tone) => switch (tone) {
-    StatusTone.error => _errorSeverity,
-    StatusTone.warning => _warningSeverity,
-    StatusTone.info => _infoSeverity,
-    StatusTone.success || StatusTone.neutral => _hintSeverity,
-  };
-
-  /// The tone of the LSP [severity].
-  static StatusTone _toneOf(int severity) => switch (severity) {
-    _errorSeverity => StatusTone.error,
-    _warningSeverity => StatusTone.warning,
-    _infoSeverity => StatusTone.info,
-    _ => StatusTone.neutral,
-  };
 }

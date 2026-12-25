@@ -209,25 +209,16 @@ class _RenderPriorityRow extends RenderBox
         height,
       ),
     );
-    if (leading != null) _place(leading, 0);
-    _place(title, leadingWidth);
+    if (leading != null) placeCentered(leading, 0);
+    placeCentered(title, leadingWidth);
     if (shownTrailing != null) {
-      _place(
+      placeCentered(
         shownTrailing,
         _packed
             ? leadingWidth + titleWidth + _spacing
             : size.width - shownTrailing.size.width,
       );
     }
-  }
-
-  /// Puts [child] at [x], centered vertically.
-  void _place(RenderBox child, double x) {
-    final free = (size - child.size) as Offset;
-    (child.parentData! as BoxParentData).offset = Offset(
-      x,
-      Alignment.center.alongOffset(free).dy,
-    );
   }
 
   @override

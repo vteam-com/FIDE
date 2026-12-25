@@ -56,8 +56,7 @@ install(FILES "runner/resources/app_icon.png"
       final anchor = _defaultSize.firstMatch(cleaned);
       if (anchor == null) {
         throw AppIconFixException(
-          'Could not find where the window is set up in $sourcePath; add '
-          'the icon there by hand:\n$_iconCode',
+          QualityStrings.linuxIconByHand(sourcePath, _iconCode),
         );
       }
       writer.text(

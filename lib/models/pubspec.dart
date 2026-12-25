@@ -56,6 +56,9 @@ class Pubspec {
   /// Key of the package version.
   static const String versionKey = 'version';
 
+  /// Key of the package's name.
+  static const String nameKey = 'name';
+
   /// Key telling where the package is published.
   static const String publishToKey = 'publish_to';
 
@@ -86,6 +89,11 @@ class Pubspec {
 
   /// The `dependency_overrides:` section; empty when absent.
   final Map<String, Object?> dependencyOverrides;
+
+  /// The entry declaring the package [name], as a dependency or a dev
+  /// dependency: a constraint, or a map giving its source; null when the
+  /// pubspec declares it in neither section.
+  Object? declared(String name) => dependencies[name] ?? devDependencies[name];
 
   /// Whether the file has a `dependency_overrides:` key, even an empty
   /// one, which in [overridesFileName] replaces the pubspec's.
@@ -151,7 +159,7 @@ class Pubspec {
   factory Pubspec.parse(String content) {
     final map = yamlMapOf(content) ?? YamlMap();
     return Pubspec._(
-      name: map['name']?.toString(),
+      name: map[nameKey]?.toString(),
       version: map[versionKey]?.toString(),
       description: map[descriptionKey]?.toString(),
       dependencies: _section(map[dependenciesKey]),

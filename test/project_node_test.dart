@@ -127,20 +127,13 @@ void main() {
   });
 
   group('loaded tree walks', () {
-    ProjectNode node(String path, [List<ProjectNode>? children]) => ProjectNode(
-      name: path.split('/').last,
-      path: path,
-      type: children == null ? ProjectNodeType.file : ProjectNodeType.directory,
-      children: children,
-    );
-
-    final tree = node('/p', [
-      node('/p/.git', [node('/p/.git/HEAD')]),
-      node('/p/lib', [
-        node('/p/lib/src', [node('/p/lib/src/a.dart')]),
-        node('/p/lib/main.dart'),
+    final tree = folderNode('/p', [
+      folderNode('/p/.git', [fileNode('/p/.git/HEAD')]),
+      folderNode('/p/lib', [
+        folderNode('/p/lib/src', [fileNode('/p/lib/src/a.dart')]),
+        fileNode('/p/lib/main.dart'),
       ]),
-      node('/p/README.md'),
+      fileNode('/p/README.md'),
     ]);
 
     test('files lists the files in tree order, skipping what it is told', () {

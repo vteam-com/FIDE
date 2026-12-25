@@ -8,29 +8,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 
+import 'git_test_support.dart';
+import 'notifier_container.dart';
 import 'test_files.dart';
-
-// Runs git in [dir], failing the test on a non-zero exit
-void _git(String dir, List<String> args) {
-  final result = Process.runSync('git', args, workingDirectory: dir);
-  if (result.exitCode != 0) {
-    fail('git ${args.join(' ')} failed: ${result.stderr}');
-  }
-}
 
 void main() {
   final repo = useTempDir('fide_git_status_');
   late ProviderContainer container;
 
   setUp(() {
-    _git(repo().path, ['init', '-q']);
-    _git(repo().path, ['config', 'user.email', 'test@example.com']);
-    _git(repo().path, ['config', 'user.name', 'Test']);
-    container = ProviderContainer();
-  });
-
-  tearDown(() {
-    container.dispose();
+    initGitRepo(repo().path);
+    container = testContainer();
   });
 
   /// The status of [file] in the project at [project], once its
@@ -48,8 +36,7 @@ void main() {
   test('finds a changed file of a project at the repository root', () async {
     final file = path.join(repo().path, 'lib', 'main.dart');
     writeFile(file, 'one\n');
-    _git(repo().path, ['add', '.']);
-    _git(repo().path, ['commit', '-q', '-m', 'init']);
+    commitAll(repo().path);
     File(file).writeAsStringSync('two\n');
 
     expect(await statusOf(repo().path, file), isNot(GitFileStatus.clean));
@@ -60,8 +47,7 @@ void main() {
     final project = path.join(repo().path, 'apps', 'mobile');
     final file = path.join(project, 'lib', 'main.dart');
     writeFile(file, 'one\n');
-    _git(repo().path, ['add', '.']);
-    _git(repo().path, ['commit', '-q', '-m', 'init']);
+    commitAll(repo().path);
     File(file).writeAsStringSync('two\n');
 
     expect(await statusOf(project, file), isNot(GitFileStatus.clean));

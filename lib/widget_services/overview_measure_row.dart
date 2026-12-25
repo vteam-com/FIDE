@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/providers/overview_navigation.dart';
 import 'package:fide/widgets/badge_status.dart';
@@ -54,6 +55,6 @@ class OverviewMeasureRow extends ConsumerWidget {
     final score = measure.score;
     return score == null
         ? null
-        : BadgeStatus.tone(measure.tone, text: '$score%');
+        : BadgeStatus.tone(measure.tone, text: score.percent);
   }
 }

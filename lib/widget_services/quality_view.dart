@@ -1,10 +1,10 @@
 import 'package:fide/constants/app_strings.dart';
-import 'package:fide/models/output_fix.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widget_services/output_panel.dart';
 import 'package:fide/widget_services/project_quality_card.dart';
 import 'package:fide/widgets/empty_state.dart';
+import 'package:fide/widgets/fix_action.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,10 +41,9 @@ class QualityView extends ConsumerWidget {
                 : analysis.diagnostics.length,
             text: analysis.output,
             fix: switch (analysis.issues) {
-              [final worst, ...] => OutputFix(
+              [final worst, ...] => FixAction(
                 AppStrings.fix,
                 () => IssueRow.showDetails(context, worst),
-                usesAi: false,
               ),
               [] => null,
             },

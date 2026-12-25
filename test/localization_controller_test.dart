@@ -17,6 +17,7 @@ import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
+import 'fake_l10n_generator.dart';
 import 'notifier_container.dart';
 import 'test_files.dart';
 
@@ -98,17 +99,6 @@ class FakeLocalizationSetup extends LocalizationSetup {
   }
 }
 
-/// Generates nothing: runs through [actions].
-class FakeL10nGenerator extends L10nGenerator {
-  const FakeL10nGenerator(this.actions)
-    : super(const ProcessRunner(), arb: diskArb);
-
-  final FakeActions actions;
-
-  @override
-  Future<void> generateClasses(String projectPath) => actions.act();
-}
-
 void main() {
   final project = useTempDir('fide_l10n_ctrl_');
   late FakeActions actions;
@@ -123,7 +113,7 @@ void main() {
       overrides: [
         currentProjectPathProvider.overrideWithValue(projectPath),
         localizationSetupProvider.overrideWithValue(service),
-        l10nGeneratorProvider.overrideWithValue(FakeL10nGenerator(actions)),
+        l10nGeneratorProvider.overrideWithValue(FakeL10nGenerator(onGenerate: (_) => actions.act())),
         arbServiceProvider.overrideWithValue(diskArb),
         openDocumentsProvider.overrideWith(
           () => documents = ReloadRecordingDocuments(),

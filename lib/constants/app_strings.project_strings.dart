@@ -7,6 +7,12 @@ part of 'app_strings.dart';
 class ProjectStrings {
   ProjectStrings._();
 
+  /// What a failed update of FIDE names: `Failed to update: …`.
+  static const String updateVerb = 'update';
+
+  /// What a failed check for a newer FIDE names.
+  static const String checkForNewerVersion = 'check for a newer version';
+
   /// Going to a wizard's next step.
   static const String next = 'Next';
 
@@ -109,6 +115,16 @@ class ProjectStrings {
 
   /// The `Project Creation Error` text.
   static const String projectCreationError = 'Project Creation Error';
+
+  /// Why an update can't be installed: the [asset] downloaded for
+  /// [version] holds no [app].
+  static String updateHoldsNoApp(String asset, Object version, String app) =>
+      '$asset of $version holds no $app';
+
+  /// Why FIDE can't update itself: it can't write in [folder].
+  static String cantWriteToUpdate(String folder) =>
+      "${AppName.short} can't write in $folder: move ${AppName.short} to a "
+      'folder you can write in, then update again';
 
   /// The `{short} {version} is available: update and restart with t…` text, given its values.
   static String appUpdateAvailable(String short, Object version) =>

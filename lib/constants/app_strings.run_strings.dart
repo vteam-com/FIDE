@@ -7,6 +7,31 @@ part of 'app_strings.dart';
 class RunStrings {
   RunStrings._();
 
+  /// The help [RunStrings.run] shows in the Run & Debug tab.
+  static const List<String> runDetails = [
+    'Runs the Flutter application in release mode',
+    'Builds and launches the app',
+    'Uses optimized production binaries',
+    'Hot reload disabled for performance',
+    'Designed for production deployment',
+  ];
+
+  /// The help [RunStrings.debug] shows.
+  static const List<String> debugDetails = [
+    'Runs the Flutter application in debug mode',
+    "Each save hot reloads the running app, keeping its state; a change hot reload can't apply restarts it",
+    'Hot Reload and Hot Restart, in the title bar or the Run menu, apply the saved code at once',
+    'Includes debugging tools and assertions',
+  ];
+
+  /// The help [clean] shows in the Run & Debug tab.
+  static const List<String> cleanDetails = [
+    'Runs flutter clean',
+    'Deletes the build/ and .dart_tool/ folders',
+    'Removes generated platform files, such as plugin registrants',
+    'The next build starts from scratch',
+  ];
+
   /// The last build of a platform never built.
   static const String never = 'Never';
 
@@ -157,7 +182,7 @@ class RunStrings {
 
   /// A build's outcome once it failed with [exitCode].
   static String buildFailedWith(int exitCode) =>
-      'Build failed with exit code $exitCode';
+      AppStrings.failedWithExitCode(build, exitCode);
 
   /// The prefix of a build's error.
   static const String buildError = 'Build error: ';
@@ -170,7 +195,7 @@ class RunStrings {
 
   /// Clean's outcome once it failed with [exitCode].
   static String cleanFailedWith(int exitCode) =>
-      'Clean failed with exit code $exitCode';
+      AppStrings.failedWithExitCode(AppStrings.clean, exitCode);
 
   /// The prefix of Clean's error.
   static const String cleanError = 'Clean error: ';
@@ -186,7 +211,10 @@ class RunStrings {
   /// A run's outcome once it failed with [exitCode], debugged when
   /// [isDebug].
   static String appRunFailedWith(int exitCode, {required bool isDebug}) =>
-      'App ${isDebug ? 'debug' : 'run'} failed with exit code $exitCode';
+      AppStrings.failedWithExitCode(
+        'App ${isDebug ? 'debug' : 'run'}',
+        exitCode,
+      );
 
   /// The prefix of a run's error.
   static const String runError = 'Run error: ';
@@ -222,16 +250,19 @@ class RunStrings {
   /// The first line of a build fix's output, running [fix].
   static String fixingBuild(String fix) => '$fix…';
 
-  /// A build fix's outcome once it succeeded: Open in Xcode tells what to
-  /// do there, the others to run the app again.
-  static String buildFixSucceeded(String fix) => fix == openInXcode
-      ? 'Opened in Xcode: add your Apple account in Xcode › Settings › '
-            'Accounts, then run the app again'
-      : '$fix succeeded: run the app again';
+  /// The outcome of [openInXcode]: what to do there.
+  static const String openedInXcode =
+      'Opened in Xcode: add your Apple account in Xcode › Settings › '
+      'Accounts, then run the app again';
+
+  /// A build fix's outcome once it succeeded, but [openInXcode]'s
+  /// ([openedInXcode]): run the app again.
+  static String buildFixSucceeded(String fix) =>
+      '$fix succeeded: run the app again';
 
   /// A build fix's outcome once it failed with [exitCode].
   static String buildFixFailedWith(String fix, int exitCode) =>
-      '$fix failed with exit code $exitCode';
+      AppStrings.failedWithExitCode(fix, exitCode);
 
   /// The prefix of a build fix's error.
   static const String buildFixError = 'Fix error: ';
@@ -261,7 +292,7 @@ class RunStrings {
   static const String goToFileCommand = 'Go to File…';
 
   /// The File menu's Open File.
-  static const String openFileCommand = 'Open File…';
+  static const String openFileCommand = '${EditorStrings.openFile}…';
 
   /// The File menu's Open Existing Project, wherever offered.
   static const String openProjectCommand = 'Open Existing Project…';
@@ -276,7 +307,10 @@ class RunStrings {
   static String flutterArgumentsFailedWithExitCode(
     String arguments,
     int exitCode,
-  ) => 'Flutter $arguments failed with exit code $exitCode';
+  ) => AppStrings.failedWithExitCode(
+    '${PackageStrings.flutter} $arguments',
+    exitCode,
+  );
 
   /// The `Last build` text.
   static const String lastBuild = 'Last build';
@@ -311,6 +345,15 @@ class RunStrings {
 
   /// The `Android` text.
   static const String android = 'Android';
+
+  /// The `iOS` text.
+  static const String ios = 'iOS';
+
+  /// The `macOS` text.
+  static const String macos = 'macOS';
+
+  /// What a failed terminal start names: `Failed to start the terminal`.
+  static const String startTheTerminal = 'start the terminal';
 
   /// The `Web` text.
   static const String web = 'Web';
@@ -459,9 +502,6 @@ class RunStrings {
   static String indexedNumColorsColors(int numColors) =>
       'Indexed ($numColors colors)';
 
-  /// The `{numChannels} channels` text, given its values.
-  static String numChannelsChannels(int numChannels) => '$numChannels channels';
-
   /// The `No` text.
   static const String no = 'No';
 
@@ -500,12 +540,6 @@ class RunStrings {
   /// The `{localized} of {judged} below WCAG AA` text, given its values.
   static String localizedOfJudgedBelowWcagAa(String localized, String judged) =>
       '$localized of $judged below WCAG AA';
-
-  /// The `{platformsCount} of {valuesCount}` text, given its values.
-  static String platformsCountOfValuesCount(
-    String platformsCount,
-    String valuesCount,
-  ) => '$platformsCount of $valuesCount';
 
   /// The menu entry quitting the app named [appName].
   static String quitApp(String appName) => 'Quit $appName';

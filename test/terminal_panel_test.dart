@@ -1,30 +1,12 @@
-import 'dart:async';
-import 'dart:typed_data';
-
 import 'package:fide/panels/center/terminal_panel.dart';
 import 'package:fide/providers/terminal_providers.dart';
 import 'package:fide/services/terminal_session.dart';
-import 'package:flutter_pty2/flutter_pty2.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xterm/xterm.dart';
 
+import 'fake_pty.dart';
 import 'widget_test_support.dart';
-
-/// A shell that prints nothing and takes any input.
-class _SilentPty implements PtySession {
-  @override
-  Stream<Uint8List> get output => const Stream.empty();
-
-  @override
-  void kill() {}
-
-  @override
-  Future<void> close() async {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 void main() {
   testWidgets('takes the focus when it opens, from the editor holding it', (
@@ -46,7 +28,7 @@ void main() {
       overrides: [
         terminalSessionProvider.overrideWith(
           (ref) => TerminalSession(
-            spawn: (_) async => _SilentPty(),
+            spawn: (options) async => FakePty(options),
             environment: () async => const {},
           ),
         ),

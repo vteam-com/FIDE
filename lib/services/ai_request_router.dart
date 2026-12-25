@@ -48,8 +48,9 @@ class AiRequestRouter {
   /// has an analysis of the current files) or through an agent
   /// [_makeAgent] makes, editing the project [_projectPath] gives, when
   /// the model can call tools; [_catalog] lists every tool the agents may
-  /// offer, [_buildErrors] gives the last build's errors, [_selectedFile]
-  /// the file open in the editor, read with [_reader].
+  /// offer, [_buildErrors] gives the last build's errors and
+  /// [_buildFailure] what code read of them, [_selectedFile] the file open
+  /// in the editor, read with [_reader].
   AiRequestRouter({
     required this._model,
     required this._makeAgent,
@@ -60,13 +61,11 @@ class AiRequestRouter {
     required this._projectPath,
     required this._selectedFile,
     required this._buildErrors,
+    required this._buildFailure,
     this._latest,
   });
 
   static final Logger _logger = Logger('AiRequestRouter');
-
-  /// The reply shown when a review has no project to review.
-  static const String openAProjectToReview = 'Open a project to review it.';
 
   final ChatModel _model;
 
@@ -85,6 +84,8 @@ class AiRequestRouter {
   final FileSystemItem? Function() _selectedFile;
 
   final String Function() _buildErrors;
+
+  final BuildFailure Function() _buildFailure;
 
   /// The overview's analysis of the project's current files, reused by
   /// the reviews analyzing with the same settings.
@@ -119,7 +120,7 @@ class AiRequestRouter {
   }) async {
     final projectPath = _projectPath();
     if (action.isReview && projectPath == null) {
-      say(openAProjectToReview);
+      say(AiStrings.openAProjectToReview);
       return null;
     }
     // Ask AI edits only prompts asking for a change, as code reads them:
@@ -130,10 +131,7 @@ class AiRequestRouter {
     final fixesBuild = action.context == AiContext.buildErrors;
     if (fixesBuild && projectPath != null) {
       // A cause no code change fixes, and code does, needs no model round
-      final failure = BuildFailure.read(
-        _buildErrors(),
-        projectPath: projectPath,
-      );
+      final failure = _buildFailure();
       if (failure.cause case final cause?
           when failure.isFixedByCodeOn(failure.platform)) {
         return AiStrings.aiBuildFixedByCode(cause.reason, cause.fixLabel);

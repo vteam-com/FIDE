@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart';
 import 'package:fide/widgets/shown_children_render.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -122,17 +121,9 @@ class _RenderLeadingCenterRow extends RenderBox
     final shownWidth = center.size.width + (_showsExtra ? extraWidth : 0);
     final free = math.max(0.0, size.width - start - shownWidth);
     final centerX = start + Alignment.center.alongOffset(Offset(free, 0)).dx;
-    _place(leading, 0);
-    _place(center, centerX);
-    if (extra != null) _place(extra, centerX + center.size.width + _spacing);
-  }
-
-  /// Puts [child] at [x], centered vertically.
-  void _place(RenderBox child, double x) {
-    (child.parentData! as BoxParentData).offset = Offset(
-      x,
-      Alignment.center.alongOffset((size - child.size) as Offset).dy,
-    );
+    placeCentered(leading, 0);
+    placeCentered(center, centerX);
+    if (extra != null) placeCentered(extra, centerX + center.size.width + _spacing);
   }
 
   @override

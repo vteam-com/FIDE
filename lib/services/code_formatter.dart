@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/json_map.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/process_runner.dart';
@@ -17,9 +18,6 @@ import 'package:path/path.dart' as p;
 /// use [formatFiles] or [formatAllOrKeep], which run `dart format` once
 /// for all of them rather than once per file.
 class CodeFormatter {
-  /// Indentation used for JSON and ARB files.
-  static const String jsonIndent = '  ';
-
   /// The file types [format] handles, for messages.
   static const String supportedDescription = EditorStrings.dartJsonAndArb;
 

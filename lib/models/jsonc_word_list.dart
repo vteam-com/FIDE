@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fide/models/json_map.dart';
 import 'package:fide/models/text_offsets.dart';
 
 /// A list of words kept under a key of the root object of a JSON file
@@ -12,10 +13,6 @@ class JsoncWordList {
 
   /// The key of the root object holding the list, such as `cSpell.words`.
   final String key;
-
-  /// Indentation of a file whose own can't be told: two spaces, as VS Code
-  /// writes its settings.
-  static const String defaultIndent = '  ';
 
   /// The words of the list in [text]; none when the key is missing.
   List<String> read(String text) => _arrayIn(_tokensOf(text))?.words ?? [];
@@ -36,7 +33,7 @@ class JsoncWordList {
     final array = _arrayIn(tokens);
     final merged = JsoncWordList.merged([...?array?.words, ...words]);
     if (text.trim().isEmpty) {
-      return '{\n${_entry(merged, defaultIndent)}\n}\n';
+      return '{\n${_entry(merged, jsonIndent)}\n}\n';
     }
     final indent = _indentOf(text, tokens);
     if (array != null) {
@@ -84,11 +81,11 @@ class JsoncWordList {
   }
 
   /// The indentation of the root object's first key in [text], one level;
-  /// [defaultIndent] when it has none.
+  /// [jsonIndent] when it has none.
   static String _indentOf(String text, List<_Token> tokens) {
     final first = tokens.length > 1 && tokens[1].isString ? tokens[1] : null;
     final indent = first == null ? '' : TextOffsets.indentOf(text, first.start);
-    return indent.isEmpty ? defaultIndent : indent;
+    return indent.isEmpty ? jsonIndent : indent;
   }
 
   /// The list under [key] of the root object among [tokens]; null when the

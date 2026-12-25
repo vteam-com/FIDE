@@ -7,11 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'widget_test_support.dart';
 
-/// How long each wait for the background diff lasts.
-const Duration _waitStep = Duration(milliseconds: 50);
-
-/// Most waits for the background diff before the test gives up.
-const int _maxWaits = 200;
+/// Longest the background diff may take before the test gives up.
+const Duration _diffWithin = Duration(seconds: 10);
 
 /// [lines] as comparable records.
 List<(String, String, String, String, DiffType)> _rows(List<DiffRow> lines) => [
@@ -69,11 +66,11 @@ void main() {
     expect(find.byType(LoadingPlaceholder), findsOneWidget);
     expect(find.text('line 0'), findsNothing);
 
-    for (var i = 0; i < _maxWaits; i++) {
-      await tester.runAsync(() => Future<void>.delayed(_waitStep));
-      await tester.pump();
-      if (find.byType(LoadingPlaceholder).evaluate().isEmpty) break;
-    }
+    await settle(
+      tester,
+      until: () => find.byType(LoadingPlaceholder).evaluate().isEmpty,
+      within: _diffWithin,
+    );
 
     await tester.pump();
 

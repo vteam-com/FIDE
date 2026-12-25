@@ -29,14 +29,12 @@ void main() {
   /// fCheck's analysis of a localized project holding [files], by path.
   ProjectMetrics analyzed(Map<String, String> files) {
     final project = tempDir('quality_issues_');
-    for (final MapEntry(key: path, value: content) in {
+    writeFiles(project.path, {
       'pubspec.yaml': _pubspec,
       'l10n.yaml': _l10n,
       'lib/l10n/app_en.arb': '{"hello": "Hello"}\n',
       ...files,
-    }.entries) {
-      writeFile('${project.path}/$path', content);
-    }
+    });
     return AnalyzeFolder(project).analyze();
   }
 

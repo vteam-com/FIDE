@@ -40,10 +40,6 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel>
   /// Zoom and pan of the canvas, gliding to the open file.
   late final CanvasViewport _viewport = CanvasViewport(vsync: this);
 
-  /// The project and open file the view was last framed for, so it frames
-  /// once for each, not after each re-analysis.
-  (String, String?)? _framed;
-
   /// The file whose folders were last opened, so closing one of them
   /// sticks while the same file stays open.
   String? _openedFor;
@@ -100,20 +96,14 @@ class _FolderLayersPanelState extends ConsumerState<FolderLayersPanel>
   }
 
   /// Frames [layout] after the frame, once for each project and [file]
-  /// open: around [file], else, for a new project, as wide as the panel.
+  /// open, not after each re-analysis: around [file], else, for a new
+  /// project, as wide as the panel.
   void _frameOnce(ArchitectureLayout layout, String? file) {
     final project = layout.graph.rootPath;
-    final key = (project, file);
-    if (_framed == key) return;
-    final isNewProject = _framed?.$1 != project;
-    _framed = key;
-    // Closing the file keeps the view where it is
-    if (file == null && !isNewProject) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      file == null
-          ? _viewport.fitWidth(layout.size)
-          : _viewport.reveal(layout.nodes[file]);
+    _viewport.frameOnce((project, file), (previous) {
+      if (file != null) return _viewport.reveal(layout.nodes[file]);
+      // Closing the file keeps the view where it is
+      if (previous?.$1 != project) _viewport.fitWidth(layout.size);
     });
   }
 }

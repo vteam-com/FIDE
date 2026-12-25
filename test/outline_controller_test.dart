@@ -36,7 +36,7 @@ void main() {
     path = p.join(folder().path, 'a.dart');
     File(path).writeAsStringSync('class A {\n  void run() {}\n}\n');
     finder = FakeReferenceFinder();
-    container = ProviderContainer(
+    container = testContainer(
       overrides: [
         referenceFinderProvider.overrideWithValue(finder),
         codeFormatterProvider.overrideWithValue(const FakeCodeFormatter()),
@@ -44,10 +44,6 @@ void main() {
     );
     // Keeps the auto-disposed controller alive
     container.listen(outlineControllerProvider(path), (_, _) {});
-  });
-
-  tearDown(() {
-    container.dispose();
   });
 
   OutlineState outline() => container.read(outlineControllerProvider(path));

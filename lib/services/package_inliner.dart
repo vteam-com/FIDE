@@ -63,7 +63,7 @@ class PackageInliner {
     String package,
     BlockingTask task,
   ) async {
-    task.report(PackageStrings.planningTheCopyOfPackage(package));
+    task.report(PackageStrings.planningCopyOf(package));
     final plan = await Isolate.run(() {
       final usage = const PackageUsageAnalyzer().analyze(projectPath, package);
       if (usage == null) {
@@ -91,7 +91,7 @@ class PackageInliner {
     );
     await _writer.write(checked);
     await File(plan.license.key).writeAsString(plan.license.value);
-    task.report(PackageStrings.removingPackageAndRunningFlutterPub(package));
+    task.report(PackageStrings.removingPackage(package));
     try {
       await _maintenance.removeDependencies(projectPath, [package]);
     } on MaintenanceException {

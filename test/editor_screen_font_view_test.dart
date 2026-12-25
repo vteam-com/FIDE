@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/constants/constants.dart';
@@ -7,6 +6,7 @@ import 'package:fide/services/font_file_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'test_files.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -47,12 +47,10 @@ void main() {
   testWidgets('a file that is not a font says so; the toggles still flip', (
     tester,
   ) async {
-    final folder = await tester.runAsync(
-      () => Directory.systemTemp.createTemp('fide_font_view'),
+    final file = writeFile(
+      '${tempDir('fide_font_view').path}/broken.ttf',
+      'not a font',
     );
-    addTearDown(() => folder!.deleteSync(recursive: true));
-    final file = File('${folder!.path}/broken.ttf')
-      ..writeAsStringSync('not a font');
 
     await pumpApp(tester, EditorScreenFontView(filePath: file.path));
     await settle(

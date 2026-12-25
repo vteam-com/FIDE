@@ -13,10 +13,12 @@ class IconWriter {
     try {
       master = img.decodeImage(File(masterPath).readAsBytesSync());
     } on FileSystemException catch (e) {
-      throw AppIconFixException('Cannot read $masterPath: ${e.message}');
+      throw AppIconFixException(
+        QualityStrings.cantReadMaster(masterPath, e.message),
+      );
     }
     if (master == null) {
-      throw AppIconFixException('$masterPath is not an image FIDE can read');
+      throw AppIconFixException(QualityStrings.masterIsNoImage(masterPath));
     }
     final side = master.width < master.height ? master.width : master.height;
     return IconWriter._(

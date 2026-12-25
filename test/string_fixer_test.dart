@@ -7,7 +7,6 @@ import 'package:fide/models/string_review.dart';
 import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/code_review.dart';
-import 'package:fide/services/flutter_sdk.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -22,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'disk_services.dart';
 import 'fake_source_writer.dart';
+import 'resolved_code_helper.dart';
 import 'test_files.dart';
 
 /// Records the fixes planned, in order, in [planned], and answers [apply]
@@ -116,15 +116,7 @@ void main() {
     );
     late ReferenceFinder finder;
 
-    setUp(() {
-      finder = ReferenceFinder(
-        projectPath: project().path,
-        dartSdkPath: () async =>
-            await const FlutterSdk(ProcessRunner()).dartSdkPath() ??
-            (throw const FlutterSdkNotFoundException()),
-      );
-    });
-    tearDown(() => finder.dispose());
+    setUp(() => finder = resolvedCodeOf(project().path));
 
     test('localizing says why a project cannot be localized', () async {
       final rewriter = LocalizeStringsRewriter(localizer);

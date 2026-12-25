@@ -44,9 +44,7 @@ class PackageCascade {
   }) {
     bool pinned(String name, String to) {
       final constraint = SemanticVersion.constraintOf(
-        PackageManifest.constraintOf(
-          pubspec.dependencies[name] ?? pubspec.devDependencies[name],
-        ),
+        PackageManifest.constraintOf(pubspec.declared(name)),
       );
       final version = SemanticVersion.tryParse(to);
       return constraint != null &&

@@ -21,7 +21,7 @@ class NoProjectPlaceholder extends ConsumerWidget {
       );
     }
     return const EmptyState(
-      message: AppStrings.noProjectLoaded,
+      message: AppStrings.noProjectIsOpen,
       icon: Icons.folder_open,
     );
   }

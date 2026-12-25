@@ -1,13 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/class_split_result.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/services/blocking_task.dart';
-import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/class_split_service.dart';
-import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/class_splitter.dart';
 import 'package:fide/services/package_inline_planner.dart';
 import 'package:fide/services/package_inliner.dart';
@@ -17,8 +13,10 @@ import 'package:fide/services/project_maintenance_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'class_split_test_support.dart';
 import 'fake_code_formatter.dart';
 import 'fake_source_writer.dart';
+import 'package_test_support.dart';
 import 'test_files.dart';
 
 /// The stub package's files, by path in its folder.
@@ -75,38 +73,21 @@ class _FakeMaintenance extends ProjectMaintenanceService {
   }
 }
 
-/// Splits `dots.dart` by writing [_splitOut] beside it, unheaded, and
+/// Plans the split of `dots.dart` as [_splitOut] beside it, unheaded, and
 /// throws what [refusals] holds for the other files, by file name.
-class _FakeSplitter extends ClassSplitWriter {
-  _FakeSplitter([this.refusals = const {}])
-    : super(
-        ClassSplitService(() async => '', const FakeCodeFormatter()),
-        (moves, edit) => edit(),
+FakeSplitter _splitter([Map<String, Object> refusals = const {}]) =>
+    FakeSplitter((filePath) {
+      final name = p.basename(filePath);
+      if (refusals[name] case final refusal?) throw refusal;
+      if (name != 'dots.dart') {
+        throw const ClassSplitException('One class already');
+      }
+      final created = p.join(p.dirname(filePath), _splitOut);
+      return ClassSplitResult(
+        files: {created: 'class PainterDots {}\n'},
+        createdFiles: [created],
       );
-
-  final Map<String, Object> refusals;
-
-  /// The files asked to split, by name.
-  final List<String> asked = [];
-
-  @override
-  Future<ClassSplitResult> split({
-    required String projectPath,
-    required String filePath,
-    bool statesOnly = false,
-    AiCancelToken? cancel,
-  }) async {
-    final name = p.basename(filePath);
-    asked.add(name);
-    if (refusals[name] case final refusal?) throw refusal;
-    if (name != 'dots.dart') {
-      throw const ClassSplitException('One class already');
-    }
-    final created = p.join(p.dirname(filePath), _splitOut);
-    writeFile(created, 'class PainterDots {}\n');
-    return ClassSplitResult(files: const {}, createdFiles: [created]);
-  }
-}
+    });
 
 /// Writes as [FakeSourceWriter] does, a folder's Dart files formatted,
 /// recording what it tidied, and throwing [folderFailure], when given,
@@ -156,12 +137,12 @@ void main() {
   /// [splitter] and writing through [writer].
   PackageInliner inliner({
     _FakeMaintenance? maintenance,
-    _FakeSplitter? splitter,
+    FakeSplitter? splitter,
     _RecordingWriter? writer,
   }) => PackageInliner(
     writer ?? _RecordingWriter(),
     maintenance ?? _FakeMaintenance(),
-    splitter ?? _FakeSplitter(),
+    diskSplitWriter(splitter ?? _splitter()),
     (paths) async => reloaded.addAll(paths),
   );
 
@@ -182,18 +163,8 @@ void main() {
       'name: app\ndependencies:\n  dots: ^1.2.0\n',
     );
     writeFile(mainPath, _main);
-    for (final MapEntry(key: path, value: content) in _dots.entries) {
-      writeFile(p.join(root().path, 'dots', path), content);
-    }
-    writeFile(
-      p.join(project, '.dart_tool', 'package_config.json'),
-      jsonEncode({
-        'configVersion': 2,
-        'packages': [
-          {'name': 'dots', 'rootUri': '../../dots'},
-        ],
-      }),
-    );
+    writeFiles(p.join(root().path, 'dots'), _dots);
+    writePackageConfig(project, {'dots': '../../dots'});
   });
 
   test(
@@ -201,7 +172,7 @@ void main() {
     'the imports at it, removes it, then splits and heads the copy',
     () async {
       final maintenance = _FakeMaintenance();
-      final splitter = _FakeSplitter();
+      final splitter = _splitter();
       final writer = _RecordingWriter();
       final running = task();
 
@@ -238,7 +209,7 @@ void main() {
         File(p.join(folder, _splitOut)).readAsStringSync(),
         allOf(startsWith(header), endsWith('class PainterDots {}\n')),
       );
-      expect(splitter.asked, containsAll(['dots.dart', 'options.dart']));
+      expect(splitter.plannedNames, containsAll(['dots.dart', 'options.dart']));
       // The copy fitted to every lint fix, the app's files to their imports'
       expect(writer.tidied[folder], isEmpty);
       expect(writer.tidied[mainPath], {'directives_ordering'});
@@ -252,7 +223,7 @@ void main() {
   ]) {
     test('leaves the files it can not split nor tidy as written, the tidy '
         'failing with a ${failure.runtimeType}', () async {
-      final splitter = _FakeSplitter({
+      final splitter = _splitter({
         'dots.dart': StateError('would not compile'),
         'options.dart': const FileSystemException('moved'),
       });
