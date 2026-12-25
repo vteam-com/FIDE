@@ -1,9 +1,9 @@
 class Fide < Formula
   desc "Flutter IDE with local quality analysis and AI"
   homepage "https://github.com/vteam-com/FIDE"
-  url "https://github.com/vteam-com/FIDE/releases/download/v1.9.0/FIDE-linux.tar.gz"
-  version "1.9.0"
-  sha256 "f4e71aa21c9cb2d812c2328dcd16b040309e3ff76ca9c80f1f61aa546bbd9727"
+  url "https://github.com/vteam-com/FIDE/releases/download/v1.9.4/FIDE-linux.tar.gz"
+  version "1.9.4"
+  sha256 "a16d71b135900a99ce19916c69c0c87dc21f91feb7b987ea53e9eb77d58252d3"
   license "MIT"
 
   depends_on :linux
