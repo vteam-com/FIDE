@@ -14,11 +14,20 @@ const double _centerWidth = 100;
 /// Gap kept between the two.
 const double _spacing = 10;
 
+/// Width of the extra child after the centered one.
+const double _extraWidth = 50;
+
 const Key _leading = Key('leading');
 const Key _center = Key('center');
+const Key _extra = Key('extra');
 
-/// Pumps a row of a [leadingWidth] wide child, then the centered one.
-Future<void> _pumpRow(WidgetTester tester, double leadingWidth) =>
+/// Pumps a row of a [leadingWidth] wide child, then the centered one,
+/// then an extra one when [withExtra].
+Future<void> _pumpRow(
+  WidgetTester tester,
+  double leadingWidth, {
+  bool withExtra = false,
+}) =>
     tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -39,6 +48,13 @@ Future<void> _pumpRow(WidgetTester tester, double leadingWidth) =>
                 width: _centerWidth,
                 height: _rowHeight,
               ),
+              extra: withExtra
+                  ? const SizedBox(
+                      key: _extra,
+                      width: _extraWidth,
+                      height: _rowHeight,
+                    )
+                  : null,
             ),
           ),
         ),
@@ -69,5 +85,38 @@ void main() {
       _rowWidth - _centerWidth - _spacing,
     );
     expect(tester.getTopRight(find.byKey(_center)).dx, _rowWidth);
+  });
+
+  testWidgets('centers the extra child with the centered one while the '
+      'leading one keeps its width', (tester) async {
+    const leadingWidth = 90.0;
+    await _pumpRow(tester, leadingWidth, withExtra: true);
+
+    const start = leadingWidth + _spacing;
+    const shown = _centerWidth + _spacing + _extraWidth;
+    const centerX = start + (_rowWidth - start - shown) / 2;
+    expect(tester.getTopLeft(find.byKey(_center)).dx, centerX);
+    expect(
+      tester.getTopLeft(find.byKey(_extra)).dx,
+      centerX + _centerWidth + _spacing,
+    );
+    expect(tester.getSize(find.byKey(_leading)).width, leadingWidth);
+  });
+
+  testWidgets('hides the extra child before narrowing the leading one', (
+    tester,
+  ) async {
+    // Fits beside the centered child, not beside both
+    const leadingWidth = _rowWidth - _centerWidth - _spacing - _extraWidth;
+    await _pumpRow(tester, leadingWidth, withExtra: true);
+
+    // The centered child alone, midway in the room the leading one leaves
+    const start = leadingWidth + _spacing;
+    expect(tester.getSize(find.byKey(_leading)).width, leadingWidth);
+    expect(
+      tester.getTopLeft(find.byKey(_center)).dx,
+      start + (_rowWidth - start - _centerWidth) / 2,
+    );
+    expect(find.byKey(_extra).hitTestable(), findsNothing);
   });
 }

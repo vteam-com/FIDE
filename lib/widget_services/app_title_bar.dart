@@ -12,6 +12,7 @@ import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_command.dart';
+import 'package:fide/widget_services/debug_target.dart';
 import 'package:fide/widget_services/debug_toolbar.dart';
 import 'package:fide/widget_services/project_icon.dart';
 import 'package:fide/widget_services/quality_score_button.dart';
@@ -41,7 +42,9 @@ import 'package:window_manager/window_manager.dart';
 /// change ([RecentProjectLabel]), and its
 /// quality score ([QualityScoreButton]) beside it, the app menus where the
 /// platform has no native menu bar, the [DebugToolbar] midway between
-/// them and the side panel buttons, which show while a project
+/// them and the side panel buttons, followed by what it targets
+/// ([DebugTarget]) while the project's name keeps its width beside it,
+/// the side panel buttons showing while a project
 /// is open, the update button while a newer FIDE is out, the settings button, and the
 /// window buttons on Linux. While the settings screen shows, it holds only
 /// the button closing it.
@@ -101,6 +104,9 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
                     center: showsWorkspace
                         ? const DebugToolbar()
                         : const SizedBox.shrink(),
+                    // What the toolbar targets hides before the title
+                    // narrows
+                    extra: showsWorkspace ? const DebugTarget() : null,
                   ),
           ),
           if (showsWorkspace) _buildPanelToggleButtons(),

@@ -21,26 +21,23 @@ class QualityScoreButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final quality = ref.watch(projectQualityProvider);
     if (quality == null) return const SizedBox.shrink();
-    return Tooltip(
-      message: quality.summary,
-      child: TextButton(
-        onPressed: () => showProjectQuality(ref.read),
-        style: CompactTextButton.style,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.tiny,
-          children: [
-            if (quality.needsAttention)
-              Icon(
-                AppIcon.lightBulb,
-                key: const Key('keyQualityBulb'),
-                color: StatusTone.warning.readableIn(
-                  Theme.of(context).colorScheme,
-                ),
+    return CompactTextButton.content(
+      tooltip: quality.summary,
+      onPressed: () => showProjectQuality(ref.read),
+      content: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.tiny,
+        children: [
+          if (quality.needsAttention)
+            Icon(
+              AppIcon.lightBulb,
+              key: const Key('keyQualityBulb'),
+              color: StatusTone.warning.readableIn(
+                Theme.of(context).colorScheme,
               ),
-            BadgeStatus.score(quality.score),
-          ],
-        ),
+            ),
+          BadgeStatus.score(quality.score),
+        ],
       ),
     );
   }

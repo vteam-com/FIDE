@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:fide/widgets/shown_children_render.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The parts of a [PriorityRow], the slots of its children.
@@ -105,7 +106,9 @@ class PriorityRow
 /// the title and the widest trailing part that leaves the title its share,
 /// or else the essential one, which the title makes room for.
 class _RenderPriorityRow extends RenderBox
-    with SlottedContainerRenderObjectMixin<PriorityRowSlot, RenderBox> {
+    with
+        SlottedContainerRenderObjectMixin<PriorityRowSlot, RenderBox>,
+        ShownChildrenRender {
   _RenderPriorityRow(this._spacing, this._packed);
 
   /// The clip layer, kept across repaints.
@@ -139,8 +142,8 @@ class _RenderPriorityRow extends RenderBox
 
   RenderBox? get _essential => childForSlot(PriorityRowSlot.essentialTrailing);
 
-  /// The parts painted, hit and read out, in paint order.
-  List<RenderBox> get _shown => [?_leading, _title, ?_shownTrailing];
+  @override
+  List<RenderBox> get shownChildren => [?_leading, _title, ?_shownTrailing];
 
   @override
   void performLayout() {
@@ -197,7 +200,7 @@ class _RenderPriorityRow extends RenderBox
       parentUsesSize: true,
     );
 
-    final height = _shown.map((child) => child.size.height).reduce(math.max);
+    final height = shownChildren.map((child) => child.size.height).reduce(math.max);
     size = constraints.constrain(
       Size(
         leadingWidth +
@@ -277,35 +280,9 @@ class _RenderPriorityRow extends RenderBox
       needsCompositing,
       offset,
       Offset.zero & size,
-      (context, offset) {
-        for (final child in _shown) {
-          context.paintChild(
-            child,
-            offset + (child.parentData! as BoxParentData).offset,
-          );
-        }
-      },
+      paintShown,
       oldLayer: _clipLayer.layer,
     );
-  }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    for (final child in _shown.reversed) {
-      final hit = result.addWithPaintOffset(
-        offset: (child.parentData! as BoxParentData).offset,
-        position: position,
-        hitTest: (result, transformed) =>
-            child.hitTest(result, position: transformed),
-      );
-      if (hit) return true;
-    }
-    return false;
-  }
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    _shown.forEach(visitor);
   }
 
   @override

@@ -315,6 +315,9 @@ class RunStrings {
   /// The `Web` text.
   static const String web = 'Web';
 
+  /// The browser web apps run in, `flutter run -d chrome`'s device.
+  static const String chrome = 'Chrome';
+
   /// The `Linux` text.
   static const String linux = 'Linux';
 

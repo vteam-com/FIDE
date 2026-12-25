@@ -5,8 +5,10 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/debug_readiness_provider.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
+import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/theme/app_theme.dart';
+import 'package:fide/widget_services/debug_target.dart';
 import 'package:fide/widget_services/debug_toolbar.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -40,7 +42,7 @@ final DebugReadiness _ready = DebugReadiness.of(
   analyzeErrors: 0,
 );
 
-/// Pumps the toolbar, nothing debugged, debugging being [readiness];
+/// Pumps the toolbar and what it targets, nothing debugged, debugging being [readiness];
 /// returns its container.
 Future<ProviderContainer> _pumpToolbar(
   WidgetTester tester,
@@ -49,7 +51,12 @@ Future<ProviderContainer> _pumpToolbar(
   SharedPreferences.setMockInitialValues({});
   final container = await pumpApp(
     tester,
-    const Center(child: DebugToolbar()),
+    const Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [DebugToolbar(), DebugTarget()],
+      ),
+    ),
     overrides: [
       debugReadinessProvider.overrideWithValue(readiness),
       debugTargetProvider.overrideWith((_, _) => null),
@@ -76,6 +83,42 @@ void main() {
     );
     expect(_playButton(tester).icon, AppIcon.play);
     expect(find.byTooltip(_ready.tooltip), findsOneWidget);
+  });
+
+  testWidgets('the label names the device and build mode the toolbar '
+      'targets, Chrome for the web', (tester) async {
+    await _pumpToolbar(tester, _ready);
+    expect(find.text('macOS · Debug'), findsOneWidget);
+
+    await _pumpToolbar(
+      tester,
+      DebugReadiness.of(
+        FlutterPlatform.web,
+        isConfigured: true,
+        canBuild: true,
+        cannotBuildReason: '',
+        lastBuildFailed: false,
+        analyzeErrors: 0,
+      ),
+    );
+    expect(find.text('Chrome · Debug'), findsOneWidget);
+  });
+
+  testWidgets('the label opens the left panel on the Run & Debug tab', (
+    tester,
+  ) async {
+    final container = await _pumpToolbar(tester, _ready);
+    container.read(SidePanel.left.visibleProvider.notifier).set(false);
+    container
+        .read(activeLeftPanelTabProvider.notifier)
+        .set(LeftPanelTab.folder);
+
+    await tester.tap(find.text('macOS · Debug'));
+    await tester.pump();
+
+    expect(container.read(SidePanel.left.visibleProvider), isTrue);
+    expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.run);
+    expect(find.byTooltip(LeftPanelTab.run.tooltip), findsOneWidget);
   });
 
   testWidgets('Play is orange and crossed out on a platform the computer '

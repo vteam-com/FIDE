@@ -1,3 +1,4 @@
+import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/refresh_button.dart';
 import 'package:fide/widgets/task_button.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +93,44 @@ void main() {
     );
     await tester.tap(find.text('Pull'));
     expect(runs, 1);
+  });
+
+  testWidgets('labeled, it keeps its label while running, its icon the red '
+      'Stop, which stops the task', (tester) async {
+    var runs = 0;
+    var stops = 0;
+    await pump(
+      tester,
+      TaskButton(
+        icon: Icons.build,
+        label: 'Build',
+        tooltip: 'Build the app',
+        stopTooltip: 'Stop Build',
+        running: true,
+        onRun: () => runs++,
+        onStop: () => stops++,
+      ),
+    );
+
+    expect(find.text('Build'), findsOneWidget);
+    expect(find.byIcon(Icons.build), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(FilledButton),
+        matching: find.byIcon(AppIcon.stop),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(FilledButton), matching: ring),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Stop Build'), findsOneWidget);
+
+    await tester.tap(find.text('Build'));
+
+    expect(stops, 1);
+    expect(runs, 0);
   });
 
   testWidgets('running, a ring spins around Stop', (tester) async {

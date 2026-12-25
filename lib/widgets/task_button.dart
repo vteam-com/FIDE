@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/task_ring.dart';
@@ -20,7 +21,8 @@ import 'package:material_ui/material_ui.dart';
 /// Given a [label], where the row has room for it, it reads as a tonal (or
 /// filled, when [prominent]) button of [icon] and [label], the ring
 /// spinning around its icon, for tasks whose glyphs alone look alike,
-/// such as Pull and Push.
+/// such as Pull and Push; it keeps its [label] while running, its icon
+/// turning into the red Stop, so the user still sees which task runs.
 class TaskButton extends StatelessWidget {
   /// Creates the button starting the task with [onRun] and stopping it
   /// with [onStop].
@@ -80,9 +82,7 @@ class TaskButton extends StatelessWidget {
     );
     final onStop = this.onStop;
     final label = this.label;
-    if (label != null && !(running && onStop != null)) {
-      return _buildLabeled(label);
-    }
+    if (label != null) return _buildLabeled(label);
     final button = running && onStop != null
         ? CompactIconButton(
             icon: AppIcon.stop,
@@ -106,19 +106,45 @@ class TaskButton extends StatelessWidget {
     );
   }
 
-  /// The button showing [label] after [icon], the ring around the icon.
+  /// The button showing [label] after [icon], the ring around the icon;
+  /// while running, [label] after the red Stop when it can stop.
   Widget _buildLabeled(String label) {
+    final onStop = this.onStop;
+    final stops = running && onStop != null;
     return Tooltip(
-      message: tooltip,
+      message: stops ? stopTooltip : tooltip,
       // Both constructors take the same arguments
       child: (prominent ? FilledButton.icon : FilledButton.tonalIcon)(
-        onPressed: running ? null : onRun,
+        onPressed: stops ? onStop : (running ? null : onRun),
         icon: TaskRing(
           size: AppIconSize.large,
           spinning: running && !live,
-          child: Icon(icon, size: AppIconSize.medium),
+          child: stops
+              ? const _StopDisc()
+              : Icon(icon, size: AppIconSize.medium),
         ),
         label: Text(label),
+      ),
+    );
+  }
+}
+
+/// The red Stop inside a labeled [TaskButton] while its task runs: the
+/// icon-only button's filled circle, at the size of the glyph it replaces.
+class _StopDisc extends StatelessWidget {
+  const _StopDisc();
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = StatusTone.error.color;
+    return Container(
+      width: AppIconSize.medium,
+      height: AppIconSize.medium,
+      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+      child: Icon(
+        AppIcon.stop,
+        size: AppIconSize.small,
+        color: AppTheme.onFill(fill),
       ),
     );
   }

@@ -11,24 +11,25 @@ class CompactTextButton extends StatelessWidget {
   /// Creates the button labelled [label].
   const CompactTextButton({
     super.key,
-    required this.label,
+    required String this.label,
     required this.onPressed,
     this.icon,
     this.tooltip,
-  });
+  }) : content = null;
 
-  /// Glyph before [label]; none when null.
-  final IconData? icon;
+  /// Creates the button showing [content] rather than a label, such as
+  /// the title bar's quality score with its badge, or what its debug
+  /// toolbar targets.
+  const CompactTextButton.content({
+    super.key,
+    required Widget this.content,
+    required this.onPressed,
+    this.tooltip,
+  }) : label = null,
+       icon = null;
 
-  /// The button text.
-  final String label;
-
-  /// Called when pressed; the button is disabled when null.
-  final VoidCallback? onPressed;
-
-  /// The look of every compact text button, for one showing more than a
-  /// label, such as the title bar's quality score with its badge.
-  static final ButtonStyle style = TextButton.styleFrom(
+  /// The look of every compact text button.
+  static final ButtonStyle _style = TextButton.styleFrom(
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.tiny),
     minimumSize: const Size(
       AppSize.compactTextButtonMinWidth,
@@ -38,12 +39,25 @@ class CompactTextButton extends StatelessWidget {
     textStyle: AppTextStyle.caption,
   );
 
+  /// What the button shows in place of [label]; none when null.
+  final Widget? content;
+
+  /// Glyph before [label]; none when null.
+  final IconData? icon;
+
+  /// The button text, unless it shows [content].
+  final String? label;
+
+  /// Called when pressed; the button is disabled when null.
+  final VoidCallback? onPressed;
+
   /// Shown while the pointer is over the button; none when null.
   final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final icon = this.icon;
+    final label = this.label ?? '';
     if (icon != null && IconOnlyLabels.of(context)) {
       return CompactIconButton(
         icon: icon,
@@ -53,10 +67,14 @@ class CompactTextButton extends StatelessWidget {
       );
     }
     final button = icon == null
-        ? TextButton(onPressed: onPressed, style: style, child: Text(label))
+        ? TextButton(
+            onPressed: onPressed,
+            style: _style,
+            child: content ?? Text(label),
+          )
         : TextButton.icon(
             onPressed: onPressed,
-            style: style,
+            style: _style,
             icon: Icon(icon, size: AppIconSize.small),
             label: Text(label),
           );

@@ -58,6 +58,11 @@ enum FlutterPlatform {
   /// Device id passed to `flutter run -d`.
   final String deviceTarget;
 
+  /// The device [deviceTarget] runs the app on, as named: Chrome for the
+  /// web, the platform's own name elsewhere (the computer itself on the
+  /// desktop, the first device found on Android and iOS).
+  String get deviceName => this == web ? RunStrings.chrome : displayName;
+
   /// Whether [host], the desktop platform the IDE runs on (null for an
   /// unknown OS), can build this platform: web and Android build anywhere,
   /// iOS needs macOS, and desktop targets need their own OS.

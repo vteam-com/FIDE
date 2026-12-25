@@ -21,7 +21,7 @@ import 'package:material_ui/material_ui.dart';
 /// ([RunActions.startDebugging]): a filled circle, green when
 /// [debugReadinessProvider] knows no problem, orange when it knows one,
 /// its Play crossed out when the run can't start, its tooltip telling
-/// which.
+/// which. `DebugTarget` tells, after it, what it targets.
 class DebugToolbar extends ConsumerWidget {
   /// Creates the toolbar.
   const DebugToolbar({super.key});
