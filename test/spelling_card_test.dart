@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/spelling_finding.dart';
 import 'package:fide/models/spelling_report.dart';
@@ -88,6 +89,27 @@ void main() {
     await mouse.moveTo(Offset.zero);
     await tester.pump();
     expect(fillOf(tester, 'landsacpe'), Colors.transparent);
+  });
+
+  testWidgets('Rename asks for the new name, filled with the word itself', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.byIcon(AppIcon.fix), findsNothing);
+
+    await tester.tap(
+      find.byTooltip(EditorStrings.renameAction).hitTestable().first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(EditorStrings.renameName('landsacpe')), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).controller!.text,
+      'landsacpe',
+    );
+
+    await tester.tap(find.text(AppStrings.cancel));
+    await tester.pumpAndSettle();
+    expect(find.text(EditorStrings.renameName('landsacpe')), findsNothing);
   });
 
   testWidgets('a word and each of its places offer Ignore in Code', (

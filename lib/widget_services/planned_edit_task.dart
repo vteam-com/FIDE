@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A task changing the project's files from a card or a view, such as
-/// Fix Word or Ignore in Coverage: run in its [BlockingTaskDialog], then
+/// a word's Rename or Ignore in Coverage: run in its [BlockingTaskDialog], then
 /// the analysis it changes read again and its outcome shown in the
 /// dialog, with Close.
 abstract final class PlannedEditTask {

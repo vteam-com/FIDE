@@ -160,10 +160,6 @@ class AppMetric {
   /// in characters; shorter ones match too much to find anything.
   static const int aiSearchTermMinChars = 3;
 
-  /// Edits (insertions, deletions, substitutions or swaps) a word may be
-  /// from a known word and still be suggested as its correction.
-  static const int spellingMaxSuggestionDistance = 2;
-
   /// Shortest word the spelling check looks at, in characters.
   static const int spellingMinWordChars = 3;
 

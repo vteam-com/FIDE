@@ -16,6 +16,7 @@ import 'package:fide/services/cspell_words.dart';
 import 'package:fide/services/spelling_ignores.dart';
 import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widget_services/planned_edit_task.dart';
+import 'package:fide/widget_services/rename_prompt.dart';
 import 'package:fide/widgets/badge_status.dart';
 import 'package:fide/widgets/choice_buttons.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
@@ -50,7 +51,7 @@ typedef _WordPlaces = ({
 /// and the files they are in, a sort and a filter applied as it is typed
 /// and Open Word List, then the unknown words in an App box and a Tests
 /// box (the words only the tests write), each with Accept All and Ignore
-/// of its words shown, each word with Fix Word, Accept Word to list it as right
+/// of its words shown, each word with Rename, Accept Word to list it as right
 /// in the project's cSpell word list ([CspellWords], shared with VS
 /// Code), Ignore in Code to leave its places alone with an
 /// `// ignore: fcheck_spelling` comment, as dummy data in a test is, and
@@ -134,34 +135,27 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     super.dispose();
   }
 
-  /// Asks for the correct spelling of [word], [suggestion] given, and
-  /// replaces every whole occurrence of it in the project's Dart files,
-  /// their unsaved edits saved first, Cancel checked before writing.
-  Future<void> _fix(String word, String? suggestion) async {
-    final correct = await MessageBox.promptForText(
-      context,
-      title: LocalizationStrings.fixWord,
-      labelText: LocalizationStrings.correctSpelling,
-      hintText: LocalizationStrings.correctSpellingOf(word),
-      confirmLabel: AppStrings.fix,
-      initialText: suggestion ?? word,
-    );
-    final replacement = correct?.trim() ?? '';
-    if (!mounted || replacement.isEmpty || replacement == word) return;
+  /// Asks for the new name of [word], in the editor's Rename prompt
+  /// filled with [word] itself, and writes it in place of every whole
+  /// occurrence of it in the project's Dart files, their unsaved edits
+  /// saved first, Cancel checked before writing.
+  Future<void> _rename(String word) async {
+    final newName = await RenamePrompt.ask(context, name: word);
+    if (newName == null || !mounted) return;
     final root = widget.spelling.rootPath;
     await PlannedEditTask.run(
       context,
       ref,
-      title: LocalizationStrings.fixWord,
-      step: LocalizationStrings.fixingWord(word),
+      title: EditorStrings.renameName(word),
       refreshed: spellingProvider,
       run: (task) => ref
           .read(plannedEditsProvider)
           .apply(
             task: task,
-            () => ref.read(spellingFixerProvider).plan(root, word, replacement),
-            done: (written) => LocalizationStrings.fixedWordIn(
+            () => ref.read(spellingFixerProvider).plan(root, word, newName),
+            done: (written) => EditorStrings.renamedNameToNewNameInFiles(
               word,
+              newName,
               written.length.count(AppStrings.fileNoun),
             ),
           ),
@@ -413,7 +407,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       );
 
   /// [word] and how often it is written, toggling the rows of its
-  /// [places], with Fix Word, Accept Word and Ignore in Code, which each
+  /// [places], with Rename, Accept Word and Ignore in Code, which each
   /// place in a Dart file offers too.
   Widget _branchOf(String word, List<SpellingFinding> places) {
     final root = widget.spelling.rootPath;
@@ -425,9 +419,9 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
       onToggle: () => setState(() => _expanded.toggle(word)),
       actions: [
         CompactIconButton(
-          icon: AppIcon.fix,
-          tooltip: LocalizationStrings.fixWord,
-          onPressed: () => _fix(word, places.first.suggestion),
+          icon: RenamePrompt.icon,
+          tooltip: EditorStrings.renameAction,
+          onPressed: () => _rename(word),
         ),
         CompactIconButton(
           icon: AppIcon.accept,

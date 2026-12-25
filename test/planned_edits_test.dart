@@ -40,7 +40,7 @@ void main() {
     );
   });
 
-  test('Fix Word keeps the unsaved edits of an open file', () async {
+  test("a word's Rename keeps the unsaved edits of an open file", () async {
     final outcome = await edits.apply(
       () => const SpellingFixer().plan(project().path, 'avaiable', 'available'),
       done: (written) => 'Fixed ${written.length}',

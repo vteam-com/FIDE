@@ -21,7 +21,6 @@ void main() {
 
     expect(report.findings.map((finding) => finding.word), ['landsacpe']);
     expect(report.findings.single.location.line, 2);
-    expect(report.findings.single.suggestion, 'landscape');
     expect(report.score, lessThan(AppMetric.maxScore));
   });
 
@@ -169,11 +168,11 @@ void main() {
     write('lib/b.dart', '// another landsacpe\n');
     final second = await analyzer.analyzeOffThread(project().path);
 
-    expect(first.findings.single.suggestion, 'landscape');
+    expect(first.findings.single.word, 'landsacpe');
     expect(second.findings, hasLength(2));
     expect(
-      second.findings.map((finding) => finding.suggestion),
-      everyElement('landscape'),
+      second.findings.map((finding) => finding.word),
+      everyElement('landsacpe'),
     );
     expect(second.score, analyzer.analyze(project().path).score);
   });

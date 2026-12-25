@@ -1,11 +1,10 @@
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/spelling_finding.dart';
-import 'package:fide/services/spelling_suggester.dart';
 
 /// Finds the words of Dart text that no known word matches, splitting
 /// names such as `adaptiveLandscape` and `adaptive_landscape` into their
-/// words first, and suggests the closest known word for each.
+/// words first.
 class SpellingChecker {
   /// Programming terms that are no English word, lowercase; Dart's
   /// keywords are known apart, and a project's own words go in its cSpell
@@ -229,7 +228,7 @@ class SpellingChecker {
   );
 
   /// The keys and certificates [text] holds in PEM armor, as ranges of
-  /// offsets, which the check and Fix Word leave alone.
+  /// offsets, which the check and Rename leave alone.
   static Iterable<Match> pemBlocksIn(String text) => _pemBlock.allMatches(text);
 
   /// [text] with its keys and certificates in PEM armor blanked, their
@@ -253,16 +252,13 @@ class SpellingChecker {
   /// The words a match of [known] is taken from, lowercase.
   final Set<String> known;
 
-  /// Suggests the closest known word of each unknown word checked.
-  late final SpellingSuggester _suggester = SpellingSuggester(known);
-
   /// Creates a checker matching words against [known], lowercase.
   SpellingChecker(this.known);
 
   /// The unknown words of [text], the file at [path]: each word of each
   /// name at least [AppMetric.spellingMinWordChars] long that no known
-  /// word matches, escapes and numbers left out, with its line and the
-  /// closest known word; the names in [external], which the project calls
+  /// word matches, escapes and numbers left out, with its line; the names
+  /// in [external], which the project calls
   /// into but can't rename, the 1-based lines of [skipped], and the words
   /// written with a letter outside English's alphabet (`Português`,
   /// `Français`), another language's, are not checked, nor the keys and
@@ -303,7 +299,6 @@ class SpellingChecker {
             SpellingFinding(
               location: SourceLocation(path, index + 1),
               word: lower,
-              suggestion: _suggester.nearest(lower),
             ),
           );
         }

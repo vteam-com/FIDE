@@ -35,14 +35,13 @@ void main() {
     expect(result.checked, 4);
   });
 
-  test('flags an unknown word with its line and the nearest known word', () {
+  test('flags an unknown word with its line', () {
     final result = checker.check('a.dart', 'widget\n\n// testx');
 
     expect(result.findings, hasLength(1));
     final finding = result.findings.single;
     expect(finding.word, 'testx');
     expect(finding.location.line, 3);
-    expect(finding.suggestion, 'test');
   });
 
   test('escapes and numbers are no words, their neighbours still are', () {
@@ -52,18 +51,6 @@ void main() {
     );
 
     expect(result.findings.map((finding) => finding.word), ['landsacpe']);
-  });
-
-  test('a swap of two letters is one edit away', () {
-    final result = checker.check('a.dart', 'landsacpe');
-
-    expect(result.findings.single.suggestion, 'landscape');
-  });
-
-  test('a word no known word is near has no suggestion', () {
-    final result = checker.check('a.dart', 'zzqqxxvv');
-
-    expect(result.findings.single.suggestion, isNull);
   });
 
   test('short words are not checked', () {

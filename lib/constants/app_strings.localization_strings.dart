@@ -25,9 +25,6 @@ class LocalizationStrings {
   static const String repeatedDataIds =
       'Data ids written in several places: name each once, so a typo in one copy can\'t break the code.';
 
-  /// The `Fix Word` text.
-  static const String fixWord = 'Fix Word';
-
   /// The `Grouped by how the code uses each string, shown under it. FIDE fixes the checked strings at once; the AI fixes the others. Open a string to check it in the code.` text.
   static const String stringReviewIntro =
       'Grouped by how the code uses each string, shown under it. FIDE fixes the checked strings at once; the AI fixes the others. Open a string to check it in the code.';
@@ -274,19 +271,6 @@ class LocalizationStrings {
   static String acceptedWordsIn(String words, String file) =>
       'Accepted $words in $file';
 
-  /// Fix Word's prompt label.
-  static const String correctSpelling = 'Correct spelling';
-
-  /// Fix Word's prompt hint for [word].
-  static String correctSpellingOf(String word) => 'Correct spelling of $word';
-
-  /// Fix Word's step on [word].
-  static String fixingWord(String word) => 'Fixing "$word"…';
-
-  /// Fix Word's outcome: [word] fixed in [files], counted.
-  static String fixedWordIn(String word, String files) =>
-      'Fixed "$word" in $files';
-
   /// Ignore's step on [what], a word or how many.
   static String ignoring(String what) => 'Ignoring $what…';
 
@@ -319,7 +303,7 @@ class LocalizationStrings {
   }) =>
       '$unknown in $files, $places, of $distinct checked; the score counts '
       "the app's, what users read, apart from the tests'. Tap a word to "
-      'list its places; Fix Word replaces it everywhere, Accept lists a '
+      'list its places; Rename replaces it everywhere, Accept lists a '
       "right word in $wordList, which VS Code's spell checker reads too, "
       'and Ignore in Code leaves its places alone, such as dummy data in a '
       'test.';

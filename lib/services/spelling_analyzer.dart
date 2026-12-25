@@ -46,8 +46,8 @@ class SpellingAnalyzer {
 
   /// The checker of the last run in this isolate, with the project's own
   /// words it knows besides [_commonWords]: kept while they stay the same,
-  /// so a kept isolate ([KeptIsolate]) builds the known words and suggests
-  /// a correction of each unknown word once, not at every check.
+  /// so a kept isolate ([KeptIsolate]) builds the known words once, not
+  /// at every check.
   static ({Set<String> projectWords, SpellingChecker checker})? _lastChecker;
 
   /// A checker knowing [_commonWords] and [projectWords], the project's
@@ -64,8 +64,7 @@ class SpellingAnalyzer {
   }
 
   /// The isolate the checks run in, off the UI thread, keeping their
-  /// known words and suggestions from one check to the next; kept for the
-  /// app's life.
+  /// known words from one check to the next; kept for the app's life.
   static final KeptIsolate _isolate = KeptIsolate('Spelling check');
 
   /// [analyze], run in an isolate kept for it, off the UI thread.
@@ -119,7 +118,7 @@ class SpellingAnalyzer {
   };
 
   /// The names the Dart files [contents] of the project at [projectPath]
-  /// call into without declaring them, which the check and Fix Word leave
+  /// call into without declaring them, which the check and Rename leave
   /// alone.
   static Set<String> externalNames(
     String projectPath,

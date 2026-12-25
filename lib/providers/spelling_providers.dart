@@ -14,7 +14,7 @@ typedef SpellingWordList = ({String path, int? line});
 /// planning the words added to them.
 final cspellWordsProvider = Provider<CspellWords>((_) => const CspellWords());
 
-/// Provides the [SpellingFixer] behind Fix Word.
+/// Provides the [SpellingFixer] behind the Spelling card's Rename.
 final spellingFixerProvider = Provider<SpellingFixer>(
   (_) => const SpellingFixer(),
 );
