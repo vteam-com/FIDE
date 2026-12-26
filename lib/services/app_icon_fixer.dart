@@ -8,6 +8,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/json_map.dart';
 import 'package:fide/services/code_formatter.dart';
+import 'package:fide/services/launch_image_checker.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
@@ -16,13 +17,15 @@ part 'app_icon_fixer.android_icon_writer.dart';
 part 'app_icon_fixer.app_icon_fix_exception.dart';
 part 'app_icon_fixer.apple_icon_writer.dart';
 part 'app_icon_fixer.icon_writer.dart';
+part 'app_icon_fixer.launch_image_writer.dart';
 part 'app_icon_fixer.linux_icon_writer.dart';
 part 'app_icon_fixer.platform_icon_writer.dart';
 part 'app_icon_fixer.web_icon_writer.dart';
 part 'app_icon_fixer.windows_icon_writer.dart';
 
 /// Writes a platform's app icons from one master image, and the files
-/// listing them, so that fCheck's [AppIconChecker] finds nothing wrong:
+/// listing them, so that fCheck's [AppIconChecker] finds nothing wrong,
+/// nor [LaunchImageChecker] with iOS's launch images:
 /// what `flutter_launcher_icons` does, without its configuration.
 class AppIconFixer {
   final ProjectConfigReader _config;
@@ -80,7 +83,9 @@ class AppIconFixer {
 
   /// Writes [platform]'s icons in the project at [projectPath] from the
   /// image at [masterPath] with its [PlatformIconWriter], off the UI
-  /// thread; returns the project-relative files written.
+  /// thread; returns the project-relative files written. iOS's launch
+  /// images still Flutter's placeholder are replaced too, and alone when
+  /// nothing is wrong with its icons, which then stay as they are.
   ///
   /// Throws [AppIconFixException] when the master can't be read or the
   /// platform lacks the file declaring its icons.
@@ -91,7 +96,18 @@ class AppIconFixer {
   ) {
     return Isolate.run(() {
       final writer = IconWriter.load(projectPath, masterPath);
-      PlatformIconWriter.byPlatform[platform]!.write(writer);
+      final placeholders = [
+        if (platform == AppIconPlatform.ios)
+          for (final slot in const LaunchImageChecker().slots(projectPath))
+            if (slot.isPlaceholder) slot,
+      ];
+      if (placeholders.isEmpty ||
+          const AppIconChecker()
+              .check(Directory(projectPath))
+              .any((issue) => issue.platform == platform)) {
+        PlatformIconWriter.byPlatform[platform]!.write(writer);
+      }
+      const LaunchImageWriter().write(writer, placeholders);
       return writer.written;
     });
   }

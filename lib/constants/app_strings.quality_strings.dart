@@ -622,6 +622,14 @@ class QualityStrings {
   /// The `Flutter's default icon` text.
   static const String fluttersDefaultIcon = "Flutter's default icon";
 
+  /// The `Launch Image` text.
+  static const String launchImage = 'Launch Image';
+
+  /// What is wrong with an iOS launch image `flutter create` wrote.
+  static const String placeholderLaunchImage =
+      "Launch image is still Flutter's placeholder; replace it with the "
+      "app's own";
+
   /// The `No file assigned` text.
   static const String noFileAssigned = 'No file assigned';
 

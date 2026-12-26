@@ -91,7 +91,7 @@ Read an area's file before working on it; a rule of an area is written there, no
 - [surfaces.md](docs/agents/surfaces.md): progress indicators and tab rings, blocking tasks, tab order, badges, the bottom panel, the editor's light bulb, the Explorer, the Test tab's Quality view, the Info tab, the overview, the title bar, center views, a finding's own fix and Copy Findings
 - [shared-blocks.md](docs/agents/shared-blocks.md): the helpers, providers, test support, strings and UI blocks to reuse, the glyphs, the Material 3 Expressive setup
 - [run-debug.md](docs/agents/run-debug.md): the Run & Debug tab, builds, the debugger, breakpoints, the widget inspector, the debug toolbar
-- [analyses.md](docs/agents/analyses.md): analyses under evaluation (File Layout, Repeated Widget Settings, Dialogs in Views, Color contrast, Repeated Strings, Spelling, Dead parameters)
+- [analyses.md](docs/agents/analyses.md): analyses under evaluation (File Layout, Repeated Widget Settings, Dialogs in Views, Color contrast, Repeated Strings, Spelling, Dead parameters, Launch images)
 - [quick-fixes.md](docs/agents/quick-fixes.md): which issues code fixes, refactorings across files never adding a Layers issue, widget previews
 - [widget-states.md](docs/agents/widget-states.md): Split Classes, Fix States, the Widget States and Tests reaching into States checks
 - [coverage.md](docs/agents/coverage.md): code coverage, its gaps and where it shows

@@ -3,11 +3,13 @@ import 'dart:io';
 
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/services/app_icon_fixer.dart';
+import 'package:fide/services/launch_image_checker.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import 'launch_image_files.dart';
 import 'test_files.dart';
 
 void main() {
@@ -95,6 +97,52 @@ void main() {
         AppIconFileInfo.read(File(p.join(project().path, set, name)))!;
     expect(info('shared.png').hasAlpha, isFalse);
     expect(info('dark.png').hasAlpha, isTrue);
+  });
+
+  test(
+    "iOS: replaces Flutter's launch images, icons that are right kept",
+    () async {
+      const fixer = AppIconFixer(ProjectConfigReader());
+      Directory(p.join(project().path, 'ios')).createSync();
+      expect(await fixThenCheck(AppIconPlatform.ios), isEmpty);
+      writeLaunchImages(project().path);
+      final own = p.join(
+        project().path,
+        LaunchImageChecker.imageSetPath,
+        'LaunchImage@2x.png',
+      );
+      File(own).writeAsBytesSync(img.encodePng(img.Image(width: 9, height: 9)));
+
+      final written = await fixer.fix(
+        project().path,
+        AppIconPlatform.ios,
+        master,
+      );
+
+      expect(written, [
+        '${LaunchImageChecker.imageSetPath}/LaunchImage.png',
+        '${LaunchImageChecker.imageSetPath}/LaunchImage@3x.png',
+      ]);
+      final slots = const LaunchImageChecker().slots(project().path);
+      expect(slots.any((slot) => slot.isPlaceholder), isFalse);
+      expect(slots.map((slot) => slot.file?.width), [
+        LaunchImageWriter.points,
+        9,
+        LaunchImageWriter.points * 3,
+      ]);
+    },
+  );
+
+  test('iOS: broken icons and launch images are fixed together', () async {
+    writeLaunchImages(project().path);
+
+    expect(await fixThenCheck(AppIconPlatform.ios), isEmpty);
+    expect(
+      const LaunchImageChecker()
+          .slots(project().path)
+          .any((slot) => slot.isPlaceholder),
+      isFalse,
+    );
   });
 
   test('macOS: fills empty slots of the existing icon set', () async {

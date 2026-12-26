@@ -1,4 +1,5 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
+import 'package:fide/constants/app_strings.dart';
 import 'package:path/path.dart' as p;
 
 part 'app_icon_review.app_icon_master.dart';
@@ -7,7 +8,7 @@ part 'app_icon_review.app_icon_problem.dart';
 part 'app_icon_review.app_icon_slot_info.dart';
 
 /// What the App Icons view shows for a project: the platforms it has,
-/// each with its icon slots and problems, and the master image the icons
+/// each with its icon slots and problems, iOS's launch images among them, and the master image the icons
 /// are generated from. Read from fCheck's report once, off the UI thread,
 /// so the view only reads values.
 class AppIconReview {
@@ -29,14 +30,28 @@ class AppIconReview {
 
   /// Reads fCheck's [report] of the project at [projectPath], keeping the
   /// platforms whose id is in [presentPlatforms]: those with a folder.
+  /// [launchImages] follow iOS's icons, their placeholders one problem as
+  /// `flutter build ipa` tells it.
   factory AppIconReview.fromReport(
     fcheck.AppIconReport report, {
     required String projectPath,
     required Set<String> presentPlatforms,
+    List<AppIconSlotInfo> launchImages = const [],
     AppIconMaster? master,
   }) {
+    const ios = fcheck.AppIconPlatform.ios;
+    final placeholder = launchImages
+        .where((slot) => slot.problems.isNotEmpty)
+        .firstOrNull;
     final issues = [
       for (final issue in report.issues) AppIconProblem.fromIssue(issue),
+      if (placeholder != null)
+        AppIconProblem(
+          platformId: ios.name,
+          platformLabel: ios.label,
+          filePath: placeholder.filePath!,
+          message: placeholder.problems.first,
+        ),
     ];
     return AppIconReview(
       issues: issues,
@@ -59,6 +74,7 @@ class AppIconReview {
                       projectPath: projectPath,
                       issues: issues,
                     ),
+                if (platform == ios) ...launchImages,
               ],
             ),
       ],

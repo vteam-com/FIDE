@@ -82,6 +82,26 @@ class AppIconSlotInfo {
     );
   }
 
+  /// The iOS launch image at [filePath], [path] once absolute, for screens
+  /// of [scale], a problem when it [isPlaceholder]; [file] is its size, null
+  /// when it can't be read.
+  factory AppIconSlotInfo.launchImage({
+    required String path,
+    required String filePath,
+    required int scale,
+    required fcheck.AppIconFileInfo? file,
+    required bool isPlaceholder,
+  }) => AppIconSlotInfo(
+    group: QualityStrings.launchImage,
+    label: '@${scale}x',
+    filePath: filePath,
+    path: path,
+    fileWidth: file?.width,
+    fileHeight: file?.height,
+    isFilled: file != null,
+    problems: [if (isPlaceholder) QualityStrings.placeholderLaunchImage],
+  );
+
   /// Whether the file could be read, so it can be shown and opened.
   bool get isReadable => fileWidth != null;
 

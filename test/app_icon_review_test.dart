@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:fcheck/fcheck.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/services/app_icon_inspector.dart';
+import 'package:fide/services/launch_image_checker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import 'launch_image_files.dart';
 import 'test_files.dart';
 
 /// A report of two iOS slots, one still Flutter's default, with one issue.
@@ -135,6 +137,26 @@ void main() {
       expect(review.platforms.map((platform) => platform.id), ['ios']);
       expect(review.platforms.single.hasIssues, isTrue);
       expect([review.master?.width, review.master?.height], [64, 48]);
+    });
+
+    test("Flutter's launch image is one iOS problem", () async {
+      writeLaunchImages(project().path);
+
+      final review = await const AppIconInspector().review(project().path);
+
+      final launchProblems = [
+        for (final issue in review.issues)
+          if (issue.filePath.startsWith(LaunchImageChecker.imageSetPath)) issue,
+      ];
+      expect(launchProblems.single.platformLabel, 'iOS');
+      expect(review.brokenPlatformLabels, {'iOS'});
+      final tiles = review.platforms.single.groups['Launch Image']!;
+      expect(tiles.map((slot) => slot.label), ['@1x', '@2x', '@3x']);
+      expect(
+        tiles.expand((slot) => slot.problems),
+        everyElement(launchProblems.single.message),
+      );
+      expect(tiles.every((slot) => slot.isReadable), isTrue);
     });
 
     test('without a master there is none to show', () async {

@@ -3,10 +3,12 @@ import 'dart:isolate';
 
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/app_icon_review.dart';
+import 'package:fide/services/launch_image_checker.dart';
 import 'package:path/path.dart' as p;
 
-/// Checks a project's app icons with fCheck's [fcheck.AppIconChecker], on a
-/// background isolate; the seam tests replace to skip the disk.
+/// Checks a project's app icons with fCheck's [fcheck.AppIconChecker], and
+/// its iOS launch images with [LaunchImageChecker], on a background
+/// isolate; the seam tests replace to skip the disk.
 class AppIconInspector {
   /// Creates a stateless inspector.
   const AppIconInspector();
@@ -25,6 +27,16 @@ class AppIconInspector {
       return AppIconReview.fromReport(
         report,
         projectPath: projectPath,
+        launchImages: [
+          for (final slot in const LaunchImageChecker().slots(projectPath))
+            AppIconSlotInfo.launchImage(
+              path: p.join(projectPath, slot.filePath),
+              filePath: slot.filePath,
+              scale: slot.scale,
+              file: slot.file,
+              isPlaceholder: slot.isPlaceholder,
+            ),
+        ],
         presentPlatforms: {
           for (final platform in fcheck.AppIconPlatform.values)
             if (Directory(p.join(projectPath, platform.name)).existsSync())
