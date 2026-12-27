@@ -7,6 +7,7 @@ import 'package:fide/models/source_location.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/widget_services/coverage_view.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'widget_test_support.dart';
 
@@ -113,5 +114,31 @@ void main() {
         tester.getTopLeft(find.text('lib/$name.dart')).dy,
     ];
     expect(rows, [...rows]..sort());
+  });
+
+  testWidgets('the files left to cover fill the panel to its bottom', (
+    tester,
+  ) async {
+    const panel = Size(420, 1200);
+    const fileCount = 100;
+    await tester.binding.setSurfaceSize(panel);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pump(
+      tester,
+      CoverageReport(
+        rootPath: root,
+        measuredAt: DateTime(2026),
+        files: [
+          for (var i = 0; i < fileCount; i++)
+            FileCoverage(
+              path: '$root/lib/file_$i.dart',
+              state: CoverageState.measured,
+              lineHits: {1: 1, 2: 0},
+            ),
+        ],
+      ),
+    );
+
+    expect(tester.getBottomLeft(find.byType(ListView)).dy, panel.height);
   });
 }

@@ -21,6 +21,8 @@ import 'package:fide/widgets/panel_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/section_list.dart';
 import 'package:fide/widgets/section_panel.dart';
+import 'package:fide/widgets/split_pane.dart';
+import 'package:fide/widgets/split_panes.dart';
 import 'package:fide/widgets/tree_branch.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +33,7 @@ import 'package:material_ui/material_ui.dart';
 /// [CoverageCard], then each step closing a kind of gap, the cheapest
 /// first, with the coverage it leads to and the action taking it, then the
 /// files left to cover, each listing the declarations whose lines never
-/// ran, a click away.
+/// ran, a click away, in a pane of their own filling the height left.
 ///
 /// The steps: Remove Dead Code, Ignore in Coverage for entry points and
 /// Write Widget Tests for the widgets no test pumps are code alone; Write
@@ -47,6 +49,12 @@ class CoverageView extends ConsumerStatefulWidget {
 
 /// The Coverage view's state: the steps and files whose gaps are shown.
 class _CoverageViewState extends ConsumerState<CoverageView> {
+  /// Names the split between the summary and the files.
+  static const String _splitId = 'coverage';
+
+  /// Names the pane of the card and the steps, above the files.
+  static const String _summaryPaneId = 'summary';
+
   final Set<String> _expanded = {};
 
   @override
@@ -56,18 +64,28 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
       loadingMessage: TestStrings.readingTheCoverageReport,
       // The tab's ring shows it meanwhile
       isRinged: true,
-      builder: (report) => report == null
-          ? const SizedBox.shrink()
-          : PanelScrollView(
-              children: [
-                CoverageCard(report),
-                if (report.hasReport) ...[
-                  if (report.steps case final steps when steps.isNotEmpty)
-                    _path(report, steps),
-                  _files(report),
-                ],
-              ],
-            ),
+      builder: (report) =>
+          report == null ? const SizedBox.shrink() : _content(report),
+    );
+  }
+
+  /// The card and the steps of [report], above the files left to cover;
+  /// the card alone before a run measured any.
+  Widget _content(CoverageReport report) {
+    final steps = report.steps;
+    final summary = PanelScrollView(
+      children: [
+        CoverageCard(report),
+        if (report.hasReport && steps.isNotEmpty) _path(report, steps),
+      ],
+    );
+    if (!report.hasReport) return summary;
+    return SplitPanes(
+      id: _splitId,
+      panes: [
+        SplitPane(_summaryPaneId, summary),
+        SplitPane.section(TestStrings.files, _files(report)),
+      ],
     );
   }
 
@@ -120,7 +138,8 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
   }
 
   /// The files left to cover, the most covered first, then those
-  /// changed since the report and those no test run loaded.
+  /// changed since the report and those no test run loaded; only the rows
+  /// in view are built.
   Widget _files(CoverageReport report) {
     final root = report.rootPath;
     final incomplete =
@@ -138,22 +157,35 @@ class _CoverageViewState extends ConsumerState<CoverageView> {
     return SectionPanel(
       title: TestStrings.files,
       icon: Icons.description_outlined,
-      isExpanded: true,
+      isScrollable: true,
       count: incomplete.length + stale.length + notMeasured.length,
-      child: SectionList([
-        for (final file in incomplete)
-          _branch(
-            file.path,
-            name: ProjectPaths(root).relativeOf(file.path),
-            isCode: true,
-            trailing: BadgeStatus.score(file.percent),
-            children: () => [for (final gap in file.gaps) _gapRow(report, gap)],
-          ),
-        if (stale.isNotEmpty)
-          _fileList(report, TestStrings.changedSinceMeasured, stale),
-        if (notMeasured.isNotEmpty)
-          _fileList(report, TestStrings.notLoadedByAnyTest, notMeasured),
-      ]),
+      child: PanelScrollView.builder(
+        // As tall as its rows when they are few, up to the pane's height
+        inDialog: true,
+        sections: [
+          [
+            for (final file in incomplete)
+              (_ /*context*/) => _branch(
+                file.path,
+                name: ProjectPaths(root).relativeOf(file.path),
+                isCode: true,
+                trailing: BadgeStatus.score(file.percent),
+                children: () => [
+                  for (final gap in file.gaps) _gapRow(report, gap),
+                ],
+              ),
+            if (stale.isNotEmpty)
+              (_ /*context*/) =>
+                  _fileList(report, TestStrings.changedSinceMeasured, stale),
+            if (notMeasured.isNotEmpty)
+              (_ /*context*/) => _fileList(
+                report,
+                TestStrings.notLoadedByAnyTest,
+                notMeasured,
+              ),
+          ],
+        ],
+      ),
     );
   }
 
