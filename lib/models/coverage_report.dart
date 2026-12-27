@@ -4,6 +4,7 @@ import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/coverage_step.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/percent_of.dart';
+import 'package:path/path.dart' as p;
 
 /// The coverage of a project's hand-written code in `lib`, read from the
 /// last `flutter test --coverage` report: every such file, the ones no test
@@ -121,6 +122,25 @@ class CoverageReport {
       );
     }
     return steps;
+  }
+
+  /// The gaps a test would close, for a [request] to improve coverage:
+  /// those it names, by their name or their file's, first, then those
+  /// whose test runs the most lines.
+  List<CoverageGap> gapsToTest(String request) {
+    bool isNamed(CoverageGap gap) =>
+        request.contains(p.basename(gap.location.path)) ||
+        request.contains(gap.name);
+    int rank(CoverageGap gap) => isNamed(gap) ? 0 : 1;
+    return [
+      for (final gap in gaps)
+        if (gap.kind == CoverageGapKind.untested) gap,
+    ]..sort(
+      (a, b) => switch (rank(a).compareTo(rank(b))) {
+        0 => b.lines.length.compareTo(a.lines.length),
+        final order => order,
+      },
+    );
   }
 
   /// The files changed after the report measured them.

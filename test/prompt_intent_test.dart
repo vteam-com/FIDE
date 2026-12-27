@@ -97,6 +97,23 @@ void main() {
     expect(PromptIntent.asksToRename('Fix renamer_test.dart'), isFalse);
   });
 
+  test('a request to improve the coverage is told apart', () {
+    for (final request in [
+      'add a test to improve code coverage',
+      'Write tests for better coverage',
+      'Increase the test coverage of cart.dart',
+    ]) {
+      expect(PromptIntent.asksToCover(request), isTrue, reason: request);
+    }
+    for (final request in [
+      'Improve the coverage view',
+      'Add a test of Cart.total',
+      'What is code coverage?',
+    ]) {
+      expect(PromptIntent.asksToCover(request), isFalse, reason: request);
+    }
+  });
+
   test('a request that is only a rename is read for code to make', () {
     expect(
       PromptIntent.plainRename(

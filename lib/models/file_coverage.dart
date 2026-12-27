@@ -69,6 +69,25 @@ class FileCoverage {
     }.toList()..sort(),
   );
 
+  /// This coverage with the hits of [lines] and [branches], another run's,
+  /// added, its gaps left out.
+  FileCoverage withHits(Map<int, int> lines, Map<int, List<int>> branches) =>
+      FileCoverage(
+        path: path,
+        state: state,
+        lineHits: {
+          for (final MapEntry(key: line, value: hits) in lineHits.entries)
+            line: hits + (lines[line] ?? 0),
+        },
+        branchHits: {
+          for (final MapEntry(key: line, value: taken) in branchHits.entries)
+            line: [
+              for (final (index, count) in taken.indexed)
+                count + (branches[line]?.elementAtOrNull(index) ?? 0),
+            ],
+        },
+      );
+
   /// This coverage with [gaps].
   FileCoverage withGaps(List<CoverageGap> gaps) => FileCoverage(
     path: path,

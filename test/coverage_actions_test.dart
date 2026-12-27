@@ -8,11 +8,11 @@ import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/source_location.dart';
-import 'package:fide/providers/ai_request.dart';
 import 'package:fide/providers/coverage_fix_runner.dart';
 import 'package:fide/providers/planned_edits.dart';
 import 'package:fide/providers/quick_fix_controller.dart';
 import 'package:fide/services/blocking_task.dart';
+import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/coverage_ignorer.dart';
 import 'package:fide/services/quick_fix_runner.dart';
 import 'package:fide/services/widget_test_generator.dart';
@@ -21,7 +21,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'coverage_test_support.dart';
 import 'disk_services.dart';
+import 'fake_chat_model.dart';
 import 'fake_source_writer.dart';
 import 'widget_test_support.dart';
 
@@ -51,11 +53,15 @@ class _RecordingRunner extends CoverageFixRunner {
         ignorer: const CoverageIgnorer(reader: diskReader),
         generator: const WidgetTestGenerator(),
         writer: FakeSourceWriter(),
+        tests: fakeCoverageTestWriter(FakeChatModel()),
         reloadWritten: (_) async {},
       );
 
   /// The gaps each Ignore in Coverage was given.
   final List<List<CoverageGap>> ignored = [];
+
+  /// The gaps each Write Test was given.
+  final List<List<CoverageGap>> tested = [];
 
   /// The files each Write Widget Tests was given.
   final List<Set<String>> widgetFiles = [];
@@ -70,6 +76,17 @@ class _RecordingRunner extends CoverageFixRunner {
   }
 
   @override
+  Future<ActionOutcome> writeTest(
+    CoverageReport report,
+    List<CoverageGap> gaps, {
+    required void Function(String step) onStep,
+    required AiCancelToken cancel,
+  }) async {
+    tested.add(gaps);
+    return const ActionOutcome.success(_ran);
+  }
+
+  @override
   Future<ActionOutcome> writeWidgetTests(
     String rootPath,
     Set<String> files,
@@ -78,18 +95,6 @@ class _RecordingRunner extends CoverageFixRunner {
     widgetFiles.add(files);
     return const ActionOutcome.success(_ran);
   }
-}
-
-/// Records the requests handed to the AI.
-class _RecordingAiRequests implements AiRequests {
-  /// Each request asked.
-  final List<String> asked = [];
-
-  @override
-  void ask(String request) => asked.add(request);
-
-  @override
-  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Records the quick fixes applied.
@@ -151,7 +156,6 @@ void main() {
     late BuildContext context;
     late WidgetRef ref;
     late _RecordingRunner runner;
-    late _RecordingAiRequests requests;
     late _RecordingQuickFixes quickFixes;
 
     Future<void> pumpActions(
@@ -159,7 +163,6 @@ void main() {
       bool withProject = true,
     }) async {
       runner = _RecordingRunner();
-      requests = _RecordingAiRequests();
       quickFixes = _RecordingQuickFixes();
       (context, ref) = await pumpContext(
         tester,
@@ -167,7 +170,6 @@ void main() {
           coverageFixRunnerProvider.overrideWithValue(
             withProject ? runner : null,
           ),
-          aiRequestsProvider.overrideWithValue(requests),
           quickFixControllerProvider.overrideWithValue(quickFixes),
         ],
       );
@@ -185,20 +187,20 @@ void main() {
       expect(quickFixes.applied, [QuickFix.removeDeadCode]);
     });
 
-    testWidgets('asks the AI for a test of each gap no test runs, in the '
-        "test mirroring its file", (tester) async {
+    testWidgets('writes the test of code no test runs at once, then shows '
+        'the outcome', (tester) async {
       await pumpActions(tester);
-      final gaps = [
-        _gap(CoverageGapKind.untested),
-        _gap(CoverageGapKind.untested, name: 'CardTitle'),
-      ];
+      final gaps = [_gap(CoverageGapKind.untested)];
 
-      await close(CoverageGapKind.untested, gaps);
+      final closing = close(CoverageGapKind.untested, gaps);
+      await tester.pump();
+      await tester.pump();
+      expect(runner.tested, [gaps]);
+      expect(find.text(_ran), findsOneWidget);
 
-      expect(requests.asked, hasLength(gaps.length));
-      expect(requests.asked.first, contains('`Card` in lib/card.dart'));
-      expect(requests.asked.first, contains('test/card_test.dart'));
-      expect(requests.asked.last, contains('`CardTitle`'));
+      await tester.tap(find.text(AppStrings.close));
+      await tester.pumpAndSettle();
+      await closing;
     });
 
     testWidgets('ignores entry points in coverage once confirmed, then shows '

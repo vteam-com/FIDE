@@ -1,6 +1,5 @@
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/source_location.dart';
-import 'package:path/path.dart' as p;
 
 /// A declaration of a file whose lines the tests never ran, or whose
 /// branches they never entered: what to test, remove or leave out.
@@ -29,16 +28,6 @@ class CoverageGap {
   /// class, a `State`'s after its widget; the file's name when no
   /// declaration holds the lines.
   final String name;
-
-  /// The request asking the AI to write the tests running the gap's
-  /// lines in [testPath], the paths shown relative to [rootPath]: the
-  /// tests' checks are what code can't decide.
-  String testRequest({required String testPath, required String rootPath}) =>
-      'Write tests running lines $ranges of `$name` in '
-      '${p.relative(location.path, from: rootPath)}, which no test runs yet: add '
-      'them to ${p.relative(testPath, from: rootPath)}, creating it if '
-      'needed, each checking what the code does there, its outcome or its '
-      'effect. Change no file under lib.';
 
   /// [lines] as ranges, such as `12-15, 20`.
   String get ranges {

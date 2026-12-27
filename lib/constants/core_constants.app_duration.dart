@@ -26,6 +26,14 @@ class AppDuration {
   static const Duration aiGenerateTimeout = Duration(seconds: 60);
   static const Duration aiToolStepTimeout = Duration(seconds: 180);
   static const Duration aiReviewTimeout = Duration(seconds: 300);
+
+  /// How long the run of one test the AI wrote may take, building it
+  /// included, before it is stopped as never ending.
+  static const Duration coverageTestLimit = Duration(minutes: 3);
+
+  /// How long writing a coverage gap's test may take before no other
+  /// attempt starts: longer costs the user more than the gap is worth.
+  static const Duration coverageTestBudget = Duration(minutes: 2);
   static const Duration aiModelKeepAlive = Duration(minutes: 30);
 
   /// How long a started Ollama server is given to answer.

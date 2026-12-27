@@ -225,6 +225,21 @@ class PromptIntent {
   /// `run_tests`.
   static bool asksAboutTests(String prompt) => _testsTopic.hasMatch(prompt);
 
+  /// Words asking for more of the code to be run by the tests, not for a
+  /// change to a view or report of the coverage.
+  static final RegExp _coverageTopic = RegExp(
+    r'\b(?:improv(?:e|es|ing)|increas(?:e|es|ing)|rais(?:e|es|ing)|boosts?|'
+    r'better|more|higher|complete)\b.{0,30}\bcoverage\b'
+    r'(?!\s+(?:view|card|panel|report|tab|badge|gauge|button|marks?)\b)',
+    caseSensitive: false,
+  );
+
+  /// Whether the request [prompt] asks to improve the code coverage, as
+  /// "add a test to improve code coverage" does, which code then leads:
+  /// left to the agent, it searched the project for what to test, and
+  /// kept a test after 10 minutes without knowing whether it helped.
+  static bool asksToCover(String prompt) => _coverageTopic.hasMatch(prompt);
+
   /// Words asking to rename something.
   static final RegExp _renameTopic = RegExp(
     r'\b(renam(e|es|ed|ing)|call(ed)? it)\b',

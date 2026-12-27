@@ -86,19 +86,25 @@ class FlutterBuildService {
   }
 
   /// Runs `flutter test` in [projectPath] on [paths] (every test when
-  /// empty), collecting line and branch coverage when [coverage] is set;
+  /// empty), collecting line and branch coverage when [coverage] is set,
+  /// into the file [coveragePath] rather than the project's report when
+  /// given, and running only the tests whose name holds [name] when given;
   /// returns the exit code.
   Future<int> test(
     String projectPath,
     BuildOutput output, {
     List<String> paths = const [],
     bool coverage = false,
+    String? coveragePath,
+    String? name,
   }) {
     return _stream(
       FlutterSdk.executable,
       [
         'test',
         if (coverage) ...['--coverage', '--branch-coverage'],
+        if (coveragePath != null) '--coverage-path=$coveragePath',
+        if (name != null) ...['--plain-name', name],
         ...paths,
       ],
       output,

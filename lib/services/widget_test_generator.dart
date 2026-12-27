@@ -1,11 +1,8 @@
 import 'dart:isolate';
 
-import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
-import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/preview_scan.dart';
-import 'package:fide/models/project_paths.dart';
+import 'package:fide/services/mirror_test.dart';
 import 'package:fide/services/preview_generator.dart';
 import 'package:fide/services/preview_sampler.dart';
 import 'package:fide/services/preview_type_resolver.dart';
@@ -41,9 +38,6 @@ class WidgetTestGenerator {
   /// ends with.
   static const String _besideSuffix = '_widget_test.dart';
 
-  /// What a new test file starts as.
-  static const String _emptyTest = 'void main() {\n}\n';
-
   /// The directives every widget test needs.
   static const List<String> _testImports = [
     "import 'package:flutter/material.dart';",
@@ -68,8 +62,11 @@ class WidgetTestGenerator {
     String path,
     PreviewTypeResolver resolver,
   ) {
-    final (:testPath, :existing) = _testFileOf(projectPath, path);
-    final content = existing ?? _emptyTest;
+    final (path: testPath, :content) = MirrorTest.of(
+      projectPath,
+      path,
+      besideSuffix: _besideSuffix,
+    );
     final scan = resolver.scanOf(path);
     final sampled = <String>{};
     final hasScopes = content.contains('Widget $_scopesName(');
@@ -95,8 +92,7 @@ class WidgetTestGenerator {
     if (tests.isEmpty) {
       return (path: testPath, content: content, added: added, skipped: skipped);
     }
-    final end = _mainBodyEnd(content)!;
-    var written = content.replaceRange(end, end, tests.join('\n'));
+    var written = MirrorTest.withTests(content, tests.join('\n'));
     if (wrapper != null) written = _withScopes(written, wrapper);
     final package = ProjectConfigReader.packageNameIn(projectPath) ?? '';
     String uriFor(String uri, {String declaredIn = ''}) => movedImportUri(
@@ -120,26 +116,6 @@ class WidgetTestGenerator {
       }
     }
     return (path: testPath, content: written, added: added, skipped: skipped);
-  }
-
-  /// The test file the widgets of the file at [path] of the project at
-  /// [projectPath] go to, with its content (null when there is none yet):
-  /// its mirror under `test/`, or a file beside it when the mirror's
-  /// `main` is no block.
-  static ({String testPath, String? existing}) _testFileOf(
-    String projectPath,
-    String path,
-  ) {
-    var testPath = ProjectPaths(projectPath).mirrorTestOf(path);
-    var existing = ProjectConfigReader.readIfExistsSync(testPath);
-    if (existing != null && _mainBodyEnd(existing) == null) {
-      testPath = testPath.replaceFirst(
-        RegExp('${ProjectPaths.testSuffix}\$'),
-        _besideSuffix,
-      );
-      existing = ProjectConfigReader.readIfExistsSync(testPath);
-    }
-    return (testPath: testPath, existing: existing);
   }
 
   /// The library the file at [path], scanned as [scan], belongs to: the
@@ -170,17 +146,4 @@ class WidgetTestGenerator {
 
   /// The name of the test pumping the widget [widget].
   static String _testName(String widget) => '$widget builds';
-
-  /// The offset of the closing brace of the block body of [content]'s
-  /// `main`; null when it has none.
-  static int? _mainBodyEnd(String content) {
-    final main = parseDart(content).unit.declarations
-        .whereType<FunctionDeclaration>()
-        .where((function) => function.name.lexeme == CodeTaxonomy.mainFunction)
-        .firstOrNull;
-    return switch (main?.functionExpression.body) {
-      BlockFunctionBody(:final block) => block.rightBracket.offset,
-      _ => null,
-    };
-  }
 }

@@ -7,7 +7,6 @@ import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/quick_fix.dart';
-import 'package:fide/providers/ai_request.dart';
 import 'package:fide/providers/coverage_fix_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/services/blocking_task.dart';
@@ -30,22 +29,6 @@ abstract final class CoverageActions {
     return null;
   }
 
-  /// Has the AI write the tests running [gap]'s lines in the test
-  /// mirroring its file.
-  static void writeTest(
-    WidgetRef ref,
-    CoverageReport report,
-    CoverageGap gap,
-  ) => ref
-      .read(aiRequestsProvider)
-      .ask(
-        gap.testRequest(
-          testPath: ProjectPaths(report.rootPath)
-              .mirrorTestOf(gap.location.path),
-          rootPath: report.rootPath,
-        ),
-      );
-
   /// Closes [gaps], all of [kind], as [kind] says, the one place deciding
   /// it, for the Coverage view's steps and the editor caret alike: unused
   /// code, Remove Dead Code; entry points, Ignore in Coverage; widgets no
@@ -67,9 +50,7 @@ abstract final class CoverageActions {
           for (final gap in gaps) gap.location.path,
         });
       case CoverageGapKind.untested:
-        for (final gap in gaps) {
-          writeTest(ref, report, gap);
-        }
+        await _writeTest(context, ref, report, gaps);
     }
   }
 
@@ -121,6 +102,26 @@ abstract final class CoverageActions {
       return runner.writeWidgetTests(report.rootPath, files, task);
     });
   }
+
+  /// Has the AI write a test of the first of [gaps] a test can run here,
+  /// proven to run its lines before it is kept; pressing the gap's own
+  /// button already says what the user wants, so nothing more is asked.
+  static Future<void> _writeTest(
+    BuildContext context,
+    WidgetRef ref,
+    CoverageReport report,
+    List<CoverageGap> gaps,
+  ) => _run(
+    context,
+    ref,
+    CoverageGapKind.untested.actionLabel,
+    (runner, task) => runner.writeTest(
+      report,
+      gaps,
+      onStep: task.report,
+      cancel: task.cancelToken,
+    ),
+  );
 
   /// Runs [run] with the open project's [CoverageFixRunner] in the
   /// dialog titled [title], then reads the coverage again and tells how

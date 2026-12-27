@@ -67,6 +67,21 @@ void main() {
     expect(model.prompts, isEmpty);
   });
 
+  test('a request to improve the coverage goes to code, which needs a '
+      'coverage report, not to the agent', () async {
+    openProjectAt(container, tempDir('fide_chat_coverage_').path);
+
+    await container
+        .read(aiChatProvider.notifier)
+        .send('add a test to improve code coverage', action: AiAction.ask);
+
+    expect(
+      container.read(aiChatProvider).messages.last.content,
+      TestStrings.measureCoverageFirst,
+    );
+    expect(model.chats, isEmpty);
+  });
+
   test('the AI panel is busy during a task or an Ollama setup step', () {
     bool busy() => container.read(aiPanelBusyProvider);
     final chat = container.read(aiChatProvider.notifier);

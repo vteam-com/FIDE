@@ -3,18 +3,23 @@ import 'dart:io';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
+import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/coverage_fix_runner.dart';
 import 'package:fide/providers/planned_edits.dart';
 import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/services/blocking_task.dart';
+import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/coverage_ignorer.dart';
+import 'package:fide/services/coverage_test_writer.dart';
 import 'package:fide/services/widget_test_generator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'coverage_test_support.dart';
 import 'disk_services.dart';
+import 'fake_chat_model.dart';
 import 'fake_code_formatter.dart';
 import 'fake_source_writer.dart';
 import 'notifier_container.dart';
@@ -81,6 +86,7 @@ void main() {
   CoverageFixRunner runner({
     _CannedGenerator? generator,
     _CheckingWriter? writer,
+    CoverageTestWriter? tests,
   }) => CoverageFixRunner(
     edits: PlannedEdits((edit) async {
       final planned = await edit();
@@ -92,6 +98,7 @@ void main() {
     ignorer: const CoverageIgnorer(reader: diskReader),
     generator: generator ?? _CannedGenerator(const {}),
     writer: writer ?? _CheckingWriter(const {}),
+    tests: tests ?? fakeCoverageTestWriter(FakeChatModel()),
     reloadWritten: (paths) async => reloaded.addAll(paths),
   );
 
@@ -248,6 +255,52 @@ void main() {
       expect(generator.asked, isEmpty);
       expect(File(cardTest).existsSync(), isFalse);
       expect(reloaded, isEmpty);
+    });
+  });
+
+  group('writeTest', () {
+    late CoverageReport report;
+
+    setUp(() => report = writeCartProject(project().path));
+
+    test('adds the test proven to run the lines, then tidies and reloads '
+        'it', () async {
+      final writer = _CheckingWriter(const {});
+      final steps = <String>[];
+
+      final outcome =
+          await runner(
+            writer: writer,
+            tests: fakeCoverageTestWriter(
+              FakeChatModel(chatReplies: [answer(cartTestReply)]),
+            ),
+          ).writeTest(
+            report,
+            report.gaps,
+            onStep: steps.add,
+            cancel: AiCancelToken(),
+          );
+
+      final testPath = p.join(project().path, 'test', 'cart_test.dart');
+      expect(outcome.tone, StatusTone.success);
+      expect(outcome.message, contains('runs 1 of the 1 lines'));
+      expect(File(testPath).readAsStringSync(), contains('Cart().total()'));
+      expect(writer.tidied, [testPath]);
+      expect(reloaded, [testPath]);
+      expect(steps, hasLength(3));
+    });
+
+    test('changes nothing when the AI finds no fit test', () async {
+      final outcome = await runner(
+        tests: fakeCoverageTestWriter(
+          FakeChatModel(chatReplies: [answer('CANNOT: no seam')]),
+        ),
+      ).writeTest(report, report.gaps, onStep: (_) {}, cancel: AiCancelToken());
+
+      expect(outcome.tone, StatusTone.info);
+      expect(outcome.message, contains('no seam'));
+      expect(reloaded, isEmpty);
+      expect(Directory(p.join(project().path, 'test')).existsSync(), isFalse);
     });
   });
 

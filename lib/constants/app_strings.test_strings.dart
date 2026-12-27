@@ -112,6 +112,52 @@ class TestStrings {
   /// The `Coverage {percent}%` text, given its values.
   static String coveragePercent(int percent) => 'Coverage $percent%';
 
+  /// Tells a test was written running [ran] of the [asked] lines no test
+  /// ran.
+  static String testRunsLines(int ran, int asked) =>
+      'Wrote a test that passes and runs $ran of the $asked lines never '
+      'run: Refresh to measure it.';
+
+  /// Tells why no test can run the lines [ranges] on this computer.
+  static String linesRunElsewhere(String ranges) =>
+      'No test can run lines $ranges on this computer: they are for other '
+      'systems. Run the tests on one of them to measure these lines.';
+
+  /// Tells the AI found no fit test, for [reason].
+  static String noFitTest(String reason) =>
+      'No reliable test can run these lines: $reason';
+
+  /// Tells no test was kept, the last attempt failing with [problem].
+  static String noTestKept(String problem) =>
+      'No test kept: none compiled, passed and ran the lines. The last '
+      'attempt: $problem';
+
+  /// The step writing the test of [name], at the attempt [tried].
+  static String writingTestAttempt(String name, int tried) => tried == 1
+      ? 'Writing a test of $name…'
+      : 'Writing a test of $name, attempt $tried…';
+
+  /// The `Checking the test…` text.
+  static const String checkingTheTest = 'Checking the test…';
+
+  /// The `Running the test…` text.
+  static const String runningTheTest = 'Running the test…';
+
+  /// The change named in a compile check of a test.
+  static const String writingTheTest = 'Writing the test';
+
+  /// The name of the group holding the tests written for [name].
+  static String coverageGroup(String name) => '$name coverage';
+
+  /// Asks to measure the coverage before a test can be written for it.
+  static const String measureCoverageFirst =
+      'Run All Tests first (the Test tab\'s Coverage view): I need to know '
+      'which lines no test runs.';
+
+  /// Tells every line a test could run is run.
+  static const String noGapToTest =
+      'The last coverage report shows no code a new test could run.';
+
   /// The `Unused code` text.
   static const String unusedCode = 'Unused code';
 

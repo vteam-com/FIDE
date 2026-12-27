@@ -8,6 +8,8 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/code_edit_agent_factory.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/coverage_fix_runner.dart';
+import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/saves_hold.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/ai_request_router.dart';
@@ -100,7 +102,30 @@ class AiChatNotifier extends Notifier<AiChat> {
       selectedFile: () => ref.read(selectedFileProvider),
       buildErrors: () => ref.read(lastBuildErrorsProvider),
       buildFailure: () => ref.read(lastBuildFailureProvider),
+      coverageTest: _writeCoverageTest,
     );
+  }
+
+  /// Writes a test for the coverage gap [request] names, else the largest,
+  /// telling each step to [onStep], stopped by [cancel]; returns how it
+  /// went, or that the coverage must be measured first.
+  Future<String> _writeCoverageTest(
+    String request, {
+    required void Function(String step) onStep,
+    required AiCancelToken cancel,
+  }) async {
+    final report = await ref.read(coverageProvider.future);
+    final runner = ref.read(coverageFixRunnerProvider);
+    if (report == null || !report.hasReport || runner == null) {
+      return TestStrings.measureCoverageFirst;
+    }
+    final outcome = await runner.writeTest(
+      report,
+      report.gapsToTest(request),
+      onStep: onStep,
+      cancel: cancel,
+    );
+    return outcome.message;
   }
 
   /// Stops the pending reply or task's model requests, if any.

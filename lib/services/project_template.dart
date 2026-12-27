@@ -1,5 +1,6 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/dart_string_literal.dart';
+import 'package:fide/models/fenced_code.dart';
 import 'package:fide/services/chat_model.dart';
 
 /// Scaffolds a new project's starter files: `README.md` from a template,
@@ -7,13 +8,6 @@ import 'package:fide/services/chat_model.dart';
 /// answer has no usable code. It leaves `pubspec.yaml` to
 /// `flutter create` and the localization setup, which edit it.
 class ProjectTemplate {
-  /// Fenced code blocks of a reply, optionally tagged `dart`.
-  static final RegExp _codeBlock = RegExp(
-    r'```\s*(?:dart)?\s*\n?(.*?)\n?```',
-    caseSensitive: false,
-    dotAll: true,
-  );
-
   /// Import every Flutter `main.dart` starts with.
   static const String _materialImport =
       "import 'package:flutter/material.dart'";
@@ -53,9 +47,8 @@ class ProjectTemplate {
   static String? _mainDart(String reply) {
     bool isMain(String code) =>
         code.contains(_mainFunction) || code.contains(_materialImport);
-    for (final match in _codeBlock.allMatches(reply)) {
-      final code = match.group(1)?.trim();
-      if (code != null && code.isNotEmpty && isMain(code)) return code;
+    for (final code in FencedCode.blocksIn(reply)) {
+      if (isMain(code)) return code;
     }
     final whole = reply.trim();
     return isMain(whole) ? whole : null;

@@ -31,6 +31,15 @@ typedef AgentMaker = CodeEditAgent Function(
   required ReplyText onText,
 });
 
+/// Writes a test for the code the [request] to improve coverage names,
+/// else for the largest coverage gap, telling each step to `onStep`,
+/// stopped by `cancel`; returns how it went.
+typedef CoverageTestMaker = Future<String> Function(
+  String request, {
+  required void Function(String step) onStep,
+  required AiCancelToken cancel,
+});
+
 /// Shows a line in the chat: a reply, or with `isProgress` a step left
 /// out of the history sent to the model.
 typedef ChatNote = void Function(String text, {bool isProgress});
@@ -50,7 +59,8 @@ class AiRequestRouter {
   /// the model can call tools; [_catalog] lists every tool the agents may
   /// offer, [_buildErrors] gives the last build's errors and
   /// [_buildFailure] what code read of them, [_selectedFile] the file open
-  /// in the editor, read with [_reader].
+  /// in the editor, read with [_reader]; [_coverageTest] writes the test
+  /// a request to improve coverage asks for.
   AiRequestRouter({
     required this._model,
     required this._makeAgent,
@@ -62,6 +72,7 @@ class AiRequestRouter {
     required this._selectedFile,
     required this._buildErrors,
     required this._buildFailure,
+    required this._coverageTest,
     this._latest,
   });
 
@@ -86,6 +97,8 @@ class AiRequestRouter {
   final String Function() _buildErrors;
 
   final BuildFailure Function() _buildFailure;
+
+  final CoverageTestMaker _coverageTest;
 
   /// The overview's analysis of the project's current files, reused by
   /// the reviews analyzing with the same settings.
@@ -136,6 +149,16 @@ class AiRequestRouter {
           when failure.isFixedByCodeOn(failure.platform)) {
         return AiStrings.aiBuildFixedByCode(cause.reason, cause.fixLabel);
       }
+    }
+    if (projectPath != null &&
+        asksForChange &&
+        !fixesBuild &&
+        PromptIntent.asksToCover(text)) {
+      return _coverageTest(
+        text,
+        onStep: (step) => say(step, isProgress: true),
+        cancel: cancel,
+      );
     }
     if (projectPath != null && action.editsFiles && _model.supportsTools) {
       final agent = _makeAgent(

@@ -117,5 +117,24 @@ void main() {
         'flutter test --coverage --branch-coverage test/a_test.dart',
       ]);
     });
+
+    test('measures the tests of one name into a report of their own', () async {
+      final runner = ScriptedProcessRunner();
+
+      await FlutterBuildService(runner).test(
+        '/p',
+        sink,
+        paths: ['test/a_test.dart'],
+        coverage: true,
+        coveragePath: '/tmp/lcov.info',
+        name: 'Cart coverage',
+      );
+
+      expect(runner.commands, [
+        'flutter test --coverage --branch-coverage '
+            '--coverage-path=/tmp/lcov.info --plain-name Cart coverage '
+            'test/a_test.dart',
+      ]);
+    });
   });
 }

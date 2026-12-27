@@ -148,6 +148,28 @@ class AppMetric {
   /// text until stopped by hand, as it did in the AI panel.
   static const int aiEditMaxTokens = 16384;
 
+  /// Longest reply writing a coverage gap's test, in tokens: room for a
+  /// few tests and their fakes, not for a model rambling on.
+  static const int aiCoverageTestMaxTokens = 2048;
+
+  /// Most characters of a failed run sent back with a coverage gap's test.
+  static const int aiCoverageFailureChars = 4000;
+
+  /// Times the AI may write a coverage gap's test, told each time what was
+  /// wrong: a test not right by the third is seldom right later.
+  static const int aiCoverageTestAttempts = 3;
+
+  /// Longest code sent whole with the request for a coverage gap's test,
+  /// in characters; a longer file is sent without its other bodies.
+  static const int aiCoverageCodeChars = 12000;
+
+  /// Most characters of the project's types sent with that request.
+  static const int aiCoverageTypesChars = 5000;
+
+  /// Most characters of the existing test file sent with that request,
+  /// enough for its imports, helpers and style.
+  static const int aiCoverageTestChars = 5000;
+
   /// Longest reply still taken for a plan of what the AI will do, not an
   /// answer, in characters.
   static const int aiPlanMaxChars = 300;

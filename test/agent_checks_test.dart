@@ -29,6 +29,8 @@ class _FakeBuilds extends FlutterBuildService {
     BuildOutput output, {
     List<String> paths = const [],
     bool coverage = false,
+    String? coveragePath,
+    String? name,
   }) async {
     tested.add(paths);
     lines.forEach(output.onOutput);

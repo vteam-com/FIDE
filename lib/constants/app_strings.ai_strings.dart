@@ -38,6 +38,81 @@ class AiStrings {
       'change what is wrong, not the test checking it unless the test is '
       'wrong.';
 
+  /// The system prompt of the AI writing a coverage gap's test.
+  static const String aiCoverageTestSystem =
+      'You write Flutter/Dart tests. Reply with one ```dart block and nothing else: a complete test file with its imports and a main() holding only the new tests, one to three of them, short. Each test runs lines marked as not run through the public API and checks their outcome with expect. Code adds your tests to the project\'s test file, so do not repeat its tests. Never start a process, change file permissions, loop until something happens, sleep, skip a test, use the network or depend on timing. Use fakes written in the file, not packages the test file does not import. Private names (starting with _) cannot be used from a test: go through the public code calling them. When no such test can run the lines, for instance because only a failing operating system call reaches them, reply with one line instead: CANNOT: and the reason.';
+
+  /// The request for a test running the lines ending with [mark] in
+  /// [code], the declaration [name] of the file at [path], imported as
+  /// [libraryUri], with the project's [types] it uses and the [tests]
+  /// already in [testPath]; private code is reached through [entries].
+  static String aiCoverageTestRequest({
+    required String name,
+    required String path,
+    required String libraryUri,
+    required String code,
+    required String types,
+    required String testPath,
+    required String tests,
+    required String mark,
+    required List<String> entries,
+  }) =>
+      'Write tests running the lines of `$name` ending with "$mark".'
+      '${entries.isEmpty ? '' : ' It is private: never name it, call ${entries.join(' or ')}, which reaches it.'}\n\n'
+      '$path, imported as \'$libraryUri\':\n```dart\n$code\n```\n\n'
+      '${types.isEmpty ? '' : 'The project\'s types it uses, without their bodies:\n```dart\n$types\n```\n\n'}'
+      '$testPath as it is, for its style and helpers:\n```dart\n$tests\n```';
+
+  /// Asks for the test again, after [problem].
+  static String aiCoverageTestRetry(String problem) =>
+      '$problem\n\nReply with the whole corrected test file. When an expect '
+      'was wrong about what the code does, read the code again and expect '
+      'what it does; keep the setup simple.';
+
+  /// Told when a test fails, with the [log] of its run.
+  static String aiTestFails(String log) => 'The test fails:\n$log';
+
+  /// Told when a test does not compile, with its [errors].
+  static String aiTestDoesNotCompile(String errors) =>
+      'The test does not compile: $errors';
+
+  /// Told when a reply holds no test file.
+  static const String aiTestHasNoMain =
+      'The reply has no Dart test file with a main().';
+
+  /// Told when a test file declares no test.
+  static const String aiTestHasNoTest =
+      'The file calls neither test nor '
+      'testWidgets.';
+
+  /// Told when a test checks nothing.
+  static const String aiTestChecksNothing =
+      'A test checks nothing: each needs an expect on what the code did.';
+
+  /// Told when a test starts a process.
+  static const String aiTestStartsProcess =
+      'The test starts a process: a test must run on its own, in process.';
+
+  /// Told when a test loops or blocks.
+  static const String aiTestLoops =
+      'The test loops, sleeps or exits: it must wait on futures only.';
+
+  /// Told when a test is skipped.
+  static const String aiTestSkips = 'A test is skipped: each must run.';
+
+  /// Told when a test leaves files behind.
+  static const String aiTestLeavesFiles =
+      'The test makes a temporary folder and never deletes it: delete it '
+      'with addTearDown.';
+
+  /// Told when a test had to be stopped.
+  static const String aiTestNeverEnds = 'The test never ended and was stopped.';
+
+  /// Told when a test runs none of the lines ending with [mark].
+  static String aiTestRunsNoLine(String mark) =>
+      'The test passes but runs none of the lines ending with "$mark": '
+      'find the input or state that reaches them.';
+
   /// The `No answer: the AI repeated itself. Ask again, or narrow the question.` text.
   static const String aiRepeatedNoAnswer =
       'No answer: the AI repeated itself. Ask again, or narrow the question.';
