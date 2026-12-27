@@ -87,6 +87,25 @@ class PreviewScanner {
     );
   }
 
+  /// The 1-based lines of the preview functions and static methods of
+  /// [unit], their annotations included: code only a previewer runs. An
+  /// annotated constructor is left out, as the app calls it too.
+  static Set<int> linesOf(CompilationUnit unit) => {
+    for (final declaration in unit.declarations)
+      for (final node in <AnnotatedNode>[
+        if (declaration is FunctionDeclaration) declaration,
+        for (final member in membersOf(declaration))
+          if (member case MethodDeclaration(isStatic: true)) member,
+      ])
+        if (node.metadata.any(_isPreview))
+          for (
+            var line = unit.lineInfo.lineAt(node.metadata.first.offset);
+            line <= unit.lineInfo.lineAt(node.end);
+            line++
+          )
+            line,
+  };
+
   /// The preview a top-level [function] declares, if it is one.
   PreviewDeclaration? _function(FunctionDeclaration function, LineInfo lines) {
     final name = function.name.lexeme;

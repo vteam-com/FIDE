@@ -38,7 +38,7 @@ class CoverageGapFinder {
     final byDeclaration = <_Declaration?, List<int>>{};
     for (final line in uncovered) {
       final holder = declarations
-          .where((d) => d.first <= line && line <= d.last)
+          .where((d) => d.start <= line && line <= d.last)
           .firstOrNull;
       (byDeclaration[holder] ??= []).add(line);
     }
@@ -91,6 +91,11 @@ class CoverageGapFinder {
       bool isWidget = false,
     }) => (
       name: name,
+      // A report tells a function's own line at its first annotation
+      start: lines.lineAt(
+        (node.metadata.firstOrNull ?? node.firstTokenAfterCommentAndMetadata)
+            .offset,
+      ),
       first: lines.lineAt(node.firstTokenAfterCommentAndMetadata.offset),
       last: lines.lineAt(node.end),
       ownerLines: ownerLines,
@@ -150,11 +155,12 @@ class CoverageGapFinder {
   }
 }
 
-/// A declaration holding lines: its name, its first and last 1-based
-/// lines, the header lines of the class holding it, and whether a test
+/// A declaration holding lines: its name, the 1-based line its annotations
+/// start on, its first line after them and its last, the header lines of the class holding it, and whether a test
 /// pumping a widget runs it.
 typedef _Declaration = ({
   String name,
+  int start,
   int first,
   int last,
   Set<int> ownerLines,

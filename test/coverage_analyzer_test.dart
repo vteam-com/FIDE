@@ -73,6 +73,59 @@ end_of_record
     expect(report.branchPercent, 0);
   });
 
+  test('counts no widget preview, but an annotated constructor the app '
+      'calls', () {
+    write('lib/a.dart', '''
+@Preview(name: 'A')
+Widget aPreview() => const A();
+class A {
+  @Preview()
+  A.small();
+  @Preview()
+  static Widget preview() => A.small();
+}
+''', at: before);
+    write('coverage/lcov.info', '''
+SF:lib/a.dart
+DA:1,0
+DA:2,0
+DA:5,0
+DA:6,1
+DA:7,0
+BRDA:2,0,0,0
+end_of_record
+''', at: DateTime(2026, 1, 2));
+
+    final file = const CoverageAnalyzer().analyze(project().path).files.single;
+
+    expect(file.lineHits, {5: 0});
+    expect(file.branchHits, isEmpty);
+  });
+
+  test('puts a line missed at an annotation in the declaration under '
+      'it', () {
+    write('lib/a.dart', '''
+class A {
+  @override
+  String toString() {
+    return 'A';
+  }
+}
+''', at: before);
+    write('coverage/lcov.info', '''
+SF:lib/a.dart
+DA:2,0
+DA:4,0
+end_of_record
+''', at: DateTime(2026, 1, 2));
+
+    final file = const CoverageAnalyzer().analyze(project().path).files.single;
+
+    expect(file.gaps.single.name, 'A.toString');
+    expect(file.gaps.single.lines, [2, 4]);
+    expect(file.gaps.single.location.line, 3);
+  });
+
   test('counts the coverage:ignore comments, leaving out ignored files', () {
     write('lib/a.dart', '''
 // coverage:ignore-file

@@ -12,13 +12,15 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/coverage_analyzer.gap_finder.dart';
 import 'package:fide/services/coverage_harness.dart';
 import 'package:fide/services/parsed_source_file.dart';
+import 'package:fide/services/preview_scanner.dart';
 import 'package:fide/services/widget_kinds.dart';
 import 'package:path/path.dart' as p;
 
 /// Reads a project's coverage from the last `flutter test --coverage`
 /// report into a [CoverageReport]: each hand-written Dart file of `lib`
-/// ([sourceFiles]) with the hits the report holds for it, flagged when it
-/// changed after the report or no test run loaded it.
+/// ([sourceFiles]) with the hits the report holds for it, but for its
+/// widget previews, which no test is meant to run, flagged when it changed
+/// after the report or no test run loaded it.
 ///
 /// Written as fCheck's analyzers are, plain Dart reading files
 /// synchronously, so run it with `Isolate.run`.
@@ -76,18 +78,22 @@ class CoverageAnalyzer {
       // flutter test leaves such a file out of the report
       if (ignores.contains(_ignoreFile)) continue;
       final record = records[path];
+      final unit = units[path];
+      final previews = unit == null || record == null
+          ? const <int>{}
+          : PreviewScanner.linesOf(unit);
       final coverage = FileCoverage(
         path: path,
-        state: record == null && !_isLoaded(path, units[path], loaded)
+        state: record == null && !_isLoaded(path, unit, loaded)
             ? CoverageState.notMeasured
             : _stateSince(path, measuredAt!),
-        lineHits: record?.lineHits ?? const {},
-        branchHits: record?.branchHits ?? const {},
+        lineHits: _without(previews, record?.lineHits ?? const {}),
+        branchHits: _without(previews, record?.branchHits ?? const {}),
       );
       files.add(
         coverage.state == CoverageState.measured
             ? coverage.withGaps(
-                gapFinder.gapsOf(path, units[path]!, coverage.uncoveredLines),
+                gapFinder.gapsOf(path, unit!, coverage.uncoveredLines),
               )
             : coverage,
       );
@@ -99,6 +105,15 @@ class CoverageAnalyzer {
       ignoredPlaces: ignoredPlaces,
     );
   }
+
+  /// [byLine] without [lines].
+  static Map<int, T> _without<T>(Set<int> lines, Map<int, T> byLine) =>
+      lines.isEmpty
+      ? byLine
+      : {
+          for (final MapEntry(key: line, :value) in byLine.entries)
+            if (!lines.contains(line)) line: value,
+        };
 
   /// [contents], Dart files by path, parsed.
   static Map<String, CompilationUnit> _parseAll(Map<String, String> contents) =>
