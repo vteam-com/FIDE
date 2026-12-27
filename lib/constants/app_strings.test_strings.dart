@@ -140,6 +140,15 @@ class TestStrings {
   /// The `Checking the test…` text.
   static const String checkingTheTest = 'Checking the test…';
 
+  /// The `Checking what the test notices…` text.
+  static const String checkingTheChecks = 'Checking what the test notices…';
+
+  /// Added when the test still passes once [before], at [line], is
+  /// [after].
+  static String testMisses(int line, String before, String after) =>
+      'It still passes with `$after` instead of `$before` at line $line, so '
+      'review its checks.';
+
   /// The `Running the test…` text.
   static const String runningTheTest = 'Running the test…';
 

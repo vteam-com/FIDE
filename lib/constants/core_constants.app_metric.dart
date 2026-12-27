@@ -155,6 +155,10 @@ class AppMetric {
   /// Most characters of a failed run sent back with a coverage gap's test.
   static const int aiCoverageFailureChars = 4000;
 
+  /// Most other gaps of a short file a coverage gap's test is also asked to
+  /// close, the nearest first, as saving and restoring make one test.
+  static const int aiCoverageOtherGaps = 3;
+
   /// Times the AI may write a coverage gap's test, told each time what was
   /// wrong: a test not right by the third is seldom right later.
   static const int aiCoverageTestAttempts = 3;
@@ -164,7 +168,17 @@ class AppMetric {
   static const int aiCoverageCodeChars = 12000;
 
   /// Most characters of the project's types sent with that request.
-  static const int aiCoverageTypesChars = 5000;
+  static const int aiCoverageTypesChars = 8000;
+
+  /// Changes to the code a test the AI wrote is tried against, each a run
+  /// of a few seconds.
+  static const int aiCoverageMutations = 3;
+
+  /// Tests of the project sent as examples with that request.
+  static const int aiCoverageExamples = 2;
+
+  /// Longest test sent as an example, in characters.
+  static const int aiCoverageExampleChars = 2500;
 
   /// Most characters of the existing test file sent with that request,
   /// enough for its imports, helpers and style.

@@ -6,6 +6,7 @@ import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_truncation.dart';
+import 'package:fide/services/coverage_test_examples.dart';
 import 'package:fide/services/mirror_test.dart';
 import 'package:fide/services/platform_guards.dart';
 import 'package:fide/services/project_config_reader.dart';
@@ -21,6 +22,7 @@ class CoverageTestBrief {
     required this.testContent,
     required this.libraryUri,
     required this.lines,
+    required this.gapLines,
     required this.prompt,
   });
 
@@ -35,6 +37,9 @@ class CoverageTestBrief {
   final String libraryUri;
 
   /// The gap's lines a test can run on this computer, 1-based.
+  final List<int> gapLines;
+
+  /// [gapLines] and those of the other gaps asked for with it.
   final List<int> lines;
 
   /// What the model is asked.
@@ -47,25 +52,43 @@ class CoverageTestBrief {
   final String testPath;
 
   /// The brief of [gap], in the project at [projectPath], for tests
-  /// running on [operatingSystem]; reads the files synchronously, so run
-  /// it with `Isolate.run`.
+  /// running on [operatingSystem], asking for the nearest of [others], the
+  /// file's other gaps, too when the file is short, so code working
+  /// together, such as saving and restoring, is tested together; reads the
+  /// files synchronously, so run it with `Isolate.run`.
   static CoverageTestBrief of(
     String projectPath,
     CoverageGap gap, {
     required String operatingSystem,
+    List<CoverageGap> others = const [],
   }) {
     final path = gap.location.path;
     final code = ProjectConfigReader.readIfExistsSync(path) ?? '';
     final unit = parseDart(code).unit;
-    final unreachable = PlatformGuards.unreachable(
-      unit,
-      gap.lines,
-      operatingSystem: operatingSystem,
-    );
-    final lines = [
-      for (final line in gap.lines)
-        if (!unreachable.contains(line)) line,
-    ];
+    List<int> runnable(CoverageGap gap) {
+      final unreachable = PlatformGuards.unreachable(
+        unit,
+        gap.lines,
+        operatingSystem: operatingSystem,
+      );
+      return [
+        for (final line in gap.lines)
+          if (!unreachable.contains(line)) line,
+      ];
+    }
+
+    int distance(CoverageGap other) =>
+        (other.location.line - gap.location.line).abs();
+    final gapLines = runnable(gap);
+    final near = code.length > AppMetric.aiCoverageCodeChars
+        ? const <CoverageGap>[]
+        : ([
+                for (final other in others)
+                  if (runnable(other).isNotEmpty) other,
+              ]..sort((a, b) => distance(a).compareTo(distance(b))))
+              .take(AppMetric.aiCoverageOtherGaps)
+              .toList();
+    final lines = [...gapLines, for (final other in near) ...runnable(other)];
     final (path: testPath, content: testContent) = MirrorTest.of(
       projectPath,
       path,
@@ -83,28 +106,46 @@ class CoverageTestBrief {
       packageName: packageName,
     );
     final marked = _marked(code, lines);
+    final used = _declarationsUsed(
+      library: library,
+      gapUnit: unit,
+      gapLines: {
+        gap.location.line,
+        for (final other in near) other.location.line,
+      },
+      projectPath: projectPath,
+      packageName: packageName,
+    );
     final paths = ProjectPaths(projectPath);
     return CoverageTestBrief._(
       testPath: testPath,
       testContent: testContent,
       libraryUri: libraryUri,
       lines: lines,
+      gapLines: gapLines,
       prompt: AiStrings.aiCoverageTestRequest(
         name: gap.name,
         path: paths.relativeOf(path),
         libraryUri: libraryUri,
         code: _codeAround(marked, gap.location.line),
-        types: _typesUsed(
-          library: library,
-          gapUnit: unit,
-          gapLine: gap.location.line,
-          projectPath: projectPath,
-          packageName: packageName,
+        types: [
+          for (final (:uri, :code, :declaration) in used.values)
+            if (typeNameOf(declaration) != null)
+              '// $uri\n${_shell(code, declaration, isPublicOnly: true)}',
+        ].join('\n\n').truncated(AppMetric.aiCoverageTypesChars),
+        examples: CoverageTestExamples.of(
+          projectPath,
+          testPath: testPath,
+          testContent: testContent,
+          used: used.keys.toSet(),
+          unit: unit,
+          lines: lines,
         ),
         testPath: paths.relativeOf(testPath),
         tests: testContent.truncated(AppMetric.aiCoverageTestChars),
         mark: notRunMark,
         entries: _entriesTo(unit, gap.location.line),
+        others: [for (final other in near) other.name],
       ),
     );
   }
@@ -198,11 +239,13 @@ class CoverageTestBrief {
   }
 
   /// [declaration] of [code] without the bodies of its functions, but
-  /// those [isWhole] keeps, nor its documentation.
+  /// those [isWhole] keeps, nor its documentation; [isPublicOnly] leaves
+  /// out its private members, which a test can't use.
   static String _shell(
     String code,
     CompilationUnitMember declaration, {
     bool Function(AstNode node)? isWhole,
+    bool isPublicOnly = false,
   }) {
     bool whole(AstNode node) => isWhole?.call(node) ?? false;
     String textOf(AnnotatedNode node, FunctionBody? body) {
@@ -226,14 +269,24 @@ class CoverageTestBrief {
     return [
       header,
       for (final member in members)
-        '  ${textOf(member, switch (member) {
-          MethodDeclaration(:final body) => body,
-          ConstructorDeclaration(:final body) => body,
-          _ => null,
-        })}',
+        if (!isPublicOnly || !_isPrivate(member))
+          '  ${textOf(member, switch (member) {
+            MethodDeclaration(:final body) => body,
+            ConstructorDeclaration(:final body) => body,
+            _ => null,
+          })}',
       '}',
     ].join('\n');
   }
+
+  /// Whether [member] can't be used from another file.
+  static bool _isPrivate(ClassMember member) =>
+      Identifier.isPrivateName(switch (member) {
+        MethodDeclaration(:final name) => name.lexeme,
+        ConstructorDeclaration(:final name) => name?.lexeme ?? '',
+        FieldDeclaration(:final fields) => fields.variables.first.name.lexeme,
+        _ => '',
+      });
 
   /// The offset after the brace opening the body [first], its first
   /// member, is in: the token before its annotations, else its first one
@@ -244,48 +297,61 @@ class CoverageTestBrief {
           .previous!
           .end;
 
-  /// The project's types the declaration at [gapLine] of [gapUnit] and
-  /// the class around it name, as their files, imported by [library],
-  /// declare them, without bodies: what the test needs to build them.
-  static String _typesUsed({
+  /// The declarations the project's files [library] imports, or those they
+  /// export, make of the names the gaps at [gapLines] of [gapUnit] and the
+  /// classes around them use: by name, each with the URI importing it and
+  /// its file's code.
+  static Map<String, _Used> _declarationsUsed({
     required String library,
     required CompilationUnit gapUnit,
-    required int gapLine,
+    required Set<int> gapLines,
     required String projectPath,
     required String packageName,
   }) {
     final names = {
       for (final declaration in gapUnit.declarations)
-        if (gapUnit.lineInfo.lineAt(declaration.offset) <= gapLine &&
-            gapLine <= gapUnit.lineInfo.lineAt(declaration.end))
+        if (gapLines.any(
+          (line) =>
+              gapUnit.lineInfo.lineAt(declaration.offset) <= line &&
+              line <= gapUnit.lineInfo.lineAt(declaration.end),
+        ))
           for (final token in identifierTokens(declaration)) token.lexeme,
     };
-    final own = {
-      for (final declaration in gapUnit.declarations) ...namesOf(declaration),
-    };
-    final libraryUnit = parseDart(
-      ProjectConfigReader.readIfExistsSync(library) ?? '',
-    ).unit;
-    final types = <String>[];
-    for (final import in libraryUnit.directives.whereType<ImportDirective>()) {
-      final file = projectFileOfUri(
-        import.uri.stringValue ?? '',
-        from: library,
-        projectPath: projectPath,
-        packageName: packageName,
-      );
-      final code = file == null
-          ? null
-          : ProjectConfigReader.readIfExistsSync(file);
-      if (code == null) continue;
-      for (final declaration in parseDart(code).unit.declarations) {
-        final name = typeNameOf(declaration);
-        if (name == null || !names.contains(name) || own.contains(name)) {
-          continue;
+    final used = <String, _Used>{};
+    final read = <String>{library};
+    void readFrom<T extends NamespaceDirective>(
+      String path,
+      CompilationUnit unit,
+      String? importUri,
+    ) {
+      for (final directive in unit.directives.whereType<T>()) {
+        final written = directive.uri.stringValue ?? '';
+        final file = projectFileOfUri(
+          written,
+          from: path,
+          projectPath: projectPath,
+          packageName: packageName,
+        );
+        if (file == null || !read.add(file)) continue;
+        final code = ProjectConfigReader.readIfExistsSync(file);
+        if (code == null) continue;
+        final fileUnit = parseDart(code).unit;
+        final uri = importUri ?? written;
+        for (final declaration in fileUnit.declarations) {
+          final name = nameOf(declaration);
+          if (name == null || !names.contains(name)) continue;
+          used[name] ??= (uri: uri, code: code, declaration: declaration);
         }
-        types.add('// ${import.uri.stringValue}\n${_shell(code, declaration)}');
+        readFrom<ExportDirective>(file, fileUnit, uri);
       }
     }
-    return types.join('\n\n').truncated(AppMetric.aiCoverageTypesChars);
+
+    final libraryCode = ProjectConfigReader.readIfExistsSync(library) ?? '';
+    readFrom<ImportDirective>(library, parseDart(libraryCode).unit, null);
+    return used;
   }
 }
+
+/// A declaration a gap uses: the URI importing it, its file's code and
+/// itself.
+typedef _Used = ({String uri, String code, CompilationUnitMember declaration});

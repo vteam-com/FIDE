@@ -62,18 +62,19 @@ class TestRunner {
   /// whose name holds [name], measuring what they run into a temporary
   /// report: the project's own, which only a full run writes, is left as
   /// it is. Stopped once [cancelled] completes, or after
-  /// [AppDuration.coverageTestLimit], as a test can wait forever.
+  /// [limit], as a test can wait forever.
   Future<CoveredTestRun> runCovered(
     String projectPath,
     String path, {
     required String name,
     required Future<void> cancelled,
+    Duration limit = AppDuration.coverageTestLimit,
   }) async {
     final folder = await Directory.systemTemp.createTemp(_reportFolder);
     final report = File(p.join(folder.path, GeneratedFiles.lcovName));
     final written = OutputLogChange();
     var timedOut = false;
-    Timer? limit;
+    Timer? timer;
     try {
       final exitCode = await _builds.test(
         projectPath,
@@ -82,7 +83,7 @@ class TestRunner {
           onError: written.addError,
           onProcessStarted: (process) {
             unawaited(cancelled.then((_) => process.kill()));
-            limit = Timer(AppDuration.coverageTestLimit, () {
+            timer = Timer(limit, () {
               timedOut = true;
               process.kill();
             });
@@ -104,7 +105,7 @@ class TestRunner {
             : const <LcovRecord>[],
       );
     } finally {
-      limit?.cancel();
+      timer?.cancel();
       await folder.delete(recursive: true);
     }
   }

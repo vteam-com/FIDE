@@ -48,6 +48,25 @@ void main() {
     );
   });
 
+  test('leaves the declaration, which the group names, out of the names', () {
+    final draft = CoverageTestDraft.read('''
+void main() {
+  test('Cart.total is zero', () => expect(1, 1));
+  test('total adds up', () => expect(1, 1));
+  test('totals differ', () => expect(1, 1));
+}
+''')!.withoutNames(['Cart.total']);
+
+    final added = draft.addedTo(
+      'void main() {}',
+      group: 'Cart.total coverage',
+      libraryUri: 'package:shop/cart.dart',
+    );
+    expect(added, contains("test('is zero'"));
+    expect(added, contains("test('adds up'"));
+    expect(added, contains("test('totals differ'"));
+  });
+
   test('drops the tests a run says failed, keeping the others', () {
     final draft = CoverageTestDraft.read('''
 void main() {

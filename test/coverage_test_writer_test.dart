@@ -6,6 +6,7 @@ import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_test.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/coverage_test_brief.dart';
+import 'package:fide/services/coverage_test_strength.dart';
 import 'package:fide/services/coverage_test_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -13,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'coverage_test_support.dart';
 import 'fake_chat_model.dart';
 import 'fake_code_formatter.dart';
+import 'fake_dart_analyzer.dart';
 import 'fake_source_writer.dart';
 import 'test_files.dart';
 
@@ -45,7 +47,7 @@ void main() {
     AiCancelToken? cancel,
   }) => writer.write(
     project().path,
-    report.gaps.single,
+    report.gaps.first,
     report.files.single,
     onStep: (_) {},
     cancel: cancel ?? AiCancelToken(),
@@ -125,6 +127,148 @@ void main() {
     expect(test.reason, contains('Expected: <1>'));
   });
 
+  group('lints', () {
+    /// `dart analyze` finding a lint in the trial file.
+    const lint =
+        '   info - test/cart${CoverageTestWriter.trialSuffix}:7:5 - '
+        'Missing type annotation. - always_specify_types';
+
+    test('has dart fix clear what the project lints', () async {
+      final analyzer = FakeDartAnalyzer((run) => run == 0 ? lint : '');
+
+      final test = await write(
+        fakeCoverageTestWriter(
+          FakeChatModel(chatReplies: [answer(cartTestReply)]),
+          analyzer: analyzer,
+        ),
+      );
+
+      expect(test.path, isNotNull);
+      expect(analyzer.runs, 2);
+    });
+
+    test('keeps no test with one left, telling the model', () async {
+      final model = FakeChatModel(
+        chatReplies: [
+          for (var i = 0; i < AppMetric.aiCoverageTestAttempts; i++)
+            answer(cartTestReply),
+        ],
+      );
+
+      final test = await write(
+        fakeCoverageTestWriter(
+          model,
+          analyzer: FakeDartAnalyzer.printing(lint),
+        ),
+      );
+
+      expect(test.contents, isEmpty);
+      expect(lastAsked(model), contains('always_specify_types'));
+    });
+  });
+
+  test('asks for the other gaps of a short file, but needs the one asked '
+      'for', () async {
+    const otherLine = 6;
+    report = writeCartProject(
+      project().path,
+      code: '''
+class Cart {
+  int total() {
+    return 0;
+  }
+  int count() {
+    return 0;
+  }
+}
+''',
+      otherGaps: const {'Cart.count': otherLine},
+    );
+    final model = FakeChatModel(
+      chatReplies: [answer(cartTestReply), answer(cartTestReply)],
+    );
+
+    final test = await write(
+      fakeCoverageTestWriter(
+        model,
+        builds: FakeCoverageBuilds([
+          (0, 'SF:lib/cart.dart\nDA:$otherLine,1\nend_of_record\n'),
+          (0, cartLcov(1)),
+        ]),
+      ),
+    );
+
+    expect('${model.chats.first.last['content']}', contains('`Cart.count`'));
+    expect(lastAsked(model), contains('runs none of the lines'));
+    expect((test.linesRun, test.linesAsked), (1, 2));
+  });
+
+  group('a test missing a change to the code', () {
+    /// A run passing on the cart's trial copy too.
+    final missed = (
+      0,
+      cartLcov(
+        1,
+      ).replaceFirst('cart.dart', 'cart${CoverageTestStrength.librarySuffix}'),
+    );
+
+    setUp(
+      () => report = writeCartProject(
+        project().path,
+        code: 'class Cart {\n  int total() {\n    return sum(taxed: false);\n  }\n}\n',
+      ),
+    );
+
+    test('goes back to the model once, told the change', () async {
+      final model = FakeChatModel(
+        chatReplies: [answer(cartTestReply), answer(cartTestReply)],
+      );
+
+      final test = await write(
+        fakeCoverageTestWriter(
+          model,
+          builds: FakeCoverageBuilds([
+            (0, cartLcov(1)),
+            missed,
+            (0, cartLcov(1)),
+            (1, ''),
+          ]),
+        ),
+      );
+
+      expect(
+        lastAsked(model),
+        contains('`taxed: false` changed to `taxed: true`'),
+      );
+      expect(test.unnoticed, isEmpty);
+      expect(Directory(p.join(project().path, 'lib')).listSync(), hasLength(1));
+    });
+
+    test('is kept when no better one comes, saying so', () async {
+      final test = await write(
+        fakeCoverageTestWriter(
+          FakeChatModel(
+            chatReplies: [answer(cartTestReply), answer('CANNOT: it is fine')],
+          ),
+          builds: FakeCoverageBuilds([(0, cartLcov(1)), missed]),
+        ),
+      );
+
+      expect(test.path, isNotNull);
+      expect(test.summary, contains('`taxed: true`'));
+    });
+
+    test('is not told of a change its run did not reach', () async {
+      final test = await write(
+        fakeCoverageTestWriter(
+          FakeChatModel(chatReplies: [answer(cartTestReply)]),
+        ),
+      );
+
+      expect(test.unnoticed, isEmpty);
+    });
+  });
+
   test('stops at once when the model says no fit test can', () async {
     final test = await write(
       fakeCoverageTestWriter(
@@ -183,6 +327,38 @@ class Item {
     expect(lastAsked(model), contains('const Item(this.price);'));
     expect(lastAsked(model), contains('int taxed();'));
     expect(lastAsked(model), isNot(contains('price * 2')));
+  });
+
+  test('sends what an imported file exports, and the tests of the project '
+      'using it', () async {
+    writeFiles(project().path, {
+      'lib/models.dart': "export 'item.dart';\n",
+      'lib/item.dart': 'class Item {\n  Item.free();\n  int _cost = 0;\n}\n',
+      'test/item_test.dart':
+          "void main() {\n  test('free', () => expect(Item.free(), 1));\n"
+          "  test('other', () => expect(2, 2));\n}\n",
+    });
+    report = writeCartProject(
+      project().path,
+      code: "import 'models.dart';\nint total(Item item) =>\n    item.price;\n",
+    );
+    final model = FakeChatModel(chatReplies: [answer('CANNOT: enough')]);
+
+    await write(fakeCoverageTestWriter(model));
+
+    expect(lastAsked(model), contains('// models.dart\nclass Item {'));
+    expect(lastAsked(model), isNot(contains('_cost')));
+    expect(lastAsked(model), contains("test('free'"));
+    expect(lastAsked(model), isNot(contains("test('other'")));
+
+    writeFiles(project().path, {
+      'test/cart_test.dart': "void main() {\n  test('own', () {});\n}\n",
+    });
+    final again = FakeChatModel(chatReplies: [answer('CANNOT: enough')]);
+    await write(fakeCoverageTestWriter(again));
+
+    expect(lastAsked(again), contains("test('own'"));
+    expect(lastAsked(again), isNot(contains("test('free'")));
   });
 
   test('sends the public code reaching private code first and whole, when '

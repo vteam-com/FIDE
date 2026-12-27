@@ -52,6 +52,39 @@ class CoverageTestDraft {
     return rules.problem;
   }
 
+  /// The statements of [main], a test file's, declaring its tests, those
+  /// in groups included.
+  static List<Statement> testsIn(Block main) {
+    final tests = _TestCalls();
+    main.accept(tests);
+    return [for (final test in tests.found) test.statement];
+  }
+
+  /// The draft with its tests' names no longer starting with one of
+  /// [names], the declarations tested, which the group already names.
+  CoverageTestDraft withoutNames(Iterable<String> names) {
+    final tests = _TestCalls();
+    _main.accept(tests);
+    final starts = {
+      for (final name in names) ...['$name ', '${name.split('.').last} '],
+    };
+    final edits = <TextEdit>[];
+    for (final (:name, :literal, statement: _) in tests.found) {
+      final start = starts.where(name.startsWith).firstOrNull;
+      if (start == null) continue;
+      final short = name.substring(start.length).trim();
+      if (short.isEmpty) continue;
+      edits.add(
+        TextEdit(
+          literal.offset,
+          literal.length,
+          DartStringLiteral.quote(short),
+        ),
+      );
+    }
+    return edits.isEmpty ? this : read(TextEdit.applyAll(_code, edits)) ?? this;
+  }
+
   /// The draft without its tests [log], what `flutter test` printed,
   /// tells failed, so one wrong test doesn't lose the right ones; null
   /// when none failed by name, or none is left.
@@ -59,7 +92,7 @@ class CoverageTestDraft {
     final tests = _TestCalls();
     _main.accept(tests);
     final failed = [
-      for (final MapEntry(key: name, value: statement) in tests.found.entries)
+      for (final (:name, :statement, literal: _) in tests.found)
         if (log.contains('$name $_failedMark')) statement,
     ];
     if (failed.isEmpty || failed.length == tests.found.length) return null;
@@ -112,10 +145,13 @@ class CoverageTestDraft {
   }
 }
 
-/// Lists the statements declaring a test, by the test's name.
+/// A test declared: its name, the literal giving it and its statement.
+typedef _TestCall = ({String name, StringLiteral literal, Statement statement});
+
+/// Lists the tests declared.
 class _TestCalls extends RecursiveAstVisitor<void> {
-  /// The statements found.
-  final Map<String, Statement> found = {};
+  /// The tests found, in order.
+  final List<_TestCall> found = [];
 
   @override
   void visitExpressionStatement(ExpressionStatement node) {
@@ -126,10 +162,13 @@ class _TestCalls extends RecursiveAstVisitor<void> {
           :final argumentList,
         )
         when _TestRules.testFunctions.contains(methodName.name)) {
-      if (argumentList.arguments.firstOrNull case StringLiteral(
-        :final stringValue?,
-      )) {
-        found[stringValue] = node;
+      if (argumentList.arguments.firstOrNull case final StringLiteral literal
+          when literal.stringValue != null) {
+        found.add((
+          name: literal.stringValue!,
+          literal: literal,
+          statement: node,
+        ));
       }
       return;
     }

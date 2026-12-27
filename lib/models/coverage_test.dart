@@ -1,15 +1,18 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/code_mutation.dart';
 
 /// What writing a test for a coverage gap came to: the test file to write
 /// when a test proved to run lines the gap holds, else why there is none.
 class CoverageTest {
   /// The test file at [path] and its new [content], whose new tests pass
-  /// and run [linesRun] of the [linesAsked] lines never run.
+  /// and run [linesRun] of the [linesAsked] lines never run, but don't
+  /// notice the changes [unnoticed].
   const CoverageTest.proven({
     required String this.path,
     required String this.content,
     required this.linesRun,
     required this.linesAsked,
+    this.unnoticed = const [],
   }) : reason = '',
        isElsewhere = false;
 
@@ -18,6 +21,7 @@ class CoverageTest {
   const CoverageTest.none(this.reason, {this.isElsewhere = false})
     : path = null,
       content = null,
+      unnoticed = const [],
       linesRun = 0,
       linesAsked = 0;
 
@@ -40,12 +44,20 @@ class CoverageTest {
   /// Why there is no test; empty when there is one.
   final String reason;
 
+  /// The changes to the code after which the new tests still pass.
+  final List<CodeMutation> unnoticed;
+
   /// The files to write, text by absolute path; none without a test.
   Map<String, String> get contents => {
     if ((path, content) case (final path?, final content?)) path: content,
   };
 
   /// One line for the user.
-  String get summary =>
-      path == null ? reason : TestStrings.testRunsLines(linesRun, linesAsked);
+  String get summary => path == null
+      ? reason
+      : [
+          TestStrings.testRunsLines(linesRun, linesAsked),
+          if (unnoticed.firstOrNull case final missed?)
+            TestStrings.testMisses(missed.line, missed.before, missed.after),
+        ].join(' ');
 }

@@ -4,8 +4,10 @@ import 'dart:isolate';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/agent_message.dart';
+import 'package:fide/models/code_mutation.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_test.dart';
+import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/lcov_record.dart';
 import 'package:fide/models/project_paths.dart';
@@ -14,6 +16,8 @@ import 'package:fide/models/text_truncation.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/coverage_test_brief.dart';
 import 'package:fide/services/coverage_test_draft.dart';
+import 'package:fide/services/coverage_test_strength.dart';
+import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/test_runner.dart';
@@ -21,9 +25,11 @@ import 'package:path/path.dart' as p;
 
 /// Writes a test running the lines of a coverage gap: code finds what the
 /// model needs, the local model writes the test alone, in one reply, and
-/// code checks it does nothing a test shouldn't, compiles, passes and
-/// runs lines never run before, as measured; told what is wrong, the
-/// model tries again, [AppMetric.aiCoverageTestAttempts] times at most.
+/// code checks it does nothing a test shouldn't, compiles, is lint-clean,
+/// passes and runs lines never run before, as measured; told what is
+/// wrong, the model tries again, [AppMetric.aiCoverageTestAttempts] times
+/// at most. A proven test still passing once the code is changed
+/// ([CoverageTestStrength]) is sent back once, and kept if no better comes.
 ///
 /// A test is only proposed once proven: until then it runs from a trial
 /// file beside the project's, deleted after, which stays as it was.
@@ -33,11 +39,13 @@ import 'package:path/path.dart' as p;
 /// lines ran.
 class CoverageTestWriter {
   /// Creates the writer asking [_model], checking what it wrote through
-  /// [_writer] and running it with [_tests] on [_operatingSystem], as
-  /// `Platform.operatingSystem` names it; [_files] writes the trial file.
+  /// [_writer] and [_analyzer] and running it with [_tests] on
+  /// [_operatingSystem], as `Platform.operatingSystem` names it; [_files]
+  /// writes the trial file.
   const CoverageTestWriter({
     required this._model,
     required this._writer,
+    required this._analyzer,
     required this._tests,
     required this._files,
     required this._operatingSystem,
@@ -49,6 +57,8 @@ class CoverageTestWriter {
   /// What the model's reply starts with when no fit test can run the
   /// lines.
   static const String _cannot = 'CANNOT:';
+
+  final DartAnalyzer _analyzer;
 
   final FileContentReader _files;
 
@@ -80,9 +90,15 @@ class CoverageTestWriter {
         projectPath,
         gap,
         operatingSystem: operatingSystem,
+        others: [
+          for (final other in measured.gaps)
+            if (other.kind == gap.kind &&
+                other.location.line != gap.location.line)
+              other,
+        ],
       ),
     );
-    if (brief.lines.isEmpty) {
+    if (brief.gapLines.isEmpty) {
       return CoverageTest.none(
         TestStrings.linesRunElsewhere(gap.ranges),
         isElsewhere: true,
@@ -93,6 +109,7 @@ class CoverageTestWriter {
       AgentMessage.user(brief.prompt),
     ];
     var problem = '';
+    CoverageTest? kept;
     final watch = Stopwatch()..start();
     for (var tried = 1; tried <= AppMetric.aiCoverageTestAttempts; tried++) {
       cancel.throwIfCancelled();
@@ -101,6 +118,7 @@ class CoverageTestWriter {
       final reply = await _ask(messages, cancel);
       final text = reply.content.trim();
       if (text.startsWith(_cannot)) {
+        if (kept != null) return kept;
         return CoverageTest.none(
           TestStrings.noFitTest(text.substring(_cannot.length).trim()),
         );
@@ -114,13 +132,19 @@ class CoverageTestWriter {
         onStep: onStep,
         cancel: cancel,
       );
-      if (trial.test case final test?) return test;
+      if (trial.test case final test?) {
+        if (test.unnoticed.isEmpty) return test;
+        if (kept != null) {
+          return test.unnoticed.length < kept.unnoticed.length ? test : kept;
+        }
+        kept = test;
+      }
       problem = trial.problem;
       messages
         ..add(reply)
         ..add(AgentMessage.user(AiStrings.aiCoverageTestRetry(problem)));
     }
-    return CoverageTest.none(TestStrings.noTestKept(problem));
+    return kept ?? CoverageTest.none(TestStrings.noTestKept(problem));
   }
 
   /// The model's reply to [messages], offered no tool, as everything it
@@ -158,7 +182,7 @@ class CoverageTestWriter {
       gap,
       measured,
       brief,
-      draft,
+      draft.withoutNames([for (final other in measured.gaps) other.name]),
       onStep: onStep,
       cancel: cancel,
     );
@@ -181,7 +205,7 @@ class CoverageTestWriter {
     final group = TestStrings.coverageGroup(gap.name);
     final testPath = brief.testPath;
     onStep(TestStrings.checkingTheTest);
-    final String content;
+    var content = '';
     try {
       final checked = await _writer.checked({
         testPath: draft.addedTo(
@@ -198,7 +222,6 @@ class CoverageTestWriter {
       );
     }
     cancel.throwIfCancelled();
-    onStep(TestStrings.runningTheTest);
     final trialPath =
         testPath.substring(
           0,
@@ -208,6 +231,12 @@ class CoverageTestWriter {
     final CoveredTestRun run;
     try {
       await _files.write(trialPath, content);
+      final lints = await _lintsLeft(projectPath, trialPath, testPath, cancel);
+      cancel.throwIfCancelled();
+      if (lints.isNotEmpty) return refused(AiStrings.aiTestHasLints(lints));
+      // As the project's lint fixes left it
+      content = await _files.readToEdit(trialPath);
+      onStep(TestStrings.runningTheTest);
       run = await _tests.runCovered(
         projectPath,
         ProjectPaths(projectPath).relativeOf(trialPath),
@@ -244,18 +273,76 @@ class CoverageTestWriter {
         if (left.contains(line)) line,
     ];
     final ran = brief.lines.length - missed.length;
-    if (ran == 0) {
+    // Another gap's lines alone are not what was asked for
+    if (brief.gapLines.every(missed.contains)) {
       return refused(AiStrings.aiTestRunsNoLine(CoverageTestBrief.notRunMark));
     }
+    final unnoticed = await CoverageTestStrength(_tests, _files).unnoticed(
+      projectPath,
+      libraryPath: measured.path,
+      libraryUri: brief.libraryUri,
+      lines: brief.lines.toSet().difference(left),
+      content: content,
+      trialPath: trialPath,
+      group: group,
+      onStart: () => onStep(TestStrings.checkingTheChecks),
+      cancel: cancel,
+    );
     return (
       test: CoverageTest.proven(
         path: testPath,
         content: content,
         linesRun: ran,
         linesAsked: brief.lines.length,
+        unnoticed: unnoticed,
       ),
-      problem: '',
+      problem: unnoticed.isEmpty
+          ? ''
+          : AiStrings.aiTestMisses([
+              for (final CodeMutation(:line, :before, :after) in unnoticed)
+                (line: line, before: before, after: after),
+            ]),
     );
+  }
+
+  /// What `dart analyze` finds in the trial file at [trialPath] that the
+  /// test file at [testPath] doesn't have already, once `dart fix` applied
+  /// the fixes it has for them, one `line: message (code)` per line; empty
+  /// when it is clean: infos count too, as `flutter analyze` fails a
+  /// project's CI on them. [cancel] stops the analysis.
+  Future<String> _lintsLeft(
+    String projectPath,
+    String trialPath,
+    String testPath,
+    AiCancelToken cancel,
+  ) async {
+    Future<List<DartDiagnostic>> added() async {
+      final analysis = await _analyzer.analyze(
+        projectPath,
+        stop: cancel.whenCancelled,
+      );
+      final before = [
+        for (final found in analysis.diagnostics)
+          if (p.equals(found.path, testPath)) found.code,
+      ];
+      return [
+        for (final found in analysis.diagnostics)
+          if (p.equals(found.path, trialPath) && !before.remove(found.code))
+            found,
+      ];
+    }
+
+    var left = await added();
+    if (left.isNotEmpty) {
+      await _writer.tidy(
+        [trialPath],
+        codes: {for (final lint in left) lint.code},
+      );
+      left = await added();
+    }
+    return [
+      for (final lint in left) '${lint.line}: ${lint.message} (${lint.code})',
+    ].join('\n');
   }
 
   /// The lines of the file [measured] left uncovered once [records], a

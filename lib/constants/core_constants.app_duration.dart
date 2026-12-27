@@ -31,6 +31,10 @@ class AppDuration {
   /// included, before it is stopped as never ending.
   static const Duration coverageTestLimit = Duration(minutes: 3);
 
+  /// How long a test may run against changed code, which may never end,
+  /// before the change is told nothing about.
+  static const Duration coverageMutationLimit = Duration(seconds: 30);
+
   /// How long writing a coverage gap's test may take before no other
   /// attempt starts: longer costs the user more than the gap is worth.
   static const Duration coverageTestBudget = Duration(minutes: 2);

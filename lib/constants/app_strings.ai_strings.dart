@@ -40,12 +40,14 @@ class AiStrings {
 
   /// The system prompt of the AI writing a coverage gap's test.
   static const String aiCoverageTestSystem =
-      'You write Flutter/Dart tests. Reply with one ```dart block and nothing else: a complete test file with its imports and a main() holding only the new tests, one to three of them, short. Each test runs lines marked as not run through the public API and checks their outcome with expect. Code adds your tests to the project\'s test file, so do not repeat its tests. Never start a process, change file permissions, loop until something happens, sleep, skip a test, use the network or depend on timing. Use fakes written in the file, not packages the test file does not import. Private names (starting with _) cannot be used from a test: go through the public code calling them. When no such test can run the lines, for instance because only a failing operating system call reaches them, reply with one line instead: CANNOT: and the reason.';
+      'You write Flutter/Dart tests. First decide whether a test can run the lines: when no input or state of the public API reaches them, for instance because only a failing operating system call does or a check before them rules it out, reply at once with one line, CANNOT: and the reason, and nothing else. Otherwise reply with one ```dart block and nothing else: a complete test file with its imports and a main() holding only the new tests, one to three of them, short. Each test runs lines marked as not run through the public API and checks their outcome with expect. Check the exact result: the values, the state or the content the code produces from meaningful input, so that breaking the code fails the test; never only that something is not empty, not null, of a type, or starts with some bytes. When the code saves and restores, or encodes and decodes, write one round trip on real content and compare what comes back. Declare every type explicitly when the existing code does. Name each test after the behavior, not after the function. Code adds your tests to the project\'s test file, so do not repeat its tests. Never start a process, change file permissions, loop until something happens, sleep, skip a test, use the network or depend on timing. Use fakes written in the file, not packages the test file does not import. Private names (starting with _) cannot be used from a test: go through the public code calling them.';
 
   /// The request for a test running the lines ending with [mark] in
   /// [code], the declaration [name] of the file at [path], imported as
   /// [libraryUri], with the project's [types] it uses and the [tests]
-  /// already in [testPath]; private code is reached through [entries].
+  /// already in [testPath]; private code is reached through [entries],
+  /// and the lines of [others], in the same file, are worth running too;
+  /// [examples] are the project's tests using the same code.
   static String aiCoverageTestRequest({
     required String name,
     required String path,
@@ -56,11 +58,15 @@ class AiStrings {
     required String tests,
     required String mark,
     required List<String> entries,
+    required List<String> others,
+    required String examples,
   }) =>
       'Write tests running the lines of `$name` ending with "$mark".'
-      '${entries.isEmpty ? '' : ' It is private: never name it, call ${entries.join(' or ')}, which reaches it.'}\n\n'
+      '${entries.isEmpty ? '' : ' It is private: never name it, call ${entries.join(' or ')}, which reaches it.'}'
+      '${others.isEmpty ? '' : ' The same tests should also run those of ${others.map((other) => '`$other`').join(', ')} when they can.'}\n\n'
       '$path, imported as \'$libraryUri\':\n```dart\n$code\n```\n\n'
       '${types.isEmpty ? '' : 'The project\'s types it uses, without their bodies:\n```dart\n$types\n```\n\n'}'
+      '${examples.isEmpty ? '' : 'Tests of this project using the same code, to copy how they build it:\n```dart\n$examples\n```\n\n'}'
       '$testPath as it is, for its style and helpers:\n```dart\n$tests\n```';
 
   /// Asks for the test again, after [problem].
@@ -75,6 +81,20 @@ class AiStrings {
   /// Told when a test does not compile, with its [errors].
   static String aiTestDoesNotCompile(String errors) =>
       'The test does not compile: $errors';
+
+  /// Told when `dart analyze` finds [problems] in a test.
+  static String aiTestHasLints(String problems) =>
+      'The project\'s analyzer finds problems in the test:\n$problems';
+
+  /// Told when a test still passes after each of [changes] to the code.
+  static String aiTestMisses(
+    Iterable<({int line, String before, String after})> changes,
+  ) =>
+      'The test passes, but still passes when the code is broken this way:\n'
+      '${changes.map((change) => '- line ${change.line}: `${change.before}` changed to `${change.after}`').join('\n')}\n'
+      'A check there can never fail, or is missing. Check what that code '
+      'changes, by the exact names and values the project uses, never '
+      'guessed ones, and keep the other checks.';
 
   /// Told when a reply holds no test file.
   static const String aiTestHasNoMain =

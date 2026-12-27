@@ -33,6 +33,7 @@ final coverageFixRunnerProvider = Provider<CoverageFixRunner?>((ref) {
     tests: CoverageTestWriter(
       model: ref.watch(chatModelProvider),
       writer: writer,
+      analyzer: ref.watch(dartAnalyzerProvider),
       tests: ref.watch(testRunnerProvider),
       files: ref.watch(fileContentReaderProvider),
       operatingSystem: ref.watch(hostOperatingSystemProvider),

@@ -8,6 +8,7 @@ import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/coverage_analyzer.dart';
 import 'package:fide/services/coverage_test_writer.dart';
+import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/ollama_client.dart';
 import 'package:fide/services/process_runner.dart';
@@ -94,6 +95,7 @@ void main() {
           runner,
           () async => p.join(testDartSdkPath, 'bin', 'dart'),
         ),
+        analyzer: const DartAnalyzer(runner),
         tests: const TestRunner(
           FlutterBuildService(runner),
           TestSuiteInspector(ProjectFileWalker()),

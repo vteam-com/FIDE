@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
 import 'fake_code_formatter.dart';
+import 'fake_dart_analyzer.dart';
 import 'fake_source_writer.dart';
 import 'test_files.dart';
 
@@ -55,11 +56,13 @@ String cartLcov(int hits) =>
     'SF:lib/cart.dart\nDA:$cartGapLine,$hits\nend_of_record\n';
 
 /// Writes a project at [root] whose `lib/cart.dart` holds [code], and
-/// returns its coverage report, whose one gap holds [lines].
+/// returns its coverage report, whose first gap holds [lines]; [otherGaps]
+/// names others, each with its line.
 CoverageReport writeCartProject(
   String root, {
   String code = cartCode,
   List<int> lines = const [cartGapLine],
+  Map<String, int> otherGaps = const {},
 }) {
   final cart = p.join(root, 'lib', 'cart.dart');
   writeFiles(root, {'pubspec.yaml': 'name: shop\n', 'lib/cart.dart': code});
@@ -70,7 +73,9 @@ CoverageReport writeCartProject(
       FileCoverage(
         path: cart,
         state: CoverageState.measured,
-        lineHits: {for (final line in lines) line: 0},
+        lineHits: {
+          for (final line in [...lines, ...otherGaps.values]) line: 0,
+        },
         gaps: [
           CoverageGap(
             location: SourceLocation(cart, cartGapLine - 1),
@@ -78,6 +83,13 @@ CoverageReport writeCartProject(
             lines: lines,
             kind: CoverageGapKind.untested,
           ),
+          for (final MapEntry(key: name, value: line) in otherGaps.entries)
+            CoverageGap(
+              location: SourceLocation(cart, line - 1),
+              name: name,
+              lines: [line],
+              kind: CoverageGapKind.untested,
+            ),
         ],
       ),
     ],
@@ -115,15 +127,17 @@ class FakeCoverageBuilds extends FlutterBuildService {
 }
 
 /// A [CoverageTestWriter] asking [model], checking through [writer]
-/// (anything compiles by default) and running the tests with [builds],
-/// by default one passing run of the cart's gap line.
+/// (anything compiles by default) and [analyzer] (clean by default) and
+/// running the tests with [builds], by default one passing run of the cart's gap line.
 CoverageTestWriter fakeCoverageTestWriter(
   ChatModel model, {
   SourceWriter? writer,
   FakeCoverageBuilds? builds,
+  FakeDartAnalyzer? analyzer,
 }) => CoverageTestWriter(
   model: model,
   writer: writer ?? FakeSourceWriter(const FakeCodeFormatter()),
+  analyzer: analyzer ?? FakeDartAnalyzer.printing('No issues found!'),
   tests: TestRunner(
     builds ?? FakeCoverageBuilds([(0, cartLcov(1))]),
     const TestSuiteInspector(ProjectFileWalker()),
