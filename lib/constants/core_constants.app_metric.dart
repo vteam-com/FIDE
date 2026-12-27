@@ -177,6 +177,10 @@ class AppMetric {
   /// Tests of the project sent as examples with that request.
   static const int aiCoverageExamples = 2;
 
+  /// How much more an example counts for calling the code tested or faking
+  /// a plugin it uses than for each other name it shows.
+  static const int aiCoverageFirstWeight = 10;
+
   /// Longest test sent as an example, in characters.
   static const int aiCoverageExampleChars = 2500;
 

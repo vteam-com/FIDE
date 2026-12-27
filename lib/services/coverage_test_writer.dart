@@ -8,6 +8,7 @@ import 'package:fide/models/code_mutation.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_test.dart';
 import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
+import 'package:fide/models/fenced_code.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/lcov_record.dart';
 import 'package:fide/models/project_paths.dart';
@@ -115,7 +116,14 @@ class CoverageTestWriter {
       cancel.throwIfCancelled();
       if (watch.elapsed > AppDuration.coverageTestBudget) break;
       onStep(TestStrings.writingTestAttempt(gap.name, tried));
-      final reply = await _ask(messages, cancel);
+      final AgentMessage reply;
+      try {
+        reply = await _ask(messages, cancel);
+      } on AiServiceException {
+        // A proven test isn't lost to a model failing to better it
+        if (kept != null) return kept;
+        rethrow;
+      }
       final text = reply.content.trim();
       if (text.startsWith(_cannot)) {
         if (kept != null) return kept;
@@ -174,6 +182,7 @@ class CoverageTestWriter {
   }) async {
     ({CoverageTest? test, String problem}) refused(String problem) =>
         (test: null, problem: problem);
+    if (FencedCode.isCut(reply)) return refused(AiStrings.aiTestIsCut);
     final draft = CoverageTestDraft.read(reply);
     if (draft == null) return refused(AiStrings.aiTestHasNoMain);
     if (draft.problem case final problem?) return refused(problem);
@@ -333,11 +342,12 @@ class CoverageTestWriter {
     }
 
     var left = await added();
-    if (left.isNotEmpty) {
-      await _writer.tidy(
-        [trialPath],
-        codes: {for (final lint in left) lint.code},
-      );
+    final fixed = <String>{};
+    // A fix can bring another kind: a type added imports it out of order
+    while (left.any((lint) => !fixed.contains(lint.code))) {
+      final codes = {for (final lint in left) lint.code};
+      await _writer.tidy([trialPath], codes: codes);
+      fixed.addAll(codes);
       left = await added();
     }
     return [

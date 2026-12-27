@@ -33,8 +33,10 @@ final int? _gaps = int.tryParse(Platform.environment['FIDE_AI_COVER'] ?? '');
 final String _repo =
     Platform.environment['FIDE_AI_COVER_REPO'] ?? Directory.current.path;
 
-/// Keeps the gaps whose name or file holds it, from `FIDE_AI_COVER_ONLY`.
-final String _only = Platform.environment['FIDE_AI_COVER_ONLY'] ?? '';
+/// Keeps the gaps whose name or file holds one of them, from
+/// `FIDE_AI_COVER_ONLY`, split at commas.
+final List<String> _only = (Platform.environment['FIDE_AI_COVER_ONLY'] ?? '')
+    .split(',');
 
 /// The Ollama model measured, from `FIDE_AI_MODEL`.
 final String _model =
@@ -78,7 +80,7 @@ void main() {
       final gaps = _spread([
         for (final gap in report.gaps)
           if (gap.kind == CoverageGapKind.untested &&
-              '${gap.location.path} ${gap.name}'.contains(_only))
+              _only.any('${gap.location.path} ${gap.name}'.contains))
             gap,
       ], _gaps!);
       final client = http.Client();

@@ -117,6 +117,7 @@ class CoverageTestBrief {
       packageName: packageName,
     );
     final paths = ProjectPaths(projectPath);
+    final entries = _entriesTo(unit, gap.location.line);
     return CoverageTestBrief._(
       testPath: testPath,
       testContent: testContent,
@@ -140,11 +141,16 @@ class CoverageTestBrief {
           used: used.keys.toSet(),
           unit: unit,
           lines: lines,
+          packageName: packageName,
+          entries: {
+            for (final name in entries.isEmpty ? [gap.name] : entries)
+              name.split('.').last,
+          },
         ),
         testPath: paths.relativeOf(testPath),
         tests: testContent.truncated(AppMetric.aiCoverageTestChars),
         mark: notRunMark,
-        entries: _entriesTo(unit, gap.location.line),
+        entries: entries,
         others: [for (final other in near) other.name],
       ),
     );

@@ -7,6 +7,12 @@ abstract final class FencedCode {
     dotAll: true,
   );
 
+  /// What opens and closes a block.
+  static const String _fence = '```';
+
+  /// Whether [reply] ends inside a block, cut before it was closed.
+  static bool isCut(String reply) => _fence.allMatches(reply).length.isOdd;
+
   /// The code of each fenced block of [reply] that isn't empty, trimmed,
   /// in order.
   static List<String> blocksIn(String reply) => [

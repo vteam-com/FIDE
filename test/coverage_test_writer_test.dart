@@ -147,6 +147,26 @@ void main() {
       expect(analyzer.runs, 2);
     });
 
+    test('has dart fix clear those its fixes bring too', () async {
+      final analyzer = FakeDartAnalyzer(
+        (run) => switch (run) {
+          0 => lint,
+          1 => lint.replaceFirst('always_specify_types', 'directives_ordering'),
+          _ => '',
+        },
+      );
+
+      final test = await write(
+        fakeCoverageTestWriter(
+          FakeChatModel(chatReplies: [answer(cartTestReply)]),
+          analyzer: analyzer,
+        ),
+      );
+
+      expect(test.path, isNotNull);
+      expect(analyzer.runs, 3);
+    });
+
     test('keeps no test with one left, telling the model', () async {
       final model = FakeChatModel(
         chatReplies: [
@@ -269,6 +289,20 @@ class Cart {
     });
   });
 
+  test('asks for one short test after a reply cut at its longest', () async {
+    final model = FakeChatModel(
+      chatReplies: [
+        answer(cartTestReply.substring(0, cartTestReply.length - 10)),
+        answer(cartTestReply),
+      ],
+    );
+
+    final test = await write(fakeCoverageTestWriter(model));
+
+    expect(lastAsked(model), contains(AiStrings.aiTestIsCut));
+    expect(test.path, isNotNull);
+  });
+
   test('stops at once when the model says no fit test can', () async {
     final test = await write(
       fakeCoverageTestWriter(
@@ -352,13 +386,66 @@ class Item {
     expect(lastAsked(model), isNot(contains("test('other'")));
 
     writeFiles(project().path, {
-      'test/cart_test.dart': "void main() {\n  test('own', () {});\n}\n",
+      'test/cart_test.dart':
+          "void main() {\n  test('own', () => total(Item.free()));\n}\n",
     });
     final again = FakeChatModel(chatReplies: [answer('CANNOT: enough')]);
     await write(fakeCoverageTestWriter(again));
 
     expect(lastAsked(again), contains("test('own'"));
     expect(lastAsked(again), isNot(contains("test('free'")));
+  });
+
+  test('adds to the test file kept in another folder than the mirror, not '
+      'to one of that name testing something else', () async {
+    writeFiles(project().path, {
+      'test/shop/cart_test.dart':
+          "import 'package:shop/cart.dart';\n"
+          "void main() {\n  test('own', () {});\n}\n",
+      'test/other/cart_test.dart': 'void main() {}\n',
+    });
+
+    final test = await write(
+      fakeCoverageTestWriter(
+        FakeChatModel(chatReplies: [answer(cartTestReply)]),
+      ),
+    );
+
+    expect(test.path, p.join(project().path, 'test', 'shop', 'cart_test.dart'));
+    expect(test.content, contains("test('own'"));
+  });
+
+  test('sends the test faking the plugin the lines use, with its helpers, '
+      'when the test file does not', () async {
+    writeFiles(project().path, {
+      'test/cart_test.dart': "void main() {\n  test('own', () {});\n}\n",
+      'test/link_test.dart': '''
+const links = MethodChannel('plugins.flutter.io/url_launcher');
+const unrelated = 1;
+void main() {
+  void open() {}
+  test('a link', () {
+    fake(links);
+    open();
+  });
+  test('no link', () => expect(unrelated, 1));
+}
+''',
+    });
+    report = writeCartProject(
+      project().path,
+      code:
+          "import 'package:url_launcher/url_launcher.dart';\n"
+          'void open() =>\n    launchUrl(site);\n',
+    );
+    final model = FakeChatModel(chatReplies: [answer('CANNOT: enough')]);
+
+    await write(fakeCoverageTestWriter(model));
+
+    expect(lastAsked(model), contains("test('a link'"));
+    expect(lastAsked(model), contains('const links = MethodChannel'));
+    expect(lastAsked(model), contains('void open() {}'));
+    expect(lastAsked(model), isNot(contains('unrelated')));
   });
 
   test('sends the public code reaching private code first and whole, when '
