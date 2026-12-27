@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_test.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/coverage_test_brief.dart';
+import 'package:fide/services/coverage_test_prover.dart';
 import 'package:fide/services/coverage_test_strength.dart';
 import 'package:fide/services/coverage_test_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,8 +86,46 @@ void main() {
       ),
     );
 
-    expect(builds.ran, ['test/cart${CoverageTestWriter.trialSuffix}']);
+    expect(builds.ran, ['test/cart${CoverageTestProver.trialSuffix}']);
     expect(Directory(p.join(project().path, 'test')).existsSync(), isFalse);
+  });
+
+  group('code only handing values on', () {
+    setUp(() {
+      report = writeCartProject(
+        project().path,
+        code: '''
+class Cart {
+  void open(int at) {
+    index = at;
+  }
+  int? index;
+}
+''',
+      );
+    });
+
+    test('is tested by code, the model asked nothing', () async {
+      final model = FakeChatModel();
+
+      final test = await write(fakeCoverageTestWriter(model));
+
+      expect(test.linesRun, 1);
+      expect(test.content, contains('changed.open(2);'));
+      expect(model.chats, isEmpty);
+    });
+
+    test('goes to the model when the test of code is not proven', () async {
+      final model = FakeChatModel(chatReplies: [answer(cartTestReply)]);
+
+      final test = await write(
+        fakeCoverageTestWriter(model, writer: _OnceBrokenWriter()),
+      );
+
+      expect(test.linesRun, 1);
+      expect(test.content, isNot(contains('changed.open')));
+      expect(model.chats, hasLength(1));
+    });
   });
 
   test('tells the model what is wrong until a test runs the lines', () async {
@@ -130,7 +170,7 @@ void main() {
   group('lints', () {
     /// `dart analyze` finding a lint in the trial file.
     const lint =
-        '   info - test/cart${CoverageTestWriter.trialSuffix}:7:5 - '
+        '   info - test/cart${CoverageTestProver.trialSuffix}:7:5 - '
         'Missing type annotation. - always_specify_types';
 
     test('has dart fix clear what the project lints', () async {
@@ -145,6 +185,29 @@ void main() {
 
       expect(test.path, isNotNull);
       expect(analyzer.runs, 2);
+    });
+
+    test('drops an import the test does without itself, dart fix left '
+        'out', () async {
+      final writer = FakeSourceWriter(const FakeCodeFormatter());
+
+      final test = await write(
+        fakeCoverageTestWriter(
+          FakeChatModel(chatReplies: [answer(cartTestReply)]),
+          writer: writer,
+          analyzer: FakeDartAnalyzer.printing(
+            'warning - test/cart${CoverageTestProver.trialSuffix}:1:8 - '
+            'Unused import. - ${DataKeys.unusedImport}',
+          ),
+        ),
+      );
+
+      expect(test.linesRun, 1);
+      expect(
+        'import '.allMatches(test.content!),
+        hasLength(1),
+        reason: test.content,
+      );
     });
 
     test('has dart fix clear those its fixes bring too', () async {

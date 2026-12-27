@@ -7,6 +7,7 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/coverage_analyzer.dart';
+import 'package:fide/services/coverage_test_prover.dart';
 import 'package:fide/services/coverage_test_writer.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/flutter_build_service.dart';
@@ -91,18 +92,20 @@ void main() {
       const runner = ProcessRunner();
       final writer = CoverageTestWriter(
         model: model,
-        writer: SourceWriter(
-          resolvedCodeOf(root),
-          const CodeFormatter(runner),
-          runner,
-          () async => p.join(testDartSdkPath, 'bin', 'dart'),
+        prover: CoverageTestProver(
+          writer: SourceWriter(
+            resolvedCodeOf(root),
+            const CodeFormatter(runner),
+            runner,
+            () async => p.join(testDartSdkPath, 'bin', 'dart'),
+          ),
+          analyzer: const DartAnalyzer(runner),
+          tests: const TestRunner(
+            FlutterBuildService(runner),
+            TestSuiteInspector(ProjectFileWalker()),
+          ),
+          files: diskReader,
         ),
-        analyzer: const DartAnalyzer(runner),
-        tests: const TestRunner(
-          FlutterBuildService(runner),
-          TestSuiteInspector(ProjectFileWalker()),
-        ),
-        files: diskReader,
         operatingSystem: Platform.operatingSystem,
       );
       var proven = 0;
@@ -114,7 +117,7 @@ void main() {
           root,
           gap,
           report.fileAt(gap.location.path)!,
-          onStep: steps.add,
+          onStep: (step) => steps.add('${watch.elapsed.inSeconds} s $step'),
           cancel: AiCancelToken(),
         );
         if (test.path != null) proven++;
@@ -125,6 +128,7 @@ void main() {
           '${test.summary.split('\n').take(12).join('\n    ')}',
         );
         if (Platform.environment['FIDE_AI_COVER_SHOW'] != null) {
+          print(steps.join('\n'));
           print(test.content);
         }
       }

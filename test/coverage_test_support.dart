@@ -5,6 +5,7 @@ import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/chat_model.dart';
+import 'package:fide/services/coverage_test_prover.dart';
 import 'package:fide/services/coverage_test_writer.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/process_runner.dart';
@@ -136,12 +137,14 @@ CoverageTestWriter fakeCoverageTestWriter(
   FakeDartAnalyzer? analyzer,
 }) => CoverageTestWriter(
   model: model,
-  writer: writer ?? FakeSourceWriter(const FakeCodeFormatter()),
-  analyzer: analyzer ?? FakeDartAnalyzer.printing('No issues found!'),
-  tests: TestRunner(
-    builds ?? FakeCoverageBuilds([(0, cartLcov(1))]),
-    const TestSuiteInspector(ProjectFileWalker()),
+  prover: CoverageTestProver(
+    writer: writer ?? FakeSourceWriter(const FakeCodeFormatter()),
+    analyzer: analyzer ?? FakeDartAnalyzer.printing('No issues found!'),
+    tests: TestRunner(
+      builds ?? FakeCoverageBuilds([(0, cartLcov(1))]),
+      const TestSuiteInspector(ProjectFileWalker()),
+    ),
+    files: diskReader,
   ),
-  files: diskReader,
   operatingSystem: testSystem,
 );

@@ -22,6 +22,9 @@ class DataKeys {
   /// The `dart analyze` code of an import nothing uses.
   static const String unusedImport = 'unused_import';
 
+  /// The `dart analyze` code of an import another one already brings.
+  static const String unnecessaryImport = 'unnecessary_import';
+
   /// The `log` data id, also git's `log` command.
   static const String log = 'log';
 

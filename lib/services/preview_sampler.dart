@@ -131,6 +131,17 @@ class PreviewSampler {
     return sample == null ? null : _withConst(sample);
   }
 
+  /// A sample of the type written [type] in the library at [library], for
+  /// the value [name], as [target] writes it; null when none can be picked.
+  String? sampleOf(
+    String type, {
+    required String name,
+    required String library,
+  }) {
+    final sample = _sample(type, name: name, library: library, depth: 0);
+    return sample == null ? null : _withConst(sample);
+  }
+
   /// The call building [scope] above the widget [child] builds, such as
   /// `Scope<AppModel>(model: AppModel(), child: child)`; null unless each
   /// other argument it requires is an object of a class built without

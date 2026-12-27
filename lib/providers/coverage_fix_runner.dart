@@ -15,6 +15,7 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/blocking_task.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/coverage_ignorer.dart';
+import 'package:fide/services/coverage_test_prover.dart';
 import 'package:fide/services/coverage_test_writer.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:fide/services/widget_test_generator.dart';
@@ -32,10 +33,12 @@ final coverageFixRunnerProvider = Provider<CoverageFixRunner?>((ref) {
     writer: writer,
     tests: CoverageTestWriter(
       model: ref.watch(chatModelProvider),
-      writer: writer,
-      analyzer: ref.watch(dartAnalyzerProvider),
-      tests: ref.watch(testRunnerProvider),
-      files: ref.watch(fileContentReaderProvider),
+      prover: CoverageTestProver(
+        writer: writer,
+        analyzer: ref.watch(dartAnalyzerProvider),
+        tests: ref.watch(testRunnerProvider),
+        files: ref.watch(fileContentReaderProvider),
+      ),
       operatingSystem: ref.watch(hostOperatingSystemProvider),
     ),
     reloadWritten: ref.read(openDocumentsProvider.notifier).reloadWritten,
@@ -45,7 +48,8 @@ final coverageFixRunnerProvider = Provider<CoverageFixRunner?>((ref) {
 /// Closes coverage gaps by code, writing through [PlannedEdits] so no
 /// open document loses its unsaved edits: Ignore in Coverage for entry
 /// points, Write Widget Tests for the widgets no test imports and Write
-/// Test for the code no test runs, whose test alone the AI writes.
+/// Test for the code no test runs, whose test code writes when it can,
+/// else the AI.
 class CoverageFixRunner {
   /// Creates the runner writing through [edits], wrapping declarations
   /// with [ignorer], generating widget tests with [generator], checking
