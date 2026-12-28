@@ -148,10 +148,7 @@ void main() {
   });
 
   test('canAmend is false once the commit is on a remote branch', () async {
-    final remote = tempDir('fide_git_remote_');
-    git(remote.path, ['init', '-q', '--bare']);
-    git(repo.path, ['remote', 'add', 'origin', remote.path]);
-    git(repo.path, ['push', '-q', 'origin', 'HEAD']);
+    pushToNewRemote(repo.path);
 
     expect(await history.canAmend(repo.path), isFalse);
   });
@@ -226,11 +223,8 @@ void main() {
     () async {
       expect(await history.syncCounts(repo.path), GitSyncCounts.none);
 
-      final remote = tempDir('fide_git_remote_');
+      final remote = pushToNewRemote(repo.path);
       final other = tempDir('fide_git_other_');
-      git(remote.path, ['init', '-q', '--bare']);
-      git(repo.path, ['remote', 'add', 'origin', remote.path]);
-      git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
 
       File(nestedFile).writeAsStringSync('local\n');
       git(repo.path, ['commit', '-qam', 'local']);
@@ -240,7 +234,7 @@ void main() {
       );
 
       // Another clone pushes a commit this repo hasn't fetched yet
-      git(other.path, ['clone', '-q', remote.path, '.']);
+      git(other.path, ['clone', '-q', remote, '.']);
       setGitIdentity(other.path);
       File(path.join(other.path, 'remote.txt')).writeAsStringSync('remote\n');
       git(other.path, ['add', '.']);
@@ -303,10 +297,7 @@ void main() {
   });
 
   test('recentCommits dates commits and flags unpushed ones', () async {
-    final remote = tempDir('fide_git_remote_');
-    git(remote.path, ['init', '-q', '--bare']);
-    git(repo.path, ['remote', 'add', 'origin', remote.path]);
-    git(repo.path, ['push', '-q', '-u', 'origin', 'HEAD']);
+    pushToNewRemote(repo.path);
     File(nestedFile).writeAsStringSync('local\n');
     git(repo.path, ['commit', '-q', '-am', 'local only']);
 

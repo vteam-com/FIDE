@@ -9,7 +9,6 @@ import 'package:fide/providers/center_view.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/location_row.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,29 +35,14 @@ void main() {
   testWidgets('Copy Findings copies the issue as text to share', (
     tester,
   ) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+    final copied = recordClipboard(tester);
     await show(tester, issue);
 
     await tester.tap(find.text(AppStrings.copyFindings));
     await tester.pump();
 
-    expect(copied, issue.shareText);
-    expect(copied, contains('- lib/a.dart:3: 42'));
+    expect(copied.single, issue.shareText);
+    expect(copied.single, contains('- lib/a.dart:3: 42'));
   });
 
   group('a layers issue shows the architecture graph', () {

@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
@@ -161,7 +162,7 @@ class _TestCalls extends RecursiveAstVisitor<void> {
           :final methodName,
           :final argumentList,
         )
-        when _TestRules.testFunctions.contains(methodName.name)) {
+        when CodeTaxonomy.testFunctions.contains(methodName.name)) {
       if (argumentList.arguments.firstOrNull case final StringLiteral literal
           when literal.stringValue != null) {
         found.add((
@@ -181,9 +182,6 @@ class _TestCalls extends RecursiveAstVisitor<void> {
 /// closed a one-line gap with a second process attacking the temporary
 /// folder, which leaked folders and passed only by luck.
 class _TestRules extends RecursiveAstVisitor<void> {
-  /// The functions declaring a test.
-  static const Set<String> testFunctions = {'test', 'testWidgets'};
-
   /// How the names of the functions checking something start.
   static const List<String> _checks = ['expect', 'verify', 'fail'];
 
@@ -230,7 +228,7 @@ class _TestRules extends RecursiveAstVisitor<void> {
       _found ??= AiStrings.aiTestStartsProcess;
     } else if (target == null && _blockingFunctions.contains(name)) {
       _found ??= AiStrings.aiTestLoops;
-    } else if (target == null && testFunctions.contains(name)) {
+    } else if (target == null && CodeTaxonomy.testFunctions.contains(name)) {
       _hasTest = true;
       if (namedArgument(node.argumentList, _skip) != null) {
         _found ??= AiStrings.aiTestSkips;

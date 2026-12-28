@@ -13,9 +13,7 @@ abstract final class CodeMutations {
   /// changed copy of it would not compile.
   static List<CodeMutation> of(String code, Set<int> lines) {
     final unit = parseDart(code).unit;
-    if (unit.directives.any(
-      (directive) => directive is PartDirective || directive is PartOfDirective,
-    )) {
+    if (isInSplitLibrary(unit)) {
       return const [];
     }
     final finder = _MutationFinder(code, unit, lines);
@@ -60,9 +58,7 @@ class _MutationFinder extends RecursiveAstVisitor<void> {
           node is ConstructorInitializer,
     );
     if (statement == null) return;
-    final first = _unit.lineInfo.lineAt(statement.offset);
-    final last = _unit.lineInfo.lineAt(statement.end);
-    if (!_lines.any((line) => first <= line && line <= last)) return;
+    if (!_lines.any((line) => _unit.lineInfo.holds(statement, line))) return;
     found.add(
       CodeMutation(
         edit: TextEdit(token.offset, token.length, replacement),

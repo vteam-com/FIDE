@@ -2,7 +2,6 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/package_name_use.dart';
 import 'package:fide/models/package_usage.dart';
-import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
@@ -46,13 +45,8 @@ class _PackageUsageSectionState extends ConsumerState<PackageUsageSection> {
           loading: () => const LoadingPlaceholder(
             message: PackageStrings.readingPackageUsage,
           ),
-          error: (error, _) => StatusIndicator.tone(
-            StatusTone.error,
-            label: ReadableError.failed(
-              PackageStrings.readWhereItIsUsed,
-              error,
-            ),
-          ),
+          error: (error, _) =>
+              StatusIndicator.failed(PackageStrings.readWhereItIsUsed, error),
         );
   }
 

@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -28,6 +29,16 @@ class StatusIndicator extends StatelessWidget {
     this.details = const [],
   }) : icon = tone.icon,
        color = tone.color;
+
+  /// Creates the indicator of an [action] that failed with [error], such
+  /// as `read the changelog`, worded as every failure is
+  /// ([ReadableError.failed]).
+  StatusIndicator.failed(String action, Object error, {Key? key})
+    : this.tone(
+        StatusTone.error,
+        key: key,
+        label: ReadableError.failed(action, error),
+      );
 
   /// Where the label's text starts: past the icon and the gap after it.
   static const double _labelStart = AppIconSize.medium + AppSpacing.medium;

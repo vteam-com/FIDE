@@ -3,6 +3,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/file_coverage.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/panels/center/editor/gutter_marks.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,30 +23,22 @@ class EditorCoverage {
 
   final CodeForgeController _code;
 
-  /// The ids of the marks shown.
-  List<String> _shown = const [];
-
-  /// What [showAfterFrame] was last asked to mark: the file's coverage,
-  /// whether it had unsaved edits, and the colors.
-  Object? _asked;
+  /// The marks shown in the gutter.
+  late final GutterMarks _marks = GutterMarks(_code);
 
   /// [show]s the marks after this frame, when [coverage], [isDirty] or
-  /// [colors] changed since the last call: CodeForge repaints as its
-  /// marks change, which it can't while the editor builds; nothing once
-  /// [isActive] says the editor is gone.
+  /// [colors] changed since the last call; nothing once [isActive] says the
+  /// editor is gone.
   void showAfterFrame(
     FileCoverage? coverage, {
     required bool isDirty,
     required ColorScheme colors,
     required bool Function() isActive,
-  }) {
-    final asked = (coverage, isDirty, colors);
-    if (asked == _asked) return;
-    _asked = asked;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (isActive()) show(coverage, isDirty: isDirty, colors: colors);
-    });
-  }
+  }) => _marks.showAfterFrame(
+    (coverage, isDirty, colors),
+    isActive: isActive,
+    show: () => show(coverage, isDirty: isDirty, colors: colors),
+  );
 
   /// Marks [coverage]'s lines never run, drawn in [colors], unless the
   /// file [isDirty]; clears the marks when [coverage] is null or not
@@ -55,11 +48,10 @@ class EditorCoverage {
     required bool isDirty,
     required ColorScheme colors,
   }) {
-    _shown.forEach(_code.removeGutterDecoration);
-    _shown = const [];
     if (coverage == null ||
         coverage.state != CoverageState.measured ||
         isDirty) {
+      _marks.replace(const []);
       return;
     }
     final marks = [
@@ -76,8 +68,7 @@ class EditorCoverage {
                   .readableIn(colors),
         ),
     ];
-    _code.addGutterDecorations(marks);
-    _shown = [for (final mark in marks) mark.id];
+    _marks.replace(marks);
   }
 
   /// What the status bar says of [coverage]: the file's share of lines

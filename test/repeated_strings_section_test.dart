@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'metrics_test_support.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -40,33 +41,6 @@ void main() {
       role: role,
     ),
   );
-
-  /// fCheck's analysis of a project, localizing or not.
-  fcheck.ProjectMetrics metricsOf({bool usesLocalization = false}) =>
-      fcheck.ProjectMetrics(
-        totalFolders: 0,
-        totalFiles: 0,
-        totalDartFiles: 0,
-        totalLinesOfCode: 0,
-        totalCommentLines: 0,
-        fileMetrics: const [],
-        secretIssues: const [],
-        hardcodedStringIssues: const [],
-        magicNumberIssues: const [],
-        sourceSortIssues: const [],
-        layersIssues: const [],
-        deadCodeIssues: const [],
-        duplicateCodeIssues: const [],
-        documentationIssues: const [],
-        localizationIssues: const [],
-        layersEdgeCount: 0,
-        layersCount: 0,
-        dependencyGraph: const {},
-        projectName: 'app',
-        version: '1.0.0',
-        projectType: fcheck.ProjectType.flutter,
-        usesLocalization: usesLocalization,
-      );
 
   final cancel = RepeatedString(
     value: 'Cancel',

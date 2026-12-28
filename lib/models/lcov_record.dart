@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as p;
+
 /// One source file's record in an `lcov.info` report, as written by
 /// `flutter test --coverage --branch-coverage`: how many times the tests
 /// ran each instrumented line (`DA`) and entered each branch (`BRDA`).
@@ -40,6 +42,11 @@ class LcovRecord {
   /// The source file as the report names it: relative to the project or
   /// absolute.
   final String path;
+
+  /// Whether this is the record of [file], an absolute path, in the report
+  /// of the project at [projectPath].
+  bool isOf(String file, {required String projectPath}) =>
+      p.equals(p.join(projectPath, path), file);
 
   /// Every record of the lcov report [content], in order; a record
   /// naming a file twice keeps the hits of both.

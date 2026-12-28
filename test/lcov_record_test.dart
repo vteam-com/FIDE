@@ -51,4 +51,13 @@ end_of_record
 
     expect(records, isEmpty);
   });
+
+  test('isOf knows its file by a relative or an absolute path', () {
+    bool isOf(String recorded, String file) =>
+        LcovRecord(path: recorded).isOf(file, projectPath: '/app');
+
+    expect(isOf('lib/a.dart', '/app/lib/a.dart'), isTrue);
+    expect(isOf('/app/lib/a.dart', '/app/lib/a.dart'), isTrue);
+    expect(isOf('lib/b.dart', '/app/lib/a.dart'), isFalse);
+  });
 }

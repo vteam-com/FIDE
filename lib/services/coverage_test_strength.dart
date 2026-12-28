@@ -72,7 +72,7 @@ class CoverageTestStrength {
         );
         final runsCopy = run.records.any(
           (record) =>
-              p.equals(p.join(projectPath, record.path), libraryCopy) &&
+              record.isOf(libraryCopy, projectPath: projectPath) &&
               lines.any((line) => (record.lineHits[line] ?? 0) > 0),
         );
         if (!run.timedOut && run.outcome.passed && runsCopy) {

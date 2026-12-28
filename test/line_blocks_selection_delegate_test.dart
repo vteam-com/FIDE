@@ -1,6 +1,5 @@
 import 'package:fide/widgets/line_blocks_selection_delegate.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,16 +11,7 @@ void main() {
   ) async {
     final delegate = LineBlocksSelectionDelegate();
     addTearDown(delegate.dispose);
-    final copied = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map)['text'] as String);
-        }
-        return null;
-      },
-    );
+    final copied = recordClipboard(tester);
     await pumpApp(
       tester,
       SelectionArea(

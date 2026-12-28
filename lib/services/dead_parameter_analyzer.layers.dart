@@ -12,9 +12,6 @@ class _Layers {
   /// The project's package name; null when it has none.
   final String? packageName;
 
-  /// The Layers issues of [graph], read once a fix imports a library.
-  late final List<fcheck.LayersIssue> _issues = graph.layerIssues;
-
   /// Throws a [_NoFix] when [edits] import into the file at the
   /// project-relative [path], whose code is [content], a library that
   /// gives the project a new Layers issue.
@@ -27,12 +24,9 @@ class _Layers {
       return;
     }
     final changed = SourceFix('', inFile).applyTo({path: content}).contents;
-    final after = graph.updated(changed, packageName: packageName);
-    final added = ImportGraph.compareIssues(_issues, after.layerIssues).added;
-    if (added.isNotEmpty) {
-      throw _NoFix(
-        QualityStrings.itsImportWouldAddALayers(added.first.message),
-      );
+    final added = graph.firstIssueAddedBy(changed, packageName: packageName);
+    if (added != null) {
+      throw _NoFix(QualityStrings.itsImportWouldAddALayers(added.message));
     }
   }
 }

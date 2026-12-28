@@ -1,7 +1,5 @@
 import 'dart:io';
 
-import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
-import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fide/models/dead_parameter.dart';
@@ -337,7 +335,7 @@ void main() {
         path: File(p.join(project, path)).readAsStringSync(),
     }).contents;
     applied.forEach(write);
-    expect(await _problemsIn(project, testDartSdkPath), isEmpty);
+    expect(await _problemsIn(project), isEmpty);
     return applied;
   }
 
@@ -431,7 +429,7 @@ void main() {
     });
     applied.contents.forEach(write);
 
-    expect(await _problemsIn(project, testDartSdkPath), isEmpty);
+    expect(await _problemsIn(project), isEmpty);
     final format = File(p.join(project, 'lib/format.dart')).readAsStringSync();
     expect(format, contains('String join(List<String> parts) {'));
     expect(format, contains('final items = parts;'));
@@ -473,7 +471,7 @@ void main() {
     });
     applied.contents.forEach(write);
 
-    expect(await _problemsIn(project, testDartSdkPath), isEmpty);
+    expect(await _problemsIn(project), isEmpty);
     final format = File(p.join(project, 'lib/format.dart')).readAsStringSync();
     expect(
       format,
@@ -785,27 +783,9 @@ int padded(int base) => base * (2 + 2) + (2 + 2).bitLength;
 String _describe(DeadParameter dead) =>
     '${dead.function} ${dead.name} ${dead.kind.name} ${dead.value}';
 
-/// The errors and warnings of the project at [project], resolved against
-/// the Dart SDK at [sdkPath].
-Future<List<Diagnostic>> _problemsIn(String project, String sdkPath) async {
-  final collection = AnalysisContextCollection(
-    includedPaths: [p.join(project, 'lib'), p.join(project, 'test')],
-    sdkPath: sdkPath,
-  );
-  final problems = <Diagnostic>[];
-  for (final context in collection.contexts) {
-    for (final path in context.contextRoot.analyzedFiles()) {
-      if (!path.endsWith('.dart')) continue;
-      final result = await context.currentSession.getErrors(path);
-      if (result is ErrorsResult) {
-        problems.addAll(
-          result.diagnostics.where(
-            (problem) =>
-                problem.diagnosticCode.severity != DiagnosticSeverity.INFO,
-          ),
-        );
-      }
-    }
-  }
-  return problems;
-}
+/// The errors and warnings of the project at [project], its tests included.
+Future<List<Diagnostic>> _problemsIn(String project) => diagnosticsOf(
+  project,
+  folders: const ['lib', 'test'],
+  least: DiagnosticSeverity.WARNING,
+);

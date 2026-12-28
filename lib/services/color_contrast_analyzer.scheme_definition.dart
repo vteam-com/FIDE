@@ -85,7 +85,10 @@ class _SchemeDefinition {
   }) {
     final call = _Call.of(colors.resolve(expression));
     if (call == null) return null;
-    if ((call.member, call.target) case ('copyWith', final target?)) {
+    if ((call.member, call.target) case (
+      CodeTaxonomy.copyWith,
+      final target?,
+    )) {
       final base = read(target, colors, asDark: asDark);
       if (base == null) return null;
       final (given, unread) = _rolesOf(call, colors, base.roles.isDark);

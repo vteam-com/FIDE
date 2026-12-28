@@ -51,9 +51,7 @@ class PlatformGuards extends RecursiveAstVisitor<void> {
     final guards = PlatformGuards._(operatingSystem);
     unit.accept(guards);
     // Another file of the library may call a private function
-    if (!unit.directives.any(
-      (d) => d is PartDirective || d is PartOfDirective,
-    )) {
+    if (!isInSplitLibrary(unit)) {
       guards._addUncalled();
     }
     final ranges = [

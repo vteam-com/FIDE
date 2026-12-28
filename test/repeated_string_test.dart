@@ -2,6 +2,8 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/models/repeated_string.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'metrics_test_support.dart';
+
 void main() {
   /// fCheck's finding of [value] on [line] of [file], used as [role].
   fcheck.HardcodedStringIssue issue(
@@ -24,35 +26,6 @@ void main() {
     ),
   );
 
-  /// fCheck's metrics of [issues], in a project localizing or not.
-  fcheck.ProjectMetrics metricsOf(
-    List<fcheck.HardcodedStringIssue> issues, {
-    bool usesLocalization = false,
-  }) => fcheck.ProjectMetrics(
-    totalFolders: 0,
-    totalFiles: 0,
-    totalDartFiles: 0,
-    totalLinesOfCode: 0,
-    totalCommentLines: 0,
-    fileMetrics: const [],
-    secretIssues: const [],
-    hardcodedStringIssues: issues,
-    magicNumberIssues: const [],
-    sourceSortIssues: const [],
-    layersIssues: const [],
-    deadCodeIssues: const [],
-    duplicateCodeIssues: const [],
-    documentationIssues: const [],
-    localizationIssues: const [],
-    layersEdgeCount: 0,
-    layersCount: 0,
-    dependencyGraph: const {},
-    projectName: 'app',
-    version: '1.0.0',
-    projectType: fcheck.ProjectType.flutter,
-    usesLocalization: usesLocalization,
-  );
-
   final issues = [
     issue('lib/a.dart', 3, 'Cancel'),
     issue('lib/b.dart', 1, 'Cancel'),
@@ -66,7 +39,7 @@ void main() {
   ];
 
   test('groups values written twice or more, across files first', () {
-    final repeated = RepeatedString.allIn(metricsOf(issues));
+    final repeated = RepeatedString.allIn(metricsOf(hardcodedStrings: issues));
 
     expect([for (final group in repeated) group.value], ['Cancel', 'userId']);
     expect(repeated.first.fileCount, 2);
@@ -75,7 +48,7 @@ void main() {
 
   test('keeps only data ids when the project localizes', () {
     final repeated = RepeatedString.allIn(
-      metricsOf(issues, usesLocalization: true),
+      metricsOf(hardcodedStrings: issues, usesLocalization: true),
     );
 
     expect([for (final group in repeated) group.value], ['userId']);

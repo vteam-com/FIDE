@@ -26,6 +26,12 @@ List<ClassMember> membersOf(CompilationUnitMember declaration) =>
 bool isPartFile(CompilationUnit unit) =>
     unit.directives.any((directive) => directive is PartOfDirective);
 
+/// Whether the library [unit] belongs to spans several files: it has parts
+/// or is one, so another file may hold or use its private names.
+bool isInSplitLibrary(CompilationUnit unit) =>
+    isPartFile(unit) ||
+    unit.directives.any((directive) => directive is PartDirective);
+
 /// The URI [unit]'s `part of` directive names its library by; null when
 /// it is no part, or names its library by its name.
 String? partOfUriIn(CompilationUnit unit) =>
@@ -100,6 +106,10 @@ Iterable<Token> identifierTokens(AstNode node) sync* {
 extension LineNumbers on LineInfo {
   /// The 1-based number of the line [offset] is on.
   int lineAt(int offset) => getLocation(offset).lineNumber;
+
+  /// Whether the 1-based [line] is one of those [node] spans.
+  bool holds(AstNode node, int line) =>
+      lineAt(node.offset) <= line && line <= lineAt(node.end);
 }
 
 /// Whether [node] names a member of something written before it: `b` in

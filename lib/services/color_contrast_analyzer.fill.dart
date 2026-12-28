@@ -134,7 +134,9 @@ class _Fill {
     if (!call.isClass) {
       // A text style's copy can give its own background
       return switch (call['backgroundColor']) {
-        final color? when call.member == 'copyWith' => _Fill.color(color),
+        final color? when call.member == CodeTaxonomy.copyWith => _Fill.color(
+          color,
+        ),
         _ => none,
       };
     }

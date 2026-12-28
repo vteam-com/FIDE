@@ -1,25 +1,14 @@
 part of 'repeated_settings_analyzer.dart';
 
-/// A parameter of a shared widget's constructor: its [name], the [field]
-/// it initializes (`this.text`), its [position] when positional, whether
-/// a call must pass it and whether it has a default value.
-typedef _Parameter = ({
-  String name,
-  String? field,
-  int? position,
-  bool isRequired,
-  bool hasDefault,
-});
-
 /// A project widget under `lib/widgets/` whose `build` returns the
 /// widget a clone repeats, such as a `TruncatedText` returning
 /// `Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)`: the clone
 /// can be rewritten as a call to it.
-class _SharedWidget {
+class _SharedWidget extends _Replacement {
   _SharedWidget(
-    this.name,
-    this.libraryUri,
-    this.parameters, {
+    super.name,
+    super.libraryUri,
+    super.parameters, {
     required this.isConst,
     required this.wrappers,
   });
@@ -27,21 +16,9 @@ class _SharedWidget {
   /// Whether its unnamed constructor is `const`.
   final bool isConst;
 
-  /// The library declaring it, imported where it is used.
-  final String libraryUri;
-
-  /// Its class name.
-  final String name;
-
-  /// Its unnamed constructor's parameters.
-  final List<_Parameter> parameters;
-
   /// The widgets its `build` wraps the repeated one in, outer first, such
   /// as a `Tooltip`: what using it adds.
   final List<String> wrappers;
-
-  /// What the fix using it says: `Use TruncatedText`.
-  String get label => AnalyzerStrings.useName(name);
 
   /// What using it adds around the repeated widget, for the suggestion:
   /// `, which adds its Tooltip`; empty when it adds nothing.
@@ -60,23 +37,10 @@ class _SharedWidget {
         element.typeParameters.isNotEmpty) {
       return null;
     }
-    var position = 0;
-    final parameters = <_Parameter>[
-      for (final parameter in constructor.formalParameters)
-        (
-          name: parameter.name ?? '',
-          field: parameter is FieldFormalParameterElement
-              ? parameter.field?.name
-              : null,
-          position: parameter.isPositional ? position++ : null,
-          isRequired: parameter.isRequired,
-          hasDefault: parameter.hasDefaultValue,
-        ),
-    ];
     return _SharedWidget(
       element.name ?? '',
       element.library.uri.toString(),
-      parameters,
+      _Replacement.parametersOf(constructor.formalParameters),
       isConst: constructor.isConst,
       wrappers: wrappers,
     );
@@ -91,49 +55,17 @@ class _SharedWidget {
   /// own kind of widget, or [call] must be constant and this widget can't.
   SourceEdit? rewrite(_WidgetCall call, _WidgetCall built) {
     if (!call.fitsWidget || (call.mustBeConst && !isConst)) return null;
-    final positional = <int, String>{};
-    final named = <String, String>{};
-    final passed = <_Parameter>{};
-    for (final argument in call.arguments) {
-      if (built.settings.containsKey(argument.name)) continue;
-      final parameter = argument.name == CodeTaxonomy.keyParameter
+    return _callReplacing(
+      call,
+      isFixed: (argument) => built.settings.containsKey(argument.name),
+      parameterFor: (argument) => argument.name == CodeTaxonomy.keyParameter
           ? _parameterNamed(CodeTaxonomy.keyParameter)
-          : _parameterOf(built.argumentNamed(argument.name)?.field);
-      if (parameter == null) return null;
-      passed.add(parameter);
-      if (parameter.position case final position?) {
-        positional[position] = argument.source;
-      } else {
-        named[parameter.name] = argument.source;
-      }
-    }
-    final unset = {
-      for (final parameter in parameters)
-        if (!passed.contains(parameter)) parameter,
-    };
-    // An unset parameter [built] reads must leave the widget's own default
-    final defaultsRead = built.arguments.any((argument) {
-      final read = _parameterOf(argument.field);
-      return read != null && unset.contains(read) && read.hasDefault;
-    });
-    if (unset.any((parameter) => parameter.isRequired) ||
-        defaultsRead ||
-        positional.keys.any((position) => position >= positional.length)) {
-      return null;
-    }
-    final arguments = [
-      for (var position = 0; position < positional.length; position++)
-        positional[position]!,
-      for (final MapEntry(:key, :value) in named.entries) '$key: $value',
-    ];
-    return SourceEdit(
-      call.location.location.path,
-      call.offset,
-      call.source,
-      '${call.isConst ? 'const ' : ''}$name(${arguments.join(', ')})',
-      importUri: call.file.scope.lookup(name).getter == null
-          ? libraryUri
-          : null,
+          : _parameterOf(built.argumentNamed(argument.name)?.field),
+      // An unset parameter [built] reads must leave the widget's own default
+      isRead: (parameter) => built.arguments.any(
+        (argument) => _parameterOf(argument.field) == parameter,
+      ),
+      keyword: call.isConst ? 'const ' : '',
     );
   }
 
@@ -141,8 +73,4 @@ class _SharedWidget {
   _Parameter? _parameterOf(String? field) => field == null
       ? null
       : parameters.where((parameter) => parameter.field == field).firstOrNull;
-
-  /// The parameter called [name]; null for none.
-  _Parameter? _parameterNamed(String name) =>
-      parameters.where((parameter) => parameter.name == name).firstOrNull;
 }

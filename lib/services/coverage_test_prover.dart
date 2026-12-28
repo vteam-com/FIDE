@@ -97,12 +97,7 @@ class CoverageTestProver {
       );
     }
     cancel.throwIfCancelled();
-    final trialPath =
-        testPath.substring(
-          0,
-          testPath.length - ProjectPaths.testSuffix.length,
-        ) +
-        trialSuffix;
+    final trialPath = ProjectPaths.besideTest(testPath, trialSuffix);
     final CoveredTestRun run;
     try {
       await _files.write(trialPath, content);
@@ -255,9 +250,7 @@ class CoverageTestProver {
     List<LcovRecord> records,
   ) {
     final record = records
-        .where(
-          (record) => p.equals(p.join(projectPath, record.path), measured.path),
-        )
+        .where((record) => record.isOf(measured.path, projectPath: projectPath))
         .firstOrNull;
     if (record == null) return measured.uncoveredLines.toSet();
     return measured

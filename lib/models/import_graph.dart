@@ -61,20 +61,38 @@ class ImportGraph {
           ],
       });
 
-  /// The Layers issues the graph after the files of [changed], their new
-  /// text by path, read in the package [packageName], has that this one
-  /// has not; worked out in a background isolate, as both graphs span the
-  /// whole of `lib`. This graph's own issues are kept, so the next change
-  /// checked against it reads them without validating it again.
+  /// The first Layers issue the graph after the files of [changed], their
+  /// new text by path, read in the package [packageName], has that this
+  /// one has not; null when it adds none. For code already off the UI
+  /// isolate; [issuesAddedBy] is for the others.
+  fcheck.LayersIssue? firstIssueAddedBy(
+    Map<String, String> changed, {
+    String? packageName,
+  }) => _addedBy(changed, packageName).firstOrNull;
+
+  /// The Layers issues this graph has not and the one [updated] with
+  /// [changed] has.
+  List<fcheck.LayersIssue> _addedBy(
+    Map<String, String> changed,
+    String? packageName,
+  ) => compareIssues(
+    layerIssues,
+    updated(changed, packageName: packageName).layerIssues,
+  ).added;
+
+  /// Every issue [firstIssueAddedBy] would find; worked out in a
+  /// background isolate, as both graphs span the whole of `lib`. This
+  /// graph's own issues are kept, so the next change checked against it
+  /// reads them without validating it again.
   Future<List<fcheck.LayersIssue>> issuesAddedBy(
     Map<String, String> changed, {
     String? packageName,
   }) async {
     final known = _issuesOf[this];
     final (before, added) = await Isolate.run(() {
-      final before = known ?? layerIssues;
-      final after = updated(changed, packageName: packageName).layerIssues;
-      return (before, compareIssues(before, after).added);
+      _issuesOf[this] = known;
+      final added = _addedBy(changed, packageName);
+      return (layerIssues, added);
     });
     _issuesOf[this] = before;
     return added;

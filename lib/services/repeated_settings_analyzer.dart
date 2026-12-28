@@ -43,6 +43,7 @@ part 'repeated_settings_analyzer.literal_finder.dart';
 part 'repeated_settings_analyzer.literal_use.dart';
 part 'repeated_settings_analyzer.node_lister.dart';
 part 'repeated_settings_analyzer.project_scan.dart';
+part 'repeated_settings_analyzer.replacement.dart';
 part 'repeated_settings_analyzer.same_everywhere_finder.dart';
 part 'repeated_settings_analyzer.setting_code.dart';
 part 'repeated_settings_analyzer.setting_types.dart';

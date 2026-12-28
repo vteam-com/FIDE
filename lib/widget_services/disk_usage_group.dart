@@ -1,7 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/byte_size.dart';
-import 'package:fide/models/readable_error.dart';
-import 'package:fide/models/status_tone.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/status_indicator.dart';
 import 'package:fide/widgets/titled_group.dart';
@@ -50,10 +48,7 @@ class DiskUsageGroup<T> extends StatelessWidget {
         data: rowsOf,
         loading: () => const [EmptyLabel(PackageStrings.measuring)],
         error: (error, _) => [
-          StatusIndicator.tone(
-            StatusTone.error,
-            label: ReadableError.failed(PackageStrings.measureDiskUsage, error),
-          ),
+          StatusIndicator.failed(PackageStrings.measureDiskUsage, error),
         ],
       ),
     );

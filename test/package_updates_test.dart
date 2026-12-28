@@ -41,7 +41,6 @@ import 'package:fide/services/project_maintenance_service.dart';
 import 'package:fide/services/tar_archive.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:fide/widgets/tree_branch.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -1180,26 +1179,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('No file of the project imports it'), findsOne);
 
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+    final copied = recordClipboard(tester);
     await tester.tap(find.byTooltip('Copy Findings'));
     await tester.pumpAndSettle();
     expect(
-      copied,
+      copied.single,
       'Packages of demo\n\n'
       'Dead Packages (1):\n'
       '- path 3.0.0: No file of the project imports it, and no tool runs it',

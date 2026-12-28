@@ -105,6 +105,11 @@ String? relativeFileOfUri(
   );
 }
 
+/// The library the file at [path] belongs to: the one its `part of`
+/// directive names by the relative URI [partOf], else the file itself.
+String libraryFileOf(String path, {required String? partOf}) =>
+    (partOf == null ? null : relativeFileOfUri(partOf, from: path)) ?? path;
+
 /// The `package:` URI of [packageName]'s file at [pathInLib], a path
 /// relative to the package's `lib` folder, with `/` separators on every
 /// platform.

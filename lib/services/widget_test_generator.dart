@@ -102,7 +102,7 @@ class WidgetTestGenerator {
       projectPath: projectPath,
       packageName: package,
     );
-    final library = _libraryOf(scan, path);
+    final library = libraryFileOf(path, partOf: scan.partOf);
     final directives = [
       ..._testImports,
       "import '${uriFor(library)}';",
@@ -117,14 +117,6 @@ class WidgetTestGenerator {
     }
     return (path: testPath, content: written, added: added, skipped: skipped);
   }
-
-  /// The library the file at [path], scanned as [scan], belongs to: the
-  /// file itself, or the library a part file names by a relative URI.
-  static String _libraryOf(PreviewScan scan, String path) =>
-      switch (scan.partOf) {
-        final uri? => relativeFileOfUri(uri, from: path) ?? path,
-        null => path,
-      };
 
   /// The test pumping [pumped], the code building [widget], and checking
   /// it builds.

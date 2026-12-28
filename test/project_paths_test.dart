@@ -42,4 +42,11 @@ void main() {
     expect(renamed('/app/lib/old/a/b.dart'), '/app/lib/new/a/b.dart');
     expect(renamed('/app/lib/older.dart'), isNull);
   });
+
+  test('besideTest names a file after a test, with another ending', () {
+    expect(
+      ProjectPaths.besideTest('/app/test/a_test.dart', '_more_test.dart'),
+      '/app/test/a_more_test.dart',
+    );
+  });
 }

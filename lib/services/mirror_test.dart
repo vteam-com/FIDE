@@ -33,9 +33,7 @@ abstract final class MirrorTest {
     if (existing == null || _mainOf(existing) != null) {
       return (path: mirror, content: existing ?? _empty);
     }
-    final beside =
-        mirror.substring(0, mirror.length - ProjectPaths.testSuffix.length) +
-        besideSuffix;
+    final beside = ProjectPaths.besideTest(mirror, besideSuffix);
     return (
       path: beside,
       content: ProjectConfigReader.readIfExistsSync(beside) ?? _empty,

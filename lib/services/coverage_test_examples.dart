@@ -51,7 +51,7 @@ abstract final class CoverageTestExamples {
           };
     final packages = {
       for (final import in unit.directives.whereType<ImportDirective>())
-        if (_packageOf(import.uri.stringValue ?? '') case final package?
+        if (packageOfUri(import.uri.stringValue ?? '') case final package?
             when package != packageName && !_commonPackages.contains(package))
           package,
     };
@@ -66,18 +66,12 @@ abstract final class CoverageTestExamples {
     );
   }
 
-  /// The package the `package:` [uri] names; null for any other URI.
-  static String? _packageOf(String uri) => uri.startsWith(packageScheme)
-      ? uri.substring(packageScheme.length).split('/').first
-      : null;
-
   /// The names of the arguments given in the declaration of [unit] at
   /// [line]: a test giving `includePreviews` too shows how to check it.
   static Set<String> _argumentNamesAt(CompilationUnit unit, int line) {
     final names = _ArgumentNames();
     for (final declaration in unit.declarations) {
-      if (unit.lineInfo.lineAt(declaration.offset) <= line &&
-          line <= unit.lineInfo.lineAt(declaration.end)) {
+      if (unit.lineInfo.holds(declaration, line)) {
         declaration.accept(names);
       }
     }

@@ -132,4 +132,12 @@ void main() {
     expect(libPathOfUri('package:other/a.dart', 'app'), isNull);
     expect(libPathOfUri('package:app/a.dart', null), isNull);
   });
+
+  test('libraryFileOf follows a part file to the library it names', () {
+    const part = '/app/lib/src/a.part.dart';
+
+    expect(libraryFileOf(part, partOf: '../a.dart'), '/app/lib/a.dart');
+    expect(libraryFileOf(part, partOf: 'package:app/a.dart'), part);
+    expect(libraryFileOf(part, partOf: null), part);
+  });
 }

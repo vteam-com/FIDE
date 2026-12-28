@@ -4,7 +4,6 @@ import 'package:fide/models/changelog.dart';
 import 'package:fide/models/package_holds.dart';
 import 'package:fide/models/package_resolution.dart';
 import 'package:fide/models/pub_outdated.dart';
-import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/package_updates_notifier.dart';
 import 'package:fide/providers/project_metrics_notifier.dart';
@@ -108,12 +107,9 @@ class PackageChangelogView extends ConsumerWidget {
                   loading: () => const LoadingPlaceholder(
                     message: PackageStrings.readingTheChangelog,
                   ),
-                  error: (error, _) => StatusIndicator.tone(
-                    StatusTone.error,
-                    label: ReadableError.failed(
-                      PackageStrings.readTheChangelog,
-                      error,
-                    ),
+                  error: (error, _) => StatusIndicator.failed(
+                    PackageStrings.readTheChangelog,
+                    error,
                   ),
                 ),
         ],

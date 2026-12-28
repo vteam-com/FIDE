@@ -2,6 +2,7 @@ import 'dart:isolate';
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dart_string_literal.dart';
@@ -68,10 +69,7 @@ class ValueTestGenerator {
           found,
     };
     final resolver = await PreviewTypeResolver.ofProjectLib(projectPath);
-    final library = switch (partOfUriIn(unit)) {
-      final uri? => relativeFileOfUri(uri, from: path) ?? path,
-      null => path,
-    };
+    final library = libraryFileOf(path, partOf: partOfUriIn(unit));
     final names = {
       for (final found in [asked, ...near]) nameOf(found.type)!,
     };
@@ -99,7 +97,7 @@ class ValueTestGenerator {
   List<String>? _testsOf(ClassMember member) => switch (member) {
     ConstructorDeclaration() => _constructorTest(member),
     MethodDeclaration(isGetter: true) => _getterTest(member),
-    MethodDeclaration(:final name) when name.lexeme == ValueShapes.copyWith =>
+    MethodDeclaration(:final name) when name.lexeme == CodeTaxonomy.copyWith =>
       _copyWithTests(member),
     MethodDeclaration() => _assignmentTest(member),
     _ => null,
@@ -151,16 +149,16 @@ class ValueTestGenerator {
     final others = {for (final name in replaced) name: ?pairs[name]};
     if (others.isEmpty) return null;
     return [
-      _test('${ValueShapes.copyWith} keeps the values it is not given', [
+      _test('${CodeTaxonomy.copyWith} keeps the values it is not given', [
         'final ${_symbol.name} original = $original;',
-        'final ${_symbol.name} copy = original.${ValueShapes.copyWith}();',
+        'final ${_symbol.name} copy = original.${CodeTaxonomy.copyWith}();',
         for (final name in kept)
           if (pairs.containsKey(name)) 'expect(copy.$name, original.$name);',
       ]),
-      _test('${ValueShapes.copyWith} takes the values it is given', [
+      _test('${CodeTaxonomy.copyWith} takes the values it is given', [
         for (final MapEntry(key: name, value: pair) in others.entries)
           if (pair.isSame) 'final ${pair.type} $name = ${pair.second};',
-        'final ${_symbol.name} copy = $original.${ValueShapes.copyWith}(',
+        'final ${_symbol.name} copy = $original.${CodeTaxonomy.copyWith}(',
         for (final MapEntry(key: name, value: pair) in others.entries)
           '$name: ${pair.isSame ? name : pair.second},',
         ');',

@@ -1,6 +1,7 @@
 import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/panels/center/editor/gutter_marks.dart';
 import 'package:fide/widgets/status_tone_style.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,29 +25,22 @@ class EditorBreakpoints {
 
   final CodeForgeController _code;
 
-  /// The ids of the breakpoint marks shown.
-  List<String> _shown = const [];
-
-  /// What [showAfterFrame] was last asked to mark.
-  Object? _asked;
+  /// The marks shown in the gutter.
+  late final GutterMarks _marks = GutterMarks(_code);
 
   /// [show]s the marks after this frame when [lines], [pausedLine] or
-  /// [colors] changed since the last call: CodeForge repaints as its
-  /// marks change, which it can't while the editor builds; nothing once
-  /// [isActive] says the editor is gone.
+  /// [colors] changed since the last call; nothing once [isActive] says the
+  /// editor is gone.
   void showAfterFrame(
     Set<int> lines, {
     required int? pausedLine,
     required ColorScheme colors,
     required bool Function() isActive,
-  }) {
-    final asked = (lines, pausedLine, colors);
-    if (asked == _asked) return;
-    _asked = asked;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (isActive()) show(lines, pausedLine: pausedLine, colors: colors);
-    });
-  }
+  }) => _marks.showAfterFrame(
+    (lines, pausedLine, colors),
+    isActive: isActive,
+    show: () => show(lines, pausedLine: pausedLine, colors: colors),
+  );
 
   /// Marks the 1-based [lines] holding a breakpoint, and [pausedLine], the
   /// line the app is paused at when it is in this file, in [colors].
@@ -55,7 +49,6 @@ class EditorBreakpoints {
     required int? pausedLine,
     required ColorScheme colors,
   }) {
-    _shown.forEach(_code.removeGutterDecoration);
     _code
       ..removeGutterDecoration(_pausedId)
       ..removeLineDecoration(_pausedId);
@@ -71,8 +64,7 @@ class EditorBreakpoints {
           priority: _breakpointPriority,
         ),
     ];
-    _code.addGutterDecorations(marks);
-    _shown = [for (final mark in marks) mark.id];
+    _marks.replace(marks);
     if (pausedLine == null) return;
     final paused = StatusTone.warning.readableIn(colors);
     _code

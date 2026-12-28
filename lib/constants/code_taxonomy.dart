@@ -58,6 +58,9 @@ abstract final class CodeTaxonomy {
   /// The method of a `StatefulWidget` creating its `State`.
   static const String createState = 'createState';
 
+  /// The method copying an object with some values replaced.
+  static const String copyWith = 'copyWith';
+
   /// The annotation of a member overriding its superclass's.
   static const String overrideAnnotation = 'override';
 
@@ -68,11 +71,13 @@ abstract final class CodeTaxonomy {
   /// test file a widget test.
   static const String testWidgetsFunction = 'testWidgets';
 
+  /// The functions declaring a test.
+  static const Set<String> testFunctions = {'test', testWidgetsFunction};
+
   /// The test functions whose callback holds a test's or a group's
   /// statements: the tests, the groups and their setup and teardown hooks.
   static const Set<String> testCallbacks = {
-    'test',
-    testWidgetsFunction,
+    ...testFunctions,
     'group',
     'setUp',
     'setUpAll',

@@ -1,8 +1,9 @@
 import 'package:fide/theme/app_theme.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How long [settle] lets real work run between frames.
 const _settleStep = Duration(milliseconds: 20);
@@ -26,6 +27,25 @@ Future<void> settle(
     await tester.pump();
     if (until?.call() ?? attempt > _settleAttemptsDefault) return;
   }
+}
+
+/// The texts copied to the clipboard until the test ends, oldest first,
+/// kept from the real one.
+List<String> recordClipboard(WidgetTester tester) {
+  final copied = <String>[];
+  final messenger = tester.binding.defaultBinaryMessenger
+    ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add(
+          (call.arguments as Map<Object?, Object?>)['text']! as String,
+        );
+      }
+      return null;
+    });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return copied;
 }
 
 /// [child] in a [MaterialApp] themed as FIDE ([theme], the light one by

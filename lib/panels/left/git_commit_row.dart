@@ -3,7 +3,6 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/git_commit.dart';
 import 'package:fide/models/git_commit_file.dart';
 import 'package:fide/models/git_file_status.dart';
-import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/relative_time.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/left/git_file_row.dart';
@@ -129,10 +128,7 @@ class CommitRow extends ConsumerWidget {
         children: [for (final file in value) _file(ref, file)],
       ),
       AsyncError(:final error) => TreeIndent(
-        child: StatusIndicator.tone(
-          StatusTone.error,
-          label: ReadableError.failed(GitStrings.readTheFilesChanged, error),
-        ),
+        child: StatusIndicator.failed(GitStrings.readTheFilesChanged, error),
       ),
       _ => const TreeIndent(
         child: LoadingPlaceholder(message: GitStrings.readingTheFilesChanged),

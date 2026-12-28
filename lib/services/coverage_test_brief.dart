@@ -95,10 +95,7 @@ class CoverageTestBrief {
       besideSuffix: _besideSuffix,
     );
     final packageName = ProjectConfigReader.packageNameIn(projectPath) ?? '';
-    final library = switch (partOfUriIn(unit)) {
-      final uri? => relativeFileOfUri(uri, from: path) ?? path,
-      null => path,
-    };
+    final library = libraryFileOf(path, partOf: partOfUriIn(unit));
     final libraryUri = importUriOfFile(
       library,
       from: testPath,
@@ -225,9 +222,7 @@ class CoverageTestBrief {
     };
     final found = {
       for (final node in callables.keys)
-        if (unit.lineInfo.lineAt(node.offset) <= line &&
-            line <= unit.lineInfo.lineAt(node.end))
-          node,
+        if (unit.lineInfo.holds(node, line)) node,
     };
     final pending = [...found];
     while (pending.isNotEmpty) {
@@ -316,11 +311,7 @@ class CoverageTestBrief {
   }) {
     final names = {
       for (final declaration in gapUnit.declarations)
-        if (gapLines.any(
-          (line) =>
-              gapUnit.lineInfo.lineAt(declaration.offset) <= line &&
-              line <= gapUnit.lineInfo.lineAt(declaration.end),
-        ))
+        if (gapLines.any((line) => gapUnit.lineInfo.holds(declaration, line)))
           for (final token in identifierTokens(declaration)) token.lexeme,
     };
     final used = <String, _Used>{};

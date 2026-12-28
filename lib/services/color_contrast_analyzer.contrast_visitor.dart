@@ -209,7 +209,7 @@ class _ContrastVisitor extends RecursiveAstVisitor<void> {
     final call = _Call.of(node);
     if (call == null) return;
     final copiesTextStyle =
-        call.member == 'copyWith' &&
+        call.member == CodeTaxonomy.copyWith &&
         _textStyles.hasMatch(call.target?.toSource() ?? '');
     if (call.fullName == 'TextStyle' || copiesTextStyle) {
       if (call['color'] case final color?) {

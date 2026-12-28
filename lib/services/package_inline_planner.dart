@@ -160,17 +160,13 @@ class PackageInlinePlanner {
     }, packageName: packageName);
     // Only lib's, which the graph before holds: a test importing the
     // package would bring in issues it had already
-    final after = before.updated({
+    final added = before.firstIssueAddedBy({
       for (final MapEntry(key: path, value: content) in contents.entries)
         if (p.isWithin(paths.libDir, path)) relative(path): content,
     }, packageName: packageName);
-    final added = ImportGraph.compareIssues(
-      before.layerIssues,
-      after.layerIssues,
-    ).added;
-    if (added.isNotEmpty) {
+    if (added != null) {
       throw PackageInlineException(
-        PackageStrings.inliningWouldAddALayersIssue(added.first.message),
+        PackageStrings.inliningWouldAddALayersIssue(added.message),
       );
     }
   }

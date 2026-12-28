@@ -102,6 +102,11 @@ class ProjectPaths {
   /// What a test file's name ends with.
   static const String testSuffix = '_test.dart';
 
+  /// The file beside the test file at [testPath], named as it is but
+  /// ending with [suffix] instead of [testSuffix].
+  static String besideTest(String testPath, String suffix) =>
+      '${testPath.substring(0, testPath.length - testSuffix.length)}$suffix';
+
   /// The `lib/` source directory.
   String get libDir => p.join(root, libFolder);
 

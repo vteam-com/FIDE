@@ -120,20 +120,13 @@ class _Planner {
         if (p.isWithin(lib, path) && !_plan.created.contains(path))
           relative(path): _plan.onDiskText(path),
     }, packageName: packageName);
-    final after = before.updated({
+    final added = before.firstIssueAddedBy({
       for (final MapEntry(key: path, value: content) in _plan.changed.entries)
         if (p.isWithin(lib, path)) relative(path): content,
     }, packageName: packageName);
-    final added = ImportGraph.compareIssues(
-      before.layerIssues,
-      after.layerIssues,
-    ).added;
-    if (added.isNotEmpty) {
+    if (added != null) {
       throw ClassSplitException(
-        AppStrings.wouldAddLayersIssue(
-          QualityStrings.splitting,
-          added.first.message,
-        ),
+        AppStrings.wouldAddLayersIssue(QualityStrings.splitting, added.message),
       );
     }
   }

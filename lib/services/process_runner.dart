@@ -149,14 +149,7 @@ class ProcessRunner {
     );
     unawaited(stop.then((_) => process.kill()));
     unawaited(process.stdin.close());
-    final stdout = process.stdout.transform(utf8.decoder).join();
-    final stderr = process.stderr.transform(utf8.decoder).join();
-    return ProcessResult(
-      process.pid,
-      await process.exitCode,
-      await stdout,
-      await stderr,
-    );
+    return _resultOf(process);
   }
 
   /// Runs [executable] with [input] written to its stdin, then collects its
@@ -172,10 +165,19 @@ class ProcessRunner {
       arguments,
       workingDirectory: workingDirectory,
     );
-    final stdout = process.stdout.transform(utf8.decoder).join();
-    final stderr = process.stderr.transform(utf8.decoder).join();
+    // Its output read from the start: a full pipe would block it while it
+    // is still sent its input
+    final result = _resultOf(process);
     process.stdin.add(utf8.encode(input));
     await process.stdin.close();
+    return result;
+  }
+
+  /// The exit code of [process] and its UTF-8 output, collected from now
+  /// until it exits.
+  static Future<ProcessResult> _resultOf(Process process) async {
+    final stdout = process.stdout.transform(utf8.decoder).join();
+    final stderr = process.stderr.transform(utf8.decoder).join();
     return ProcessResult(
       process.pid,
       await process.exitCode,

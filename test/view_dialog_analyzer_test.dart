@@ -1,9 +1,5 @@
 import 'dart:io';
 
-import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
-import 'package:analyzer/dart/analysis/results.dart';
-import 'package:analyzer/diagnostic/diagnostic.dart';
-import 'package:analyzer/error/error.dart';
 import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/services/reference_finder.dart';
 import 'package:fide/services/view_dialog_analyzer.dart';
@@ -274,7 +270,7 @@ void main() {
       );
       expect(edited, contains("import 'package:demo/labels.dart';"));
       writeFiles(project, applied.contents);
-      expect(await _errorsIn(project, testDartSdkPath), isEmpty);
+      expect(await diagnosticsOf(project), isEmpty);
     },
   );
 
@@ -305,29 +301,4 @@ void main() {
       ),
     );
   });
-}
-
-/// The compile errors of the project at [project], resolved against the
-/// Dart SDK at [sdkPath].
-Future<List<Diagnostic>> _errorsIn(String project, String sdkPath) async {
-  final collection = AnalysisContextCollection(
-    includedPaths: [p.join(project, 'lib')],
-    sdkPath: sdkPath,
-  );
-  final errors = <Diagnostic>[];
-  for (final context in collection.contexts) {
-    for (final path in context.contextRoot.analyzedFiles()) {
-      if (!path.endsWith('.dart')) continue;
-      final result = await context.currentSession.getErrors(path);
-      if (result is ErrorsResult) {
-        errors.addAll(
-          result.diagnostics.where(
-            (error) =>
-                error.diagnosticCode.severity == DiagnosticSeverity.ERROR,
-          ),
-        );
-      }
-    }
-  }
-  return errors;
 }

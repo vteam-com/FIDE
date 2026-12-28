@@ -118,7 +118,7 @@ class _DeclarationCollector extends RecursiveAstVisitor<void> {
     if (call.typeName == 'ThemeData') themes.add((call, _file));
     final buildsScheme =
         call.typeName == 'ColorScheme' ||
-        call.member == 'copyWith' ||
+        call.member == CodeTaxonomy.copyWith ||
         (call.fullName == 'ThemeData' && call['colorSchemeSeed'] != null);
     if (buildsScheme && !_isCopied(node)) schemes.add((node, _file));
   }
@@ -127,7 +127,7 @@ class _DeclarationCollector extends RecursiveAstVisitor<void> {
   /// copy stands for.
   static bool _isCopied(Expression node) => switch (node.parent) {
     MethodInvocation(:final target, :final methodName) =>
-      identical(target, node) && methodName.name == 'copyWith',
+      identical(target, node) && methodName.name == CodeTaxonomy.copyWith,
     _ => false,
   };
 }

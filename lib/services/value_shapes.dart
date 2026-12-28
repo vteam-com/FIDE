@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
+import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/services/class_members.dart';
 
@@ -10,9 +11,6 @@ typedef ValueMember = ({ClassDeclaration type, ClassMember member});
 class ValueShapes {
   const ValueShapes._();
 
-  /// The name of the method copying an object with some values replaced.
-  static const String copyWith = 'copyWith';
-
   /// The public class of [unit] without type parameters and its member
   /// holding every one of [lines]; null when there is none.
   static ValueMember? memberAt(CompilationUnit unit, List<int> lines) {
@@ -22,9 +20,7 @@ class ValueShapes {
         continue;
       }
       for (final member in membersOf(declaration)) {
-        final first = unit.lineInfo.lineAt(member.offset);
-        final last = unit.lineInfo.lineAt(member.end);
-        if (lines.every((line) => first <= line && line <= last)) {
+        if (lines.every((line) => unit.lineInfo.holds(member, line))) {
           return (type: declaration, member: member);
         }
       }
@@ -41,7 +37,7 @@ class ValueShapes {
       false,
     MethodDeclaration(isGetter: true) => constantOf(member) != null,
     MethodDeclaration(isStatic: false, :final name) =>
-      name.lexeme == copyWith || assignmentsOf(member) != null,
+      name.lexeme == CodeTaxonomy.copyWith || assignmentsOf(member) != null,
     _ => false,
   };
 
