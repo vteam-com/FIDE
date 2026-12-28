@@ -36,6 +36,10 @@ enum FlutterPlatform {
   /// platform's name in its id.
   static const String _runAction = 'run';
 
+  /// Names the action running the app in profile mode, before the
+  /// platform's name in its id.
+  static const String _profileAction = 'profile';
+
   /// Names the action running the app in debug mode, before the
   /// platform's name in its id.
   static const String _debugAction = 'debug';
@@ -47,6 +51,10 @@ enum FlutterPlatform {
   /// The id of the action running the app on this platform in debug mode,
   /// whose VM service its debugger attaches to.
   String get debugActionId => actionIdOf(_debugAction);
+
+  /// The id of the action running the app on this platform in profile mode,
+  /// whose VM service its frames are measured on.
+  String get profileActionId => actionIdOf(_profileAction);
 
   /// The id of the action running the app on this platform in release
   /// mode.

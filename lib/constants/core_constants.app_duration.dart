@@ -118,6 +118,13 @@ class AppDuration {
   /// than it takes after a save, as a server never done is stuck.
   static const Duration languageServerSettle = Duration(seconds: 30);
 
+  /// The time a frame has to be drawn in on a 60 Hz display.
+  static const Duration frameBudget = Duration(microseconds: 16667);
+
+  /// Least time between two updates of the Performance pane while it
+  /// records, as an app draws up to 120 frames a second.
+  static const Duration performancePublish = Duration(milliseconds: 250);
+
   /// Pause after the app debugged changes (a hot reload, a route pushed)
   /// before the widget inspector reads its tree again, so the app has
   /// drawn its new frame and a burst of changes reads it once.

@@ -57,6 +57,18 @@ void main() {
       }
     });
 
+    test('the bars of the frame chart read on the $brightness fill of the '
+        'frame picked', () {
+      for (final tone in [StatusTone.success, StatusTone.warning]) {
+        expectContrast(
+          tone.readableIn(colorScheme),
+          colorScheme.secondaryContainer,
+          AppTheme.minGlyphContrast,
+          '${tone.name} bar on the frame picked',
+        );
+      }
+    });
+
     test('Git status tags read on every $brightness surface', () {
       for (final status in GitFileStatus.values) {
         if (status.symbol.isEmpty) continue;

@@ -13,6 +13,9 @@ class AppIcon {
   /// Clear: nothing on disk goes.
   static const IconData clear = Icons.clear_all;
 
+  /// Recording what the app run does, such as its frames.
+  static const IconData record = Icons.fiber_manual_record;
+
   /// Copying to the clipboard, such as a path, a name or an output.
   static const IconData copy = Icons.copy;
 

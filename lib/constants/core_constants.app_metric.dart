@@ -369,5 +369,9 @@ class AppMetric {
   /// Most fields, elements or entries of a value the debugger lists.
   static const int debugChildrenMax = 100;
 
+  /// Most frames the Performance pane keeps, the last ones: two seconds at
+  /// 60 frames a second.
+  static const int performanceFramesMax = 120;
+
   const AppMetric._();
 }

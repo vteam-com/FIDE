@@ -15,6 +15,11 @@ import 'package:fide/models/inspector_state.dart';
 import 'package:fide/models/inspector_tree.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/widget_details.dart';
+import 'package:fide/models/app_frame.dart';
+import 'package:fide/models/performance_state.dart';
+import 'package:fide/models/rebuilt_widget.dart';
+import 'package:fide/providers/performance_notifier.dart';
+import 'package:fide/widgets/frame_chart.dart';
 import 'package:fide/providers/platform_service_providers.dart';
 import 'package:fide/providers/selected_platform_notifier.dart';
 import 'package:fide/services/build_artifacts_inspector.dart';
@@ -60,6 +65,40 @@ class _DebuggerOfOne extends DebuggerNotifier {
   DebugState build() => platform == _debugged
       ? DebugState(status: DebugStatus.running, runId: platform.debugActionId)
       : const DebugState();
+}
+
+/// The performance of [_debugged]'s app: a quick frame, then a slow one,
+/// which rebuilt a `Text` twice.
+class _PerformanceOfOne extends PerformanceNotifier {
+  _PerformanceOfOne(super.platform);
+
+  @override
+  PerformanceState build() => platform != _debugged
+      ? const PerformanceState()
+      : const PerformanceState(
+          isAttached: true,
+          countsRebuilds: true,
+          isRecording: true,
+          frames: [
+            AppFrame(
+              number: 1,
+              build: Duration(milliseconds: 2),
+              raster: Duration(milliseconds: 3),
+            ),
+            AppFrame(
+              number: 2,
+              build: Duration(milliseconds: 40),
+              raster: Duration(milliseconds: 5),
+              rebuilt: [
+                RebuiltWidget(
+                  name: 'Text',
+                  location: SourceLocation('/p/lib/home.dart', 12),
+                  count: 2,
+                ),
+              ],
+            ),
+          ],
+        );
 }
 
 /// An inspector of [_debugged]'s app showing a tree, its `Text` picked
@@ -128,6 +167,7 @@ void main() {
           _Artifacts(artifacts),
         ),
         debuggerProvider.overrideWith2(_DebuggerOfOne.new),
+        performanceProvider.overrideWith2(_PerformanceOfOne.new),
         widgetInspectorProvider.overrideWith2(_InspectorOfOne.new),
       ],
       theme: AppTheme.darkTheme,
@@ -194,6 +234,31 @@ void main() {
       'root',
     });
     expect(find.text('Text "Hello"'), findsNothing);
+  });
+
+  testWidgets('an app run shows its frames, how many are slow and the '
+      'widgets rebuilt, a frame picked in the chart alone', (tester) async {
+    await pumpPanel(tester);
+    // Room for the rows of a pane among so many
+    tester.view.physicalSize = _panelSize * 2;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Performance'), findsOneWidget);
+    expect(find.text('2 frames · 1 slow · longest 40.0 ms'), findsOneWidget);
+    expect(find.text('Text · 2 rebuilds'), findsOneWidget);
+    expect(find.byTooltip('${RunStrings.recordFrames} (ON)'), findsWidgets);
+
+    // The first bar, in the first of the chart's slots
+    final chart = tester.getTopLeft(find.byType(FrameChart));
+    await tester.tapAt(chart + const Offset(1, 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Frame 1 · build 2.0 ms · raster 3.0 ms'), findsOneWidget);
+    expect(find.text('Text · 2 rebuilds'), findsNothing);
+    expect(find.text(RunStrings.performanceNoRebuild), findsOneWidget);
+
+    await pick(tester, FlutterPlatform.ios);
+    expect(find.text('Performance'), findsNothing);
   });
 
   testWidgets('another platform shows its own debugger: Watch and '

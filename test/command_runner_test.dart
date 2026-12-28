@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/app_run_mode.dart';
 import 'package:fide/models/action_status.dart';
 import 'package:fide/models/hot_reload.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -206,7 +207,7 @@ void main() {
     /// fake daemon, and lets it launch.
     Future<Future<bool>> runApp({
       String id = 'debug',
-      bool isDebug = true,
+      AppRunMode mode = AppRunMode.debug,
       CommandRunner? on,
       String? vmServiceUri,
     }) async {
@@ -217,7 +218,7 @@ void main() {
         startMessages: const [],
         command: (output) =>
             FlutterBuildService(FakeDaemonRunner(daemon))
-                .run('/p', 'macos', output, isDebug: isDebug),
+                .run('/p', 'macos', output, mode: mode),
         successMessage: 'ok',
         failureMessage: (code) => 'failed $code',
         errorPrefix: 'error: ',
@@ -226,7 +227,10 @@ void main() {
       );
       await pumpEventQueue();
       expect(runs.state.statusOf(id), ActionStatus.running);
-      daemon.launch(supportsRestart: isDebug, vmServiceUri: vmServiceUri);
+      daemon.launch(
+        supportsRestart: mode == AppRunMode.debug,
+        vmServiceUri: vmServiceUri,
+      );
       await pumpEventQueue();
       return done;
     }
@@ -324,7 +328,7 @@ void main() {
     });
 
     test('a release app does not hot reload', () async {
-      final done = await runApp(id: 'run', isDebug: false);
+      final done = await runApp(id: 'run', mode: AppRunMode.release);
 
       expect(status('run'), ActionStatus.live);
       expect(runner.state.reloadable, isEmpty);

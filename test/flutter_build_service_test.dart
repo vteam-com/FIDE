@@ -1,5 +1,6 @@
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/services/flutter_app_session.dart';
+import 'package:fide/models/app_run_mode.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -85,7 +86,7 @@ void main() {
             onProcessStarted: processes.add,
             onAppStarted: sessions.add,
           ),
-          isDebug: false,
+          mode: AppRunMode.release,
         );
         await pumpEventQueue();
         expect(runner.commands, ['flutter run --machine --release -d macos']);

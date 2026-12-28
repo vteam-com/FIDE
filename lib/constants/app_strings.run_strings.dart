@@ -16,6 +16,14 @@ class RunStrings {
     'Designed for production deployment',
   ];
 
+  /// The help [RunStrings.profile] shows.
+  static const List<String> profileDetails = [
+    'Runs the Flutter application in profile mode, as fast as in release mode',
+    'The Performance pane records how long each frame takes',
+    'Needs a real device on iOS and Android: simulators and emulators have no profile mode',
+    'No hot reload, debugger nor widget inspector',
+  ];
+
   /// The help [RunStrings.debug] shows.
   static const List<String> debugDetails = [
     'Runs the Flutter application in debug mode',
@@ -52,6 +60,65 @@ class RunStrings {
 
   /// The `Run` text.
   static const String run = 'Run';
+
+  /// Running the app in profile mode.
+  static const String profile = 'Profile';
+
+  /// What [profile] does.
+  static const String profileDescription =
+      'Run application in profile mode to measure its frames';
+
+  /// The pane measuring the frames of the app run.
+  static const String performance = 'Performance';
+
+  /// Recording the frames the app draws.
+  static const String recordFrames = 'Record Frames';
+
+  /// Forgetting the frames recorded.
+  static const String clearFrames = 'Clear Frames';
+
+  /// What the Performance pane shows before any recording.
+  static const String performanceNotRecorded =
+      'Turn on Record Frames, then use the app';
+
+  /// What the Performance pane shows until the app draws a frame.
+  static const String performanceWaiting =
+      'Recording: use the app to draw frames';
+
+  /// What the Performance pane says of an app debugged.
+  static const String performanceDebugNote =
+      'Rebuilds are exact, times longer than the app takes: Profile measures them';
+
+  /// What the Performance pane says of an app profiled.
+  static const String performanceProfileNote =
+      'Times as the app takes: Debug tells which widgets rebuild';
+
+  /// What the Performance pane shows when no widget was rebuilt.
+  static const String performanceNoRebuild = 'No widget of the project rebuilt';
+
+  /// One frame, as counted.
+  static const String frameNoun = 'frame';
+
+  /// One rebuild, as counted.
+  static const String rebuildNoun = 'rebuild';
+
+  /// Names the frame [number].
+  static String frameNumbered(int number) => 'Frame $number';
+
+  /// Tells the [time] building a frame took.
+  static String frameBuild(String time) => 'build $time';
+
+  /// Tells the [time] rastering a frame took.
+  static String frameRaster(String time) => 'raster $time';
+
+  /// Tells how many of the frames are slow.
+  static String slowFrames(int slow) => '$slow slow';
+
+  /// Tells the [time] the longest frame took.
+  static String longestFrame(String time) => 'longest $time';
+
+  /// A [time] in milliseconds.
+  static String milliseconds(String time) => '$time ms';
 
   /// What the Call Stack and Variables panes show while the app debugged
   /// runs.
@@ -200,21 +267,32 @@ class RunStrings {
   /// The prefix of Clean's error.
   static const String cleanError = 'Clean error: ';
 
-  /// The first line of a run's output, debugged when [isDebug].
-  static String startingApp({required bool isDebug}) =>
-      '${isDebug ? 'Debugging' : 'Running'} Flutter app…';
+  /// The first line of the output of an app debugged.
+  static const String startingDebug = 'Debugging Flutter app…';
 
-  /// A run's outcome once it ended well, debugged when [isDebug].
-  static String appRunSucceeded({required bool isDebug}) =>
-      'App ${isDebug ? 'debugged' : 'ran'} successfully';
+  /// The first line of the output of an app profiled.
+  static const String startingProfile = 'Profiling Flutter app…';
 
-  /// A run's outcome once it failed with [exitCode], debugged when
-  /// [isDebug].
-  static String appRunFailedWith(int exitCode, {required bool isDebug}) =>
-      AppStrings.failedWithExitCode(
-        'App ${isDebug ? 'debug' : 'run'}',
-        exitCode,
-      );
+  /// The first line of the output of an app run in release mode.
+  static const String startingRelease = 'Running Flutter app…';
+
+  /// The outcome of [debug] once the app ended well.
+  static const String debugSucceeded = 'App debugged successfully';
+
+  /// The outcome of [profile] once the app ended well.
+  static const String profileSucceeded = 'App profiled successfully';
+
+  /// The outcome of [run] once the app ended well.
+  static const String releaseSucceeded = 'App ran successfully';
+
+  /// What failed when [debug] did.
+  static const String debugFailed = 'App debug';
+
+  /// What failed when [profile] did.
+  static const String profileFailed = 'App profile';
+
+  /// What failed when [run] did.
+  static const String releaseFailed = 'App run';
 
   /// The prefix of a run's error.
   static const String runError = 'Run error: ';

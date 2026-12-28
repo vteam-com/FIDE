@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/app_run_mode.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/flutter_app_session.dart';
@@ -57,7 +58,7 @@ class FlutterBuildService {
     }
   }
 
-  /// Runs the app on [device] in debug or release mode as a
+  /// Runs the app on [device] in [mode] as a
   /// [FlutterAppSession], given to [BuildOutput.onAppStarted] once the app
   /// runs, to hot reload and stop it; completes with the exit code when
   /// the app stops.
@@ -65,12 +66,12 @@ class FlutterBuildService {
     String projectPath,
     String device,
     BuildOutput output, {
-    required bool isDebug,
+    required AppRunMode mode,
   }) async {
     final session = FlutterAppSession(
       runner: _runner,
       projectPath: projectPath,
-      arguments: [if (!isDebug) '--release', '-d', device],
+      arguments: [?mode.flag, '-d', device],
       onOutput: output.onOutput,
       onError: output.onError,
     );

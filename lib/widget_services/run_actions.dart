@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/app_run_mode.dart';
 import 'package:fide/models/bottom_view.dart';
 import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -15,8 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The Run & Debug tab's actions on the open project, one set per
-/// platform: Clean, each build, Run (in release mode) and Debug, with the
-/// help each shows, their output in the bottom panel, shown as one starts.
+/// platform: Clean, each build, Run (in release mode), Profile and Debug,
+/// with the help each shows, their output in the bottom panel, shown as one starts.
 /// Each platform's builds and runs have their own ids
 /// ([FlutterPlatform.actionIdOf]), so several platforms run at once, such
 /// as iOS and macOS debugged side by side; Clean, emptying the project's
@@ -40,6 +41,7 @@ abstract final class RunActions {
     for (final platform in FlutterPlatform.values) ...[
       for (final build in platform.buildActions) build.id,
       platform.runActionId,
+      platform.profileActionId,
       platform.debugActionId,
       platform.actionIdOf(_fixAction),
     ],
@@ -79,7 +81,7 @@ abstract final class RunActions {
     showLeftPanelTab(ref.read, LeftPanelTab.run);
     final readiness = ref.read(debugReadinessProvider);
     if (readiness == null || !readiness.canStart) return;
-    await _runApp(ref, readiness.platform, isDebug: true);
+    await _runApp(ref, readiness.platform, AppRunMode.debug);
   }
 
   /// The service building, running and cleaning the project.
@@ -119,7 +121,15 @@ abstract final class RunActions {
       title: RunStrings.run,
       description: RunStrings.runDescription,
       details: RunStrings.runDetails,
-      onRun: canBuild ? () => _runApp(ref, platform, isDebug: false) : null,
+      onRun: canBuild ? () => _runApp(ref, platform, AppRunMode.release) : null,
+    ),
+    PanelAction(
+      id: platform.profileActionId,
+      icon: Icons.speed,
+      title: RunStrings.profile,
+      description: RunStrings.profileDescription,
+      details: RunStrings.profileDetails,
+      onRun: canBuild ? () => _runApp(ref, platform, AppRunMode.profile) : null,
     ),
     PanelAction(
       id: platform.debugActionId,
@@ -127,7 +137,7 @@ abstract final class RunActions {
       title: RunStrings.debug,
       description: RunStrings.debugDescription,
       details: RunStrings.debugDetails,
-      onRun: canBuild ? () => _runApp(ref, platform, isDebug: true) : null,
+      onRun: canBuild ? () => _runApp(ref, platform, AppRunMode.debug) : null,
     ),
   ];
 
@@ -196,24 +206,27 @@ abstract final class RunActions {
   static String logKeyOf(FlutterPlatform platform) =>
       '$_logKeyPrefix${platform.name}';
 
-  /// Runs the app on [platform] in debug or release mode, as the
-  /// platform's Debug or Run action.
+  /// Runs the app on [platform] in [mode], as the platform's Debug,
+  /// Profile or Run action.
   static Future<void> _runApp(
     WidgetRef ref,
-    FlutterPlatform platform, {
-    required bool isDebug,
-  }) => _runProjectAction(
+    FlutterPlatform platform,
+    AppRunMode mode,
+  ) => _runProjectAction(
     ref,
-    isDebug ? platform.debugActionId : platform.runActionId,
+    switch (mode) {
+      AppRunMode.debug => platform.debugActionId,
+      AppRunMode.profile => platform.profileActionId,
+      AppRunMode.release => platform.runActionId,
+    },
     platform,
-    startMessages: [RunStrings.startingApp(isDebug: isDebug)],
+    startMessages: [mode.starting],
     // Process runs continuously until stopped
     command: (projectPath, output) =>
         _buildService(ref)
-            .run(projectPath, platform.deviceTarget, output, isDebug: isDebug),
-    successMessage: RunStrings.appRunSucceeded(isDebug: isDebug),
-    failureMessage: (exitCode) =>
-        RunStrings.appRunFailedWith(exitCode, isDebug: isDebug),
+            .run(projectPath, platform.deviceTarget, output, mode: mode),
+    successMessage: mode.succeeded,
+    failureMessage: mode.failedWith,
     errorPrefix: RunStrings.runError,
     resetWhenDone: false,
   );

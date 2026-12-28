@@ -78,6 +78,7 @@ void main() {
     final ids = [
       for (final platform in FlutterPlatform.values) ...[
         platform.runActionId,
+        platform.profileActionId,
         platform.debugActionId,
         for (final build in platform.buildActions) build.id,
       ],

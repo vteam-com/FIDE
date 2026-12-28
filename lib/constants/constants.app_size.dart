@@ -81,6 +81,9 @@ class AppSize {
   /// Stage Change beside Discard Change.
   static const double diffStagingGutterWidth = diffGutterWidth * 2;
 
+  /// Height of the Performance pane's chart of frame times.
+  static const double frameChartHeight = 64;
+
   /// Width of the strip beside a diff that maps its changed lines.
   static const double diffMinimapWidth = 12;
 
