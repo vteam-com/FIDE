@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:fide/providers/image_providers.dart';
+import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/widgets/pixel_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,6 +55,12 @@ class _IcoFrameImageState extends ConsumerState<IcoFrameImage> {
 
   @override
   Widget build(BuildContext context) {
+    // The file may have been rewritten in place, e.g. by an icon fix
+    ref.listen(savedAssetsRevisionProvider, (_, _) {
+      setState(() {
+        _frame = _decode();
+      });
+    });
     return FutureBuilder(
       future: _frame,
       builder: (_, snapshot) {

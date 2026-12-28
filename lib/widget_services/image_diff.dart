@@ -20,7 +20,7 @@ import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/image_canvas.dart';
 import 'package:fide/widgets/image_diff_mode_icon.dart';
 import 'package:fide/widgets/pane_divider.dart';
-import 'package:fide/widgets/pixel_image.dart';
+import 'package:fide/widgets/pixel_raw_image.dart';
 import 'package:fide/widgets/viewer_toolbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
