@@ -68,6 +68,10 @@ class QuickOpenMatcher {
   }) =>
       QuickOpenMatcher(paths, rootPath: rootPath).rankFor(query, limit: limit);
 
+  /// Whether the name of the file at [path] starts with [query].
+  static bool startsName(String path, String query) =>
+      _candidateOf(path, path).lowerName.startsWith(_needleOf(query));
+
   /// The paths matching [query], best first then shortest, at most
   /// [limit]; all of them, in their order, for an empty query.
   List<String> rankFor(String query, {required int limit}) {

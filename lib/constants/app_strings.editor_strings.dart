@@ -246,10 +246,17 @@ class EditorStrings {
   static const String replaceWith = 'Replace with…';
 
   /// The hint of the Go to File palette's query box.
-  static const String searchFilesByName = 'Search files by name';
+  static const String searchFilesAndCommands = 'Search files and commands';
 
-  /// The Go to File palette when no file matches.
-  static const String noMatchingFiles = 'No matching files';
+  /// The hint of the Run Command palette's query box.
+  static const String searchCommands = 'Search commands';
+
+  /// The Go to File palette when nothing matches.
+  static const String noMatchingFilesOrCommands =
+      'No matching files or commands';
+
+  /// The Run Command palette when no command matches.
+  static const String noMatchingCommands = 'No matching commands';
 
   /// The tooltip of a folder's count of entries.
   static const String filesInTheFolder = 'Files in the folder';

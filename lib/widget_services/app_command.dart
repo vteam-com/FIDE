@@ -9,17 +9,9 @@ import 'package:material_ui/material_ui.dart';
 /// What an [AppCommand] does; [context] shows the dialogs it opens.
 typedef AppCommandAction = void Function(BuildContext context, WidgetRef ref);
 
-/// The file and project commands the native File menu offers, and the
-/// title bar's project menu those [inProjectMenu], so the two read and act
-/// alike.
+/// The file and project commands the native File menu and the title bar's
+/// project menu both offer, so the two read and act alike.
 enum AppCommand {
-  quickOpen(
-    RunStrings.goToFileCommand,
-    AppIcon.goToFile,
-    quickOpenFile,
-    shortcut: AppShortcut.quickOpen,
-    inProjectMenu: false,
-  ),
   openFile(
     RunStrings.openFileCommand,
     Icons.file_open_outlined,
@@ -42,9 +34,9 @@ enum AppCommand {
     _closeProject,
   );
 
-  /// The commands in their menu groups: opening files, then projects.
+  /// The commands in their menu groups: opening a file, then projects.
   static const List<List<AppCommand>> groups = [
-    [quickOpen, openFile],
+    [openFile],
     [openProject, createProject, closeProject],
   ];
 
@@ -60,26 +52,7 @@ enum AppCommand {
   /// Keys running the command, when it has any.
   final SingleActivator? shortcut;
 
-  /// Whether the title bar's project menu offers the command, beside the
-  /// recent projects; Go to File stays in the File menu and on its keys.
-  final bool inProjectMenu;
-
-  const AppCommand(
-    this.label,
-    this.icon,
-    this.action, {
-    this.shortcut,
-    this.inProjectMenu = true,
-  });
-
-  /// The commands the title bar's project menu offers, in their [groups],
-  /// leaving out the groups left empty.
-  static List<List<AppCommand>> get projectMenuGroups => [
-    for (final group in groups)
-      if (group.where((command) => command.inProjectMenu).toList()
-          case final commands when commands.isNotEmpty)
-        commands,
-  ];
+  const AppCommand(this.label, this.icon, this.action, {this.shortcut});
 
   /// The command's item in the native menus.
   PlatformMenuItem menuItem(BuildContext context, WidgetRef ref) {

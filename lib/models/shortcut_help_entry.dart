@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/menu_items.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -29,9 +30,6 @@ class ShortcutHelpEntry {
   static const String _left = '←';
   static const String _right = '→';
 
-  /// Ellipsis ending labels of commands that ask for more input.
-  static const String _ellipsis = '…';
-
   /// The keys that run the command, each as the platform's menus show it
   /// ([format]); the menu's own shortcut first.
   final List<String> keys;
@@ -47,36 +45,19 @@ class ShortcutHelpEntry {
   static List<ShortcutHelpEntry> fromMenus(
     List<PlatformMenuItem> menus, {
     Map<SingleActivator, SingleActivator> aliases = const {},
-  }) {
-    final entries = <ShortcutHelpEntry>[];
-    void collect(String menu, Iterable<PlatformMenuItem> items) {
-      for (final item in items) {
-        switch (item) {
-          case PlatformMenu(:final menus):
-            collect(menu, menus);
-          case PlatformMenuItemGroup(:final members):
-            collect(menu, members);
-          case PlatformMenuItem(:final SingleActivator shortcut):
-            entries.add(
-              ShortcutHelpEntry(
-                menu: menu,
-                label: item.label.replaceAll(_ellipsis, ''),
-                keys: [
-                  format(shortcut),
-                  if (aliases[shortcut] case final alias?) format(alias),
-                ],
-              ),
-            );
-          default:
-        }
-      }
-    }
-
-    for (final menu in menus) {
-      if (menu is PlatformMenu) collect(menu.label, menu.menus);
-    }
-    return entries;
-  }
+  }) => [
+    for (final menu in menus.whereType<PlatformMenu>())
+      for (final item in MenuItems.leavesOf(menu.menus))
+        if (item.shortcut case final SingleActivator shortcut)
+          ShortcutHelpEntry(
+            menu: menu.label,
+            label: MenuItems.nameOf(item),
+            keys: [
+              format(shortcut),
+              if (aliases[shortcut] case final alias?) format(alias),
+            ],
+          ),
+  ];
 
   /// The tooltip of a button running [label], followed by its [shortcut]
   /// when it has one, such as `Settings (⌘,)`, `Settings (Ctrl+,)` off

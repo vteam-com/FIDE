@@ -23,7 +23,6 @@ import 'package:fide/screens/main_layout.dart';
 import 'package:fide/screens/settings_screen.dart';
 import 'package:fide/screens/welcome_screen.dart';
 import 'package:fide/theme/app_theme.dart';
-import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/app_title_bar.dart';
 import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:fide/widgets/menu_shortcuts.dart';
@@ -232,9 +231,12 @@ class _FIDEState extends ConsumerState<FIDE> {
     return NativeMenuBuilder(context: context, ref: ref).buildMenus();
   }
 
-  /// Shows the Go to File palette over the loaded project's files.
+  /// Shows the Go to File palette, as the File menu does.
   void _quickOpenFile() {
-    AppCommand.quickOpen.run(_navigatorKey.currentContext ?? context, ref);
+    NativeMenuBuilder(
+      context: _navigatorKey.currentContext ?? context,
+      ref: ref,
+    ).showPalette();
   }
 
   /// Shows each message [errors] receives with [show], then clears it, so

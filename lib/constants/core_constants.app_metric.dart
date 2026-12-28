@@ -338,7 +338,7 @@ class AppMetric {
   static const int daysPerYear = 365;
   static const int logPreviewChars = 200;
 
-  /// Most files the Go to File palette lists.
+  /// Most files and commands the Go to File palette lists.
   static const int quickOpenMaxResults = 50;
 
   /// Newest lines a command output log keeps, as many as the terminal:

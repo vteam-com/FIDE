@@ -1,7 +1,9 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
-import 'package:fide/models/quick_open_matcher.dart';
+import 'package:fide/models/palette_entry.dart';
+import 'package:fide/models/palette_search.dart';
 import 'package:fide/widgets/app_text_field.dart';
+import 'package:fide/widgets/dimmed_label.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/lazy_row_reveal.dart';
 import 'package:fide/widgets/section_list.dart';
@@ -9,18 +11,25 @@ import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The "Go to File" palette: a query box over the project files that best
-/// match it, as in VS Code's Quick Open. Up and Down move the selection,
-/// Enter opens it and Escape closes the palette.
+/// The palette of Go to File and Run Command: a query box over the project
+/// files and the commands that best match it ([PaletteSearch]), so what a
+/// name finds needs no menu, panel nor mode. Up and Down move the
+/// selection, Enter picks it and Escape closes the palette.
 class QuickOpenDialog extends StatefulWidget {
-  /// Creates the palette over [files] of the project at [rootPath].
+  /// Creates the palette over [files] of the project at [rootPath], and
+  /// [commands].
   const QuickOpenDialog({
     super.key,
     required this.rootPath,
     required this.files,
+    required this.commands,
   });
 
-  /// Files to search, in the order listed while the query is empty.
+  /// Commands to search, in the order listed while the query is empty,
+  /// after the files.
+  final List<PaletteCommand> commands;
+
+  /// Files to search, none when only commands are, in the order listed while the query is empty.
   final List<String> files;
 
   /// Project root; results show their folder relative to it.
@@ -29,17 +38,18 @@ class QuickOpenDialog extends StatefulWidget {
   @override
   State<QuickOpenDialog> createState() => _QuickOpenDialogState();
 
-  /// Shows the palette over [files]; resolves to the chosen file, null when
-  /// dismissed.
-  static Future<String?> show(
+  /// Shows the palette over [files] and [commands]; resolves to the one
+  /// chosen, null when dismissed.
+  static Future<PaletteEntry?> show(
     BuildContext context, {
     required String rootPath,
     required List<String> files,
+    required List<PaletteCommand> commands,
   }) {
-    return showDialog<String>(
+    return showDialog<PaletteEntry>(
       context: context,
       builder: (_ /*context*/) =>
-          QuickOpenDialog(rootPath: rootPath, files: files),
+          QuickOpenDialog(rootPath: rootPath, files: files, commands: commands),
     );
   }
 }
@@ -47,16 +57,17 @@ class QuickOpenDialog extends StatefulWidget {
 class _QuickOpenDialogState extends State<QuickOpenDialog> {
   final TextEditingController _controller = TextEditingController();
 
-  /// The files, read once for every query typed.
-  late final QuickOpenMatcher _matcher = QuickOpenMatcher(
-    widget.files,
-    rootPath: widget.rootPath,
-  );
-
-  late List<String> _results = _rank('');
+  late List<PaletteEntry> _results = _rank('');
 
   /// Scrolls the results, to reveal a selected row not built yet.
   final ScrollController _scrollController = ScrollController();
+
+  /// The files and commands, read once for every query typed.
+  late final PaletteSearch _search = PaletteSearch(
+    files: widget.files,
+    rootPath: widget.rootPath,
+    commands: widget.commands,
+  );
 
   int _selected = 0;
 
@@ -72,6 +83,7 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final hasFiles = widget.files.isNotEmpty;
     return Dialog(
       alignment: Alignment.topCenter,
       insetPadding: const EdgeInsets.fromLTRB(
@@ -97,8 +109,10 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
                 padding: AppPadding.panelContent,
                 child: AppTextField(
                   controller: _controller,
-                  hintText: EditorStrings.searchFilesByName,
-                  icon: AppIcon.goToFile,
+                  hintText: hasFiles
+                      ? EditorStrings.searchFilesAndCommands
+                      : EditorStrings.searchCommands,
+                  icon: hasFiles ? AppIcon.goToFile : AppIcon.command,
                   autofocus: true,
                   onChanged: _onQueryChanged,
                   onSubmitted: (_) => _open(),
@@ -106,7 +120,11 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
               ),
               if (_results.isEmpty)
                 // Padded by itself
-                const EmptyState(message: EditorStrings.noMatchingFiles)
+                EmptyState(
+                  message: hasFiles
+                      ? EditorStrings.noMatchingFilesOrCommands
+                      : EditorStrings.noMatchingCommands,
+                )
               else
                 SectionList.builder(
                   controller: _scrollController,
@@ -148,7 +166,7 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
     });
   }
 
-  /// Re-ranks the files for [query] and selects the best one.
+  /// Finds the results of [query] and selects the best one.
   void _onQueryChanged(String query) {
     setState(() {
       _results = _rank(query);
@@ -163,19 +181,34 @@ class _QuickOpenDialogState extends State<QuickOpenDialog> {
     Navigator.of(context).pop(_results[index ?? _selected]);
   }
 
-  /// The files best matching [query].
-  List<String> _rank(String query) =>
-      _matcher.rankFor(query, limit: AppMetric.quickOpenMaxResults);
+  /// The files and commands best matching [query].
+  List<PaletteEntry> _rank(String query) =>
+      _search.find(query, limit: AppMetric.quickOpenMaxResults);
 
-  /// The row for result [index]: its icon and relative path.
+  /// The row for result [index]: a file's icon and relative path, or a
+  /// command's name, where else it is offered and its keys.
   Widget _row(int index) {
     final isSelected = index == _selected;
-    return TreeRow.filePath(
-      _results[index],
-      key: isSelected ? _selectedKey : null,
-      rootPath: widget.rootPath,
-      highlighted: isSelected,
-      onTap: () => _open(index),
-    );
+    final key = isSelected ? _selectedKey : null;
+    void open() => _open(index);
+    return switch (_results[index]) {
+      PaletteFile(:final path) => TreeRow.filePath(
+        path,
+        key: key,
+        rootPath: widget.rootPath,
+        highlighted: isSelected,
+        onTap: open,
+      ),
+      PaletteCommand(:final label, :final group, :final icon, :final keys) =>
+        TreeRow(
+          key: key,
+          icon: Icon(icon ?? AppIcon.command),
+          name: label,
+          detail: group,
+          highlighted: isSelected,
+          trailing: [if (keys != null) DimmedLabel(keys)],
+          onTap: open,
+        ),
+    };
   }
 }

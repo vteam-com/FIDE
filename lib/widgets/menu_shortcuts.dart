@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/menu_items.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -48,27 +49,10 @@ class _MenuShortcutsState extends State<MenuShortcuts> {
   @override
   Widget build(BuildContext context) => widget.child;
 
-  /// The items of [menus] that run something, those of their submenus and
-  /// groups included.
-  static Iterable<PlatformMenuItem> _itemsOf(
-    Iterable<PlatformMenuItem> menus,
-  ) sync* {
-    for (final item in menus) {
-      switch (item) {
-        case PlatformMenu(:final menus):
-          yield* _itemsOf(menus);
-        case PlatformMenuItemGroup(:final members):
-          yield* _itemsOf(members);
-        default:
-          yield item;
-      }
-    }
-  }
-
   /// Runs the menu item [event] is the shortcut of, if any.
   KeyEventResult _onKey(KeyEvent event) {
     if (AppShortcut.usesCommandKey) return KeyEventResult.ignored;
-    for (final item in _itemsOf(widget.menus)) {
+    for (final item in MenuItems.leavesOf(widget.menus)) {
       final onSelected = item.onSelected;
       final shortcut = item.shortcut;
       if (onSelected == null || shortcut is! SingleActivator) continue;

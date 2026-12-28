@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/follow_busy.dart';
@@ -6,6 +7,7 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/panel_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -145,4 +147,80 @@ abstract final class TestRuns {
     WidgetRef ref,
     String projectPath,
   ) => run(context, ref, projectPath, allTestsId);
+
+  /// The Test tab's actions on the project at [projectPath], their
+  /// messages over [context]; the command palette offers them too.
+  static List<PanelAction> actionsFor(
+    BuildContext context,
+    WidgetRef ref,
+    String projectPath,
+  ) {
+    /// Runs `flutter test` on the files [select] picks (every test, with
+    /// coverage, when it is null) as action [id].
+    void runTests(String id, {TestSelection? select}) =>
+        run(context, ref, projectPath, id, select: select);
+
+    return [
+      PanelAction(
+        id: allTestsId,
+        title: TestStrings.runAllTests,
+        description: TestStrings.runAllTestsDescription,
+        details: TestStrings.runAllTestsDetails,
+        icon: AppIcon.play,
+        onRun: () => runTests(allTestsId),
+      ),
+      PanelAction(
+        id: affectedTestsId,
+        title: TestStrings.runAffectedTests,
+        description: TestStrings.runAffectedTestsDescription,
+        details: TestStrings.runAffectedTestsDetails,
+        icon: Icons.playlist_play,
+        onRun: () => runAffected(context, ref, projectPath),
+      ),
+      PanelAction(
+        id: unitTestsId,
+        title: TestStrings.unitTests,
+        description: TestStrings.unitTestsDescription,
+        details: TestStrings.unitTestsDetails,
+        icon: Icons.science,
+        onRun: () => runTests(unitTestsId, select: (suite) => suite.unitTests),
+      ),
+      PanelAction(
+        id: widgetTestsId,
+        title: TestStrings.widgetTests,
+        description: TestStrings.widgetTestsDescription,
+        details: TestStrings.widgetTestsDetails,
+        icon: Icons.widgets,
+        onRun: () =>
+            runTests(widgetTestsId, select: (suite) => suite.widgetTests),
+      ),
+      PanelAction(
+        id: validateId,
+        title: TestStrings.validateTests,
+        description: TestStrings.validateTestsDescription,
+        details: TestStrings.validateTestsDetails,
+        icon: Icons.fact_check,
+        onRun: () => _validateTestStructure(ref, projectPath),
+      ),
+    ];
+  }
+
+  /// Reports how the tests of [projectPath] are organized.
+  static Future<void> _validateTestStructure(
+    WidgetRef ref,
+    String projectPath,
+  ) {
+    final tests = ref.read(testRunnerProvider);
+    return ref
+        .read(commandRunnerProvider.notifier)
+        .run(
+          validateId,
+          logKey: logKey,
+          startMessages: const [],
+          command: (output) => tests.reportStructure(projectPath, output),
+          successMessage: TestStrings.testStructureValidated,
+          failureMessage: (_) => TestStrings.noTestDirectory,
+          errorPrefix: TestStrings.testStructureError,
+        );
+  }
 }

@@ -27,6 +27,10 @@ class AppIcon {
   /// apart from [find] and the Search tab's text search.
   static const IconData goToFile = Icons.find_in_page_outlined;
 
+  /// A command the palette runs, for one without a glyph of its own, such
+  /// as a menu's: the key its shortcut starts with.
+  static const IconData command = Icons.keyboard_command_key;
+
   /// Closing a dialog, a bar or a view, such as the search bar or an
   /// open file: the cross.
   static const IconData close = Icons.close;

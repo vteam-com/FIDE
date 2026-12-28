@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/project_metrics.dart';
 import 'package:fide/models/recent_project_facts.dart';
 import 'package:fide/providers/app_providers.dart';
@@ -71,7 +72,7 @@ void main() {
     expect(find.text('v2.2.1+3 · 3 days ago'), findsOneWidget);
     expect(find.textContaining('stale'), findsNothing);
     // Go to File stays in the File menu and on its keys
-    expect(find.text(AppCommand.quickOpen.label), findsNothing);
+    expect(find.text(RunStrings.goToFileCommand), findsNothing);
     expect(find.text(AppCommand.openFile.label), findsOneWidget);
   });
 }

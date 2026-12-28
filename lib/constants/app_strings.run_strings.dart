@@ -369,6 +369,9 @@ class RunStrings {
   /// The File menu's Go to File.
   static const String goToFileCommand = 'Go to File…';
 
+  /// The File menu's Run Command.
+  static const String runCommand = 'Run Command…';
+
   /// The File menu's Open File.
   static const String openFileCommand = '${EditorStrings.openFile}…';
 

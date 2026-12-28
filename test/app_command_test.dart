@@ -14,23 +14,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'widget_test_support.dart';
 
 void main() {
-  testWidgets('the File menu opens with the app commands, in their groups', (
-    tester,
-  ) async {
-    final (context, ref) = await pumpContext(tester);
-    final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
-    final file = menus.singleWhere((menu) => menu.label == 'File');
+  testWidgets(
+    'the File menu opens with the palette, then the app commands, in their '
+    'groups',
+    (tester) async {
+      final (context, ref) = await pumpContext(tester);
+      final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
+      final file = menus.singleWhere((menu) => menu.label == 'File');
 
-    final groups = [
-      for (final group in file.menus.whereType<PlatformMenuItemGroup>())
-        [for (final item in group.members) item.label],
-    ];
+      final groups = [
+        for (final group in file.menus.whereType<PlatformMenuItemGroup>())
+          [for (final item in group.members) item.label],
+      ];
 
-    expect(groups.take(AppCommand.groups.length), [
-      for (final group in AppCommand.groups)
-        [for (final command in group) command.label],
-    ]);
-  });
+      expect(groups.take(AppCommand.groups.length + 1), [
+        ['Go to File…', 'Run Command…'],
+        for (final group in AppCommand.groups)
+          [for (final command in group) command.label],
+      ]);
+    },
+  );
 
   testWidgets('the project menu reads each command as the File menu does', (
     tester,

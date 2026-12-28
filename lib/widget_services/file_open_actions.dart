@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/dialogs/quick_open_dialog.dart';
+import 'package:fide/models/palette_entry.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
@@ -7,27 +8,40 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Go to File: shows the palette over the loaded project's files, open
-/// tabs first, and opens the chosen one; does nothing without a project.
-Future<void> quickOpenFile(BuildContext context, WidgetRef ref) async {
-  final root = ref.read(currentProjectRootProvider);
-  if (root == null) return;
-
+/// Shows the palette over the loaded project's files, open tabs first, and
+/// [commands], then opens the file or runs the command chosen; over the
+/// [commands] alone without a project, or unless [withFiles].
+Future<void> openPalette(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<PaletteCommand> commands,
+  bool withFiles = true,
+}) async {
+  final root = withFiles ? ref.read(currentProjectRootProvider) : null;
   // Open tabs first, the way VS Code lists recently opened files first
   final openFiles = {
     for (final document in ref.read(openDocumentsProvider).documents)
       document.filePath,
   };
-  final projectFiles = ProjectFiles.under(root);
+  final projectFiles = root == null
+      ? const <String>[]
+      : ProjectFiles.under(root);
   final chosen = await QuickOpenDialog.show(
     context,
-    rootPath: root.path,
+    rootPath: root?.path ?? '',
     files: [
       ...projectFiles.where(openFiles.contains),
       ...projectFiles.where((file) => !openFiles.contains(file)),
     ],
+    commands: commands,
   );
-  if (chosen != null) openFile(ref.read, chosen);
+  switch (chosen) {
+    case PaletteFile(:final path):
+      openFile(ref.read, path);
+    case PaletteCommand(:final run):
+      run();
+    case null:
+  }
 }
 
 /// Open File: picks any file with the platform's file dialog, starting in

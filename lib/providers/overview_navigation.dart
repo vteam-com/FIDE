@@ -17,9 +17,9 @@ import 'package:fide/providers/test_view_notifier.dart';
 void reviewOverviewMeasure(ProviderRead read, OverviewMeasureKind kind) {
   switch (kind) {
     case OverviewMeasureKind.quality:
-      _showTestView(read, TestView.quality);
+      showTestView(read, TestView.quality);
     case OverviewMeasureKind.coverage:
-      _showTestView(read, TestView.coverage);
+      showTestView(read, TestView.coverage);
     case OverviewMeasureKind.spelling:
       _showStringsView(read, StringsView.spelling);
     case OverviewMeasureKind.localization:
@@ -38,7 +38,7 @@ void reviewOverviewMeasure(ProviderRead read, OverviewMeasureKind kind) {
 }
 
 /// Shows the left panel's Test tab on [view].
-void _showTestView(ProviderRead read, TestView view) {
+void showTestView(ProviderRead read, TestView view) {
   read(testViewProvider.notifier).select(view);
   showLeftPanelTab(read, LeftPanelTab.test);
 }

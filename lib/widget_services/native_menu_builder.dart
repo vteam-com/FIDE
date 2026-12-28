@@ -19,6 +19,8 @@ import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/app_quit.dart';
 import 'package:fide/widget_services/app_command.dart';
+import 'package:fide/widget_services/file_open_actions.dart';
+import 'package:fide/widget_services/palette_commands.dart';
 import 'package:fide/widget_services/project_git_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +47,15 @@ class NativeMenuBuilder {
       _buildRunMenu(),
     ];
   }
+
+  /// Shows the palette over the project's files and the commands these
+  /// menus and the panels offer now, the commands alone unless [withFiles].
+  Future<void> showPalette({bool withFiles = true}) => openPalette(
+    context,
+    ref,
+    commands: paletteCommands(context, ref, menus: buildMenus()),
+    withFiles: withFiles,
+  );
 
   /// Builds the FIDE application menu (About, Settings, Quit).
   PlatformMenu _buildFideMenu() {
@@ -78,13 +89,27 @@ class NativeMenuBuilder {
     );
   }
 
-  /// Builds the File menu: the [AppCommand]s, the Git items, then save and
+  /// Builds the File menu: the palette, the [AppCommand]s, the Git items, then save and
   /// close.
   PlatformMenu _buildFileMenu() {
     final editor = ref.read(activeEditorProvider);
     return PlatformMenu(
       label: AppStrings.file,
       menus: [
+        PlatformMenuItemGroup(
+          members: [
+            PlatformMenuItem(
+              label: RunStrings.goToFileCommand,
+              shortcut: AppShortcut.quickOpen,
+              onSelected: showPalette,
+            ),
+            PlatformMenuItem(
+              label: RunStrings.runCommand,
+              shortcut: AppShortcut.runCommand,
+              onSelected: () => showPalette(withFiles: false),
+            ),
+          ],
+        ),
         for (final group in AppCommand.groups)
           PlatformMenuItemGroup(
             members: [

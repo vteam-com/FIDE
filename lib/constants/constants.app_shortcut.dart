@@ -21,7 +21,15 @@ class AppShortcut {
     LogicalKeyboardKey.slash,
   );
 
-  /// Go to File: fuzzy-find a project file by name (as in VS Code).
+  /// Run Command: find any command by name (as in VS Code).
+  static const SingleActivator runCommand = SingleActivator(
+    LogicalKeyboardKey.keyP,
+    meta: true,
+    shift: true,
+  );
+
+  /// Go to File: find a project file, or a command, by name (as in VS
+  /// Code).
   static const SingleActivator quickOpen = SingleActivator(
     LogicalKeyboardKey.keyP,
     meta: true,

@@ -266,7 +266,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
   }
 
   /// The project menu: recent projects ([accessible] ones openable), then
-  /// the [AppCommand.projectMenuGroups]; each entry's value runs it.
+  /// the [AppCommand.groups]; each entry's value runs it.
   List<PopupMenuEntry<VoidCallback>> _buildDropdownMenuItems(
     List<String> mruFolders,
     Set<String> accessible,
@@ -274,7 +274,7 @@ class _TitleBarState extends ConsumerState<AppTitleBar> {
     return [
       for (final folderPath in mruFolders)
         _buildRecentProjectItem(folderPath, accessible.contains(folderPath)),
-      for (final (index, group) in AppCommand.projectMenuGroups.indexed) ...[
+      for (final (index, group) in AppCommand.groups.indexed) ...[
         if (mruFolders.isNotEmpty || index > 0) const PopupMenuDivider(),
         for (final command in group) command.popupItem(context, ref),
       ],
