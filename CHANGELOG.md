@@ -2,6 +2,24 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.10.0 - 2026-12-28
+
+- Shortcuts work on Windows and Linux (menus bound, Ctrl for ⌘, clashes given their own keys, keys named as the platform does); right panel tabs get shortcuts and View menu items; Clickable targets take the keyboard focus and read as buttons
+- DRY review: one attachment to the app run for the debugger, widget inspector and Performance pane, one caller of Flutter's inspector extensions, one visitor of created objects, and one Git failure report and repository folder
+- Widget inspector: an app stopped while the one before it is being closed no longer leaves the inspector attached to it
+- Run & Debug: a Performance pane charts each frame of the app run, slow ones marked, with the widgets each rebuilt and the lines creating them, and Profile runs the app in profile mode to measure its real frame times
+- Git: each change of a file's diff is staged or unstaged alone, and the editor resolves merge conflicts with Keep Ours, Keep Theirs, Keep Both or Merge Imports
+- Test tab: Run Affected Tests runs only the tests reaching the files changed since the last commit, followed through imports, and every test when a change can't be followed so; commits never name an AI, and features asked for together are committed one at a time
+- DRY review: one check for the lines a node spans, one library of a part file, one Layers check before writing, one gutter marks class and one rewrite to an existing widget or helper; shared test clipboard, diagnostics, metrics and Git remote
+- Coverage: widget previews no longer count, as only a previewer runs them; a line missed at an annotation belongs to the declaration under it, not to the file or class
+- Write Test: code alone tests copyWith, constructors, constant getters and plain assignments, 14 fPaint gaps in 113 s instead of the AI's 524; needless imports dropped without dart fix; the AI form tried and turned down noted
+- Write Test: finds a file's tests wherever the project keeps them, covers the lines it can instead of all or none, and shows the AI how the project calls the code and fakes its plugins; lint fixes repeat until clean, cut replies ask for one short test
+- Write Test: tests are lint-clean, close a short file's related gaps together and must notice changes to the code they run; the AI gets re-exported types and example tests, and says first when no test can run the lines
+- Write Test: code finds the gap's context, the local AI writes only the test, kept once it compiles, passes and is measured to run the lines; lines for other systems are told at once; AI panel coverage requests take the same path
+- Coverage view: Files is a pane of its own filling the panel to its bottom (SplitPanes), no longer capped at 400 px, its rows built lazily
+- App Icons: iOS launch images still Flutter's placeholder are a problem, as flutter build ipa tells it (LaunchImageChecker), shown in the iOS card and replaced from the master by Fix, icons that are right kept
+- Update Homebrew formula to v1.9.5
+
 ## 1.9.5 - 2026-12-25
 
 - CI runs dart analyze and fCheck strict; check.sh always runs the layers check (fide_layers_test: analyzer on, no file skipping it, no violation); generated SVGs untracked, README pictures refreshed only by release.sh (tool/fcheck.sh shared runner)
