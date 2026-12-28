@@ -27,7 +27,7 @@ class DebugCallStack extends ConsumerWidget {
       children: [
         for (final (index, frame) in debug.frames.indexed)
           TreeRow(
-            icon: const Icon(Icons.subdirectory_arrow_right),
+            icon: const Icon(Icons.functions),
             name: frame.name,
             nameStyle: AppTextStyle.code,
             path: frame.location?.path,

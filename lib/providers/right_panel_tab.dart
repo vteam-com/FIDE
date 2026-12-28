@@ -23,13 +23,13 @@ enum RightPanelTab implements PanelTab {
     Key('keyTabStrings'),
     AppStrings.strings,
     AppShortcut.strings,
-    icon: Icons.text_fields,
+    icon: AppIcon.appText,
   ),
   analyzer(
     Key('keyTabAnalyzer'),
     AppStrings.analyzer,
     AppShortcut.analyzer,
-    icon: Icons.repeat,
+    icon: Icons.handyman_outlined,
   ),
   ai(Key('keyTabAI'), 'AI', AppShortcut.ai, svgAsset: 'assets/ollama.svg');
 

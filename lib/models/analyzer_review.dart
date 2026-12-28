@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/models/sub_tab_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +10,7 @@ enum AnalyzerReview implements SubTabView {
   layout(AnalyzerStrings.fileLayout, Icons.drive_file_move_outline),
 
   /// The widget settings the project writes more than once.
-  repeated(AnalyzerStrings.repeatedWidgetSettings, Icons.repeat),
+  repeated(AnalyzerStrings.repeatedWidgetSettings, AppIcon.repeated),
 
   /// The dialogs the views build themselves.
   dialogs(AnalyzerStrings.dialogsInViews, Icons.chat_bubble_outline);

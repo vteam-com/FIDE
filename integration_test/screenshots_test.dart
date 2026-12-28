@@ -51,10 +51,10 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
   await settleFor(tester, _renderTime);
 }
 
-/// Shows the Explorer tab's Organized view and lets it render.
-Future<void> _showOrganized(WidgetTester tester) async {
+/// Shows the Explorer tab on [view] and lets it render.
+Future<void> _showExplorer(WidgetTester tester, FolderView view) async {
   await _tapKey(tester, 'keyTabFolder');
-  await tester.tap(find.widgetWithText(Tab, FolderView.organized.label));
+  await tester.tap(find.widgetWithText(Tab, view.label));
   await settleFor(tester, _renderTime);
 }
 
@@ -72,7 +72,7 @@ void main() {
     stepStop();
 
     stepStart('Project overview');
-    await _showOrganized(tester);
+    await _showExplorer(tester, FolderView.organized);
     await _tapKey(tester, 'keyTabInfo');
     await _capture(tester, 'overview');
     stepStop();
@@ -87,7 +87,7 @@ void main() {
         );
     await settleFor(tester, _renderTime);
     // The Explorer shows the file's outline under it, Info its details
-    await _tapKey(tester, 'keyTabFolder');
+    await _showExplorer(tester, FolderView.tree);
     await _tapKey(tester, 'keyTabInfo');
     await _capture(tester, 'editor');
     stepStop();
@@ -116,7 +116,7 @@ void main() {
     stepStop();
 
     stepStart('Analyzer');
-    await _showOrganized(tester);
+    await _showExplorer(tester, FolderView.organized);
     await _tapKey(tester, 'keyTabAnalyzer');
     // The review runs once its tab opens
     await settleFor(tester, _analysisTime);

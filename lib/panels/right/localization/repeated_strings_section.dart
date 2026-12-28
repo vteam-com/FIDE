@@ -71,7 +71,7 @@ class _RepeatedStringsSectionState
         : ref.watch(arbRepeatsProvider);
     return SectionPanel(
       title: LocalizationStrings.repeatedStrings,
-      icon: Icons.format_quote,
+      icon: AppIcon.repeated,
       count: repeated.length + arbRepeats.length,
       rightWidget: repeated.isEmpty
           ? null
@@ -167,7 +167,7 @@ class _RepeatedStringsSectionState
         path: metrics.absolutePathOf(place.filePath),
         line: place.lineNumber,
         rootPath: projectPath,
-        icon: group.isData ? Icons.key : Icons.text_fields,
+        icon: group.isData ? Icons.key : AppIcon.appText,
       );
 
   /// Names each of [repeated] once as a constant and refers to it in each

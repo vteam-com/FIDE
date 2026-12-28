@@ -57,6 +57,13 @@ class AppIcon {
   /// Stage All, Add Watch.
   static const IconData add = Icons.add;
 
+  /// What the code writes more than once: the Repeated Widget Settings
+  /// review, the Repeated Strings.
+  static const IconData repeated = Icons.repeat;
+
+  /// The text the app shows: the Strings tab, a string of the interface.
+  static const IconData appText = Icons.font_download_outlined;
+
   /// Leaving code out of a check, written in the code: Ignore in Code,
   /// Ignore in Coverage.
   static const IconData ignore = Icons.visibility_off_outlined;

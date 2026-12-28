@@ -40,7 +40,7 @@ class EditorScreenUnsupportedFileView extends StatelessWidget {
         children: [
           PrimaryButton(
             label: EditorStrings.openAsPlainText,
-            icon: Icons.notes,
+            icon: Icons.description_outlined,
             onPressed: onOpenAsPlainText,
           ),
           Clickable(

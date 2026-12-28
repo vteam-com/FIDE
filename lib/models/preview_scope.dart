@@ -8,7 +8,7 @@ enum PreviewScope {
   file(EditorStrings.currentFile, Icons.description_outlined),
 
   /// Every preview of the project, collapsed, the one expanded rendered.
-  project(EditorStrings.project, Icons.account_tree_outlined);
+  project(EditorStrings.project, Icons.folder_copy_outlined);
 
   const PreviewScope(this.label, this.icon);
 
