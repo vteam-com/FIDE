@@ -1,6 +1,10 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
+import 'package:fide/providers/left_panel_tab.dart';
+import 'package:fide/providers/panel_tab.dart';
+import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/side_panel.dart';
+import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:fide/widgets/icon_menu_row.dart';
@@ -42,15 +46,51 @@ void main() {
     }
   });
 
-  testWidgets('no two menu items share a shortcut', (tester) async {
+  testWidgets(
+    'no two menu items share a shortcut, on any platform',
+    (tester) async {
+      final (context, ref) = await pumpContext(tester);
+      final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
+
+      final keys = [
+        for (final entry in ShortcutHelpEntry.fromMenus(
+          menus,
+          aliases: AppShortcut.aliases,
+        ))
+          ...entry.keys,
+      ];
+
+      expect(keys.toSet(), hasLength(keys.length));
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
+
+  testWidgets('the View menu shows each tab of the side panels by its keys', (
+    tester,
+  ) async {
     final (context, ref) = await pumpContext(tester);
     final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
+    final view = menus.singleWhere((menu) => menu.label == 'View');
+    final items = view.menus.whereType<PlatformMenuItemGroup>().expand(
+      (group) => group.members,
+    );
 
-    final keys = [
-      for (final entry in ShortcutHelpEntry.fromMenus(menus)) ...entry.keys,
-    ];
+    for (final PanelTab tab in [
+      ...LeftPanelTab.values,
+      ...RightPanelTab.values,
+    ]) {
+      final item = items.singleWhere((item) => item.shortcut == tab.shortcut);
+      expect(item.label, tab.label);
+    }
 
-    expect(keys.toSet(), hasLength(keys.length));
+    items
+        .singleWhere((item) => item.shortcut == AppShortcut.analyzer)
+        .onSelected!();
+    expect(ref.read(activeRightPanelTabProvider), RightPanelTab.analyzer);
+    expect(ref.read(activePanelProvider), SidePanel.right);
   });
 
   testWidgets('Clear Terminal is enabled only while the terminal is active', (

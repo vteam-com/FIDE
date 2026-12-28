@@ -26,6 +26,7 @@ import 'package:fide/theme/app_theme.dart';
 import 'package:fide/widget_services/app_command.dart';
 import 'package:fide/widget_services/app_title_bar.dart';
 import 'package:fide/widget_services/native_menu_builder.dart';
+import 'package:fide/widgets/menu_shortcuts.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/user_activity_listener.dart';
 import 'package:fide/widgets/zoomed_view.dart';
@@ -108,13 +109,15 @@ class _FIDEState extends ConsumerState<FIDE> {
       home: Scaffold(
         // Consumer so the gradient resolves against the app theme, not the
         // context above MaterialApp
-        // The native menu binds each menu shortcut's main key; this binds
-        // the aliases.
+        // The native menu, or MenuShortcuts where there is none, binds each
+        // menu shortcut's main key; this binds the aliases.
         // The autofocused Focus routes keys here before any widget has focus
         body: CallbackShortcuts(
           bindings: {
-            AppShortcut.quickOpenAlias: _quickOpenFile,
-            AppShortcut.zoomInAlias: ref.read(zoomProvider.notifier).zoomIn,
+            AppShortcut.onPlatform(AppShortcut.quickOpenAlias): _quickOpenFile,
+            AppShortcut.onPlatform(AppShortcut.zoomInAlias): ref
+                .read(zoomProvider.notifier)
+                .zoomIn,
           },
           child: Focus(
             autofocus: true,
@@ -145,14 +148,18 @@ class _FIDEState extends ConsumerState<FIDE> {
                     ),
                   );
                   final menus = _buildMenus(context);
-                  return Column(
-                    children: [
-                      AppTitleBar(menus: menus),
-                      // Main content with menu bar
-                      Expanded(
-                        child: PlatformMenuBar(menus: menus, child: content!),
-                      ),
-                    ],
+                  return MenuShortcuts(
+                    menus: menus,
+                    isShellActive: () => ref.read(terminalActiveProvider),
+                    child: Column(
+                      children: [
+                        AppTitleBar(menus: menus),
+                        // Main content with menu bar
+                        Expanded(
+                          child: PlatformMenuBar(menus: menus, child: content!),
+                        ),
+                      ],
+                    ),
                   );
                 },
                 child: UserActivityListener(child: _buildContent()),

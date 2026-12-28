@@ -12,6 +12,12 @@ abstract interface class PanelTab implements Enum {
   /// Bundled SVG drawn in the tab's icon color, when the tab uses one.
   String? get svgAsset;
 
+  /// The tab's name, as the View menu reads.
+  String get label;
+
+  /// Keys showing the tab.
+  SingleActivator get shortcut;
+
   /// The tab's hover text.
   String get tooltip;
 }

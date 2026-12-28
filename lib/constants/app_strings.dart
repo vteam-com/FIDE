@@ -703,6 +703,21 @@ class AppStrings {
   /// The `Esc` text.
   static const String esc = 'Esc';
 
+  /// The Control key, as Windows and Linux name it.
+  static const String ctrlKey = 'Ctrl';
+
+  /// The Alt key, as Windows and Linux name it.
+  static const String altKey = 'Alt';
+
+  /// The Shift key, as Windows and Linux name it.
+  static const String shiftKey = 'Shift';
+
+  /// The Enter key, as Windows and Linux name it.
+  static const String enterKey = 'Enter';
+
+  /// What joins the keys of a shortcut on Windows and Linux: `Ctrl+S`.
+  static const String keySeparator = '+';
+
   /// The `Two of the changes this fix plans touch the same code, so…` text.
   static const String twoOfTheChangesThis =
       'Two of the changes this fix plans touch the same code, so it '

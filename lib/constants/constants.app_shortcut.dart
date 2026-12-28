@@ -1,7 +1,8 @@
 part of 'constants.dart';
 
 /// Keyboard shortcuts bound in more than one place, such as a menu item
-/// and an app-wide alias.
+/// and an app-wide alias; written as macOS has them, and turned into
+/// Windows' and Linux's by [onPlatform].
 class AppShortcut {
   /// Escape: close the bar, screen or dialog in front, or stop the task
   /// running.
@@ -24,6 +25,11 @@ class AppShortcut {
   static const SingleActivator quickOpen = SingleActivator(
     LogicalKeyboardKey.keyP,
     meta: true,
+  );
+
+  /// Space on a focused target: click it.
+  static const SingleActivator press = SingleActivator(
+    LogicalKeyboardKey.space,
   );
 
   /// Second key for [quickOpen].
@@ -256,6 +262,41 @@ class AppShortcut {
     shift: true,
   );
 
+  /// Show the right panel's Info tab.
+  static const SingleActivator info = SingleActivator(
+    LogicalKeyboardKey.keyI,
+    meta: true,
+    shift: true,
+  );
+
+  /// Show the right panel's Preview tab, as VS Code's Markdown preview.
+  static const SingleActivator preview = SingleActivator(
+    LogicalKeyboardKey.keyV,
+    meta: true,
+    shift: true,
+  );
+
+  /// Show the right panel's Strings tab, for localization.
+  static const SingleActivator strings = SingleActivator(
+    LogicalKeyboardKey.keyL,
+    meta: true,
+    shift: true,
+  );
+
+  /// Show the right panel's Analyzer tab, as VS Code's Problems.
+  static const SingleActivator analyzer = SingleActivator(
+    LogicalKeyboardKey.keyM,
+    meta: true,
+    shift: true,
+  );
+
+  /// Show the right panel's AI tab.
+  static const SingleActivator ai = SingleActivator(
+    LogicalKeyboardKey.keyA,
+    meta: true,
+    shift: true,
+  );
+
   /// Continue: resume the paused app until the next breakpoint (as in
   /// VS Code).
   static const SingleActivator debugResume = SingleActivator(
@@ -293,6 +334,52 @@ class AppShortcut {
     quickOpen: quickOpenAlias,
     zoomIn: zoomInAlias,
   };
+
+  /// The keys off macOS of the shortcuts whose own, ⌘ turned into Ctrl,
+  /// would be another's there, or the shell's: VS Code's on Windows and
+  /// Linux where it has some.
+  static const Map<SingleActivator, SingleActivator> _offMacOS = {
+    findNext: SingleActivator(LogicalKeyboardKey.f3),
+    findPrevious: SingleActivator(LogicalKeyboardKey.f3, shift: true),
+    goBack: SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true),
+    goForward: SingleActivator(LogicalKeyboardKey.arrowRight, alt: true),
+    clearTerminal: SingleActivator(
+      LogicalKeyboardKey.keyK,
+      control: true,
+      shift: true,
+    ),
+    nextLeftPanelTab: SingleActivator(LogicalKeyboardKey.digit1, alt: true),
+    nextRightPanelTab: SingleActivator(LogicalKeyboardKey.digit3, alt: true),
+  };
+
+  /// Whether the platform's command key is ⌘, as on macOS; Ctrl elsewhere.
+  static bool get usesCommandKey =>
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  /// The keys running [shortcut] on this platform: itself on macOS; its
+  /// own keys elsewhere when it has some, else Ctrl in place of ⌘.
+  static SingleActivator onPlatform(SingleActivator shortcut) {
+    if (usesCommandKey) return shortcut;
+    final own = _offMacOS[shortcut];
+    if (own != null) return own;
+    return shortcut.meta
+        ? SingleActivator(
+            shortcut.trigger,
+            control: true,
+            shift: shortcut.shift,
+            alt: shortcut.alt,
+          )
+        : shortcut;
+  }
+
+  /// Whether a shell reads [keys] itself, so they stay the terminal's
+  /// while it is active: Ctrl and one key other than a digit, such as
+  /// Ctrl+W, which deletes a word.
+  static bool isShellKey(SingleActivator keys) =>
+      keys.control &&
+      !keys.shift &&
+      !keys.alt &&
+      int.tryParse(keys.trigger.keyLabel) == null;
 
   const AppShortcut._();
 }

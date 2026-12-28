@@ -162,8 +162,10 @@ class TreeRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         hoverColor: Colors.transparent,
-        onSecondaryTapDown: (details) =>
-            onContextMenu?.call(details.globalPosition),
+        // None without a menu, so a row doing nothing takes no focus
+        onSecondaryTapDown: onContextMenu == null
+            ? null
+            : (details) => onContextMenu(details.globalPosition),
         child: Container(
           constraints: const BoxConstraints(minHeight: AppSize.rowHeight),
           alignment: AlignmentDirectional.centerStart,

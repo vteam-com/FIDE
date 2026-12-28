@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
@@ -19,8 +19,7 @@ class EditorDefinitionClick {
 
   /// Whether the key that makes a click go to the definition is down: ⌘
   /// on macOS, Ctrl elsewhere, as in VS Code.
-  static bool _isPlatformKeyPressed() =>
-      defaultTargetPlatform == TargetPlatform.macOS
+  static bool _isPlatformKeyPressed() => AppShortcut.usesCommandKey
       ? HardwareKeyboard.instance.isMetaPressed
       : HardwareKeyboard.instance.isControlPressed;
 

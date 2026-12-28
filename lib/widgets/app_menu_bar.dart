@@ -63,7 +63,11 @@ class AppMenuBar extends StatelessWidget {
         default:
           widgets.add(
             MenuItemButton(
-              shortcut: item.shortcut,
+              // Shown only: MenuShortcuts binds it
+              shortcut: switch (item.shortcut) {
+                final SingleActivator keys => AppShortcut.onPlatform(keys),
+                final other => other,
+              },
               onPressed: item.onSelected,
               child: Text(item.label, style: AppTextStyle.body),
             ),

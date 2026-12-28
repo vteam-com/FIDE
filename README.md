@@ -148,12 +148,13 @@ When you ask for a change, the AI edits the project files itself instead of repl
 - Recent projects on the welcome screen
 - Native builds for macOS, Windows and Linux
 
-| Shortcut | Action |
-| --- | --- |
-| ⌘1 / ⌘2 / ⌘3 | Show or hide the left, bottom and right panels |
-| ⌃1 / ⌃3 | Show the next left or right panel tab |
-| ⌘+ / ⌘- / ⌘0 | Zoom in, out, or back to 100% |
-| ⌘\ / ⇧⌘\ | Hot reload or hot restart the app Run Debug runs |
+| macOS | Windows and Linux | Action |
+| --- | --- | --- |
+| ⌘1 / ⌘2 / ⌘3 | Ctrl+1 / Ctrl+2 / Ctrl+3 | Show or hide the left, bottom and right panels |
+| ⌃1 / ⌃3 | Alt+1 / Alt+3 | Show the next left or right panel tab |
+| ⇧⌘I / ⇧⌘V / ⇧⌘L / ⇧⌘M / ⇧⌘A | Ctrl+Shift+I / V / L / M / A | Show the Info, Preview, Strings, Analyzer or AI tab |
+| ⌘+ / ⌘- / ⌘0 | Ctrl++ / Ctrl+- / Ctrl+0 | Zoom in, out, or back to 100% |
+| ⌘\ / ⇧⌘\ | Ctrl+\ / Ctrl+Shift+\ | Hot reload or hot restart the app Run Debug runs |
 
 All shortcuts are listed in **Settings**.
 

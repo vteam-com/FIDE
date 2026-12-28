@@ -12,6 +12,8 @@ import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
 import 'package:fide/providers/panel_actions.dart';
+import 'package:fide/providers/panel_tab.dart';
+import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
@@ -297,12 +299,7 @@ class NativeMenuBuilder {
         PlatformMenuItemGroup(
           members: [
             for (final tab in LeftPanelTab.values)
-              if (tab.shortcut case final shortcut?)
-                PlatformMenuItem(
-                  label: tab.label,
-                  shortcut: shortcut,
-                  onSelected: () => switchLeftPanelTab(ref.read, tab),
-                ),
+              _tabItem(tab, () => switchLeftPanelTab(ref.read, tab)),
             PlatformMenuItem(
               label: FolderView.organized.label,
               shortcut: AppShortcut.organized,
@@ -310,7 +307,21 @@ class NativeMenuBuilder {
             ),
           ],
         ),
+        PlatformMenuItemGroup(
+          members: [
+            for (final tab in RightPanelTab.values)
+              _tabItem(tab, () => showRightPanelTab(ref.read, tab)),
+          ],
+        ),
       ],
     );
   }
+
+  /// The View menu's item showing a side panel's [tab] through [onSelected].
+  static PlatformMenuItem _tabItem(PanelTab tab, VoidCallback onSelected) =>
+      PlatformMenuItem(
+        label: tab.label,
+        shortcut: tab.shortcut,
+        onSelected: onSelected,
+      );
 }

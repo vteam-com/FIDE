@@ -49,16 +49,16 @@ enum LeftPanelTab implements PanelTab {
   @override
   final Key key;
 
-  /// The tab's name, as the View menu reads.
+  @override
   final String label;
 
   @override
   final IconData icon;
 
-  /// Keys showing the tab, when it has any.
-  final SingleActivator? shortcut;
+  @override
+  final SingleActivator shortcut;
 
-  const LeftPanelTab(this.key, this.label, this.icon, {this.shortcut});
+  const LeftPanelTab(this.key, this.label, this.icon, {required this.shortcut});
 
   @override
   String? get svgAsset => null;
