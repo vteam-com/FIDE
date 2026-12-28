@@ -3,6 +3,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/overview_fact.dart';
 import 'package:fide/providers/overview_navigation.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
+import 'package:fide/widgets/figure_stat.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,29 +20,22 @@ class OverviewFacts extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final labelStyle = AppTextStyle.secondary(context);
     return Wrap(
       spacing: AppSpacing.huge,
       runSpacing: AppSpacing.large,
       children: [
         for (final fact in facts)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(fact.value, style: AppTextStyle.headline),
-                  if (fact.review case final kind?)
-                    CompactIconButton(
-                      icon: AppIcon.review,
-                      tooltip: AppStrings.showView(kind.label),
-                      onPressed: () => reviewOverviewMeasure(ref.read, kind),
-                    ),
-                ],
+          FigureStat(
+            fact.value,
+            fact.label,
+            action: switch (fact.review) {
+              final kind? => CompactIconButton(
+                icon: AppIcon.review,
+                tooltip: AppStrings.showView(kind.label),
+                onPressed: () => reviewOverviewMeasure(ref.read, kind),
               ),
-              Text(fact.label, style: labelStyle),
-            ],
+              null => null,
+            },
           ),
       ],
     );

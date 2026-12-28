@@ -1,6 +1,11 @@
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/attention_kind.dart';
+import 'package:fide/models/dart_analysis.dart';
+import 'package:fide/models/overview_check.dart';
 import 'package:fide/models/overview_fact.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/models/overview_measure_kind.dart';
+import 'package:fide/models/overview_progress.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/project_verdict.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -41,19 +46,73 @@ void main() {
       'quality issues tell', () {
     final verdict = _verdictOf([coverage, packages, accessibility, icons]);
     expect(verdict.toLook, [packages, coverage]);
-    expect(verdict.allGood, [icons]);
     expect(verdict.toLookCount, 2);
   });
 
-  test('counts what is worth a look by tone, the most pressing first', () {
+  test('every check shows once: worth a look, or in its place', () {
+    const progress = OverviewProgress([
+      OverviewCheck(OverviewMeasureKind.dartAnalyzer, hasFailed: true),
+      OverviewCheck(OverviewMeasureKind.accessibility, hasResult: true),
+      OverviewCheck(OverviewMeasureKind.packages, hasFailed: true),
+      OverviewCheck(OverviewMeasureKind.coverage, hasResult: true),
+      OverviewCheck(OverviewMeasureKind.spelling, isRunning: true),
+      OverviewCheck(OverviewMeasureKind.appIcons, hasResult: true),
+    ]);
+    final settled = _verdictOf([icons, coverage, accessibility])
+        .settledIn(progress);
+    // The coverage is worth a look; the quality's issues tell the
+    // accessibility and that dart analyze did not run
+    expect(settled.map((measure) => measure.kind), [
+      OverviewMeasureKind.packages,
+      OverviewMeasureKind.spelling,
+      OverviewMeasureKind.appIcons,
+    ]);
+    expect(settled.map((measure) => measure.isPending), [false, true, false]);
+    expect(settled.first.facts, [QualityStrings.didNotRun]);
+  });
+
+  test('a source of the quality holds its place until its issues are '
+      'listed', () {
+    const verdict = ProjectVerdict(
+      quality: null,
+      issues: [],
+      measures: [accessibility],
+      facts: [],
+    );
+    final settled = verdict.settledIn(
+      const OverviewProgress([
+        OverviewCheck(OverviewMeasureKind.accessibility, hasResult: true),
+      ]),
+    );
+    expect(settled.single.isPending, isTrue);
+  });
+
+  test('counts what is worth a look by kind, the measures as actions', () {
     final verdict = ProjectVerdict(
       quality: const ProjectQuality(score: 90, issues: []),
-      issues: const [QualityIssue(label: 'Magic numbers')],
+      issues: const [
+        QualityIssue(label: 'Magic numbers'),
+        QualityIssue(label: 'Broken', tone: StatusTone.error),
+        QualityIssue(
+          title: DartAnalysis.title,
+          label: 'Dart analyzer: -1% (3 infos)',
+          tone: StatusTone.info,
+        ),
+        QualityIssue(label: 'Large files', tone: StatusTone.info),
+      ],
       measures: [coverage, packages, accessibility, icons],
       facts: const [],
     );
-    expect(verdict.toLookByTone, {StatusTone.error: 1, StatusTone.warning: 2});
-    expect(verdict.toLookByTone.keys.first, StatusTone.error);
+    expect(
+      {for (final kind in AttentionKind.values) kind: verdict.countOf(kind)},
+      {
+        AttentionKind.error: 1,
+        AttentionKind.warning: 1,
+        AttentionKind.lint: 1,
+        // The large files, the coverage and the packages
+        AttentionKind.action: 3,
+      },
+    );
   });
 
   test('tells an issue by its heading, what it found apart', () {

@@ -16,7 +16,7 @@ FIDE has a left panel (Explorer, Search, Git, Packages, Test and Run & Debug), t
 
 | | |
 | --- | --- |
-| **Project overview**: shown when no file is open: the quality score, what is worth a look, each item opening its fix, what is all good, then the code's figures<br>![Project overview](docs/screenshots/overview.png) | **Editor**: the folder tree with the open file's outline and widget tree, the code with live errors, and what the caret is on in the Info panel<br>![Editor](docs/screenshots/editor.png) |
+| **Project overview**: shown when no file is open: every check with its progress from the moment the project opens, then the quality score, the errors, warnings, lints and actions, each item opening its fix, what is all good, then the code's figures<br>![Project overview](docs/screenshots/overview.png) | **Editor**: the folder tree with the open file's outline and widget tree, the code with live errors, and what the caret is on in the Info panel<br>![Editor](docs/screenshots/editor.png) |
 | **Analyzer**: refactoring reviews (File Layout, Repeated Widget Settings) that FIDE's own code fixes in one click, without the AI<br>![Analyzer panel](docs/screenshots/analyzer.png) | **Run & Debug**: clean, build, run, profile and debug for each platform, with its breakpoints and watch expressions<br>![Run panel](docs/screenshots/run.png) |
 | **Git**: changed files, each opening on its diff, then staging, committing and recent commits<br>![Git view](docs/screenshots/git.png) | **AI**: a local model working like a terminal session, editing the project files itself<br>![AI panel](docs/screenshots/ai.png) |
 

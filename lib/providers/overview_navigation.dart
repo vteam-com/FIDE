@@ -16,7 +16,10 @@ import 'package:fide/providers/test_view_notifier.dart';
 /// which picks the one to run on.
 void reviewOverviewMeasure(ProviderRead read, OverviewMeasureKind kind) {
   switch (kind) {
-    case OverviewMeasureKind.quality:
+    case OverviewMeasureKind.code:
+    case OverviewMeasureKind.dartAnalyzer:
+    case OverviewMeasureKind.setup:
+    case OverviewMeasureKind.deadParameters:
       showTestView(read, TestView.quality);
     case OverviewMeasureKind.coverage:
       showTestView(read, TestView.coverage);
@@ -25,6 +28,7 @@ void reviewOverviewMeasure(ProviderRead read, OverviewMeasureKind kind) {
     case OverviewMeasureKind.localization:
       _showStringsView(read, StringsView.localization);
     case OverviewMeasureKind.packages:
+    case OverviewMeasureKind.packageHealth:
       showLeftPanelTab(read, LeftPanelTab.packages);
     case OverviewMeasureKind.accessibility:
       showCenterView(read, CenterView.accessibility);

@@ -1,13 +1,18 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/attention_kind.dart';
+import 'package:fide/models/overview_check.dart';
 import 'package:fide/models/overview_measure.dart';
 import 'package:fide/models/overview_measure_kind.dart';
+import 'package:fide/models/overview_progress.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/project_verdict.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/widget_services/issue_row.dart';
+import 'package:fide/widget_services/overview_measure_row.dart';
 import 'package:fide/widget_services/project_verdict_card.dart';
+import 'package:fide/widgets/figure_stat.dart';
 import 'package:fide/widgets/score_ring.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +46,23 @@ const ProjectVerdict _verdict = ProjectVerdict(
   facts: [],
 );
 
+/// Every check done, the code's with a warning.
+const OverviewProgress _done = OverviewProgress([
+  OverviewCheck(OverviewMeasureKind.code, hasResult: true),
+  OverviewCheck(OverviewMeasureKind.spelling, hasResult: true),
+]);
+
+/// The code checked, the spelling still to come.
+const OverviewProgress _halfway = OverviewProgress([
+  OverviewCheck(OverviewMeasureKind.code, hasResult: true),
+  OverviewCheck(OverviewMeasureKind.spelling, isRunning: true),
+]);
+
+/// The figure over the tally of [kind].
+String _tallyOf(WidgetTester tester, AttentionKind kind) => tester
+    .widget<FigureStat>(find.widgetWithText(FigureStat, kind.label))
+    .value;
+
 /// Pumps [child] in a column [width] wide.
 Future<void> _pumpAt(WidgetTester tester, double width, Widget child) =>
     pumpApp(
@@ -54,7 +76,11 @@ Future<void> _pumpAt(WidgetTester tester, double width, Widget child) =>
 void main() {
   testWidgets('a narrow card puts the verdict under the ring, so no word '
       'breaks', (tester) async {
-    await _pumpAt(tester, _narrowWidth, const ProjectVerdictCard(_verdict));
+    await _pumpAt(
+      tester,
+      _narrowWidth,
+      const ProjectVerdictCard(_verdict, progress: _done),
+    );
 
     final ring = tester.getRect(find.byType(ScoreRing));
     final verdict = tester.getRect(find.text(QualityStrings.needsAttention));
@@ -64,21 +90,73 @@ void main() {
   });
 
   testWidgets('a wide card puts the verdict beside the ring', (tester) async {
-    await _pumpAt(tester, _wideWidth, const ProjectVerdictCard(_verdict));
+    await _pumpAt(
+      tester,
+      _wideWidth,
+      const ProjectVerdictCard(_verdict, progress: _done),
+    );
 
     final ring = tester.getRect(find.byType(ScoreRing));
     final verdict = tester.getRect(find.text(QualityStrings.needsAttention));
     expect(verdict.left, greaterThanOrEqualTo(ring.right));
   });
 
-  testWidgets('counts what is worth a look by tone and what is all good', (
+  testWidgets('tallies what is worth a look by kind once every check is done', (
     tester,
   ) async {
-    await _pumpAt(tester, _wideWidth, const ProjectVerdictCard(_verdict));
+    await _pumpAt(
+      tester,
+      _wideWidth,
+      const ProjectVerdictCard(_verdict, progress: _done),
+    );
 
-    expect(find.text('1 warning'), findsOneWidget);
-    expect(find.text('1 ${AppStrings.allGood.toLowerCase()}'), findsOneWidget);
+    expect(_tallyOf(tester, AttentionKind.warning), '1');
+    expect(_tallyOf(tester, AttentionKind.error), '0');
+    expect(find.text('$_score'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
+  });
+
+  testWidgets('tells the progress, not a verdict, while a check is to come', (
+    tester,
+  ) async {
+    await _pumpAt(
+      tester,
+      _wideWidth,
+      const ProjectVerdictCard(_verdict, progress: _halfway),
+    );
+
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('$_score'), findsNothing);
+    expect(find.text(QualityStrings.checking), findsOneWidget);
+    expect(find.text(QualityStrings.needsAttention), findsNothing);
+    // What is found so far shows; none yet never reads as zero
+    expect(_tallyOf(tester, AttentionKind.warning), '1');
+    expect(_tallyOf(tester, AttentionKind.error), AppStrings.pendingValue);
+  });
+
+  testWidgets('the row of a check to come is as tall as its result, which '
+      'takes its place', (tester) async {
+    const kind = OverviewMeasureKind.spelling;
+    final name = find.textContaining(kind.label);
+    await _pumpAt(
+      tester,
+      _wideWidth,
+      const OverviewMeasureRow(OverviewMeasure.pending(kind)),
+    );
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    final pending = tester.getTopLeft(name);
+    final height = tester.getSize(find.byType(OverviewMeasureRow)).height;
+
+    await _pumpAt(
+      tester,
+      _wideWidth,
+      const OverviewMeasureRow(
+        OverviewMeasure(kind: kind, tone: StatusTone.success),
+      ),
+    );
+    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(tester.getTopLeft(name), pending);
+    expect(tester.getSize(find.byType(OverviewMeasureRow)).height, height);
   });
 
   testWidgets('an issue offers its How to Fix at a chevron', (tester) async {

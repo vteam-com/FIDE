@@ -1,5 +1,6 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
+import 'package:fide/providers/overview_progress_provider.dart';
 import 'package:fide/widget_services/project_icon.dart';
 import 'package:fide/widget_services/project_refresh_button.dart';
 import 'package:fide/widgets/page_header.dart';
@@ -8,7 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 /// The open project's identity, atop the project overview: its app icon, name, version and
-/// description, then the button checking it again and [actions].
+/// description, then the button checking it again, without a ring until
+/// the overview's checks have ended once, as their rows tell they run, and [actions].
 /// Hero-sized once it has the width of two overview cards, compact in a
 /// narrower panel; the folder's name while the project loads, nothing
 /// without a project.
@@ -31,7 +33,17 @@ class ProjectHeader extends ConsumerWidget {
       title: metrics.name ?? p.basename(projectPath),
       badge: metrics.versionLabel,
       subTitle: metrics.description,
-      actions: [if (openPath != null) const ProjectRefreshButton(), ...actions],
+      actions: [
+        if (openPath != null)
+          ProjectRefreshButton(
+            isRinged: ref.watch(
+              overviewProgressProvider.select(
+                (progress) => !progress.isComplete,
+              ),
+            ),
+          ),
+        ...actions,
+      ],
     );
   }
 }

@@ -30,12 +30,20 @@ class SectionTitle extends StatelessWidget {
     final count = this.count;
     final action = this.action;
     if (count == null && action == null) return heading;
-    return Row(
+    final titled = Row(
       spacing: AppSpacing.medium,
       children: [
         Flexible(child: heading),
         if (count != null) ContainerCounter(count: count),
-        if (action != null) ...[const Spacer(), action],
+      ],
+    );
+    if (action == null) return titled;
+    // The heading takes all the room left, so the action sits at the end
+    return Row(
+      spacing: AppSpacing.medium,
+      children: [
+        Expanded(child: titled),
+        action,
       ],
     );
   }

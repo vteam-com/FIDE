@@ -1,30 +1,32 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
+import 'package:fide/models/attention_kind.dart';
 import 'package:fide/models/project_verdict.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/center_view.dart';
+import 'package:fide/providers/overview_progress_provider.dart';
 import 'package:fide/providers/project_verdict_provider.dart';
 import 'package:fide/widget_services/center_view_close_button.dart';
 import 'package:fide/widget_services/issue_row.dart';
-import 'package:fide/widget_services/overview_facts.dart';
 import 'package:fide/widget_services/overview_measure_row.dart';
 import 'package:fide/widget_services/project_header.dart';
 import 'package:fide/widget_services/project_verdict_card.dart';
-import 'package:fide/widgets/loading_placeholder.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/no_project_placeholder.dart';
 import 'package:fide/widgets/page_scroll_view.dart';
 import 'package:fide/widgets/project_analysis_view.dart';
 import 'package:fide/widgets/section_panel.dart';
+import 'package:fide/widgets/titled_group.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shown in the center panel when no file is open, or over open files as
 /// [CenterView.overview]: the current project's [ProjectHeader] over its
-/// [ProjectVerdict], answering "what should I do next?": the quality score
-/// with how many things of each tone are worth a look, the issues and
-/// measures worth a look, the most pressing first, each opening its fix
-/// or its review at its chevron, the measures all good, then the code's
-/// plain facts as stats.
+/// [ProjectVerdict], answering "what should I do next?": its hero
+/// ([ProjectVerdictCard]) with the checks' progress and the code at a glance, the issues and
+/// measures worth a look by [AttentionKind], the most pressing first, each opening its fix
+/// or its review at its chevron, then every other check in its
+/// place, all good or still to come, none told twice.
 class ProjectOverviewPanel extends ConsumerWidget {
   /// Creates the overview of the current project.
   const ProjectOverviewPanel({super.key});
@@ -41,23 +43,18 @@ class ProjectOverviewPanel extends ConsumerWidget {
     // A project loading shows centered, as in the side panels
     if (ref.watch(projectLoadingProvider)) return const NoProjectPlaceholder();
     final analysis = ref.watch(projectOverviewProvider);
-    // The project's identity, read from its pubspec and icon, shows while
-    // the first analysis runs
+    // The project's identity and every check in its place show while the
+    // first analysis runs
     final isFirstAnalysis = analysis.value == null && !analysis.hasError;
     final hasProject = ref.watch(currentProjectPathProvider) != null;
     if (isFirstAnalysis && hasProject) {
-      return _analyzing(ref);
+      return _overview(ref);
     }
     return ProjectAnalysisView(
       analysis: analysis,
       builder: (overview) =>
           overview == null ? const NoProjectPlaceholder() : _overview(ref),
     );
-  }
-
-  /// The project's header over a busy bar, while its first analysis runs.
-  Widget _analyzing(WidgetRef ref) {
-    return PageScrollView(children: [_header(ref), const LoadingPlaceholder()]);
   }
 
   /// The project's identity, with a close button over open files.
@@ -71,50 +68,96 @@ class ProjectOverviewPanel extends ConsumerWidget {
     );
   }
 
-  /// The header, the verdict on the project, what is worth a look, what
-  /// is all good and the code's plain facts.
+  /// The header, the hero, what is worth a look so far, then every other
+  /// check in its place, whether its result is in or still to come.
   Widget _overview(WidgetRef ref) {
     final verdict = ref.watch(projectVerdictProvider);
     return PageScrollView(
       children: [
         _header(ref),
-        if (verdict == null)
-          const LoadingPlaceholder()
-        else ...[
-          ProjectVerdictCard(verdict),
-          if (verdict.toLookCount > 0)
-            _section(QualityStrings.worthALook, [
-              ...IssueRow.all(verdict.issues),
-              for (final measure in verdict.toLook) OverviewMeasureRow(measure),
-            ], copied: verdict.toLookText),
-          if (verdict.allGood case final allGood when allGood.isNotEmpty)
-            _section(AppStrings.allGood, [
-              for (final measure in allGood) OverviewMeasureRow(measure),
-            ]),
-          SectionPanel(
-            title: QualityStrings.atAGlance,
-            isExpanded: true,
-            rightWidget: CopyButton(text: () => verdict.factsText),
-            child: OverviewFacts(verdict.facts),
-          ),
-        ],
+        _Hero(verdict),
+        if (verdict.toLookCount > 0) _WorthALook(verdict),
+        _Checks(verdict),
       ],
     );
   }
+}
 
-  /// A section of the overview titled [title], listing [rows] with their
-  /// count, and a button copying [copied] when given.
-  static Widget _section(String title, List<Widget> rows, {String? copied}) =>
-      SectionPanel(
-        title: title,
-        count: rows.length,
-        isExpanded: true,
-        rightWidget: copied == null
-            ? null
-            : CopyButton.findings(text: () => copied),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: rows,
-        ),
-      );
+/// What is worth a look, by [AttentionKind], the most pressing first.
+class _WorthALook extends StatelessWidget {
+  const _WorthALook(this.verdict);
+
+  /// The verdict shown.
+  final ProjectVerdict verdict;
+
+  @override
+  Widget build(BuildContext context) => SectionPanel(
+    title: QualityStrings.worthALook,
+    count: verdict.toLookCount,
+    isExpanded: true,
+    rightWidget: CopyButton.findings(text: () => verdict.toLookText),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.large,
+      children: [
+        for (final kind in AttentionKind.values)
+          if (verdict.countOf(kind) case final count when count > 0)
+            TitledGroup(
+              kind.label,
+              count: count,
+              children: [
+                ...IssueRow.all(verdict.issuesOf(kind)),
+                if (kind == AttentionKind.action)
+                  for (final measure in verdict.toLook)
+                    OverviewMeasureRow(measure),
+              ],
+            ),
+      ],
+    ),
+  );
+}
+
+/// Every check not worth a look, a row each in a fixed order: all good,
+/// or still to come, holding its place.
+class _Checks extends ConsumerWidget {
+  const _Checks(this.verdict);
+
+  /// The verdict shown.
+  final ProjectVerdict verdict;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final measures = verdict.settledIn(ref.watch(overviewProgressProvider));
+    if (measures.isEmpty) return const SizedBox.shrink();
+    final good = measures.where((measure) => measure.isGood).length;
+    return SectionPanel(
+      title: good == measures.length
+          ? AppStrings.allGood
+          : QualityStrings.checksHeading,
+      count: measures.length,
+      isExpanded: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final measure in measures)
+            OverviewMeasureRow(measure, key: ValueKey(measure.kind)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The overview's hero, a widget of its own, so a check starting or ending
+/// rebuilds it alone, not the page's lists.
+class _Hero extends ConsumerWidget {
+  const _Hero(this.verdict);
+
+  /// The verdict shown.
+  final ProjectVerdict verdict;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ProjectVerdictCard(
+    verdict,
+    progress: ref.watch(overviewProgressProvider),
+  );
 }

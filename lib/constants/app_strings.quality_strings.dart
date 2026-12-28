@@ -31,8 +31,60 @@ class QualityStrings {
   /// whose quality asks the user to act.
   static const String needsAttention = 'Needs attention';
 
-  /// The `Nothing worth a look` text.
-  static const String nothingWorthALook = 'Nothing worth a look';
+  /// The `fCheck` check, named as the analyzer is.
+  static const String fCheck = 'fCheck';
+
+  /// The `Lints` heading: the hints of `dart analyze`.
+  static const String lints = 'Lints';
+
+  /// The `Actions` heading: what is left to do beside the code's problems.
+  static const String actions = 'Actions';
+
+  /// The `Project setup` check: the lock file, SDKs, lint rules and files.
+  static const String projectSetup = 'Project setup';
+
+  /// The `Package health` measure: the packages at risk, weak or unused.
+  static const String packageHealth = 'Package health';
+
+  /// The `No errors, warnings or lints` text: `dart analyze` found nothing.
+  static const String nothingFromDartAnalyze = 'No errors, warnings or lints';
+
+  /// The `Lock file, SDKs, lint rules and file sizes` text: what the
+  /// project setup check looks at.
+  static const String setupChecked =
+      'Lock file, SDKs, lint rules and file sizes';
+
+  /// The `No parameter always given the same value` text.
+  static const String noDeadParameters =
+      'No parameter always given the same value';
+
+  /// The `None at risk, weak or unused` text, of the packages.
+  static const String noUnsoundPackages = 'None at risk, weak or unused';
+
+  /// The `Checks` heading, while some are to come or did not run.
+  static const String checksHeading = 'Checks';
+
+  /// The `checking…` text, after the name of a check still to come.
+  static const String checkingNow = 'checking…';
+
+  /// The `did not run` text, after the name of a check that failed.
+  static const String didNotRun = 'did not run';
+
+  /// The `checks` label, under how many of them are done.
+  static const String checks = 'checks';
+
+  /// The `Checking…` headline, until every check has ended: no longer than
+  /// the verdicts replacing it, so the checks under it don't move.
+  static const String checking = 'Checking…';
+
+  /// The `Results join as each check ends` text, under that headline.
+  static const String resultsJoin = 'Results join as each check ends';
+
+  /// The `Checking again…` text, while checks run again.
+  static const String checkingAgain = 'Checking again…';
+
+  /// The `{count} checks done` text, once they all are.
+  static String checksDone(String count) => '$count $checks done';
 
   /// The `Worth a look` text: the overview's issues and measures asking
   /// the user to act.

@@ -5,6 +5,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/test_view.dart';
@@ -56,6 +57,9 @@ Future<void> _pump(
       projectQualityProvider.overrideWithValue(
         const ProjectQuality(score: AppMetric.maxScore, issues: []),
       ),
+      healthIndicatorsProvider.overrideWith(
+        (_) async => const HealthIndicators(hasPubspecLock: true),
+      ),
       colorContrastProvider.overrideWith((_) async => null),
       appIconReviewProvider.overrideWith((_) async => null),
     ],
@@ -92,7 +96,10 @@ void main() {
       matching: find.byType(SectionPanel),
     );
     expect(
-      find.descendant(of: allGood, matching: find.text('Platforms · 2 of 6')),
+      find.descendant(
+        of: allGood,
+        matching: find.text('Platforms · 2 of 6 · Android, iOS'),
+      ),
       findsOneWidget,
     );
   });
@@ -150,7 +157,7 @@ void main() {
     await review(AppStrings.architecture);
     expect(container.read(centerViewProvider), CenterView.architecture);
 
-    await review(AppStrings.quality);
+    await review(QualityStrings.projectSetup);
     expect(container.read(activeLeftPanelTabProvider), LeftPanelTab.test);
     expect(container.read(testViewProvider), TestView.quality);
 

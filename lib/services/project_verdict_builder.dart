@@ -1,3 +1,4 @@
+import 'package:fcheck/fcheck.dart' show ProjectMetrics;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/app_icon_review.dart';
@@ -25,76 +26,111 @@ import 'package:fide/models/status_tone.dart';
 class ProjectVerdictBuilder {
   ProjectVerdictBuilder._();
 
-  /// The verdict on the project [overview] describes, of [quality], with
-  /// the measures of the analyses done: [coverage], [spelling],
-  /// [contrast], [appIcons] and [packages].
+  /// What a source of the quality tells once it found nothing.
+  static const Map<OverviewMeasureKind, String> _nothingFound = {
+    OverviewMeasureKind.dartAnalyzer: QualityStrings.nothingFromDartAnalyze,
+    OverviewMeasureKind.setup: QualityStrings.setupChecked,
+    OverviewMeasureKind.deadParameters: QualityStrings.noDeadParameters,
+    OverviewMeasureKind.packageHealth: QualityStrings.noUnsoundPackages,
+  };
+
+  /// The verdict on the project [overview] describes, of [quality], both
+  /// null until the code is analyzed, with the measures of the analyses
+  /// done: the issues [found] by each source of the quality measured by
+  /// them alone, [coverage], [spelling], [contrast], [appIcons] and
+  /// [packages].
   static ProjectVerdict of({
-    required ProjectOverview overview,
-    required ProjectQuality quality,
+    ProjectOverview? overview,
+    ProjectQuality? quality,
+    Map<OverviewMeasureKind, List<QualityIssue>> found = const {},
     CoverageReport? coverage,
     SpellingReport? spelling,
     ColorContrastReport? contrast,
     AppIconReview? appIcons,
     PackageLists? packages,
-  }) {
-    final code = overview.code;
-    return ProjectVerdict(
-      quality: quality,
-      issues: _issues(quality, overview),
-      measures: [
-        _quality(quality),
-        ?_coverage(coverage),
-        ?_spelling(spelling),
-        ?_accessibility(contrast),
-        ?_localization(overview),
-        ?_packages(packages),
-        ?_platforms(overview),
+  }) => ProjectVerdict(
+    quality: quality,
+    issues: overview == null || quality == null
+        ? const []
+        : _issues(quality, overview),
+    measures: [
+      if (overview != null) _code(overview.code),
+      for (final MapEntry(key: kind, value: issues) in found.entries)
         OverviewMeasure(
-          kind: OverviewMeasureKind.architecture,
-          tone: code.layersIssues.isEmpty
-              ? StatusTone.success
-              : StatusTone.warning,
-          facts: [code.layersCount.count(AppStrings.layerNoun)],
+          kind: kind,
+          tone: issues.isEmpty ? StatusTone.success : StatusTone.warning,
+          facts: [?_nothingFound[kind]],
         ),
-        ?_appIcons(appIcons),
+      ?_accessibility(contrast),
+      ?_packages(packages),
+      ?_coverage(coverage),
+      ?_spelling(spelling),
+      if (overview != null) ...[
+        ?_localization(overview),
+        _architecture(overview.code),
+        ?_platforms(overview),
       ],
-      facts: [
-        OverviewFact.counted(code.totalLinesOfCode, AppStrings.lineNoun),
-        OverviewFact.counted(code.totalDartFiles, AppStrings.dartFileNoun),
-        OverviewFact.counted(
-          code.codeSizeClassArtifacts.length,
-          AppStrings.classNoun,
-          plural: AppStrings.classesNoun,
-        ),
-        OverviewFact.counted(code.totalFunctionCount, AppStrings.functionNoun),
-        OverviewFact.counted(
-          code.layersCount,
-          AppStrings.layerNoun,
-          review: OverviewMeasureKind.architecture,
+      ?_appIcons(appIcons),
+    ],
+    facts: overview == null ? _factsToCome : _facts(overview),
+  );
+
+  /// The facts of [overview]'s code: its size, then its structure and
+  /// comments, then its tests.
+  static List<OverviewFact> _facts(ProjectOverview overview) {
+    final code = overview.code;
+    return [
+      OverviewFact.counted(code.totalDartFiles, AppStrings.dartFileNoun),
+      OverviewFact.counted(
+        code.codeSizeClassArtifacts.length,
+        AppStrings.classNoun,
+        plural: AppStrings.classesNoun,
+      ),
+      OverviewFact.counted(code.totalFunctionCount, AppStrings.functionNoun),
+      OverviewFact.counted(code.totalLinesOfCode, AppStrings.lineNoun),
+      OverviewFact(
+        (code.commentRatio * AppMetric.percent).percent,
+        RunStrings.commentLines,
+      ),
+      OverviewFact.counted(
+        code.layersCount,
+        AppStrings.layerNoun,
+        review: OverviewMeasureKind.architecture,
+      ),
+      if (code.hasTests) ...[
+        OverviewFact(
+          code.testCaseCount.localized,
+          RunStrings.testsIn(
+            code.testCaseCount,
+            code.testDartFilesCount.count(AppStrings.fileNoun),
+          ),
         ),
         OverviewFact(
-          (code.commentRatio * AppMetric.percent).percent,
-          RunStrings.commentLines,
+          overview.testReachPercent.percent,
+          RunStrings.reachableFromTests,
         ),
-        if (code.hasTests) ...[
-          OverviewFact(
-            code.testCaseCount.localized,
-            RunStrings.testsIn(
-              code.testCaseCount,
-              code.testDartFilesCount.count(AppStrings.fileNoun),
-            ),
-          ),
-          OverviewFact(
-            overview.testReachPercent.percent,
-            RunStrings.reachableFromTests,
-          ),
-        ] else
-          OverviewFact.counted(0, AppStrings.testNoun),
-      ],
-    );
+      ] else
+        OverviewFact.counted(0, AppStrings.testNoun),
+    ];
   }
 
-  /// The issues asking the user to act: the quality's, then those of the
+  /// The places of [_facts], until the code is analyzed.
+  static final List<OverviewFact> _factsToCome = [
+    for (final label in [
+      '${AppStrings.dartFileNoun}s',
+      AppStrings.classesNoun,
+      '${AppStrings.functionNoun}s',
+      '${AppStrings.lineNoun}s',
+      RunStrings.commentLines,
+      '${AppStrings.layerNoun}s',
+      '${AppStrings.testNoun}s',
+      RunStrings.reachableFromTests,
+    ])
+      OverviewFact(AppStrings.pendingValue, label),
+  ];
+
+  /// The issues to look at: all the quality's, its lints included, as the
+  /// Test tab's Quality view lists them, then those of the
   /// measures outside it (translations out of the ARB files), each once,
   /// then every step left between the Apple apps and Swift Package
   /// Manager only, its fix offered, as the platforms measure leaves them
@@ -106,17 +142,28 @@ class ProjectVerdictBuilder {
     final apple = overview.platforms.any((platform) => platform.isApple);
     final seen = <String>{};
     return [
-      for (final issue in [...quality.issues, ...overview.code.stringIssues])
-        if (issue.tone.needsAttention && seen.add(issue.label)) issue,
+      for (final issue in [
+        ...quality.issues,
+        for (final issue in overview.code.stringIssues)
+          if (issue.tone.needsAttention) issue,
+      ])
+        if (seen.add(issue.label)) issue,
       if (apple) ...overview.cocoaPods.issues,
     ];
   }
 
-  /// The quality score, all good while nothing needs attention.
-  static OverviewMeasure _quality(ProjectQuality quality) => OverviewMeasure(
-    kind: OverviewMeasureKind.quality,
-    tone: quality.needsAttention ? StatusTone.warning : StatusTone.success,
-    score: quality.score,
+  /// fCheck's own score, all good with no issue lowering it.
+  static OverviewMeasure _code(ProjectMetrics code) => OverviewMeasure(
+    kind: OverviewMeasureKind.code,
+    tone: code.qualityIssues.isEmpty ? StatusTone.success : StatusTone.warning,
+    score: code.complianceScore,
+  );
+
+  /// The layers of [code]'s files, all good with no import against them.
+  static OverviewMeasure _architecture(ProjectMetrics code) => OverviewMeasure(
+    kind: OverviewMeasureKind.architecture,
+    tone: code.layersIssues.isEmpty ? StatusTone.success : StatusTone.warning,
+    facts: [code.layersCount.count(AppStrings.layerNoun)],
   );
 
   /// The code coverage of the last full run, all good once complete:
@@ -187,10 +234,17 @@ class ProjectVerdictBuilder {
     );
   }
 
-  /// The texts and colors judged at WCAG 2 level AA; null while judged or
-  /// when nothing could be.
+  /// The texts and colors judged at WCAG 2 level AA, all good when none
+  /// could be; null while judged.
   static OverviewMeasure? _accessibility(ColorContrastReport? contrast) {
-    if (contrast == null || contrast.checks.isEmpty) return null;
+    if (contrast == null) return null;
+    if (contrast.checks.isEmpty) {
+      return const OverviewMeasure(
+        kind: OverviewMeasureKind.accessibility,
+        tone: StatusTone.success,
+        facts: [QualityStrings.noColorCouldBeJudged],
+      );
+    }
     final judged = contrast.checks.length.count(AppStrings.elementNoun);
     final failing = contrast.findings.length;
     return OverviewMeasure(
@@ -247,7 +301,7 @@ class ProjectVerdictBuilder {
     );
   }
 
-  /// The platforms the project has an app for, all good once its Apple
+  /// The platforms the project has an app for, by name, all good once its Apple
   /// apps are off CocoaPods, which goes unsaid; null while they aren't, as
   /// the CocoaPods issues tell it with their fixes.
   static OverviewMeasure? _platforms(ProjectOverview overview) {
@@ -262,6 +316,10 @@ class ProjectVerdictBuilder {
           platforms.length.localized,
           FlutterPlatform.values.length.localized,
         ),
+        FlutterPlatform.values
+            .where(platforms.contains)
+            .map((platform) => platform.displayName)
+            .join(', '),
       ],
     );
   }

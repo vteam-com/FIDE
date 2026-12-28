@@ -14,11 +14,28 @@ class OverviewMeasure {
     required this.tone,
     this.score,
     this.facts = const [],
-  });
+  }) : isPending = false;
+
+  /// Creates the measure of [kind] whose check is still to end.
+  const OverviewMeasure.pending(this.kind)
+    : tone = StatusTone.neutral,
+      score = null,
+      facts = const [QualityStrings.checkingNow],
+      isPending = true;
+
+  /// Creates the measure of [kind] whose check failed.
+  const OverviewMeasure.failed(this.kind)
+    : tone = StatusTone.neutral,
+      score = null,
+      facts = const [QualityStrings.didNotRun],
+      isPending = false;
 
   /// The facts after the measure's name, such as `38 files not loaded by
   /// any test run`.
   final List<String> facts;
+
+  /// Whether the measure's check is still to end.
+  final bool isPending;
 
   /// What is measured.
   final OverviewMeasureKind kind;

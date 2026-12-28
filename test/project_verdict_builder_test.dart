@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fcheck/fcheck.dart';
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/app_icon_review.dart';
 import 'package:fide/models/cocoa_pods_migration.dart';
@@ -198,25 +199,28 @@ void main() {
     });
   });
 
-  test('a clean project is all good: its quality, platforms and '
-      'architecture, the analyses still running left out', () {
+  test('a project tells fCheck\'s score, its architecture and '
+      'platforms, the analyses still running left out', () {
     final verdict = _verdict();
 
     expect(verdict.measures.map((measure) => measure.kind), [
-      OverviewMeasureKind.quality,
-      OverviewMeasureKind.platforms,
+      OverviewMeasureKind.code,
       OverviewMeasureKind.architecture,
+      OverviewMeasureKind.platforms,
+    ]);
+    // The demo's one function is reached by nothing, as fCheck tells
+    expect(verdict.measures.map((measure) => measure.isGood), [
+      false,
+      true,
+      true,
     ]);
     expect(
-      verdict.measures.map((measure) => measure.tone),
-      everyElement(StatusTone.success),
-    );
-    expect(
-      _measure(verdict, OverviewMeasureKind.quality)!.score,
-      AppMetric.maxScore,
+      _measure(verdict, OverviewMeasureKind.code)!.score,
+      _untested.complianceScore,
     );
     expect(_measure(verdict, OverviewMeasureKind.platforms)!.facts, [
       '1 of ${FlutterPlatform.values.length}',
+      FlutterPlatform.android.displayName,
     ]);
     expect(verdict.issues, isEmpty);
   });
@@ -236,6 +240,32 @@ void main() {
     expect(tested, isNot(contains('0 tests')));
   });
 
+  test('holds the place of each fact until the code is analyzed', () {
+    final toCome = ProjectVerdictBuilder.of().facts;
+    final known = _verdict(overview: _overview(code: _tested)).facts;
+    expect(toCome.length, known.length);
+    expect(
+      toCome.map((fact) => fact.value),
+      everyElement(AppStrings.pendingValue),
+    );
+  });
+
+  test('a source of the quality is all good once it found nothing', () {
+    final verdict = ProjectVerdictBuilder.of(
+      found: const {
+        OverviewMeasureKind.setup: [],
+        OverviewMeasureKind.deadParameters: [QualityIssue(label: 'Dead')],
+      },
+    );
+    expect(_measure(verdict, OverviewMeasureKind.setup)!.isGood, isTrue);
+    expect(
+      _measure(verdict, OverviewMeasureKind.deadParameters)!.isGood,
+      isFalse,
+    );
+    // Its issue tells it
+    expect(verdict.toLook, isEmpty);
+  });
+
   test('tells the layers at a glance, opening the architecture graph', () {
     final layers = _verdict().facts.singleWhere(
       (fact) => fact.label.startsWith('layer'),
@@ -243,7 +273,7 @@ void main() {
     expect(layers.review, OverviewMeasureKind.architecture);
   });
 
-  test('lists the issues needing attention once each, then what is left of '
+  test('lists the issues once each, information included, then what is left of '
       'CocoaPods on an Apple app, whose platforms it leaves unsaid', () {
     const warning = QualityIssue(label: 'Magic numbers');
     const info = QualityIssue(label: 'Hints', tone: StatusTone.info);
@@ -261,19 +291,15 @@ void main() {
       quality: quality,
       overview: _overview(platforms: {FlutterPlatform.ios}, cocoaPods: pods),
     );
-    expect(apple.issues, [warning, ...pods.issues]);
+    expect(apple.issues, [warning, info, ...pods.issues]);
     expect(pods.issues, isNotEmpty);
     expect(_measure(apple, OverviewMeasureKind.platforms), isNull);
-    expect(
-      _measure(apple, OverviewMeasureKind.quality)!.tone,
-      StatusTone.warning,
-    );
 
     final android = _verdict(
       quality: quality,
       overview: _overview(cocoaPods: pods),
     );
-    expect(android.issues, [warning]);
+    expect(android.issues, [warning, info]);
   });
 
   group('code coverage', () {
@@ -373,14 +399,15 @@ void main() {
     ]);
   });
 
-  test('accessibility tells the elements below WCAG AA, left out when '
+  test('accessibility tells the elements below WCAG AA, all good when '
       'nothing was judged', () {
     OverviewMeasure? of(List<ColorContrastCheck> checks) => _measure(
       _verdict(contrast: ColorContrastReport(checks: checks, fileCount: 1)),
       OverviewMeasureKind.accessibility,
     );
 
-    expect(of(const []), isNull);
+    expect(of(const [])!.isGood, isTrue);
+    expect(of(const [])!.score, isNull);
     final passing = of([_check(const WcagColor(0xFF000000))])!;
     expect(passing.tone, StatusTone.success);
     expect(passing.facts, ['1 element at WCAG AA']);
