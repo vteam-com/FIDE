@@ -5,6 +5,7 @@ import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/git_commit.dart';
 import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/git_status.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/git_diff_stats_provider.dart';
@@ -141,6 +142,16 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
     (git) => git.stage(
       _root,
       _withOrigins(files, (status) => status.unstagedMovedFrom),
+    ),
+  );
+
+  /// Stages [content] as the text of the file at the absolute [filePath],
+  /// some of its changes staged and not the others.
+  Future<void> stageContent(String filePath, String content) => _mutate(
+    (git) => git.stageContent(
+      _root,
+      ProjectPaths(_root).relativeOf(filePath),
+      content,
     ),
   );
 

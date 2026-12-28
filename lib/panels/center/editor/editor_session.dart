@@ -181,12 +181,17 @@ class EditorSession extends ChangeNotifier {
   void discardChange(TextEdit edit) {
     final diff = _diff;
     if (diff == null || diff.newText != code.text) return;
+    applyEdit(edit);
+    _diff = (oldText: diff.oldText, newText: code.text);
+    notifyListeners();
+  }
+
+  /// Applies [edit], made on the editor's text, as one edit to undo.
+  void applyEdit(TextEdit edit) {
     // Never merged with the typing before it, so undone alone
     final step = undo.beginCompoundOperation();
     code.replaceRange(edit.offset, edit.end, edit.replacement);
     step.end();
-    _diff = (oldText: diff.oldText, newText: code.text);
-    notifyListeners();
   }
 
   /// Forgets the loaded [diff].

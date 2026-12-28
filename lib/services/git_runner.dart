@@ -64,6 +64,32 @@ class GitRunner {
     return result.exitCode == 0;
   }
 
+  /// Runs `git` with [args] in [directory], [input] written to its stdin,
+  /// and returns its stdout, trimmed.
+  ///
+  /// Throws a [GitException] when git fails.
+  Future<String> outputWithInput(
+    String directory,
+    List<String> args,
+    String input,
+  ) async {
+    final command = '${DataKeys.git} ${args.join(' ')}';
+    try {
+      final result = await _process.runWithInput(
+        DataKeys.git,
+        args,
+        input,
+        workingDirectory: directory,
+      );
+      if (result.exitCode != 0) {
+        throw GitException(command, '${result.stderr}');
+      }
+      return result.stdout.toString().trim();
+    } on IOException catch (e) {
+      throw GitException(command, ReadableError.describe(e));
+    }
+  }
+
   /// Runs a mutating `git` command with [args] in [directory].
   ///
   /// Throws a [GitException] when git fails.

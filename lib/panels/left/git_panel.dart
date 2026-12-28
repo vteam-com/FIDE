@@ -312,7 +312,10 @@ class _GitPanelState extends ConsumerState<GitPanel> {
               status: kindOf(file),
               movedFrom: movedFrom[file],
               stats: stats[file],
-              onTap: (item) => openFileDiff(ref.read, item),
+              // A conflict is resolved in the file's text, not in its diff
+              onTap: (item) => kindOf(file) == GitFileStatus.updated
+                  ? openItem(ref.read, item)
+                  : openFileDiff(ref.read, item),
               actions: [
                 if (onStage != null)
                   CompactIconButton(

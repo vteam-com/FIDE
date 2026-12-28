@@ -4,12 +4,12 @@ import 'package:fide/panels/center/editor/editor_screen_font_view.dart';
 import 'package:fide/panels/center/editor/editor_screen_image_diff_view.dart';
 import 'package:fide/panels/center/editor/editor_screen_image_view.dart';
 import 'package:fide/panels/center/editor/editor_screen_markdown_view.dart';
+import 'package:fide/panels/center/editor/editor_screen_text_diff_view.dart';
 import 'package:fide/panels/center/editor/editor_screen_unsupported_file_view.dart';
 import 'package:fide/panels/center/editor/editor_session.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
-import 'package:fide/widgets/side_by_side_diff.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -96,7 +96,8 @@ class EditorFileView extends StatelessWidget {
         if (diff == null) {
           return const EmptyState(message: EditorStrings.noDiffDataAvailable);
         }
-        return SideBySideDiff(
+        return EditorScreenTextDiffView(
+          filePath: session.filePath,
           oldText: diff.oldText,
           newText: diff.newText,
           onDiscardChange: session.discardChange,

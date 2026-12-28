@@ -8,6 +8,7 @@ import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unified_diff.dart';
 import 'package:fide/services/generations.dart';
 import 'package:fide/services/line_diff.dart';
+import 'package:fide/services/staged_changes.dart';
 import 'package:fide/widgets/busy_bar.dart';
 import 'package:fide/widgets/compact_icon_button.dart';
 import 'package:fide/widgets/compact_toggle_button.dart';
@@ -29,7 +30,8 @@ part 'side_by_side_diff.minimap.dart';
 /// minimap of where the changes are; lines wider than their side scroll
 /// sideways, or wrap while Wrap Lines is on. Given [onDiscardChange], each
 /// change offers Discard Change in a gutter between the sides, as VS Code
-/// and JetBrains IDEs do.
+/// and JetBrains IDEs do; given what is [staged] too, Stage Change, or
+/// Unstage Change once it is.
 class SideBySideDiff extends StatefulWidget {
   /// Creates a diff of [oldText] against [newText].
   const SideBySideDiff({
@@ -37,6 +39,8 @@ class SideBySideDiff extends StatefulWidget {
     required this.oldText,
     required this.newText,
     this.onDiscardChange,
+    this.staged,
+    this.onStageChange,
   });
 
   /// The modified version, shown on the right.
@@ -48,6 +52,14 @@ class SideBySideDiff extends StatefulWidget {
   /// Applies the edit of [newText] putting a change back as [oldText] has
   /// it; no change can be discarded when null.
   final ValueChanged<TextEdit>? onDiscardChange;
+
+  /// Stages the text given it, the staged one with a change more
+  /// (`isStaging`) or one less.
+  final void Function(String text, {required bool isStaging})? onStageChange;
+
+  /// What is staged of the changes; null while unknown, or when they
+  /// can't be staged one at a time, none then offering it.
+  final StagedChanges? staged;
 
   @override
   State<SideBySideDiff> createState() => _SideBySideDiffState();
@@ -215,6 +227,43 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     );
   }
 
+  /// The buttons of the change starting at row [index] of [lines]: Stage
+  /// Change, or Unstage Change once it is staged, and Discard Change.
+  Widget _buildChangeActions(List<DiffRow> lines, int index) {
+    final onDiscardChange = widget.onDiscardChange;
+    final staged = widget.staged;
+    final onStageChange = widget.onStageChange;
+    final isStaged = staged != null && staged.isStaged(lines, index);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        for (final button in [
+          if (staged != null && onStageChange != null)
+            CompactIconButton(
+              icon: isStaged ? AppIcon.remove : AppIcon.add,
+              tooltip: isStaged
+                  ? GitStrings.unstageChange
+                  : GitStrings.stageChange,
+              onPressed: () => onStageChange(
+                isStaged
+                    ? staged.unstaging(lines, index)
+                    : staged.staging(lines, index),
+                isStaging: !isStaged,
+              ),
+            ),
+          if (onDiscardChange != null)
+            CompactIconButton(
+              icon: AppIcon.discard,
+              tooltip: EditorStrings.discardChange,
+              onPressed: () =>
+                  onDiscardChange(LineDiff.discardChange(lines, index)),
+            ),
+        ])
+          SizedBox(width: AppSize.diffGutterWidth, child: button),
+      ],
+    );
+  }
+
   /// The previous / next change buttons and which change is in view, or
   /// the count of changes above the first; they update as the view
   /// scrolls.
@@ -240,13 +289,12 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   }
 
   /// Diff row [index] of [lines]: the original side, a divider, the
-  /// gutter while changes can be discarded, and the modified side, the
+  /// gutter while changes have buttons, and the modified side, the
   /// deleted side tinted red and the added one green, the side missing the
   /// line hatched; a modified line marks its changed characters more.
   Widget _buildRow(List<DiffRow> lines, DiffRow line, int index) {
     final modified = line.type == DiffType.modification;
     final top = _geometry.topOf(index);
-    final onDiscardChange = widget.onDiscardChange;
     return Row(
       // A wrapped row's button beside its first line
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,17 +307,12 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
           top,
         ),
         const PaneDivider(),
-        if (onDiscardChange != null)
+        if (_gutterWidth > 0)
           SizedBox(
-            width: AppSize.diffGutterWidth,
+            width: _gutterWidth,
             height: AppSize.diffRowHeight,
             child: _changeStartSet.contains(index)
-                ? CompactIconButton(
-                    icon: AppIcon.discard,
-                    tooltip: EditorStrings.discardChange,
-                    onPressed: () =>
-                        onDiscardChange(LineDiff.discardChange(lines, index)),
-                  )
+                ? _buildChangeActions(lines, index)
                 : null,
           ),
         _buildSide(
@@ -392,6 +435,15 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
       });
     });
   }
+
+  /// Width of the gutter holding each change's buttons: room for both
+  /// while changes can be staged, so it stays as wide as they become
+  /// known.
+  double get _gutterWidth => widget.onStageChange != null
+      ? AppSize.diffStagingGutterWidth
+      : widget.onDiscardChange != null
+      ? AppSize.diffGutterWidth
+      : 0;
 
   /// How far the shared horizontal scroller has moved the lines left.
   double get _horizontalOffset =>
@@ -516,13 +568,10 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   }
 
   /// Width left for the code on one side of rows [rowsWidth] wide, after
-  /// the divider, the gutter while changes can be discarded, the side's
+  /// the divider, the changes' gutter, the side's
   /// padding, its line number and its mark.
   double _sideTextWidth(double rowsWidth) =>
-      (rowsWidth -
-              AppBorderWidth.thin -
-              (widget.onDiscardChange == null ? 0 : AppSize.diffGutterWidth)) /
-          _sides -
+      (rowsWidth - AppBorderWidth.thin - _gutterWidth) / _sides -
       AppPadding.listItem.horizontal -
       AppSize.diffLineNumberWidth -
       AppSize.diffMarkWidth;

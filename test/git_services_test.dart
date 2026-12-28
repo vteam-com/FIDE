@@ -56,6 +56,35 @@ void main() {
     commitAll(repo.path);
   });
 
+  test('stageContent stages a text of a file, left as it is on disk, in its '
+      'mode', () async {
+    final script = path.join(repo.path, 'lib', 'run me.sh');
+    File(script).writeAsStringSync('one\ntwo\n');
+    Process.runSync('chmod', ['+x', script]);
+    commitAll(repo.path);
+    File(script).writeAsStringSync('1\n2\n');
+
+    await workTree.stageContent(repo.path, 'lib/run me.sh', '1\ntwo\n');
+
+    expect(await diffs.stagedContent(script), '1\ntwo\n');
+    expect(File(script).readAsStringSync(), '1\n2\n');
+    expect(
+      git(repo.path, ['ls-files', '--stage', 'lib/run me.sh']),
+      startsWith('100755 '),
+    );
+  });
+
+  test('stageContent refuses a file new to Git', () async {
+    final file = path.join(repo.path, 'new.txt');
+    File(file).writeAsStringSync('new\n');
+
+    expect(await diffs.stagedContent(file), isNull);
+    await expectLater(
+      workTree.stageContent(repo.path, 'new.txt', 'new\n'),
+      throwsA(isA<GitException>()),
+    );
+  });
+
   test('headContent reads a nested file by absolute path', () async {
     File(nestedFile).writeAsStringSync('edited\n');
 

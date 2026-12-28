@@ -1,5 +1,6 @@
 import 'package:fide/models/git_change_stats.dart';
 import 'package:fide/models/git_commit.dart';
+import 'package:fide/models/git_repo_location.dart';
 import 'package:fide/models/git_status.dart';
 import 'package:fide/models/git_sync_counts.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -8,6 +9,7 @@ import 'package:fide/services/git_diffs.dart';
 import 'package:fide/services/git_history.dart';
 import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/git_status_reader.dart';
+import 'package:fide/services/git_work_tree.dart';
 import 'package:fide/services/process_runner.dart';
 import 'package:flutter_riverpod/misc.dart';
 
@@ -22,6 +24,9 @@ class FakeGitStatusReader extends GitStatusReader {
 
   /// Builds the repository's status.
   final GitStatus Function() statusOf;
+
+  @override
+  Future<GitRepoLocation?> repoLocation(String path) async => null;
 
   @override
   Future<GitStatus> status(String path) async => statusOf();
@@ -70,6 +75,12 @@ class FakeGitDiffs extends GitDiffs {
   /// What HEAD holds of any file, or null when it's not committed.
   String? headText;
 
+  /// What the index holds of any file, or null when it isn't in it.
+  String? stagedText;
+
+  @override
+  Future<String?> stagedContent(String filePath) async => stagedText;
+
   @override
   Future<String> stagedDiff(String path) async => staged;
 
@@ -82,6 +93,18 @@ class FakeGitDiffs extends GitDiffs {
     if (oldText == null) return null;
     return (oldText: oldText, newText: newText!);
   }
+}
+
+/// A work tree staging a file's text as the [_diffs]' staged one.
+class FakeGitWorkTree extends GitWorkTree {
+  /// Creates the work tree.
+  const FakeGitWorkTree(this._diffs) : super(_unusedRunner);
+
+  final FakeGitDiffs _diffs;
+
+  @override
+  Future<void> stageContent(String path, String file, String content) async =>
+      _diffs.stagedText = content;
 }
 
 /// Overrides answering the Git panel of a repository whose status

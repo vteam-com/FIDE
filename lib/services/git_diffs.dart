@@ -88,6 +88,14 @@ class GitDiffs {
   Future<String> headContent(String filePath) async =>
       await _showAtHead(filePath, _git.outputOf) ?? '';
 
+  /// The staged content of the absolute [filePath], that of its last
+  /// commit while nothing of it is staged; null when it isn't in the
+  /// index, as an untracked file, or has a merge conflict.
+  Future<String?> stagedContent(String filePath) => _git.outputOf(
+    p.dirname(filePath),
+    [DataKeys.show, ':./${p.basename(filePath)}'],
+  );
+
   /// A summary of the staged changes followed by their unified diff, a
   /// moved file shown as renamed, so a cut diff still names every staged
   /// file; empty when nothing is staged.

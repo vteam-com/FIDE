@@ -22,6 +22,18 @@ abstract final class GitMessages {
     action: GitStrings.unstageTheFiles,
   );
 
+  /// Outcome of staging one change of a file.
+  static const GitOutcome stageChange = GitOutcome(
+    succeeded: GitStrings.changeStaged,
+    action: GitStrings.stageTheChange,
+  );
+
+  /// Outcome of unstaging one change of a file.
+  static const GitOutcome unstageChange = GitOutcome(
+    succeeded: GitStrings.changeUnstaged,
+    action: GitStrings.unstageTheChange,
+  );
+
   /// Outcome of discarding changes.
   static const GitOutcome discard = GitOutcome(
     succeeded: GitStrings.changesDiscardedSuccessfully,

@@ -124,7 +124,8 @@ FIDE holds itself to the same standard: its own code must score 100% with `fchec
 - Stage and unstage single files or everything
 - A file moved or renamed, staged or not, is one row, `new path ← old path`, not a deletion and a new file: its line counts and diff compare it with where it came from, and Stage, Unstage and Discard act on both ends
 - Commit, push and pull
-- View diffs and recent commits
+- View diffs and recent commits; each change of a file's diff has its own **Stage Change** (**Unstage Change** once staged) and **Discard Change**, so unrelated edits of one file go in separate commits
+- **Resolve merge conflicts** in the editor: a bar atop the file steps through its conflicts, each resolved with **Keep Ours**, **Keep Theirs** or **Keep Both**, and **Merge Imports** settles at once those made of imports alone, importing what either branch does; every resolution can be undone
 
 ### AI assistant
 

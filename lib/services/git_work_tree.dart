@@ -18,6 +18,9 @@ class GitWorkTree {
   /// deleting discarded untracked files with [entries].
   const GitWorkTree(this._git, {this._entries = const FileEntryService()});
 
+  /// The index stage of a file without a merge conflict.
+  static const String _mergedStage = '0';
+
   final GitRunner _git;
   final FileEntryService _entries;
 
@@ -102,6 +105,40 @@ class GitWorkTree {
   /// Throws a [GitException] when git fails.
   Future<void> stage(String path, List<String> files) =>
       _git.mutate(path, [DataKeys.add, ...files]);
+
+  /// Stages [content] as the text of [file], its path from the repository
+  /// folder [path], leaving the file on disk as it is: some of its changes
+  /// staged, not all.
+  ///
+  /// Throws a [GitException] when the file isn't in the index, has a merge
+  /// conflict, or git fails.
+  Future<void> stageContent(String path, String file, String content) async {
+    const list = ['ls-files', '--stage', '-z', '--'];
+    final listed = await _git.checked(path, [...list, file]);
+    // `<mode> <hash> <stage>\t<path>`, one per side of a conflict
+    final entries = GitRunner.records('${listed.stdout}');
+    final entry = entries.length == 1
+        ? entries.first.split('\t').first.split(' ')
+        : const [''];
+    if (entry.last != _mergedStage) {
+      throw GitException(
+        '${DataKeys.git} ${list.join(' ')} $file',
+        GitStrings.notStagedByChange,
+      );
+    }
+    final hash = await _git.outputWithInput(path, [
+      'hash-object',
+      '-w',
+      '--stdin',
+      '--path',
+      file,
+    ], content);
+    await _git.mutate(path, [
+      'update-index',
+      '--cacheinfo',
+      '${entry.first},$hash,$file',
+    ]);
+  }
 
   /// Unstages [files] from the index.
   ///

@@ -1,6 +1,7 @@
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/line_column.dart';
 import 'package:fide/panels/center/editor/editor_code_view.dart';
+import 'package:fide/panels/center/editor/editor_conflict_bar.dart';
 import 'package:fide/panels/center/editor/editor_controllers.dart';
 import 'package:fide/panels/center/editor/editor_coverage.dart';
 import 'package:fide/panels/center/editor/editor_screen_search_bar.dart';
@@ -91,6 +92,7 @@ class EditorCodePane extends ConsumerWidget {
               onNextMatch: onFindNext,
               onReplaceAll: onReplaceAll,
             ),
+          EditorConflictBar(session: session, navigator: controllers.navigator),
           Expanded(
             child: EditorCodeView(
               controller: controllers.code,

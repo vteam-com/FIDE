@@ -43,6 +43,45 @@ class GitStrings {
   /// The Git tab's files with a merge conflict.
   static const String gitConflicts = 'Conflicts';
 
+  /// One conflict, as counted.
+  static const String conflictNoun = 'conflict';
+
+  /// Which conflict of a file is shown, at [position], such as `2 of 3`.
+  static String conflictPosition(String position) => 'Conflict $position';
+
+  /// Stepping back to a file's previous conflict.
+  static const String previousConflict = 'Previous Conflict';
+
+  /// Stepping on to a file's next conflict.
+  static const String nextConflict = 'Next Conflict';
+
+  /// Resolving a conflict with the current branch's lines.
+  static const String keepOurs = 'Keep Ours';
+
+  /// Resolving a conflict with the other branch's lines.
+  static const String keepTheirs = 'Keep Theirs';
+
+  /// Resolving a conflict with the lines of both branches.
+  static const String keepBoth = 'Keep Both';
+
+  /// Tells which lines [keepOurs] or [keepTheirs] keeps: those of [side],
+  /// as Git names it.
+  static String keepLinesOf(String side) => 'Keep the lines of $side';
+
+  /// Tells which lines [keepBoth] keeps.
+  static const String keepBothTooltip = 'Keep our lines, then theirs';
+
+  /// Resolving the conflicts made of imports alone.
+  static const String mergeImports = 'Merge Imports';
+
+  /// Tells what [mergeImports] does to [conflicts], such as `2 conflicts`.
+  static String mergeImportsTooltip(String conflicts) =>
+      'Import what either branch does, in $conflicts made of imports alone';
+
+  /// Tells a file has no conflict left.
+  static const String conflictsResolved =
+      'No conflict left: save the file, then stage it in the Git tab';
+
   /// The Git tab's staged changes.
   static const String stagedChanges = 'Staged Changes';
 
@@ -66,6 +105,28 @@ class GitStrings {
 
   /// Unstaging a file.
   static const String unstage = 'Unstage';
+
+  /// Staging one change of a file, in its diff.
+  static const String stageChange = 'Stage Change';
+
+  /// Unstaging one change of a file, in its diff.
+  static const String unstageChange = 'Unstage Change';
+
+  /// [stageChange]'s outcome.
+  static const String changeStaged = 'Change staged';
+
+  /// What [stageChange] does, as a failure words it.
+  static const String stageTheChange = 'stage the change';
+
+  /// [unstageChange]'s outcome.
+  static const String changeUnstaged = 'Change unstaged';
+
+  /// What [unstageChange] does, as a failure words it.
+  static const String unstageTheChange = 'unstage the change';
+
+  /// Why a file's changes can't be staged one at a time.
+  static const String notStagedByChange =
+      'the file is new to Git or has a merge conflict: stage it whole';
 
   /// Unstaging every file of a pane.
   static const String unstageAll = 'Unstage All';
