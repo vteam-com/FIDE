@@ -180,10 +180,12 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
     _settle?.cancel();
     _reads.supersede();
     _picks.supersede();
-    for (final subscription in _subscriptions) {
+    // Taken before any wait: a newer attach may close, too, meanwhile
+    final subscriptions = [..._subscriptions];
+    _subscriptions.clear();
+    for (final subscription in subscriptions) {
       await subscription.cancel();
     }
-    _subscriptions.clear();
     await inspector?.dispose();
   }
 

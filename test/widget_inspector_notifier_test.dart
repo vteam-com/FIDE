@@ -159,6 +159,24 @@ void main() {
     expect(inspector().tree?.ancestorsOf('title'), ['app', 'root']);
   });
 
+  test('an app stopped while the one before it is being closed leaves '
+      'nothing attached', () async {
+    for (var turns = 0; turns < 6; turns++) {
+      await attach();
+      container.read(targets.notifier).set(const {platform: '$uri/next'});
+      container.read(debugTargetProvider(platform));
+      // Each count of turns stops the app at another step of the first
+      for (var turn = 0; turn < turns; turn++) {
+        await Future<void>.value();
+      }
+      container.read(targets.notifier).set(const {});
+      container.read(debugTargetProvider(platform));
+      await pumpEventQueue();
+
+      expect(inspector().isAttached, isFalse);
+    }
+  });
+
   test('picking a widget marks it in the app, reads its details and '
       'shows its line in the editor', () async {
     await attach();
