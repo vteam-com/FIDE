@@ -2,6 +2,15 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.10.1 - 2026-12-28
+
+- Overview: on the side panels' surface instead of the gradient; its hero tells the verdict with the tallies at its end, then the code at a glance under a divider
+- Overview: on the side panels' surface instead of the gradient; its hero tells the verdict with the tallies at its end, then the code at a glance under a divider
+- App Icons: icons and launch images rewritten by a fix show at once, image files and ICO frames loading again once FIDE writes assets
+- Overview: a hero with the checks' progress, then the score, errors, warnings, lints and actions, and the code at a glance; every check one actionable row, in its place from the project's opening, none told twice; platforms named; section title actions at the end
+- Command palette: ⌘P finds files and commands in one box (the menus', Run & Debug's and the Test tab's, only those that can start now), ⇧⌘P the commands alone; one reader of the menus' items
+- One glyph per meaning (Strings, Analyzer, repeated code, call stack frames, preview scope, Open as Plain Text), and the README's panels and screenshots brought up to date
+
 ## 1.10.0 - 2026-12-28
 
 - Shortcuts work on Windows and Linux (menus bound, Ctrl for ⌘, clashes given their own keys, keys named as the platform does); right panel tabs get shortcuts and View menu items; Clickable targets take the keyboard focus and read as buttons
