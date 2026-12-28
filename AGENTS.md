@@ -101,5 +101,7 @@ Read an area's file before working on it; a rule of an area is written there, no
 # Workflow
 
 - after making changes, always offer a one-line git commit message covering all pending changed files; don't commit unless asked
+- a commit never mentions an AI as author or co-author: no `Co-Authored-By` nor generated-with line, in pull requests too
+- several features asked for together are built one at a time, each complete, checked and in its own commit before the next starts
 - generated reports (`fcheck_*.svg`, `graph.*`, `layers.svg`) never go in a change's commit: `tool/check.sh` writes none, and `tool/release.sh` refreshes the README's two pictures (`fcheck_folders.svg`, `fcheck_loc.svg`) in the release commit
 - when given a new rule or standing instruction, add it to this file when it holds everywhere, else to its area's file under `docs/agents/` (a new area gets a file and a line in Area rules), not only to private agent memory

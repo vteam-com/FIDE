@@ -99,6 +99,14 @@ class TestPanel extends ConsumerWidget {
         onRun: () => runTests(TestRuns.allTestsId),
       ),
       PanelAction(
+        id: TestRuns.affectedTestsId,
+        title: TestStrings.runAffectedTests,
+        description: TestStrings.runAffectedTestsDescription,
+        details: TestStrings.runAffectedTestsDetails,
+        icon: Icons.playlist_play,
+        onRun: () => TestRuns.runAffected(context, ref, projectPath),
+      ),
+      PanelAction(
         id: TestRuns.unitTestsId,
         title: TestStrings.unitTests,
         description: TestStrings.unitTestsDescription,

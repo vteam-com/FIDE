@@ -3,6 +3,7 @@ import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,9 @@ abstract final class TestRuns {
   /// Id of the run of every test, with coverage.
   static const String allTestsId = 'run_all_tests';
 
+  /// Id of the run of the tests the uncommitted changes can break.
+  static const String affectedTestsId = 'run_affected_tests';
+
   /// Id of the run of the unit tests.
   static const String unitTestsId = 'run_unit_tests';
 
@@ -31,6 +35,7 @@ abstract final class TestRuns {
   /// Every test run: one runs at a time.
   static const List<String> ids = [
     allTestsId,
+    affectedTestsId,
     unitTestsId,
     widgetTestsId,
     validateId,
@@ -64,37 +69,74 @@ abstract final class TestRuns {
     String id, {
     TestSelection? select,
   }) async {
-    final runner = ref.read(commandRunnerProvider.notifier);
-    if (ref.read(commandRunnerProvider).isAnyRunning(ids)) {
-      MessageBox.showInfo(context, TestStrings.testsAreAlreadyRunning);
-      return;
-    }
     final tests = ref.read(testRunnerProvider);
     // Outlives the panel, which may close while the tests run
     final container = ProviderScope.containerOf(context, listen: false);
-
-    final succeeded = await runner.run(
+    final started = await _run(
+      context,
+      ref,
       id,
-      logKey: logKey,
-      startMessages: [
-        TestStrings.runningFlutterTestValue(
-          select == null ? TestStrings.withCoverage : '',
-        ),
-      ],
+      startMessage: TestStrings.runningFlutterTestValue(
+        select == null ? TestStrings.withCoverage : '',
+      ),
       command: (output) => tests.run(projectPath, output, select: select),
       successMessage: TestStrings.testsCompletedSuccessfully,
-      failureMessage: (exitCode) =>
-          TestStrings.testsFailedWithExitCodeExitCode(exitCode),
-      errorPrefix: TestStrings.testError,
     );
     // Even a failed run writes the report
-    if (select == null) container.invalidate(coverageProvider);
-    if (!context.mounted) return;
+    if (started && select == null) container.invalidate(coverageProvider);
+  }
+
+  /// Runs the tests of [projectPath] its uncommitted changes can break,
+  /// telling the outcome in a message bar.
+  static Future<void> runAffected(
+    BuildContext context,
+    WidgetRef ref,
+    String projectPath,
+  ) {
+    final tests = ref.read(affectedTestRunnerProvider);
+    return _run(
+      context,
+      ref,
+      affectedTestsId,
+      startMessage: TestStrings.runAffectedTests,
+      command: (output) => tests.run(projectPath, output),
+      successMessage: TestStrings.noAffectedTestFailed,
+    );
+  }
+
+  /// Runs [command] as run [id], its log opening with [startMessage], and
+  /// tells its outcome in a message bar, [successMessage] once it
+  /// succeeded; false, only saying so, while another test run goes on.
+  static Future<bool> _run(
+    BuildContext context,
+    WidgetRef ref,
+    String id, {
+    required String startMessage,
+    required Future<int> Function(BuildOutput output) command,
+    required String successMessage,
+  }) async {
+    if (ref.read(commandRunnerProvider).isAnyRunning(ids)) {
+      MessageBox.showInfo(context, TestStrings.testsAreAlreadyRunning);
+      return false;
+    }
+    final succeeded = await ref
+        .read(commandRunnerProvider.notifier)
+        .run(
+          id,
+          logKey: logKey,
+          startMessages: [startMessage],
+          command: command,
+          successMessage: successMessage,
+          failureMessage: TestStrings.testsFailedWithExitCodeExitCode,
+          errorPrefix: TestStrings.testError,
+        );
+    if (!context.mounted) return true;
     if (succeeded) {
-      MessageBox.showSuccess(context, TestStrings.testsCompletedSuccessfully);
+      MessageBox.showSuccess(context, successMessage);
     } else {
       MessageBox.showError(context, TestStrings.someTestsFailed);
     }
+    return true;
   }
 
   /// Runs every test in [projectPath], measuring coverage.

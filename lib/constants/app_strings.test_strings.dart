@@ -15,6 +15,14 @@ class TestStrings {
     'Integration tests (integration_test/) need a device and are not included',
   ];
 
+  /// The help [TestStrings.runAffectedTests] shows.
+  static const List<String> runAffectedTestsDetails = [
+    'Runs the test files under test/ reaching a file changed since the last commit, through imports, exports and parts',
+    'Runs every test when a change can\'t be followed so, such as pubspec.yaml, an asset or a translation',
+    'Tests reading a file by its path are not followed: Run All Tests runs them',
+    'Coverage is not measured',
+  ];
+
   /// The help [TestStrings.unitTests] shows.
   static const List<String> unitTestsDetails = [
     'Runs the test files under test/ that have no widget tests (no testWidgets)',
@@ -61,6 +69,38 @@ class TestStrings {
   /// What [runAllTests] does.
   static const String runAllTestsDescription =
       'Run every test and measure coverage';
+
+  /// The Test tab's action running the tests the changes can break.
+  static const String runAffectedTests = 'Run Affected Tests';
+
+  /// What [runAffectedTests] does.
+  static const String runAffectedTestsDescription =
+      'Run only the tests the uncommitted changes can break';
+
+  /// [runAffectedTests]' outcome once it succeeded, also when no test
+  /// needed to run.
+  static const String noAffectedTestFailed = 'No affected test failed';
+
+  /// Tells [runAffectedTests] has nothing to follow.
+  static const String noUncommittedChanges =
+      'No file changed since the last commit: no test to run';
+
+  /// Tells every test runs, as imports don't tell what [file] changes.
+  static String runningEveryTestFor(String file) =>
+      'Running every test: imports don\'t tell which ones $file affects';
+
+  /// Tells no test reaches the changed files, [changed] such as
+  /// `2 files`.
+  static String noTestReaches(String changed) =>
+      'No test reaches the $changed changed';
+
+  /// Tells [tests], such as `3 test files`, reach the changed files,
+  /// [changed] such as `2 files`.
+  static String testFilesReach(String tests, String changed) =>
+      'Running $tests reaching the $changed changed:';
+
+  /// One `test file`, as counted.
+  static const String testFileNoun = 'test file';
 
   /// The Test tab's action running the unit tests alone.
   static const String unitTests = 'Unit Tests';

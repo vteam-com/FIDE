@@ -109,6 +109,19 @@ class ImportGraph {
     return importers;
   }
 
+  /// The files of [paths] and every file depending on one of them, directly
+  /// or through others, by path.
+  Set<String> reaching(Iterable<String> paths) {
+    final importersOf = importers();
+    final reaching = {...paths};
+    final pending = [...reaching];
+    while (pending.isNotEmpty) {
+      final next = importersOf[pending.removeLast()] ?? const <String>{};
+      pending.addAll(next.where(reaching.add));
+    }
+    return reaching;
+  }
+
   /// The graph after the files of [moves], new path by current one, moved:
   /// the same dependencies between the files at their new paths.
   ImportGraph moved(Map<String, String> moves) => ImportGraph({

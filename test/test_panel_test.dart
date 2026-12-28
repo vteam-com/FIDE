@@ -13,6 +13,7 @@ import 'package:fide/panels/left/test_panel.dart';
 import 'package:fide/providers/build_service_providers.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
+import 'package:fide/services/affected_test_runner.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:fide/widget_services/coverage_view.dart';
@@ -69,6 +70,7 @@ void main() {
         projectQualityProvider.overrideWithValue(quality),
         coverageProvider.overrideWith((_) async => report),
         testRunnerProvider.overrideWithValue(tests),
+        affectedTestRunnerProvider.overrideWithValue(_FakeAffectedTests()),
       ],
     );
     await tester.pumpAndSettle();
@@ -161,6 +163,22 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('Run Affected Tests runs what the changes reach, saying none '
+      'failed', (tester) async {
+    final tests = _FakeTestRunner();
+    await pump(tester, tests);
+    await tester.tap(find.text('Tests'));
+    await tester.pumpAndSettle();
+
+    await run(tester, 'Run Affected Tests');
+
+    expect(tests.runs, 0);
+    expect(find.textContaining(affectedLine), findsOneWidget);
+    expect(find.text('No affected test failed'), findsWidgets);
+
+    await finish(tester);
+  });
+
   testWidgets('a failed run says some tests failed', (tester) async {
     final tests = _FakeTestRunner(exitCode: 1);
     await pump(tester, tests);
@@ -204,6 +222,21 @@ void main() {
 
     await finish(tester);
   });
+}
+
+/// What [_FakeAffectedTests] prints.
+const String affectedLine = 'the affected tests';
+
+/// An [AffectedTestRunner] running nothing and printing [affectedLine].
+class _FakeAffectedTests implements AffectedTestRunner {
+  @override
+  Future<int> run(String projectPath, BuildOutput output) async {
+    output.onOutput(affectedLine);
+    return 0;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A [TestRunner] running nothing: each run ends with [exitCode], the

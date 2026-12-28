@@ -106,6 +106,17 @@ class GitStatus {
     return GitFileStatus.clean;
   }
 
+  /// Every file changed since the last commit, by repository path, the
+  /// paths moved files left included.
+  Set<String> get changedPaths => {
+    ...conflicted,
+    ...staged,
+    ...unstaged,
+    ...untracked,
+    ...stagedMovedFrom.values,
+    ...unstagedMovedFrom.values,
+  };
+
   /// Number of distinct files with conflicts, staged, unstaged or
   /// untracked changes.
   int get changedFileCount {

@@ -2,7 +2,9 @@
 /// analyze`, formatting and the project's commands.
 library;
 
+import 'package:fide/providers/git_service_providers.dart';
 import 'package:fide/providers/platform_service_providers.dart';
+import 'package:fide/services/affected_test_runner.dart';
 import 'package:fide/services/app_icon_fixer.dart';
 import 'package:fide/services/build_artifacts_inspector.dart';
 import 'package:fide/services/build_fixer.dart';
@@ -60,6 +62,15 @@ final testRunnerProvider = Provider<TestRunner>(
   (ref) => TestRunner(
     ref.watch(flutterBuildServiceProvider),
     ref.watch(testSuiteInspectorProvider),
+  ),
+);
+
+/// Provides the [AffectedTestRunner] behind the Test panel's Run Affected
+/// Tests.
+final affectedTestRunnerProvider = Provider<AffectedTestRunner>(
+  (ref) => AffectedTestRunner(
+    ref.watch(testRunnerProvider),
+    ref.watch(gitStatusReaderProvider),
   ),
 );
 
