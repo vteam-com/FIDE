@@ -3,15 +3,13 @@ import 'package:fide/models/debug_event.dart';
 import 'package:fide/models/debug_frame.dart';
 import 'package:fide/models/debug_step.dart';
 import 'package:fide/models/debug_variable.dart';
+import 'package:fide/services/app_session.dart';
 
 /// A connection to the app debugged: its breakpoints, pauses, steps and
 /// what a paused frame holds. Paths are absolute, lines 1-based.
-abstract interface class DebugSession {
+abstract interface class DebugSession implements AppSession {
   /// What the app does: its pauses and resumes; done once it exits.
   Stream<DebugEvent> get events;
-
-  /// Closes the connection, leaving the app running.
-  Future<void> dispose();
 
   /// The value of [expression] in frame [frameIndex] of the app paused,
   /// or why it has none.

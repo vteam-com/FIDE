@@ -2,13 +2,12 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/widget_details.dart';
-import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/providers/widget_inspector_notifier.dart';
 import 'package:fide/widget_services/issue_row.dart';
 import 'package:fide/widgets/empty_label.dart';
-import 'package:fide/widgets/location_row.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:fide/widgets/value_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,13 +39,13 @@ class WidgetDetailsView extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (location != null) ...[
-          LocationRow(
-            icon: const Icon(AppIcon.selectWidget),
+          FileLocationRow(
+            icon: AppIcon.selectWidget,
             name: node.type,
             path: location.path,
             line: location.line,
-            rootPath: ref.watch(currentProjectPathProvider),
-            onTap: () => openLocation(ref.read, location),
+            column: location.column,
+            rootPath: ref.watch(currentProjectPathProvider) ?? '',
           ),
           for (final issue in ref.watch(
             qualityIssueIndexProvider.select(

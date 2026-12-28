@@ -38,6 +38,12 @@ class GitStatusReader {
     };
   }
 
+  /// The top folder of the repository holding the folder [path], which Git
+  /// lists paths from and may sit above it, as in a monorepo; [path] when
+  /// it is in none.
+  Future<String> topOf(String path) async =>
+      (await repoLocation(path))?.topAbove(path) ?? path;
+
   /// The work tree's porcelain status, its files grouped into staged,
   /// unstaged, untracked and conflicted ones.
   ///

@@ -209,11 +209,8 @@ class GitRepoController extends AsyncNotifier<GitRepoState> {
   Future<GitRepoState> _load() async {
     final history = ref.read(gitHistoryProvider);
     final reader = ref.read(gitStatusReaderProvider);
-    // Git lists paths from the repository's top folder, which may sit
-    // above the project's, as in a monorepo: everything runs from there
-    final root =
-        (await reader.repoLocation(projectPath))?.topAbove(projectPath) ??
-        projectPath;
+    // Everything runs from there
+    final root = await reader.topOf(projectPath);
     final status = await reader.status(root);
     final (commits, canAmend, counts, stats) = await (
       history.recentCommits(root),

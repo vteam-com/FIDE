@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/app_frame.dart';
@@ -9,8 +8,8 @@ import 'package:fide/models/rebuilt_widget.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/services/app_attachment.dart';
 import 'package:fide/services/debouncer.dart';
-import 'package:fide/services/generations.dart';
 import 'package:fide/services/performance_monitor.dart';
 import 'package:fide/services/vm_performance_monitor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,9 +59,6 @@ class PerformanceNotifier extends Notifier<PerformanceState> {
   /// The platform whose app is measured.
   final FlutterPlatform platform;
 
-  /// Superseded by each attach and detach.
-  final Generations _attaches = Generations();
-
   /// The frames recorded since they were last shown.
   final List<AppFrame> _pending = [];
 
@@ -72,15 +68,16 @@ class PerformanceNotifier extends Notifier<PerformanceState> {
   /// The widgets rebuilt for the frames not told yet, by frame number.
   final Map<int, List<RebuiltWidget>> _rebuilt = {};
 
-  final List<StreamSubscription<Object?>> _subscriptions = [];
-
-  PerformanceMonitor? _monitor;
+  late final AppAttachment<PerformanceMonitor> _app = AppAttachment(
+    _logger,
+    _forgetPending,
+  );
 
   @override
   PerformanceState build() {
     ref.listen(debugTargetProvider(platform), (_, _) => _attachToApp());
     ref.listen(profileTargetProvider(platform), (_, _) => _attachToApp());
-    ref.onDispose(() => unawaited(_close()));
+    ref.onDispose(() => unawaited(_app.dispose()));
     // An app run before its performance was first read
     if (_target != null) Future.microtask(_attachToApp);
     return const PerformanceState();
@@ -99,7 +96,7 @@ class PerformanceNotifier extends Notifier<PerformanceState> {
   /// Starts recording the frames drawn, in place of those recorded before,
   /// or stops, keeping them.
   Future<void> setRecording({required bool on}) async {
-    final monitor = _monitor;
+    final monitor = _app.session;
     if (monitor == null || on == state.isRecording) return;
     if (on) {
       clear();
@@ -123,44 +120,25 @@ class PerformanceNotifier extends Notifier<PerformanceState> {
   /// Attaches to the app to measure, after closing the connection before;
   /// detaches when none runs.
   Future<void> _attachToApp() async {
-    final attach = _attaches.start();
-    await _close();
-    if (!ref.mounted || !_attaches.holds(attach)) return;
-    state = const PerformanceState();
-    final target = _target;
-    final root = ref.read(openProjectPath);
-    if (target == null || root == null) return;
-    final PerformanceMonitor monitor;
-    try {
-      monitor = await ref.read(performanceConnectorProvider)(target.uri, root);
-    } on IOException catch (e) {
-      _logger.warning('Performance not attached to ${target.uri}: $e');
-      return;
-    }
-    if (!ref.mounted || !_attaches.holds(attach)) {
-      await monitor.dispose();
-      return;
-    }
-    _monitor = monitor;
-    _subscriptions.addAll([
-      monitor.frames.listen(_onFrame),
-      monitor.rebuilds.listen(_onRebuilds),
-    ]);
-    state = PerformanceState(isAttached: true, countsRebuilds: target.isDebug);
-  }
-
-  /// Closes the connection, leaving the app running.
-  Future<void> _close() async {
-    final monitor = _monitor;
-    _monitor = null;
-    _forgetPending();
-    // Taken before any wait: a newer attach may close, too, meanwhile
-    final subscriptions = [..._subscriptions];
-    _subscriptions.clear();
-    for (final subscription in subscriptions) {
-      await subscription.cancel();
-    }
-    await monitor?.dispose();
+    var countsRebuilds = false;
+    await _app.attach(
+      onDetached: () => state = const PerformanceState(),
+      connect: () {
+        final target = _target;
+        final root = ref.read(openProjectPath);
+        if (target == null || root == null) return null;
+        countsRebuilds = target.isDebug;
+        return ref.read(performanceConnectorProvider)(target.uri, root);
+      },
+      listen: (monitor) => [
+        monitor.frames.listen(_onFrame),
+        monitor.rebuilds.listen(_onRebuilds),
+      ],
+      onAttached: (_) => state = PerformanceState(
+        isAttached: true,
+        countsRebuilds: countsRebuilds,
+      ),
+    );
   }
 
   /// Drops what was recorded and not shown yet.

@@ -12,6 +12,7 @@ import 'package:fide/models/debug_variable.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/debug_session.dart';
 import 'package:fide/services/debug_values.dart';
+import 'package:fide/services/subscriptions.dart';
 import 'package:fide/services/vm_guard.dart';
 import 'package:logging/logging.dart';
 import 'package:vm_service/vm_service.dart' as vm;
@@ -95,9 +96,7 @@ class VmDebugSession implements DebugSession {
 
   @override
   Future<void> dispose() async {
-    for (final subscription in _subscriptions) {
-      await subscription.cancel();
-    }
+    await _subscriptions.cancelAll();
     await _service.dispose();
     // Not awaited: a listener paused would never let the close end
     if (!_events.isClosed) unawaited(_events.close());

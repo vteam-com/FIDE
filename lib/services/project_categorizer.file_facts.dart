@@ -50,7 +50,7 @@ class _FileFacts {
 }
 
 /// Collects the classes code creates and the functions it calls, by name.
-class _Calls extends RecursiveAstVisitor<void> {
+class _Calls extends CreationVisitor {
   /// The classes created, by name.
   final Set<String> created = {};
 
@@ -61,20 +61,14 @@ class _Calls extends RecursiveAstVisitor<void> {
   void visit(AstNode node) => node.accept(this);
 
   @override
-  void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    _collect(node);
-    super.visitInstanceCreationExpression(node);
-  }
-
-  @override
   void visitMethodInvocation(MethodInvocation node) {
     invoked.add(node.methodName.name);
-    _collect(node);
     super.visitMethodInvocation(node);
   }
 
   /// Records the class [expression] creates, if any.
-  void _collect(Expression expression) {
+  @override
+  void visitCall(Expression expression) {
     if (WidgetCreation.of(expression)?.typeName case final name?) {
       created.add(name);
     }

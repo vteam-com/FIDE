@@ -19,6 +19,7 @@ class FileLocationRow extends ConsumerWidget {
     required this.path,
     required this.line,
     required this.rootPath,
+    this.column = 1,
     this.actions = const [],
     this.icon,
     this.note,
@@ -26,6 +27,9 @@ class FileLocationRow extends ConsumerWidget {
 
   /// Buttons acting on the place, at the row's end.
   final List<Widget> actions;
+
+  /// 1-based column the caret goes to.
+  final int column;
 
   /// The place's glyph, such as the kind of code it is in; the file's
   /// icon when null.
@@ -61,7 +65,7 @@ class FileLocationRow extends ConsumerWidget {
       rootPath: rootPath,
       note: note,
       actions: actions,
-      onTap: () => openFileAtLine(ref.read, path, line),
+      onTap: () => openFileAtLine(ref.read, path, line, column: column),
     );
   }
 }

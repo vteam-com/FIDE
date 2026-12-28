@@ -5,7 +5,7 @@ typedef _Sample = ({WcagColor color, _Backdrop backdrop, bool isDark});
 
 /// Finds in one file each text and icon color the code gives, and judges
 /// it against what it is drawn on in each theme the app renders.
-class _ContrastVisitor extends RecursiveAstVisitor<void> {
+class _ContrastVisitor extends CreationVisitor {
   _ContrastVisitor(this._file, this._theme, this._remedy);
 
   /// Widgets whose `color` is the color of their icon.
@@ -76,18 +76,6 @@ class _ContrastVisitor extends RecursiveAstVisitor<void> {
   final _Remedy _remedy;
 
   final _ProjectTheme _theme;
-
-  @override
-  void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    _visitCall(node);
-    super.visitInstanceCreationExpression(node);
-  }
-
-  @override
-  void visitMethodInvocation(MethodInvocation node) {
-    _visitCall(node);
-    super.visitMethodInvocation(node);
-  }
 
   /// Judges the [foreground] color [owner] gives to an [element] against
   /// what it is drawn on in each theme, counting it as not judged when
@@ -205,7 +193,8 @@ class _ContrastVisitor extends RecursiveAstVisitor<void> {
 
   /// Checks the colors [node] gives: a text style's, an icon's, or a
   /// widget's text and icon colors.
-  void _visitCall(Expression node) {
+  @override
+  void visitCall(Expression node) {
     final call = _Call.of(node);
     if (call == null) return;
     final copiesTextStyle =

@@ -36,19 +36,11 @@ class GitRunner {
   ///
   /// Throws a [GitException] naming the command with git's stderr when it
   /// fails, or the error when it can't be started.
-  Future<ProcessResult> checked(String directory, List<String> args) async {
-    final command = '${DataKeys.git} ${args.join(' ')}';
-    try {
-      return await _process.runChecked(
-        DataKeys.git,
+  Future<ProcessResult> checked(String directory, List<String> args) =>
+      _succeeding(
         args,
-        workingDirectory: directory,
-        error: (result) => GitException(command, '${result.stderr}'),
+        () => _process.run(DataKeys.git, args, workingDirectory: directory),
       );
-    } on IOException catch (e) {
-      throw GitException(command, ReadableError.describe(e));
-    }
-  }
 
   /// Whether [file] is tracked in the repository at [directory].
   ///
@@ -73,21 +65,16 @@ class GitRunner {
     List<String> args,
     String input,
   ) async {
-    final command = '${DataKeys.git} ${args.join(' ')}';
-    try {
-      final result = await _process.runWithInput(
+    final result = await _succeeding(
+      args,
+      () => _process.runWithInput(
         DataKeys.git,
         args,
         input,
         workingDirectory: directory,
-      );
-      if (result.exitCode != 0) {
-        throw GitException(command, '${result.stderr}');
-      }
-      return result.stdout.toString().trim();
-    } on IOException catch (e) {
-      throw GitException(command, ReadableError.describe(e));
-    }
+      ),
+    );
+    return result.stdout.toString().trim();
   }
 
   /// Runs a mutating `git` command with [args] in [directory].
@@ -137,5 +124,23 @@ class GitRunner {
     ], runInShell: true);
     if (output == null) return null;
     return GitPorcelain.parseVersion(output) ?? unknownVersion;
+  }
+
+  /// The result of `git` with [args] as [run] runs it, once it exits 0.
+  ///
+  /// Throws a [GitException] naming the command, with git's stderr when it
+  /// fails, or the error when it can't be started.
+  static Future<ProcessResult> _succeeding(
+    List<String> args,
+    Future<ProcessResult> Function() run,
+  ) async {
+    final command = '${DataKeys.git} ${args.join(' ')}';
+    try {
+      final result = await run();
+      if (result.exitCode == 0) return result;
+      throw GitException(command, '${result.stderr}');
+    } on IOException catch (e) {
+      throw GitException(command, ReadableError.describe(e));
+    }
   }
 }

@@ -5,13 +5,12 @@ import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/performance_state.dart';
 import 'package:fide/models/rebuilt_widget.dart';
-import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/performance_notifier.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/facts_label.dart';
 import 'package:fide/widgets/frame_chart.dart';
-import 'package:fide/widgets/location_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +39,7 @@ class PerformanceView extends ConsumerWidget {
     final rebuilt = performance.countsRebuilds
         ? performance.rebuilt
         : const <RebuiltWidget>[];
-    final root = ref.watch(currentProjectPathProvider);
+    final root = ref.watch(currentProjectPathProvider) ?? '';
     return ListView.builder(
       itemCount: rebuilt.length + 1,
       itemBuilder: (_, index) => index == 0
@@ -48,9 +47,24 @@ class PerformanceView extends ConsumerWidget {
               performance: performance,
               onPicked: ref.read(performanceProvider(platform).notifier).pick,
             )
-          : _RebuiltRow(widget: rebuilt[index - 1], rootPath: root),
+          : _rebuiltRow(rebuilt[index - 1], root),
     );
   }
+
+  /// The row of [widget] and how many times it was rebuilt, opening the
+  /// line creating it in the project at [rootPath].
+  static Widget _rebuiltRow(RebuiltWidget widget, String rootPath) =>
+      FileLocationRow(
+        icon: Icons.widgets_outlined,
+        name: [
+          widget.name,
+          widget.count.count(RunStrings.rebuildNoun),
+        ].join(AppStrings.factSeparator),
+        path: widget.location.path,
+        line: widget.location.line,
+        column: widget.location.column,
+        rootPath: rootPath,
+      );
 }
 
 /// The chart of the frames recorded, then what it shows in words.
@@ -114,29 +128,5 @@ class _FramesSummary extends StatelessWidget {
     (time.inMicroseconds / Duration.microsecondsPerMillisecond).toStringAsFixed(
       1,
     ),
-  );
-}
-
-/// One widget rebuilt and how many times, opening the line creating it.
-class _RebuiltRow extends ConsumerWidget {
-  const _RebuiltRow({required this.widget, required this.rootPath});
-
-  /// Project root its path is told from.
-  final String? rootPath;
-
-  /// The widget and its count.
-  final RebuiltWidget widget;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => LocationRow(
-    icon: const Icon(Icons.widgets_outlined),
-    name: [
-      widget.name,
-      widget.count.count(RunStrings.rebuildNoun),
-    ].join(AppStrings.factSeparator),
-    path: widget.location.path,
-    line: widget.location.line,
-    rootPath: rootPath,
-    onTap: () => openLocation(ref.read, widget.location),
   );
 }

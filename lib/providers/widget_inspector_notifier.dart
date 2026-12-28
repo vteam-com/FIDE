@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/flutter_platform.dart';
@@ -11,6 +10,7 @@ import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/services/app_attachment.dart';
 import 'package:fide/services/generations.dart';
 import 'package:fide/services/vm_widget_inspector.dart';
 import 'package:fide/services/widget_inspector.dart';
@@ -58,18 +58,16 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
   /// The platform whose app this inspector inspects.
   final FlutterPlatform platform;
 
-  /// Superseded by each attach and detach.
-  final Generations _attaches = Generations();
-
   /// Superseded by each read of the tree.
   final Generations _reads = Generations();
 
   /// Superseded by each widget picked.
   final Generations _picks = Generations();
 
-  final List<StreamSubscription<Object?>> _subscriptions = [];
-
-  WidgetInspector? _inspector;
+  late final AppAttachment<WidgetInspector> _app = AppAttachment(
+    _logger,
+    _forgetReads,
+  );
 
   /// Whether the editor is being moved to a widget's line, the caret's
   /// moves meanwhile being FIDE's, not the user's.
@@ -83,7 +81,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
     final target = debugTargetProvider(platform);
     ref.listen(target, (_, uri) => unawaited(_attach(uri)));
     ref.listen(editorCursorLineProvider, (_, _) => unawaited(_followCaret()));
-    ref.onDispose(() => unawaited(_close()));
+    ref.onDispose(() => unawaited(_app.dispose()));
     // An app debugged before the inspector was first read
     if (ref.read(target) case final uri?) {
       Future.microtask(() => _attach(uri));
@@ -101,7 +99,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
   /// Reads the app's widget tree again, keeping the widget picked when
   /// the tree still holds it.
   Future<void> refresh() async {
-    final inspector = _inspector;
+    final inspector = _app.session;
     if (inspector == null) return;
     _settle?.cancel();
     final read = _reads.start();
@@ -125,7 +123,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
   /// Turns the app's select mode [on] or off: while on, a tap in the app
   /// picks the widget under it instead of acting on it.
   Future<void> setSelectMode({required bool on}) async {
-    final inspector = _inspector;
+    final inspector = _app.session;
     if (inspector == null) return;
     state = state.copyWith(isSelecting: on);
     await inspector.setSelectMode(on: on);
@@ -138,33 +136,26 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
   /// Attaches to the VM service at [uri] of the app to inspect, after
   /// closing the connection before; detaches when null.
   Future<void> _attach(String? uri) async {
-    final attach = _attaches.start();
-    await _close();
-    if (!ref.mounted || !_attaches.holds(attach)) return;
-    state = const InspectorState();
-    final root = ref.read(openProjectPath);
-    if (uri == null || root == null) return;
-    final WidgetInspector inspector;
-    try {
-      inspector = await ref.read(inspectorConnectorProvider)(uri, root);
-    } on IOException catch (e) {
-      _logger.warning('Inspector not attached to $uri: $e');
-      return;
-    }
-    if (!ref.mounted || !_attaches.holds(attach)) {
-      await inspector.dispose();
-      return;
-    }
-    _inspector = inspector;
-    _subscriptions.addAll([
-      inspector.changes.listen((_) => _changed()),
-      inspector.selections.listen((id) => unawaited(_pickedInApp(id))),
-      inspector.selectModes.listen(
-        (on) => state = state.copyWith(isSelecting: on),
-      ),
-    ]);
-    state = const InspectorState(isAttached: true);
-    await refresh();
+    await _app.attach(
+      onDetached: () => state = const InspectorState(),
+      connect: () {
+        final root = ref.read(openProjectPath);
+        return uri == null || root == null
+            ? null
+            : ref.read(inspectorConnectorProvider)(uri, root);
+      },
+      listen: (inspector) => [
+        inspector.changes.listen((_) => _changed()),
+        inspector.selections.listen((id) => unawaited(_pickedInApp(id))),
+        inspector.selectModes.listen(
+          (on) => state = state.copyWith(isSelecting: on),
+        ),
+      ],
+      onAttached: (_) {
+        state = const InspectorState(isAttached: true);
+        return refresh();
+      },
+    );
   }
 
   /// Reads the tree again once the app's changes settle.
@@ -173,20 +164,11 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
     _settle = Timer(AppDuration.inspectorSettle, () => unawaited(refresh()));
   }
 
-  /// Closes the connection, leaving the app running.
-  Future<void> _close() async {
-    final inspector = _inspector;
-    _inspector = null;
+  /// Drops the reads of the app let go of.
+  void _forgetReads() {
     _settle?.cancel();
     _reads.supersede();
     _picks.supersede();
-    // Taken before any wait: a newer attach may close, too, meanwhile
-    final subscriptions = [..._subscriptions];
-    _subscriptions.clear();
-    for (final subscription in subscriptions) {
-      await subscription.cancel();
-    }
-    await inspector?.dispose();
   }
 
   /// Picks the first widget the line at the editor's caret creates, unless
@@ -206,7 +188,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
 
   /// Whether [inspector] is still the one attached.
   bool _isCurrent(WidgetInspector inspector) =>
-      ref.mounted && inspector == _inspector;
+      ref.mounted && inspector == _app.session;
 
   /// Picks the widget [id], opening the rows holding it; marks it in the
   /// app when [markInApp], then reads its details, and shows the line
@@ -216,7 +198,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
     required bool showSource,
     required bool markInApp,
   }) async {
-    final inspector = _inspector;
+    final inspector = _app.session;
     final tree = state.tree;
     if (inspector == null || tree == null) return;
     final pick = _picks.start();
@@ -255,7 +237,7 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
 
   /// Reads the details of the widget [id], shown while it stays picked.
   Future<void> _readDetails(String id) async {
-    final inspector = _inspector;
+    final inspector = _app.session;
     if (inspector == null) return;
     final pick = _picks.current;
     final details = await inspector.details(id);

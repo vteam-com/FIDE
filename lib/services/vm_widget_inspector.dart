@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:fide/models/inspector_node.dart';
 import 'package:fide/models/widget_details.dart';
 import 'package:fide/services/inspector_json.dart';
+import 'package:fide/services/subscriptions.dart';
 import 'package:fide/services/vm_guard.dart';
+import 'package:fide/services/vm_inspector_extensions.dart';
 import 'package:fide/services/widget_inspector.dart';
 import 'package:flutter/widgets.dart' show WidgetInspectorServiceExtensions;
 import 'package:logging/logging.dart';
-import 'package:path/path.dart' as p;
 import 'package:vm_service/vm_service.dart' as vm;
 import 'package:vm_service/vm_service_io.dart';
 
@@ -19,12 +20,15 @@ import 'package:vm_service/vm_service_io.dart';
 /// Its own connection, beside the debugger's, so the inspector and the
 /// debugger never wait on each other.
 class VmWidgetInspector implements WidgetInspector {
-  VmWidgetInspector._(this._service, this._projectRoot);
+  VmWidgetInspector._(this._service, this._projectRoot)
+    : _inspector = VmInspectorExtensions(_service, _logger);
 
   static final Logger _logger = Logger('VmWidgetInspector');
 
-  /// The start of every inspector extension's name.
-  static const String _prefix = 'ext.flutter.inspector.';
+  /// The app's widget tree, the last extension Flutter registers among
+  /// those FIDE uses.
+  static const WidgetInspectorServiceExtensions _tree =
+      WidgetInspectorServiceExtensions.getRootWidgetTree;
 
   /// The object group of the details read, released before the next.
   static const String _detailsGroup = 'fide.details';
@@ -53,7 +57,6 @@ class VmWidgetInspector implements WidgetInspector {
 
   /// The parameter names of the inspector's extensions.
   static const String _argKey = 'arg';
-  static const String _enabledKey = 'enabled';
   static const String _fullDetailsKey = 'fullDetails';
   static const String _groupNameKey = 'groupName';
   static const String _idKey = 'id';
@@ -62,13 +65,12 @@ class VmWidgetInspector implements WidgetInspector {
   static const String _summaryTreeKey = 'isSummaryTree';
   static const String _withPreviewsKey = 'withPreviews';
 
-  /// The key of an extension's answer.
-  static const String _resultKey = 'result';
-
   /// `true`, as an extension's parameter.
   static final String _yes = true.toString();
 
   final vm.VmService _service;
+
+  final VmInspectorExtensions _inspector;
 
   /// The project's folder, the app's pub root.
   final String _projectRoot;
@@ -116,11 +118,11 @@ class VmWidgetInspector implements WidgetInspector {
 
   @override
   Future<WidgetDetails?> details(String id) async {
-    await _call(WidgetInspectorServiceExtensions.disposeGroup.name, {
+    await _call(WidgetInspectorServiceExtensions.disposeGroup, {
       _objectGroupKey: _detailsGroup,
     });
     final details = await _call(
-      WidgetInspectorServiceExtensions.getDetailsSubtree.name,
+      WidgetInspectorServiceExtensions.getDetailsSubtree,
       {
         _argKey: id,
         _objectGroupKey: _detailsGroup,
@@ -128,7 +130,7 @@ class VmWidgetInspector implements WidgetInspector {
       },
     );
     final layout = await _call(
-      WidgetInspectorServiceExtensions.getLayoutExplorerNode.name,
+      WidgetInspectorServiceExtensions.getLayoutExplorerNode,
       {
         _idKey: id,
         _groupNameKey: _detailsGroup,
@@ -141,9 +143,7 @@ class VmWidgetInspector implements WidgetInspector {
 
   @override
   Future<void> dispose() async {
-    for (final subscription in _subscriptions) {
-      await subscription.cancel();
-    }
+    await _subscriptions.cancelAll();
     await _service.dispose();
     for (final controller in [_changes, _selections, _selectModes]) {
       // Not awaited: a listener paused would never let the close end
@@ -153,7 +153,7 @@ class VmWidgetInspector implements WidgetInspector {
 
   @override
   Future<void> select(String id) async {
-    await _call(WidgetInspectorServiceExtensions.setSelectionById.name, {
+    await _call(WidgetInspectorServiceExtensions.setSelectionById, {
       _argKey: id,
       _objectGroupKey: _treeGroup(_trees),
     });
@@ -161,60 +161,43 @@ class VmWidgetInspector implements WidgetInspector {
 
   @override
   Future<void> setSelectMode({required bool on}) async {
-    await _call(WidgetInspectorServiceExtensions.show.name, {
-      _enabledKey: on.toString(),
+    await _call(WidgetInspectorServiceExtensions.show, {
+      VmInspectorExtensions.enabledKey: on.toString(),
     });
   }
 
   @override
   Future<InspectorNode?> tree() async {
     final read = ++_trees;
-    final root = await _call(
-      WidgetInspectorServiceExtensions.getRootWidgetTree.name,
-      {
-        _groupNameKey: _treeGroup(read),
-        _summaryTreeKey: _yes,
-        _withPreviewsKey: _yes,
-        _fullDetailsKey: _yes,
-      },
-    );
+    final root = await _call(_tree, {
+      _groupNameKey: _treeGroup(read),
+      _summaryTreeKey: _yes,
+      _withPreviewsKey: _yes,
+      _fullDetailsKey: _yes,
+    });
     // The tree before keeps its widgets' ids until this one holds them
-    await _call(WidgetInspectorServiceExtensions.disposeGroup.name, {
+    await _call(WidgetInspectorServiceExtensions.disposeGroup, {
       _objectGroupKey: _treeGroup(read - 1),
     });
     return InspectorJson.node(root);
   }
 
-  /// What the inspector extension [name] answers given [args]; null when
-  /// the app has no inspector yet or refuses, as it does once the isolate
-  /// exited.
-  Future<Object?> _call(String name, Map<String, String> args) async {
+  /// What [extension] answers given [args]; null when the app has no
+  /// inspector yet or refuses, as it does once the isolate exited.
+  Future<Object?> _call(
+    WidgetInspectorServiceExtensions extension,
+    Map<String, String> args,
+  ) async {
     final isolate = _isolate;
-    if (isolate == null) return null;
-    final response = await vmGuarded(
-      _logger,
-      () => _service.callServiceExtension(
-        '$_prefix$name',
-        isolateId: isolate,
-        args: args,
-      ),
-      null,
-    );
-    return response?.json?[_resultKey];
+    return isolate == null ? null : _inspector.call(extension, isolate, args);
   }
-
-  /// Whether the extension [name] is the inspector's tree, the last one
-  /// Flutter registers among those FIDE uses.
-  static bool _isTreeExtension(String? name) =>
-      name ==
-      '$_prefix${WidgetInspectorServiceExtensions.getRootWidgetTree.name}';
 
   /// Reads the widget the user picked in the app.
   Future<void> _onDebugEvent(vm.Event event) async {
     if (event.kind != vm.EventKind.kInspect) return;
     if (event.isolate?.id != _isolate) return;
     final picked = await _call(
-      WidgetInspectorServiceExtensions.getSelectedSummaryWidget.name,
+      WidgetInspectorServiceExtensions.getSelectedSummaryWidget,
       {_objectGroupKey: _selectionGroup},
     );
     if (InspectorJson.node(picked)?.id case final id?) {
@@ -232,7 +215,9 @@ class VmWidgetInspector implements WidgetInspector {
     } else if (kind == _stateChangedEvent) {
       final data = event.extensionData?.data ?? const {};
       if (data[_extensionKey] ==
-              '$_prefix${WidgetInspectorServiceExtensions.show.name}' &&
+              VmInspectorExtensions.nameOf(
+                WidgetInspectorServiceExtensions.show,
+              ) &&
           !_selectModes.isClosed) {
         _selectModes.add('${data[_valueKey]}' == _yes);
       }
@@ -246,7 +231,7 @@ class VmWidgetInspector implements WidgetInspector {
     if (isolate == null) return;
     switch (event.kind) {
       case vm.EventKind.kServiceExtensionAdded
-          when _isTreeExtension(event.extensionRPC):
+          when event.extensionRPC == VmInspectorExtensions.nameOf(_tree):
         unawaited(_useIsolate(isolate));
       case vm.EventKind.kIsolateReload when isolate == _isolate:
         _changed();
@@ -276,15 +261,8 @@ class VmWidgetInspector implements WidgetInspector {
       _service.streamListen(vm.EventStreams.kExtension),
       _service.streamListen(vm.EventStreams.kDebug),
     ]);
-    final machine = await _service.getVM();
-    for (final ref in machine.isolates ?? const <vm.IsolateRef>[]) {
-      final id = ref.id;
-      if (id == null) continue;
-      final isolate = await _service.getIsolate(id);
-      if (isolate.extensionRPCs?.any(_isTreeExtension) ?? false) {
-        await _useIsolate(id);
-        return;
-      }
+    if ((await _inspector.isolatesWith(_tree)).firstOrNull case final id?) {
+      await _useIsolate(id);
     }
   }
 
@@ -295,9 +273,7 @@ class VmWidgetInspector implements WidgetInspector {
   /// its pub root, and tells they changed.
   Future<void> _useIsolate(String id) async {
     _isolate = id;
-    await _call(WidgetInspectorServiceExtensions.addPubRootDirectories.name, {
-      '${_argKey}0': p.toUri(_projectRoot).path,
-    });
+    await _inspector.useProject(id, _projectRoot);
     _changed();
   }
 }

@@ -14,6 +14,7 @@ import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_name.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_location.dart';
+import 'package:fide/services/creation_visitor.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/widget_creation.dart';

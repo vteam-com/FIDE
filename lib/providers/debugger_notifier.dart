@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fide/models/debug_command.dart';
 import 'package:fide/models/debug_event.dart';
@@ -15,6 +14,7 @@ import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/selected_platform_notifier.dart';
 import 'package:fide/providers/watch_expressions_notifier.dart';
+import 'package:fide/services/app_attachment.dart';
 import 'package:fide/services/debug_session.dart';
 import 'package:fide/services/generations.dart';
 import 'package:fide/services/vm_debug_session.dart';
@@ -94,15 +94,13 @@ class DebuggerNotifier extends Notifier<DebugState> {
   /// The platform whose app this debugger debugs.
   final FlutterPlatform platform;
 
-  /// Superseded by each attach and detach.
-  final Generations _attaches = Generations();
-
   /// Superseded by each pause, resume and frame shown.
   final Generations _pauses = Generations();
 
-  StreamSubscription<DebugEvent>? _events;
-
-  DebugSession? _session;
+  late final AppAttachment<DebugSession> _app = AppAttachment(
+    _logger,
+    _pauses.supersede,
+  );
 
   @override
   DebugState build() {
@@ -110,10 +108,10 @@ class DebuggerNotifier extends Notifier<DebugState> {
     ref.listen(target, (_, uri) => unawaited(_attach(uri)));
     ref.listen(
       breakpointsProvider,
-      (_, breakpoints) => unawaited(_session?.setBreakpoints(breakpoints)),
+      (_, breakpoints) => unawaited(_app.session?.setBreakpoints(breakpoints)),
     );
     ref.listen(watchExpressionsProvider, (_, _) => unawaited(_showWatches()));
-    ref.onDispose(() => unawaited(_close()));
+    ref.onDispose(() => unawaited(_app.dispose()));
     // An app debugged before the debugger was first read
     if (ref.read(target) case final uri?) {
       Future.microtask(() => _attach(uri));
@@ -123,7 +121,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
 
   /// Opens the fields, elements or entries of the object [objectId].
   Future<void> expand(String objectId) async {
-    final session = _session;
+    final session = _app.session;
     if (session == null || state.children.containsKey(objectId)) return;
     final pause = _pauses.current;
     final children = await session.children(objectId);
@@ -139,7 +137,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
   }
 
   /// Pauses the app debugged.
-  Future<void> pause() async => _session?.pause();
+  Future<void> pause() async => _app.session?.pause();
 
   /// Runs [command]: pauses the app, or resumes it by the command's step.
   Future<void> run(DebugCommand command) async {
@@ -153,7 +151,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
   /// Resumes the paused app by [step].
   Future<void> resume(DebugStep step) async {
     _pauses.supersede();
-    await _session?.resume(step);
+    await _app.session?.resume(step);
   }
 
   /// Shows frame [index] of the paused stack: its variables and watch
@@ -179,49 +177,30 @@ class DebuggerNotifier extends Notifier<DebugState> {
   /// Attaches to the VM service at [uri] of the app to debug, after
   /// closing the session before; detaches when null.
   Future<void> _attach(String? uri) async {
-    final attach = _attaches.start();
-    await _close();
-    if (!ref.mounted || !_attaches.holds(attach)) return;
-    state = const DebugState();
-    if (uri == null) return;
-    final DebugSession session;
-    try {
-      session = await ref.read(debugConnectorProvider)(uri);
-    } on IOException catch (e) {
-      _logger.warning('Debugger not attached to $uri: $e');
-      return;
-    }
-    if (!ref.mounted || !_attaches.holds(attach)) {
-      await session.dispose();
-      return;
-    }
-    _session = session;
-    _events = session.events.listen(
-      _onEvent,
-      onDone: () {
-        if (_session == session) unawaited(_attach(null));
+    await _app.attach(
+      onDetached: () => state = const DebugState(),
+      connect: () => uri == null ? null : ref.read(debugConnectorProvider)(uri),
+      listen: (session) => [
+        session.events.listen(
+          _onEvent,
+          onDone: () {
+            if (_app.session == session) unawaited(_attach(null));
+          },
+        ),
+      ],
+      onAttached: (session) {
+        state = DebugState(
+          status: DebugStatus.running,
+          runId: platform.debugActionId,
+        );
+        return session.setBreakpoints(ref.read(breakpointsProvider));
       },
     );
-    state = DebugState(
-      status: DebugStatus.running,
-      runId: platform.debugActionId,
-    );
-    await session.setBreakpoints(ref.read(breakpointsProvider));
-  }
-
-  /// Closes the session, leaving the app running.
-  Future<void> _close() async {
-    final session = _session;
-    _session = null;
-    _pauses.supersede();
-    await _events?.cancel();
-    _events = null;
-    await session?.dispose();
   }
 
   /// Whether reads started for [pause] in [session] still show.
   bool _isCurrent(DebugSession session, int pause) =>
-      ref.mounted && session == _session && _pauses.holds(pause);
+      ref.mounted && session == _app.session && _pauses.holds(pause);
 
   /// Shows a pause or a resume.
   void _onEvent(DebugEvent event) {
@@ -236,7 +215,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
   /// Reads the stack of the app paused for [reason] and shows its first
   /// frame with a file.
   Future<void> _pausedFor(String reason) async {
-    final session = _session;
+    final session = _app.session;
     if (session == null) return;
     final pause = _pauses.start();
     final frames = await session.frames();
@@ -256,7 +235,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
   /// Reads the variables and watch expressions of the frame shown, then
   /// reveals its line in the editor, unless [pause] ended meanwhile.
   Future<void> _showFrame(int pause) async {
-    final session = _session;
+    final session = _app.session;
     if (session == null) return;
     final frame = state.selectedFrame;
     final variables = await session.variables(frame);
@@ -271,7 +250,7 @@ class DebuggerNotifier extends Notifier<DebugState> {
 
   /// Evaluates the watch expressions in the frame shown, while paused.
   Future<void> _showWatches() async {
-    final session = _session;
+    final session = _app.session;
     if (session == null || !state.isPaused) return;
     final pause = _pauses.current;
     final frame = state.selectedFrame;

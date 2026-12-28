@@ -12,6 +12,7 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/wcag_color.dart';
+import 'package:fide/services/creation_visitor.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/widget_kinds.dart';
 import 'package:path/path.dart' as p;

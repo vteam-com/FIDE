@@ -421,7 +421,7 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
     final generation = _generations.start();
     final oldText = widget.oldText;
     final newText = widget.newText;
-    if (oldText.length + newText.length <= LineDiff.maxInlineDiffLength) {
+    if (LineDiff.isInline([oldText, newText])) {
       _computing = false;
       _show(LineDiff.computeLines(oldText, newText));
       return;

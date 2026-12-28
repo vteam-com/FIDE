@@ -34,6 +34,10 @@ abstract final class LineDiff {
   /// ones are diffed in a background isolate, so the UI never waits.
   static const int maxInlineDiffLength = 20000;
 
+  /// Whether [texts] are short enough together to diff right away.
+  static bool isInline(List<String> texts) =>
+      texts.fold(0, (sum, text) => sum + text.length) <= maxInlineDiffLength;
+
   /// Indexes in [lines] where each change starts: a deleted or added line
   /// that follows an unchanged line or the start of the text.
   static List<int> changeStarts(List<DiffRow> lines) => [

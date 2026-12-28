@@ -38,8 +38,7 @@ class StagedChanges {
   }) async {
     StagedChanges compare() =>
         StagedChanges(committed: committed, staged: staged, modified: modified);
-    return committed.length + staged.length + modified.length <=
-            LineDiff.maxInlineDiffLength
+    return LineDiff.isInline([committed, staged, modified])
         ? compare()
         : Isolate.run(compare);
   }

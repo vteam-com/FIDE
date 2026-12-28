@@ -274,7 +274,7 @@ class _ProjectTheme {
 
 /// Tells whether code paints a fill: whether a call in it does, as a
 /// `Container` with a color or a `Card` does.
-class _PaintFinder extends RecursiveAstVisitor<void> {
+class _PaintFinder extends CreationVisitor {
   _PaintFinder(this._colors);
 
   /// Whether a call painting a fill was found.
@@ -283,20 +283,9 @@ class _PaintFinder extends RecursiveAstVisitor<void> {
   /// Reads the constants a decoration or a style names.
   final _ColorEvaluator _colors;
 
-  @override
-  void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    _visitCall(node);
-    super.visitInstanceCreationExpression(node);
-  }
-
-  @override
-  void visitMethodInvocation(MethodInvocation node) {
-    _visitCall(node);
-    super.visitMethodInvocation(node);
-  }
-
   /// Notes whether [node] paints a fill.
-  void _visitCall(Expression node) {
+  @override
+  void visitCall(Expression node) {
     if (paints) return;
     final call = _Call.of(node);
     paints = call != null && _Fill.of(call, _colors).kind != _FillKind.none;

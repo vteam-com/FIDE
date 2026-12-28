@@ -53,8 +53,7 @@ class AffectedTestRunner {
   ///
   /// Throws a `GitException` when the project is in no repository.
   Future<AffectedTests> find(String projectPath) async {
-    final location = await _status.repoLocation(projectPath);
-    final repository = location?.topAbove(projectPath) ?? projectPath;
+    final repository = await _status.topOf(projectPath);
     final status = await _status.status(repository);
     final changed = [
       for (final path in status.changedPaths) p.join(repository, path),

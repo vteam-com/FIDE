@@ -3,7 +3,7 @@ part of 'file_layout_analyzer.dart';
 /// Collects the classes code creates, by name, and the widgets it opens
 /// as a route: an app's `home`, what a page route or page builds and the
 /// values of a `routes` table.
-class _Creations extends RecursiveAstVisitor<void> {
+class _Creations extends CreationVisitor {
   /// The calls whose `builder`, `pageBuilder` or `child` is a screen.
   static const Set<String> _routeCalls = {
     'CupertinoPage',
@@ -42,18 +42,6 @@ class _Creations extends RecursiveAstVisitor<void> {
   void visit(AstNode node) => node.accept(this);
 
   @override
-  void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    _collect(node);
-    super.visitInstanceCreationExpression(node);
-  }
-
-  @override
-  void visitMethodInvocation(MethodInvocation node) {
-    _collect(node);
-    super.visitMethodInvocation(node);
-  }
-
-  @override
   void visitNamedArgument(NamedArgument node) {
     switch (node.name.lexeme) {
       case _homeArgument:
@@ -70,7 +58,8 @@ class _Creations extends RecursiveAstVisitor<void> {
 
   /// Records the class [expression] creates, and the screens it opens
   /// when it is one of [_routeCalls].
-  void _collect(Expression expression) {
+  @override
+  void visitCall(Expression expression) {
     final creation = WidgetCreation.of(expression);
     if (creation == null) return;
     final name = creation.typeName;

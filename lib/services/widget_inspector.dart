@@ -1,10 +1,11 @@
 import 'package:fide/models/inspector_node.dart';
 import 'package:fide/models/widget_details.dart';
+import 'package:fide/services/app_session.dart';
 
 /// A connection to the widget inspector of the app debugged: its widget
 /// tree, a widget's details, and the widget picked, in FIDE or by a tap
 /// in the app. Paths are absolute, lines 1-based.
-abstract interface class WidgetInspector {
+abstract interface class WidgetInspector implements AppSession {
   /// Fires when the app's widgets may have changed: a hot reload or
   /// restart, a route pushed or popped.
   Stream<void> get changes;
@@ -20,9 +21,6 @@ abstract interface class WidgetInspector {
   /// The properties and layout of the widget [id]; null when the app no
   /// longer holds it.
   Future<WidgetDetails?> details(String id);
-
-  /// Closes the connection, leaving the app running.
-  Future<void> dispose();
 
   /// Picks the widget [id] in the app, which marks it while in select
   /// mode.

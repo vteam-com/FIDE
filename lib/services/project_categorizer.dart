@@ -3,7 +3,6 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/code_category.dart';
@@ -14,6 +13,7 @@ import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/services/creation_visitor.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/asset_categorizer.dart';
 import 'package:fide/services/file_content_reader.dart';
