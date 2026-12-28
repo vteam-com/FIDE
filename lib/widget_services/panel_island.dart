@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// A rounded, borderless surface that floats a workspace panel above the
 /// `AppTheme.workspaceBackground` gradient; the contrast with the gradient
-/// alone separates the panels. A page of its own boxes, such as the
-/// project overview's cards, leaves the island clear, so they float on
-/// the gradient instead.
+/// alone separates the panels. An island whose content paints its own
+/// [PanelSurface]s, such as a side panel or the project overview, is left
+/// clear behind them.
 ///
 /// A click or the focus inside makes its [panel] the
 /// [activePanelProvider], which the gradient centers on: on the island

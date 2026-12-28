@@ -9,6 +9,7 @@ import 'package:fide/models/health_indicators.dart';
 import 'package:fide/models/project_overview.dart';
 import 'package:fide/models/project_quality.dart';
 import 'package:fide/models/test_view.dart';
+import 'package:fide/panels/center/center_panel.dart';
 import 'package:fide/panels/center/project_overview_panel.dart';
 import 'package:fide/providers/app_icon_review_provider.dart';
 import 'package:fide/providers/center_view.dart';
@@ -20,6 +21,7 @@ import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/overview_measure_row.dart';
 import 'package:fide/widgets/message_box.dart';
+import 'package:fide/widgets/panel_surface.dart';
 import 'package:fide/widgets/score_ring.dart';
 import 'package:fide/widgets/section_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,11 +36,12 @@ import 'widget_test_support.dart';
 late ProjectMetrics _code;
 
 /// Shows the overview of a project on [platforms] whose Apple apps are as
-/// [cocoaPods] says.
+/// [cocoaPods] says, in [panel].
 Future<void> _pump(
   WidgetTester tester, {
   required Set<FlutterPlatform> platforms,
   CocoaPodsMigration cocoaPods = CocoaPodsMigration.none,
+  Widget panel = const ProjectOverviewPanel(),
 }) async {
   SharedPreferences.setMockInitialValues({});
   final overview = ProjectOverview(
@@ -51,7 +54,7 @@ Future<void> _pump(
   );
   await pumpApp(
     tester,
-    const ProjectOverviewPanel(),
+    panel,
     overrides: [
       projectOverviewProvider.overrideWith((_) async => overview),
       projectQualityProvider.overrideWithValue(
@@ -84,6 +87,40 @@ void main() {
     expect(find.text(QualityStrings.atAGlance), findsOneWidget);
     expect(find.textContaining('Dart file'), findsOneWidget);
   });
+
+  testWidgets('sits on the side panels\' surface', (tester) async {
+    await _pump(
+      tester,
+      platforms: {FlutterPlatform.android},
+      panel: const CenterPanel(),
+    );
+    expect(
+      find.ancestor(
+        of: find.byType(ProjectOverviewPanel),
+        matching: find.byType(PanelSurface),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  for (final (width, isBeside) in [(1100.0, true), (700.0, false)]) {
+    testWidgets('tallies ${isBeside ? 'at the end of' : 'under'} the headline '
+        'when $width wide', (tester) async {
+      tester.view
+        ..physicalSize = Size(width, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, platforms: {FlutterPlatform.android});
+      expect(tester.takeException(), isNull);
+      final headline = tester.getRect(find.text(QualityStrings.allChecksPass));
+      final tally = tester.getRect(find.text(RunStrings.errors));
+      expect(tally.left > headline.right, isBeside);
+      expect(
+        tester.getRect(find.text(QualityStrings.atAGlance)).top,
+        greaterThan(tally.bottom),
+      );
+    });
+  }
 
   testWidgets('lists an Apple app off CocoaPods as all good', (tester) async {
     await _pump(

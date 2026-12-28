@@ -14,6 +14,7 @@ import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/panel_island.dart';
 import 'package:fide/widget_services/project_scoped.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
+import 'package:fide/widgets/panel_surface.dart';
 import 'package:fide/widgets/resizable_splitter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,12 +156,12 @@ class _CenterContent extends ConsumerWidget {
       null => const ProjectOverviewPanel(),
     };
 
-    // The overview's cards float on the gradient, as the settings do
+    // The overview sits on the side panels' surface, as one of them
+    final isOverview = mainContent is ProjectOverviewPanel;
     return PanelIsland(
-      isClear:
-          mainContent is ProjectOverviewPanel &&
-          ProjectOverviewPanel.isClear(ref),
-      child: mainContent,
+      isClear: isOverview,
+      isOutlinedBySurfaces: isOverview,
+      child: isOverview ? PanelSurface(child: mainContent) : mainContent,
     );
   }
 
