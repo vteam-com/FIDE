@@ -40,10 +40,8 @@ dependencies:
   flutter_svg: 2.6.0
   flutter_pty2: ^4.0.0
   file_picker: 13.6.3
-  # Decodes the images shown, layered ones too (ORA, PSD, TIFF). Pinned: its
-  # one reader of every format (files/import_file_format.dart) is a library of
-  # its own, not yet exported by fpaint.dart
-  fpaint: 2.5.0+17
+  # Decodes the images shown, layered ones too (ORA, PSD, TIFF)
+  fpaint: 2.5.1+18
   http: 1.7.0
   image: 4.15.1
   intl: 0.20.3

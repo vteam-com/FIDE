@@ -366,10 +366,10 @@ packages:
     dependency: "direct main"
     description:
       name: fpaint
-      sha256: "4bb7cb2e477d4ca52fa9d8bc616c9afbb1956da38bf02db068481707475bb698"
+      sha256: d7694e8d92fa0d363e3cee569b2ce42b810f4224787de9600cb4c1a58208a27b
       url: "https://pub.dev"
     source: hosted
-    version: "2.5.0+17"
+    version: "2.5.1+18"
   fuchsia_remote_debug_protocol:
     dependency: transitive
     description: flutter

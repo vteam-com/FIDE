@@ -3,9 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/file_extension.dart';
-import 'package:fpaint/files/import_file_format.dart';
 import 'package:fpaint/fpaint.dart'
-    show LayersProvider, LayersProviderDocument, extractImagePixels;
+    show
+        ImportFileFormat,
+        LayersProvider,
+        LayersProviderDocument,
+        extractImagePixels;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
