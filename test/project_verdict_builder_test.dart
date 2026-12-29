@@ -326,6 +326,35 @@ void main() {
       expect(measure.facts, ['2 lines all run']);
     });
 
+    test('is all good from the good coverage, telling what is left', () {
+      OverviewMeasure ranOf(int ran) => coverageOf(
+        _coverage([
+          _measured({
+            for (var line = _line1; line <= AppMetric.percent; line++)
+              line: line <= ran ? _ran : _neverRan,
+          }),
+        ]),
+      )!;
+      final good = ranOf(AppMetric.goodCoverage);
+      expect(good.tone, StatusTone.success);
+      expect(good.score, AppMetric.goodCoverage);
+      expect(good.facts, ['10 lines never run']);
+
+      final below = ranOf(AppMetric.goodCoverage - 1);
+      expect(below.tone, StatusTone.warning);
+      expect(below.facts, ['11 lines never run']);
+    });
+
+    test('is worth a look when the run measured no line', () {
+      final measure = coverageOf(
+        _coverage([
+          FileCoverage(path: _file, state: CoverageState.notMeasured),
+        ]),
+      )!;
+      expect(measure.tone, StatusTone.warning);
+      expect(measure.facts, ['1 file not loaded by any test run']);
+    });
+
     test('counts the lines never run, a warning unless the score is an '
         'error', () {
       final half = coverageOf(
@@ -358,7 +387,7 @@ void main() {
           ),
         ]),
       )!;
-      expect(stale.tone, StatusTone.warning);
+      expect(stale.tone, StatusTone.success);
       expect(stale.facts, ['1 file changed since: run them again']);
 
       final unloaded = coverageOf(
@@ -370,6 +399,7 @@ void main() {
           ),
         ]),
       )!;
+      expect(unloaded.tone, StatusTone.success);
       expect(unloaded.facts, ['1 file not loaded by any test run']);
     });
   });

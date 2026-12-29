@@ -24,7 +24,7 @@ void main() {
   const coverage = OverviewMeasure(
     kind: OverviewMeasureKind.coverage,
     tone: StatusTone.warning,
-    score: 92,
+    score: 82,
     facts: ['38 files not loaded by any test run'],
   );
   const packages = OverviewMeasure(
@@ -145,14 +145,14 @@ void main() {
     expect(
       verdict.toLookText,
       'Packages · 1 package to review\n'
-      'Code coverage 92% · 38 files not loaded by any test run',
+      'Code coverage 82% · 38 files not loaded by any test run',
     );
   });
 
   test('tells a measure on one line, its score after its name', () {
     expect(
       coverage.label,
-      'Code coverage 92% · 38 files not loaded by any test run',
+      'Code coverage 82% · 38 files not loaded by any test run',
     );
   });
 }

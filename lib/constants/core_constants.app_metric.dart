@@ -262,6 +262,10 @@ class AppMetric {
   static const int warningScoreThreshold = 80;
   static const int criticalScoreThreshold = 50;
 
+  /// Code coverage, in percent, from which the overview counts it all
+  /// good: a great place for any project, what is left asking nothing.
+  static const int goodCoverage = 90;
+
   /// Quality-score points each `dart analyze` error costs.
   static const int dartErrorPoints = 10;
 

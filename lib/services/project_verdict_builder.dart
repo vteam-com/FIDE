@@ -166,9 +166,10 @@ class ProjectVerdictBuilder {
     facts: [code.layersCount.count(AppStrings.layerNoun)],
   );
 
-  /// The code coverage of the last full run, all good once complete:
-  /// every line run, none changed since, no file left unloaded; null
-  /// while the report is read.
+  /// The code coverage of the last full run, all good from
+  /// [AppMetric.goodCoverage], its facts still telling what is left: files
+  /// changed since, files no run loaded, lines never run; null while the
+  /// report is read.
   static OverviewMeasure? _coverage(CoverageReport? coverage) {
     if (coverage == null) return null;
     if (coverage.measuredAt == null) {
@@ -182,11 +183,12 @@ class ProjectVerdictBuilder {
     final stale = coverage.stale.length;
     final notMeasured = coverage.notMeasured.length;
     final notRun = coverage.linesFound - coverage.linesHit;
-    final isComplete = notRun == 0 && stale == 0 && notMeasured == 0;
+    // A report holding no line reads 100%, though no run loaded the files
+    final hasMeasured = coverage.linesFound > 0 || notMeasured == 0;
     final tone = StatusTone.ofScore(percent);
     return OverviewMeasure(
       kind: OverviewMeasureKind.coverage,
-      tone: isComplete
+      tone: hasMeasured && percent >= AppMetric.goodCoverage
           ? StatusTone.success
           : tone == StatusTone.error
           ? tone
