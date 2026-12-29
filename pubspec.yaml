@@ -43,7 +43,7 @@ dependencies:
   # Decodes the images shown, layered ones too (ORA, PSD, TIFF). Pinned: its
   # one reader of every format (files/import_file_format.dart) is a library of
   # its own, not yet exported by fpaint.dart
-  fpaint: 2.4.2+16
+  fpaint: 2.5.0+17
   http: 1.7.0
   image: 4.15.1
   intl: 0.20.3

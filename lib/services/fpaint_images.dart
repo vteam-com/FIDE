@@ -11,7 +11,8 @@ import 'package:path/path.dart' as p;
 
 /// Image files decoded with fPaint, layered ones (ORA, PSD, TIFF) with
 /// their layers composited as fPaint shows them: each at its place, opacity
-/// and blend mode, the hidden ones left out.
+/// and blend mode, clipped to the one below when it is so set, the hidden
+/// ones left out.
 abstract final class FPaintImages {
   /// The formats fPaint alone reads, unknown to the `image` package.
   static const Set<ImportFileFormat> _unknownToImagePackage = {

@@ -53,6 +53,18 @@ void main() {
     expect(blended[3], 255);
   });
 
+  test('shows a clipped layer only over the one it is clipped to', () async {
+    final pixels = await FPaintImages.pixelsOf(await clippedOra(), 'a.ora');
+
+    expect(_channels(pixels.getPixel(0, 0)), [0, 0, 0, 0]);
+    expect(_channels(pixels.getPixel(oraTopLayerStart, oraTopLayerStart)), [
+      0,
+      0,
+      255,
+      255,
+    ]);
+  });
+
   test('keeps every pixel of a flat image, transparency included', () async {
     final source = img.Image(width: 5, height: 3, numChannels: 4);
     for (final pixel in source) {

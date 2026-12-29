@@ -37,28 +37,52 @@ final Uint8List halfOpaqueOra = base64Decode(
 Future<Uint8List> layeredOra({
   ui.Color bottom = const ui.Color(0xFFFF0000),
   ui.Color top = const ui.Color(0xFF0000FF),
-}) async {
-  const topSide = oraSide - oraTopLayerStart;
+}) => _oraOf((document) {
+  document
+      .addTop(name: 'Bottom')
+      .addImage(imageToAdd: _square(oraSide, bottom));
+  document
+      .addTop(name: 'Top')
+      .addImage(
+        imageToAdd: _square(oraSide - oraTopLayerStart, top),
+        offset: _topLayerOffset,
+      );
+  document.addTop(name: 'Hidden')
+    ..addImage(imageToAdd: _square(oraSide, const ui.Color(0xFF00FF00)))
+    ..isVisible = false;
+});
+
+/// An ORA file of [oraSide] by [oraSide] pixels: a red layer from
+/// [oraTopLayerStart] on, and clipped to it a blue one covering the image.
+/// Calls the engine, as [layeredOra] does.
+Future<Uint8List> clippedOra() => _oraOf((document) {
+  document
+      .addTop(name: 'Base')
+      .addImage(
+        imageToAdd: _square(
+          oraSide - oraTopLayerStart,
+          const ui.Color(0xFFFF0000),
+        ),
+        offset: _topLayerOffset,
+      );
+  document.addTop(name: 'Clipped')
+    ..addImage(imageToAdd: _square(oraSide, const ui.Color(0xFF0000FF)))
+    ..isClippedToBelow = true;
+});
+
+/// Where a layer starting at [oraTopLayerStart] is placed.
+final ui.Offset _topLayerOffset = ui.Offset(
+  oraTopLayerStart.toDouble(),
+  oraTopLayerStart.toDouble(),
+);
+
+/// The ORA file of [oraSide] by [oraSide] pixels holding the layers
+/// [addLayers] adds.
+Future<Uint8List> _oraOf(void Function(LayersProvider) addLayers) async {
   final document = LayersProvider();
   await document.replaceAll(
     canvasSize: ui.Size.square(oraSide.toDouble()),
-    addLayers: () async {
-      document
-          .addTop(name: 'Bottom')
-          .addImage(imageToAdd: _square(oraSide, bottom));
-      document
-          .addTop(name: 'Top')
-          .addImage(
-            imageToAdd: _square(topSide, top),
-            offset: ui.Offset(
-              oraTopLayerStart.toDouble(),
-              oraTopLayerStart.toDouble(),
-            ),
-          );
-      document.addTop(name: 'Hidden')
-        ..addImage(imageToAdd: _square(oraSide, const ui.Color(0xFF00FF00)))
-        ..isVisible = false;
-    },
+    addLayers: () async => addLayers(document),
   );
   final bytes = await prepareOraBytes(document);
   document.dispose();
