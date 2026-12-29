@@ -16,6 +16,9 @@ enum AssetKind {
     FileExtension.tif,
     FileExtension.tiff,
     FileExtension.heic,
+    FileExtension.avif,
+    FileExtension.ora,
+    FileExtension.psd,
   }),
 
   /// App icons, logos and glyphs: `.ico` files, and images in a folder or

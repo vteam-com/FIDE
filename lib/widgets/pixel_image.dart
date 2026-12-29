@@ -1,4 +1,5 @@
 import 'package:fide/providers/open_documents_notifier.dart';
+import 'package:fide/widgets/fpaint_image.dart';
 import 'package:fide/widgets/pixel_raw_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,6 +95,7 @@ class _PixelImageState extends ConsumerState<PixelImage> {
   /// rather than from bytes that never change.
   static bool _isFile(ImageProvider image) => switch (image) {
     FileImage() => true,
+    FPaintImage(:final bytes) => bytes == null,
     ResizeImage(:final imageProvider) => _isFile(imageProvider),
     _ => false,
   };

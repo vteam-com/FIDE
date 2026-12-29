@@ -1,6 +1,8 @@
 // Utility functions for file type detection
 // ignore: fcheck_dead_code
 
+import 'dart:io';
+
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/asset_kind.dart';
 import 'package:fide/models/file_extension.dart';
@@ -44,9 +46,11 @@ part 'file_type_utils.file_view_kind.dart';
 /// Everything comes from the [_types] table, or [_namedTypes] for files
 /// known by their whole name, so supporting a new type is a single entry.
 class FileTypeUtils {
-  /// Image extensions the image viewer can't decode: HEIC needs a codec
-  /// neither Flutter on the desktop nor the `image` package has.
-  static const Set<String> _undecodedImages = {FileExtension.heic};
+  /// Image extensions the image viewer can't decode on this computer: only
+  /// macOS has the codec HEIC and AVIF need.
+  static final Set<String> _undecodedImages = {
+    if (!Platform.isMacOS) ...[FileExtension.heic, FileExtension.avif],
+  };
 
   /// Font extensions the font viewer can't load: compressed web fonts.
   static const Set<String> _unloadedFonts = {
@@ -160,7 +164,6 @@ class FileTypeUtils {
           ? const FileTypeInfo.other(FileCategory.font)
           : const FileTypeInfo.font(),
     // Recognized but not opened
-    'ora': const FileTypeInfo.other(FileCategory.image),
     'pdf': const FileTypeInfo.other(FileCategory.pdf),
     'zip': const FileTypeInfo.other(FileCategory.archive),
     'rar': const FileTypeInfo.other(FileCategory.archive),

@@ -121,7 +121,7 @@ class _ImageDiffState extends ConsumerState<ImageDiff> {
     if (oldBytes == null) return;
     final comparison = await ref
         .read(imageDifferProvider)
-        .compare(oldBytes, widget.newBytes);
+        .compare(oldBytes, widget.newBytes, path: widget.path);
     if (!isCurrent() || comparison == null) return;
     final mask = await _decodeMask(comparison);
     if (!isCurrent()) {

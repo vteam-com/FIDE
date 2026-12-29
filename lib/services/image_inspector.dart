@@ -5,16 +5,19 @@ import 'dart:typed_data';
 import 'package:fcheck/fcheck.dart' show AppIconFileInfo;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/file_stamp.dart';
 import 'package:fide/models/image_details.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/svg_size.dart';
 import 'package:fide/models/wcag_color.dart';
 import 'package:fide/services/file_type_utils.dart';
+import 'package:fide/services/fpaint_images.dart';
 import 'package:image/image.dart' as img;
 
 /// Reads an image file's [ImageDetails]: raster formats are decoded with
-/// the `image` package, SVG files read as text.
+/// the `image` package, those it doesn't know (ORA, HEIC, AVIF) with fPaint,
+/// SVG files read as text.
 class ImageInspector {
   /// Creates a stateless inspector.
   const ImageInspector();
@@ -34,11 +37,14 @@ class ImageInspector {
   /// Shift of the red bucket bits in a color bucket key.
   static const int _redBucketShift = 2 * _bucketBits;
 
+  /// Channels of an image without transparency.
+  static const int _rgbChannels = 3;
+
   /// Color modes by number of channels.
   static const Map<int, String> _channelModes = {
     1: RunStrings.gray,
     2: RunStrings.grayAlpha,
-    3: 'RGB',
+    _rgbChannels: 'RGB',
     4: 'RGBA',
   };
 
@@ -71,14 +77,56 @@ class ImageInspector {
   ///
   /// Throws [FileSystemException] when the file can't be read and
   /// [FormatException] when it isn't an image FIDE can read.
-  Future<ImageDetails> inspect(String path) => Isolate.run(() {
+  Future<ImageDetails> inspect(String path) => FPaintImages.isOnlyReaderOf(path)
+      ? _inspectWithFPaint(path)
+      : Isolate.run(() {
+          final file = File(path);
+          final bytes = file.readAsBytesSync();
+          final modified = file.lastModifiedSync();
+          return FileTypeUtils.isSvg(path)
+              ? _svg(String.fromCharCodes(bytes), bytes.length, modified)
+              : _raster(file, bytes, modified);
+        });
+
+  /// The details of the image at [path], decoded with fPaint, which needs
+  /// the UI thread; its colors are counted off it.
+  static Future<ImageDetails> _inspectWithFPaint(String path) async {
     final file = File(path);
-    final bytes = file.readAsBytesSync();
-    final modified = file.lastModifiedSync();
-    return FileTypeUtils.isSvg(path)
-        ? _svg(String.fromCharCodes(bytes), bytes.length, modified)
-        : _raster(file, bytes, modified);
-  });
+    final modified = await file.lastModified();
+    final bytes = await file.readAsBytes();
+    final fileBytes = bytes.length;
+    final image = await FPaintImages.pixelsOf(bytes, path);
+    return Isolate.run(
+      () => _picture(
+        image,
+        format: fileExtensionOf(path).toUpperCase(),
+        fileBytes: fileBytes,
+        modified: modified,
+      ),
+    );
+  }
+
+  /// The details of the picture [image] shows once decoded to RGBA: told as
+  /// RGB, with no alpha channel, when none of its pixels is transparent.
+  static ImageDetails _picture(
+    img.Image image, {
+    required String format,
+    required int fileBytes,
+    required DateTime modified,
+  }) {
+    final colors = _sampleColors(image);
+    final isOpaque = colors.transparentShare == 0;
+    return ImageDetails(
+      format: format,
+      fileBytes: fileBytes,
+      modified: modified,
+      width: image.width,
+      height: image.height,
+      colorMode: _channelModes[isOpaque ? _rgbChannels : image.numChannels],
+      transparentShare: isOpaque ? null : colors.transparentShare,
+      dominantColors: colors.dominant,
+    );
+  }
 
   /// Whether [details], read from the image at [path], still describe it:
   /// its date and size on disk are the same; false when it can't be read.

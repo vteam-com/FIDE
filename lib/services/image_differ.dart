@@ -4,7 +4,9 @@ import 'dart:ui' show Color;
 
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/image_diff_result.dart';
+import 'package:fide/services/fpaint_images.dart';
 import 'package:image/image.dart' as img;
+import 'package:logging/logging.dart';
 
 /// Compares two raster images pixel by pixel, for an image diff's
 /// Difference mode.
@@ -12,20 +14,49 @@ class ImageDiffer {
   /// Creates the differ.
   const ImageDiffer();
 
+  static final Logger _log = Logger('ImageDiffer');
+
   /// Bytes per RGBA pixel.
   static const int _channels = 4;
 
-  /// Compares the encoded [oldBytes] and [newBytes] on another isolate, or
-  /// returns null when either can't be decoded, such as a vector image.
-  Future<ImageDiffResult?> compare(Uint8List oldBytes, Uint8List newBytes) =>
-      Isolate.run(() => compareSync(oldBytes, newBytes));
+  /// Compares the encoded [oldBytes] and [newBytes], of the format [path]
+  /// names, on another isolate, or returns null when either can't be
+  /// decoded, such as a vector image.
+  Future<ImageDiffResult?> compare(
+    Uint8List oldBytes,
+    Uint8List newBytes, {
+    required String path,
+  }) async {
+    if (!FPaintImages.isOnlyReaderOf(path)) {
+      return Isolate.run(() => compareSync(oldBytes, newBytes));
+    }
+    final img.Image oldImage;
+    final img.Image newImage;
+    try {
+      oldImage = await FPaintImages.pixelsOf(oldBytes, path);
+      newImage = await FPaintImages.pixelsOf(newBytes, path);
+    } on FormatException catch (error) {
+      _log.info('No pixel comparison of $path', error);
+      return null;
+    }
+    return Isolate.run(() => _comparePixels(oldImage, newImage));
+  }
 
   /// Compares the encoded [oldBytes] and [newBytes] on the calling isolate;
   /// see [compare].
   static ImageDiffResult? compareSync(Uint8List oldBytes, Uint8List newBytes) {
     final oldImage = _decodeRgba(oldBytes);
     final newImage = _decodeRgba(newBytes);
-    if (oldImage == null || newImage == null) return null;
+    return oldImage == null || newImage == null
+        ? null
+        : _comparePixels(oldImage, newImage);
+  }
+
+  /// Compares [oldImage] and [newImage], both 8-bit RGBA, pixel by pixel.
+  static ImageDiffResult _comparePixels(
+    img.Image oldImage,
+    img.Image newImage,
+  ) {
     final width = oldImage.width > newImage.width
         ? oldImage.width
         : newImage.width;

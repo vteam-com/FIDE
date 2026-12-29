@@ -76,8 +76,17 @@ abstract final class FileExtension {
   /// TIFF image, long form.
   static const String tiff = 'tiff';
 
-  /// HEIC image, which needs a codec FIDE lacks.
+  /// HEIC image, which only macOS has a codec for.
   static const String heic = 'heic';
+
+  /// AVIF image, which only macOS has a codec for.
+  static const String avif = 'avif';
+
+  /// OpenRaster image, with its layers.
+  static const String ora = 'ora';
+
+  /// Photoshop image, with its layers.
+  static const String psd = 'psd';
 
   /// Windows icon.
   static const String ico = 'ico';

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' show Color;
 
 import 'package:fide/models/image_details.dart';
 import 'package:fide/services/image_inspector.dart';
@@ -7,9 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import 'ora_test_support.dart';
 import 'test_files.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final folder = useTempDir('fide_image_');
 
   String write(String name, List<int> bytes) {
@@ -92,6 +95,40 @@ void main() {
       [for (final c in details.dominantColors) c.argb],
       [0xFF1E78C8, 0xFFFFFFFF],
     );
+  });
+
+  test('ORA: the picture its layers make', () async {
+    final bytes = await layeredOra();
+    final path = write('art.ora', bytes);
+
+    final details = await const ImageInspector().inspect(path);
+
+    expect(details.format, 'ORA');
+    expect(details.fileBytes, bytes.length);
+    expect((details.width, details.height), (oraSide, oraSide));
+    expect(details.colorMode, 'RGB');
+    expect(details.transparentShare, isNull);
+    // The top layer covers a quarter of the bottom one
+    expect([for (final c in details.dominantColors) c.share], [0.75, 0.25]);
+    expect(details.dominantColors.first.argb, 0xFFFF0000);
+  });
+
+  test('ORA: transparent pixels show as RGBA', () async {
+    final path = write(
+      'clear.ora',
+      await layeredOra(bottom: const Color(0x00000000)),
+    );
+
+    final details = await const ImageInspector().inspect(path);
+
+    expect(details.colorMode, 'RGBA');
+    expect(details.transparentShare, 0.75);
+  });
+
+  test('refuses an ORA file fPaint fails to read', () {
+    final path = write('notes.ora', 'text'.codeUnits);
+
+    expect(const ImageInspector().inspect(path), throwsFormatException);
   });
 
   test('refuses a file that is not an image', () async {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/file_system_item.dart';
 import 'package:fide/models/project_node.dart';
@@ -81,10 +83,16 @@ void main() {
 
       test('opens the image and font assets its viewers can read', () {
         expect(FileTypeUtils.viewKindOf('Noto.ttc'), FileViewKind.font);
-        expect(
-          FileTypeUtils.viewKindOf('photo.HEIC'),
-          FileViewKind.unsupported,
-        );
+        for (final layered in ['art.ora', 'art.PSD']) {
+          expect(FileTypeUtils.viewKindOf(layered), FileViewKind.image);
+        }
+        // Only macOS has the codec they need
+        for (final name in ['photo.HEIC', 'photo.avif']) {
+          expect(
+            FileTypeUtils.viewKindOf(name),
+            Platform.isMacOS ? FileViewKind.image : FileViewKind.unsupported,
+          );
+        }
         expect(FileTypeUtils.categoryOf('photo.heic'), FileCategory.image);
         expect(FileTypeUtils.isSvg('/p/assets/Logo.SVG'), isTrue);
         expect(FileTypeUtils.isSvg('/p/assets/logo.png'), isFalse);

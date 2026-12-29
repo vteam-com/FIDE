@@ -165,10 +165,18 @@ packages:
     dependency: transitive
     description:
       name: dbus
-      sha256: fe6b46eae35441227e9e750656d06a4f40c230fe96e4390da7d7ebc69a60f0b3
+      sha256: a48d5da28e89bd02196e80d81ed8d7954923d00a0f4a68cc20b575038f023383
       url: "https://pub.dev"
     source: hosted
-    version: "0.8.1"
+    version: "0.7.15"
+  desktop_drop:
+    dependency: transitive
+    description:
+      name: desktop_drop
+      sha256: "47ded09c85909edfed644fd4cbb5051b040d0aed5c79e7e062ea4b3b7156dbe4"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.8.4"
   diff_match_patch:
     dependency: "direct main"
     description:
@@ -354,6 +362,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  fpaint:
+    dependency: "direct main"
+    description:
+      name: fpaint
+      sha256: adafecd1bb12f352c1af77a2c615f073e500cf313f3d111ae5d46044a3185c5f
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.4.2+16"
   fuchsia_remote_debug_protocol:
     dependency: transitive
     description: flutter
@@ -407,6 +423,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.15.1"
+  imclipboard:
+    dependency: transitive
+    description:
+      name: imclipboard
+      sha256: c5a20b0215afb2770897a739ccaaff572f5d9c3f50c3058574c5add5457e3a5b
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.3"
+  imcodec:
+    dependency: transitive
+    description:
+      name: imcodec
+      sha256: "97abcb83e4e89ec86fa9de7b96575c7ba80e06692319df2d4ee876d2318dff75"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.5.9"
   integration_test:
     dependency: "direct dev"
     description: flutter
@@ -548,6 +580,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.0"
+  multi_split_view:
+    dependency: transitive
+    description:
+      name: multi_split_view
+      sha256: "76f6d593bce29e36ec52d8eff8849ac5a0e5b28648ebf38d8bbc158155b109d3"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.6.2"
   native_toolchain_c:
     dependency: transitive
     description:
@@ -921,6 +961,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.1"
+  universal_platform:
+    dependency: transitive
+    description:
+      name: universal_platform
+      sha256: "64e16458a0ea9b99260ceb5467a214c1f298d647c659af1bff6d3bf82536b1ec"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
   url_launcher:
     dependency: "direct main"
     description:
@@ -1145,6 +1193,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.4"
+  zcodec:
+    dependency: transitive
+    description:
+      name: zcodec
+      sha256: "55e349d95763f15cd5fb06634b43076eeb946233a23b37440ac75e47752da061"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.7"
   zmodem:
     dependency: transitive
     description:
