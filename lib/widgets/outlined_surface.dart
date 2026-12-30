@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/content_inset.dart';
 import 'package:fide/widgets/surface_nesting.dart';
 import 'package:fide/widgets/surface_padding.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +45,12 @@ class OutlinedSurface extends StatelessWidget {
               : AppBorderWidth.medium,
         ),
       ),
-      child: SurfaceNesting(child: child),
+      child: SurfaceNesting(
+        child: ContentInset(
+          isInset: padding != SurfacePadding.none,
+          child: child,
+        ),
+      ),
     );
   }
 }

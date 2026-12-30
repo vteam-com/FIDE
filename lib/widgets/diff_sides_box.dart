@@ -18,6 +18,8 @@ class DiffSidesBox extends StatelessWidget {
     this.originalFacts = const [],
     this.modifiedFacts = const [],
     this.actions = const [],
+    this.gutterWidth = 0,
+    this.endWidth = 0,
   });
 
   /// Buttons at the header's end, such as moving between changes.
@@ -25,6 +27,14 @@ class DiffSidesBox extends StatelessWidget {
 
   /// The diff, under the header.
   final Widget child;
+
+  /// Width of what follows the modified side in [child], such as a
+  /// minimap; none when 0.
+  final double endWidth;
+
+  /// Width of what parts the sides in [child], after the divider, such as
+  /// a gutter of buttons; none when 0.
+  final double gutterWidth;
 
   /// What is known of the modified side, such as its size; none when
   /// empty.
@@ -47,8 +57,17 @@ class DiffSidesBox extends StatelessWidget {
                   height: AppSize.diffHeaderDividerHeight,
                   child: PaneDivider(),
                 ),
-                _side(EditorStrings.modified, modifiedFacts),
-                ...actions,
+                SizedBox(width: gutterWidth),
+                // The actions within its half, so each name heads its side
+                Expanded(
+                  child: Row(
+                    children: [
+                      _side(EditorStrings.modified, modifiedFacts),
+                      ...actions,
+                    ],
+                  ),
+                ),
+                SizedBox(width: endWidth),
               ],
             ),
           ),

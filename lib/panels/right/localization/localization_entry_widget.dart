@@ -10,7 +10,6 @@ import 'package:fide/widgets/button_wrap.dart';
 import 'package:fide/widgets/locale_badge.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/status_tone_style.dart';
-import 'package:fide/widgets/surface_padding.dart';
 import 'package:fide/widgets/titled_group.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -164,7 +163,6 @@ class LocalizationEntryWidget extends StatelessWidget {
   /// [text] in a box, in [style].
   static Widget _valueBox(String text, TextStyle style) {
     return OutlinedSurface(
-      padding: SurfacePadding.dense,
       child: Text(
         text,
         softWrap: true,

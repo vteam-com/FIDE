@@ -18,7 +18,16 @@ class ChoiceButtons<T> extends StatelessWidget {
     required this.label,
     required this.onSelected,
     this.isAvailable,
+    this.count,
   });
+
+  /// The width of a segment: its glyph with the label inset at each side.
+  static final double _segmentWidth =
+      AppIconSize.medium + AppPadding.chipLabel.horizontal;
+
+  /// How many entries a value holds, beside its glyph, such as the errors
+  /// a console's filter shows; glyphs alone when null.
+  final int Function(T value)? count;
 
   /// Glyph of a value, such as an `Icon`, tinted by the button.
   final Widget Function(T value) icon;
@@ -41,12 +50,18 @@ class ChoiceButtons<T> extends StatelessWidget {
   final List<T> values;
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<T>(
+    // Its segments are Material's text buttons, at least 64 by 40 px, and
+    // take no minimum size: the density brings them down to a compact
+    // control's height, and the width is that of a glyph with its inset,
+    // unless a count needs more
+    final buttons = SegmentedButton<T>(
       showSelectedIcon: false,
       style: SegmentedButton.styleFrom(
-        visualDensity: VisualDensity.compact,
+        visualDensity: const VisualDensity(
+          horizontal: VisualDensity.minimumDensity,
+          vertical: VisualDensity.minimumDensity,
+        ),
         padding: AppPadding.chipLabel,
-        minimumSize: const Size(0, AppSize.compactControl),
         textStyle: AppTextStyle.caption,
         iconSize: AppIconSize.medium,
       ),
@@ -54,12 +69,20 @@ class ChoiceButtons<T> extends StatelessWidget {
         for (final value in values)
           ButtonSegment(
             value: value,
-            icon: _glyph(context, value),
+            icon: _content(context, value),
             tooltip: label(value),
           ),
       ],
       selected: {selected},
       onSelectionChanged: (selection) => onSelected(selection.first),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: count == null
+            ? _segmentWidth * values.length
+            : double.infinity,
+      ),
+      child: buttons,
     );
   }
 
@@ -73,6 +96,18 @@ class ChoiceButtons<T> extends StatelessWidget {
   }) => isAvailable
       ? StatusTone.success.readableIn(colorScheme)
       : colorScheme.onSurfaceVariant;
+
+  /// What [value]'s button shows: its glyph, then its [count] if any.
+  Widget _content(BuildContext context, T value) {
+    final glyph = _glyph(context, value);
+    final count = this.count;
+    if (count == null) return glyph;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.tiny,
+      children: [glyph, Text('${count(value)}')],
+    );
+  }
 
   /// [icon] of [value]; when not picked and [isAvailable] is given, in
   /// the success green if available, in `onSurfaceVariant` if not.

@@ -58,6 +58,13 @@ class ContainerCounter extends StatelessWidget {
     );
   }
 
+  /// How wide the tag of [count] pending items is at [context].
+  static double pendingWidthOf(BuildContext context, int count) =>
+      BadgeStatus.widthOf(
+        context,
+        ContainerCounter.pending(count: count)._label,
+      );
+
   /// [count] as shown: in full, or up to [AppMetric.badgeMaxCount] then
   /// `99+` when capped.
   String get _label => _isCapped && count > AppMetric.badgeMaxCount

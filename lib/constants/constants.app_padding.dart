@@ -15,8 +15,9 @@ class AppPadding {
     vertical: AppSpacing.micro,
   );
 
-  /// Inset of the strip atop a panel or a section (`HeaderBar`,
-  /// `SurfaceHeaderBand`), at least [AppSize.panelHeaderHeight] tall.
+  /// Inset of the strip atop a panel (`HeaderBar`, at least
+  /// [AppSize.panelHeaderHeight] tall) or a section (`SurfaceHeaderBand`,
+  /// at least [AppSize.sectionHeaderHeight]).
   static const EdgeInsets header = EdgeInsets.symmetric(
     horizontal: AppSpacing.medium,
     vertical: AppSpacing.tiny,
@@ -25,7 +26,7 @@ class AppPadding {
   /// Inset of a full screen's content (welcome, create project, loading).
   static const EdgeInsets screen = EdgeInsets.all(AppSpacing.huge);
 
-  /// Inset of a full page's or overlay's content from its edges.
+  /// Inset of a full view's or overlay's content from its edges.
   static const EdgeInsets pageContent = EdgeInsets.all(AppSpacing.xLarge);
 
   static const EdgeInsets selectedBadgeMargin = EdgeInsets.only(

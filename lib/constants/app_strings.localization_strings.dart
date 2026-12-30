@@ -401,9 +401,6 @@ class LocalizationStrings {
       '$dataKeysName, text in $appStringsName) and refers to them in '
       'each place.';
 
-  /// The `Setup Localization` text.
-  static const String setupLocalization = 'Setup Localization';
-
   /// The `Your Flutter project needs localization setup.` text.
   static const String yourFlutterProjectNeedsLocalization =
       'Your Flutter project needs localization setup.';

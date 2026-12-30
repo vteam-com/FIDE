@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/content_inset.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/section_header.dart';
 import 'package:fide/widgets/split_pane_scope.dart';
@@ -110,9 +111,12 @@ class _SectionPanelState extends State<SectionPanel> {
           if (body != null)
             Flexible(
               child: SplitPaneScope.nested(
-                child: widget.isScrollable
-                    ? body
-                    : SingleChildScrollView(child: body),
+                child: ContentInset(
+                  isInset: false,
+                  child: widget.isScrollable
+                      ? body
+                      : SingleChildScrollView(child: body),
+                ),
               ),
             ),
         ],
@@ -132,7 +136,11 @@ class _SectionPanelState extends State<SectionPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
-          if (body != null) Padding(padding: inset, child: body),
+          if (body != null)
+            Padding(
+              padding: inset,
+              child: ContentInset(child: body),
+            ),
         ],
       ),
     );

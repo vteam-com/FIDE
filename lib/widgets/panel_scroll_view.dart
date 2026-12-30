@@ -1,4 +1,6 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/content_inset.dart';
+import 'package:fide/widgets/row_outset.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A side panel's scrolling content: its sections stacked full width, one
@@ -44,10 +46,12 @@ class PanelScrollView extends StatelessWidget {
     if (sections == null) {
       return SingleChildScrollView(
         padding: AppPadding.panelSections,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.sectionGap,
-          children: children!,
+        child: ContentInset(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.sectionGap,
+            children: children!,
+          ),
         ),
       );
     }
@@ -67,12 +71,15 @@ class PanelScrollView extends StatelessWidget {
         )
         ..addAll(section.skip(1));
     }
-    return ListView.builder(
+    Widget list(EdgeInsets padding) => ListView.builder(
       controller: controller,
       shrinkWrap: inDialog,
-      padding: inDialog ? EdgeInsets.zero : AppPadding.panelSections,
+      padding: padding,
       itemCount: rows.length,
       itemBuilder: (context, index) => rows[index](context),
     );
+    return inDialog
+        ? RowOutset.list(listBuilder: list)
+        : ContentInset(child: list(AppPadding.panelSections));
   }
 }

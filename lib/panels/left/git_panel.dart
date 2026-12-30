@@ -238,19 +238,21 @@ class _GitPanelState extends ConsumerState<GitPanel> {
     );
   }
 
-  /// The pane [title] heads, showing [child], with [rightWidget] in its
-  /// header; the title names the pane too. [isScrollable] when [child]
+  /// The pane [title] heads, showing [child], with [rightWidget] and
+  /// [count] in its header; the title names the pane too. [isScrollable] when [child]
   /// scrolls itself, as a lazy list does.
   static SplitPane _sectionPane(
     String title,
     Widget child, {
     Widget? rightWidget,
+    int? count,
     bool isScrollable = false,
   }) => SplitPane.section(
     title,
     SectionPanel(
       title: title,
       rightWidget: rightWidget,
+      count: count,
       isScrollable: isScrollable,
       child: child,
     ),
@@ -345,6 +347,7 @@ class _GitPanelState extends ConsumerState<GitPanel> {
       titleText,
       contentWidget,
       rightWidget: rightWidget,
+      count: files.length,
       isScrollable: true,
     );
   }

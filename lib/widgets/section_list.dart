@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/row_outset.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The rows of a section that may list many, such as its findings,
@@ -40,14 +41,17 @@ class SectionList extends StatelessWidget {
       constraints: const BoxConstraints(
         maxHeight: AppSize.sectionListMaxHeight,
       ),
-      child: children != null
-          ? ListView(shrinkWrap: true, children: children)
-          : ListView.builder(
-              controller: controller,
-              shrinkWrap: true,
-              itemCount: itemCount,
-              itemBuilder: itemBuilder!,
-            ),
+      child: RowOutset.list(
+        listBuilder: (padding) => children != null
+            ? ListView(shrinkWrap: true, padding: padding, children: children)
+            : ListView.builder(
+                controller: controller,
+                shrinkWrap: true,
+                padding: padding,
+                itemCount: itemCount,
+                itemBuilder: itemBuilder!,
+              ),
+      ),
     );
   }
 }

@@ -22,7 +22,6 @@ class LocalizationSetupWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return PanelScrollView(
       children: [
-        const SectionTitle(LocalizationStrings.setupLocalization),
         Text(
           LocalizationStrings.yourFlutterProjectNeedsLocalization,
           style: AppTextStyle.body,

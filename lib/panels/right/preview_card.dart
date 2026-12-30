@@ -15,7 +15,6 @@ import 'package:fide/widgets/empty_label.dart';
 import 'package:fide/widgets/image_backdrop_box.dart';
 import 'package:fide/widgets/outlined_surface.dart';
 import 'package:fide/widgets/resizable_splitter.dart';
-import 'package:fide/widgets/surface_padding.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +78,6 @@ class _PreviewCardState extends ConsumerState<PreviewCard> {
       previewFramesProvider.select((frames) => frames.elementAtOrNull(index)),
     );
     return OutlinedSurface(
-      padding: SurfacePadding.dense,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.medium,

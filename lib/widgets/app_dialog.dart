@@ -1,5 +1,7 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/container_counter.dart';
+import 'package:fide/widgets/content_inset.dart';
+import 'package:fide/widgets/row_outset.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Every dialog of the app: [title], [content] as wide as
@@ -49,7 +51,14 @@ class AppDialog extends StatelessWidget {
             ),
       content: SizedBox(
         width: AppSize.dialogWidth(context),
-        child: scrollable ? SingleChildScrollView(child: content) : content,
+        child: ContentInset(
+          child: scrollable
+              ? RowOutset.list(
+                  listBuilder: (padding) =>
+                      SingleChildScrollView(padding: padding, child: content),
+                )
+              : content,
+        ),
       ),
       actions: actions,
     );

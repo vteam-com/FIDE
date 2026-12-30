@@ -4,6 +4,7 @@ import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/performance_notifier.dart';
+import 'package:fide/providers/watch_expressions_notifier.dart';
 import 'package:fide/providers/widget_inspector_notifier.dart';
 import 'package:fide/widget_services/debug_breakpoint_list.dart';
 import 'package:fide/widget_services/debug_call_stack.dart';
@@ -60,13 +61,7 @@ abstract final class DebugPanes {
       SplitPane.section(_callStackTitle, _CallStackPane(platform)),
       SplitPane.section(_variablesTitle, _VariablesPane(platform)),
     ],
-    SplitPane.section(
-      _watchTitle,
-      SectionPanel(
-        title: _watchTitle,
-        child: DebugWatchList(platform: platform),
-      ),
-    ),
+    SplitPane.section(_watchTitle, _WatchPane(platform)),
     const SplitPane.section(_breakpointsTitle, _BreakpointsPane()),
   ];
 }
@@ -206,6 +201,21 @@ class _VariablesPane extends ConsumerWidget {
           : const EmptyLabel(RunStrings.debugNotPaused),
     );
   }
+}
+
+/// The project's watch expressions, evaluated in [platform]'s app.
+class _WatchPane extends ConsumerWidget {
+  const _WatchPane(this.platform);
+
+  /// The platform whose app evaluates the expressions.
+  final FlutterPlatform platform;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SectionPanel(
+    title: DebugPanes._watchTitle,
+    count: ref.watch(watchExpressionsProvider.select((all) => all.length)),
+    child: DebugWatchList(platform: platform),
+  );
 }
 
 /// The project's breakpoints, with Remove All.

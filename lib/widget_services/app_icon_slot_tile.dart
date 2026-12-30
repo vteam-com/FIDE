@@ -76,12 +76,11 @@ class AppIconSlotTile extends StatelessWidget {
             child: SizedBox(
               width:
                   AppSize.appIconSlot +
-                  SurfacePadding.dense.insetsAt(context).horizontal,
+                  SurfacePadding.normal.insetsAt(context).horizontal,
               child: Column(
                 spacing: AppSpacing.tiny,
                 children: [
                   OutlinedSurface(
-                    padding: SurfacePadding.dense,
                     child: SizedBox.square(
                       dimension: AppSize.appIconSlot,
                       child: Center(

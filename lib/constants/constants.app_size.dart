@@ -29,6 +29,11 @@ class AppSize {
   /// `actions` with a hairline of room, so rows with and without buttons
   /// are equally tall.
   static const double rowHeight = compactControl + AppSpacing.tiny;
+
+  /// Least height of the band heading a section or a diff
+  /// (`SurfaceHeaderBand`): a [compactControl] with the header's inset, so
+  /// sections with and without buttons are headed alike.
+  static const double sectionHeaderHeight = compactControl + AppSpacing.medium;
   static const double terminalDefaultHeight = 200;
   static const double terminalMinHeight = 100;
 

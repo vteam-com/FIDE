@@ -27,6 +27,13 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
   });
 
+  /// The room a glyph or a button takes at an end of the box: a square as
+  /// tall as the box, where Material would make both larger.
+  static const BoxConstraints _slot = BoxConstraints(
+    minWidth: AppSize.control,
+    minHeight: AppSize.control,
+  );
+
   /// Gap between the trailing widget and the box's border, so a button
   /// such as a `TaskButton` and its ring stay inside it.
   static const EdgeInsets _trailingInset = EdgeInsets.all(AppSpacing.tiny);
@@ -108,10 +115,15 @@ class AppTextField extends StatelessWidget {
                 : trailing,
           ),
           isDense: true,
+          constraints: const BoxConstraints(minHeight: AppSize.control),
+          prefixIconConstraints: _slot,
+          suffixIconConstraints: _slot,
           border: OutlineInputBorder(borderRadius: AppRadius.box),
-          contentPadding: const EdgeInsets.symmetric(
+          // A single line sits in the middle of a control's height; one
+          // growing with its lines keeps room around them
+          contentPadding: EdgeInsets.symmetric(
             horizontal: AppSpacing.large,
-            vertical: AppSpacing.medium,
+            vertical: maxLines == 1 ? AppSpacing.tiny : AppSpacing.medium,
           ),
         ),
         onChanged: onChanged,

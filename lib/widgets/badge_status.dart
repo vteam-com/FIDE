@@ -105,7 +105,6 @@ class BadgeStatus extends StatelessWidget {
 
   /// The text to display in the badge.
   final String text;
-
   @override
   Widget build(BuildContext context) {
     final fontSize = large ? AppFontSize.title : AppFontSize.caption;
@@ -134,4 +133,11 @@ class BadgeStatus extends StatelessWidget {
       ),
     );
   }
+
+  /// How wide the tag of [text], without an icon, is at [context], for a
+  /// strip deciding what it has room for.
+  static double widthOf(BuildContext context, String text) =>
+      AppTextStyle.widthOf(context, text, AppTextStyle.tag) +
+      AppPadding.badge.horizontal +
+      Border.all().dimensions.horizontal;
 }

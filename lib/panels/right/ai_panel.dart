@@ -157,7 +157,10 @@ class _AIPanelState extends ConsumerState<AIPanel> {
         if (!_showsTools)
           Expanded(
             child: messages.isEmpty && !isBusy
-                ? const EmptyState(message: AiStrings.startConversation)
+                ? const EmptyState(
+                    icon: AppIcon.ai,
+                    message: AiStrings.startConversation,
+                  )
                 : SelectionArea(
                     child: PanelScrollView.builder(
                       controller: _scrollController,

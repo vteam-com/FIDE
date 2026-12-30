@@ -258,14 +258,9 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
     return ChoiceButtons<OutputFilter>(
       values: filters,
       selected: shown,
-      icon: (filter) => Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.tiny,
-        children: [
+      icon: (filter) =>
           Icon(filter.severity?.tone?.icon ?? BottomView.output.icon),
-          Text('${countOf(filter)}'),
-        ],
-      ),
+      count: countOf,
       label: (filter) => filter.label,
       onSelected: (filter) => setState(() => _filter = filter),
     );

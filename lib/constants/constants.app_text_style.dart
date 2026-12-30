@@ -241,5 +241,19 @@ class AppTextStyle {
     };
   }
 
+  /// How wide [text] is on one line in [style], over the text style at
+  /// [context] and at the user's text size, rounded up to a whole pixel,
+  /// for a strip deciding what it has room for.
+  static double widthOf(BuildContext context, String text, TextStyle style) =>
+      TextPainter.computeWidth(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      ).ceilToDouble();
+
   const AppTextStyle._();
 }

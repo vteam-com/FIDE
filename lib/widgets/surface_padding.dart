@@ -6,11 +6,10 @@ import 'package:flutter/widgets.dart';
 /// for a box in a panel, [AppPadding.nestedBox] for one inside another
 /// box ([insetsAt]).
 enum SurfacePadding {
-  /// Cards, notes and summaries.
-  normal(AppPadding.pageContent),
-
-  /// List entries and details.
-  dense(AppPadding.panelContent),
+  /// Every box of content, as wide as a section's inset
+  /// ([AppPadding.panelSections]), so the content of the boxes stacked in
+  /// a panel or a page starts at one edge.
+  normal(AppPadding.panelContent),
 
   /// Boxes framing content that brings its own padding, such as a list or
   /// a tile.

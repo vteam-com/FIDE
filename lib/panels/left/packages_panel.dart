@@ -107,10 +107,17 @@ class _PackagesPanelState extends ConsumerState<PackagesPanel> {
         HeaderBar(
           child: Row(
             children: [
-              Text(LeftPanelTab.packages.label, style: AppTextStyle.title),
+              Expanded(
+                child: Text(
+                  LeftPanelTab.packages.label,
+                  style: AppTextStyle.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              // Every action at the end, as in the other tabs' headers
               OpenInFideButton(path: ProjectPaths(projectPath).pubspec),
               const CenterViewButton(CenterView.packageDependencies),
-              const Spacer(),
               // Every upgradable package at once, as the issues offer it,
               // confirmed alike; only while one can be
               if (canUpgrade)

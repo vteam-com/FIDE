@@ -5,6 +5,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/editor_navigation.dart';
 import 'package:fide/providers/recent_files_notifier.dart';
+import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/widgets/compact_text_button.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/panel_scroll_view.dart';
@@ -25,7 +26,10 @@ class RecentFilesView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final paths = ref.watch(recentFilesProvider);
     if (paths.isEmpty) {
-      return const EmptyState(message: EditorStrings.noFileSelected);
+      return EmptyState(
+        icon: RightPanelTab.info.icon,
+        message: EditorStrings.noFileSelected,
+      );
     }
     final rootPath = ref.watch(currentProjectPathProvider);
     return PanelScrollView(

@@ -7,6 +7,7 @@ import 'package:fide/widgets/more_menu_button.dart';
 import 'package:fide/widgets/optional_tooltip.dart';
 import 'package:fide/widgets/path_text.dart';
 import 'package:fide/widgets/priority_row.dart';
+import 'package:fide/widgets/row_outset.dart';
 import 'package:fide/widgets/tree_depth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -14,8 +15,10 @@ import 'package:path/path.dart' as p;
 /// One row of a tree or list (files, folders, outline symbols, search
 /// results, findings): [icon], [name] with its path as a tooltip, then
 /// [trailing] indicators and the row's [actions]. The row fills
-/// ([HoverFill]) while the pointer is over it, actions included, so the user sees which entry a
-/// button at the far end acts on.
+/// ([HoverFill]) while the pointer is over it, actions included, so the
+/// user sees which entry a button at the far end acts on. In a padded box
+/// its glyph lines up with the text beside it, its fill reaching into the
+/// box's inset ([RowOutset]).
 class TreeRow extends StatelessWidget {
   /// Creates the row for [name].
   const TreeRow({
@@ -158,32 +161,34 @@ class TreeRow extends StatelessWidget {
         MoreMenuButton(onPressed: onContextMenu),
     ];
     final extras = [...trailing, ...buttons];
-    return HoverFill(
-      selected: highlighted,
-      child: InkWell(
-        onTap: onTap,
-        hoverColor: Colors.transparent,
-        // None without a menu, so a row doing nothing takes no focus
-        onSecondaryTapDown: onContextMenu == null
-            ? null
-            : (details) => onContextMenu(details.globalPosition),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: AppSize.rowHeight),
-          alignment: AlignmentDirectional.centerStart,
-          padding: AppPadding.listItem.add(
-            EdgeInsetsDirectional.only(
-              start: TreeDepth.indentOf(TreeDepth.of(context) + depth),
+    return RowOutset(
+      child: HoverFill(
+        selected: highlighted,
+        child: InkWell(
+          onTap: onTap,
+          hoverColor: Colors.transparent,
+          // None without a menu, so a row doing nothing takes no focus
+          onSecondaryTapDown: onContextMenu == null
+              ? null
+              : (details) => onContextMenu(details.globalPosition),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: AppSize.rowHeight),
+            alignment: AlignmentDirectional.centerStart,
+            padding: AppPadding.listItem.add(
+              EdgeInsetsDirectional.only(
+                start: TreeDepth.indentOf(TreeDepth.of(context) + depth),
+              ),
             ),
-          ),
-          // In a narrow panel the name keeps its room; the indicators hide,
-          // the buttons staying within reach
-          child: PriorityRow(
-            spacing: AppSpacing.tiny,
-            leading: icon,
-            title: OptionalTooltip(message: tooltip, child: text),
-            // Buttons alone are built once, as the part that stays
-            trailing: trailing.isEmpty ? null : _inRow(extras),
-            essentialTrailing: _inRow(buttons),
+            // In a narrow panel the name keeps its room; the indicators hide,
+            // the buttons staying within reach
+            child: PriorityRow(
+              spacing: AppSpacing.tiny,
+              leading: icon,
+              title: OptionalTooltip(message: tooltip, child: text),
+              // Buttons alone are built once, as the part that stays
+              trailing: trailing.isEmpty ? null : _inRow(extras),
+              essentialTrailing: _inRow(buttons),
+            ),
           ),
         ),
       ),

@@ -134,6 +134,8 @@ class _SideBySideDiffState extends State<SideBySideDiff> {
   Widget build(BuildContext context) {
     final lines = _lines;
     return DiffSidesBox(
+      gutterWidth: _gutterWidth,
+      endWidth: AppSize.diffMinimapWidth,
       actions: [
         _buildChangeNavigation(),
         CompactToggleButton(

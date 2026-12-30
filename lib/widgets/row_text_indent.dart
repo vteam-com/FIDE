@@ -1,4 +1,5 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/widgets/row_outset.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Content under a row, such as why a finding has no fix or the files a
@@ -18,8 +19,13 @@ class RowTextIndent extends StatelessWidget {
       AppSpacing.medium + AppSize.compactControl + AppSpacing.tiny;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: start),
-    child: child,
+  Widget build(BuildContext context) => RowOutset(
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: start,
+        end: AppSpacing.medium,
+      ),
+      child: child,
+    ),
   );
 }

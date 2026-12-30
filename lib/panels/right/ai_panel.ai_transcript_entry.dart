@@ -69,7 +69,6 @@ class _AiTranscriptEntryState extends State<AiTranscriptEntry> {
       return SizedBox(
         width: double.infinity,
         child: OutlinedSurface(
-          padding: SurfacePadding.dense,
           child: Text(message.content, style: AppTextStyle.body),
         ),
       );
