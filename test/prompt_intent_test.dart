@@ -234,12 +234,16 @@ void main() {
       'My app needs web support',
       'Remove the ios platform, then update the README',
       'Make the app support Android too',
+      'Create an iOS app',
+      'I want desktop support',
     ]) {
       expect(PromptIntent.asksAboutPlatforms(prompt), isTrue, reason: prompt);
     }
     for (final prompt in [
       'Add a web view to the home screen',
       'Add windows blinds to the picture',
+      'Create an Android app bundle',
+      'Add support for web links',
       'Fix the iOS build',
       'Use the platform channel of the plugin',
       'Remove the unused imports',

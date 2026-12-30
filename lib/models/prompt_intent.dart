@@ -209,19 +209,21 @@ class PromptIntent {
   static final String _platform =
       '(?:${FlutterPlatform.spokenNames.join('|')}|desktop)';
 
+  /// What follows a platform's name that is about the platform itself, as
+  /// "add a web view" and "an Android app bundle" are not.
+  static const String _platformItself =
+      r'(?=\s*(?:$|[.,!?;]|(?:and|as|too|also|to|from|in|platforms?|targets?|'
+      r'versions?|folder)\b|app\s*(?:$|[.,!?;])))';
+
   /// Words adding a platform to the app or removing one: a verb, then the
-  /// platform and nothing else it could be about, as "add a web view" is;
-  /// or the support of one.
+  /// platform; or the support of one.
   static final RegExp _platformsTopic = RegExp(
     r'\b(?:add|create|delete|disable|drop|enable|remove|target)\s+'
     r'(?:(?:support|for|the|a|an|platform)\s+)*'
-    '$_platform'
-    r'(?=\s*(?:$|[.,!?;]|(?:and|as|too|also|to|from|in|platforms?|targets?|'
-    r'versions?|app|folder)\b))|'
+    '$_platform$_platformItself|'
     '\\b$_platform'
     r'\s+support\b|\bsupport(?:s|ing)?\s+(?:(?:for|the)\s+)*'
-    '$_platform'
-    r'\b',
+    '$_platform$_platformItself',
     caseSensitive: false,
   );
 
