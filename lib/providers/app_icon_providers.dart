@@ -5,8 +5,8 @@ import 'package:fide/models/recent_project_facts.dart';
 import 'package:fide/providers/architecture_selection_providers.dart';
 import 'package:fide/providers/center_view.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/project_settable.dart';
 import 'package:fide/providers/service_providers.dart';
-import 'package:fide/providers/settable.dart';
 import 'package:fide/services/app_icon_inspector.dart';
 import 'package:fide/services/serial_runs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,18 +61,12 @@ final appIconInspectorProvider = Provider<AppIconInspector>(
 
 /// The image the user picked to generate the open project's icons from;
 /// null for the default. Forgotten when the project changes.
-final appIconMasterChoiceProvider = settableProvider<String?>((ref) {
-  ref.watch(currentProjectPathProvider);
-  return null;
-});
+final appIconMasterChoiceProvider = projectSettable<String?>(null);
 
 /// The app icon file picked in the App Icons view, as an absolute path,
 /// whose details the Info tab shows while the view is open; null when
 /// none is. Forgotten when the project changes.
-final appIconSelectionProvider = settableProvider<String?>((ref) {
-  ref.watch(currentProjectPathProvider);
-  return null;
-});
+final appIconSelectionProvider = projectSettable<String?>(null);
 
 /// The file whose details the Info tab shows: the icon picked in the App
 /// Icons view or the file selected in the Architecture view while it is

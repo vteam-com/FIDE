@@ -31,6 +31,21 @@ class IgnoreComment {
     dotAll: true,
   );
 
+  /// A comment skipping checks at the end of a line of Dart, the names
+  /// after the colon.
+  static final RegExp _endingDartLine = RegExp(r'//\s*ignore\s*:(.*)$');
+
+  /// [_endingDartLine]'s twin for a line of YAML.
+  static final RegExp _endingYamlLine = RegExp(r'#\s*ignore\s*:(.*)$');
+
+  /// Whether [line], of Dart unless [inYaml], ends with a comment skipping
+  /// the check named [code], alone or among others parted by commas.
+  static bool skipsLine(String line, String code, {bool inYaml = false}) {
+    final comment = inYaml ? _endingYamlLine : _endingDartLine;
+    final names = comment.firstMatch(line)?.group(1)?.split(_separator);
+    return names?.any((name) => name.trim() == code) ?? false;
+  }
+
   /// The codes suppressed, in the order written.
   final List<String> codes;
 

@@ -158,8 +158,7 @@ class _ReferenceWorker {
         ? const <String, String>{}
         : {filePath: content};
     return _overlaid(edited, () async {
-      final unit = await _resolvedUnit(filePath);
-      if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
+      final unit = await _unitOf(filePath);
       final element = NameLocator.elementAt(unit.unit, offset);
       if (element == null) throw StateError(EditorStrings.noNameToGoTo);
       final place = _declarationOf(element);
@@ -210,8 +209,7 @@ class _ReferenceWorker {
   /// [filePath]: the one it declares or refers to; throws when there is no
   /// name there, or the project doesn't declare it as an outline entry.
   Future<_Target> _targetAtCaret(String filePath, int offset) async {
-    final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
+    final unit = await _unitOf(filePath);
     final element = NameLocator.elementAt(unit.unit, offset);
     if (element == null) throw StateError(EditorStrings.noNameToRenameAt);
     final declared = _declaredOf(element);
@@ -359,8 +357,7 @@ class _ReferenceWorker {
   /// [filePath]; throws when there is none (e.g. unsaved edits moved it),
   /// since no count beats a wrong zero.
   Future<_Target> _targetAt(String filePath, int line, int column) async {
-    final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
+    final unit = await _unitOf(filePath);
     final offset = unit.lineInfo.getOffsetOfLine(line - 1) + column - 1;
     final declaration = NameUses.declarationAt(unit.unit, offset);
     final element = declaration?.declaredFragment?.element;
@@ -469,6 +466,11 @@ class _ReferenceWorker {
     final file = File(path);
     return file.existsSync() ? file.lastModifiedSync() : null;
   }
+
+  /// [path] resolved; throws, saying so, when it can't be.
+  Future<ResolvedUnitResult> _unitOf(String path) async =>
+      await _resolvedUnit(path) ??
+      (throw StateError(EditorStrings.cantAnalyze(path)));
 
   /// [path] resolved, or null when it can't be.
   Future<ResolvedUnitResult?> _resolvedUnit(String path) async {

@@ -2,7 +2,6 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/git_commit.dart';
 import 'package:fide/models/git_commit_file.dart';
-import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/git_remote.dart';
 import 'package:fide/models/git_sync_counts.dart';
 import 'package:fide/services/git_porcelain.dart';
@@ -37,20 +36,15 @@ class GitHistory {
       '--format=',
       '--diff-merges=first-parent',
       '-M',
-      '-z',
     ];
-    final (names, counts) = await (
-      _git.outputOf(path, [...base, '--name-status', hash]),
-      _git.outputOf(path, [...base, '--numstat', hash]),
+    final (names, stats) = await (
+      _git.outputOf(path, [...base, '-z', '--name-status', hash]),
+      _git.numstatOf(path, [...base, hash]),
     ).wait;
-    final stats = GitDiffStats.parseNumstat(
-      counts ?? '',
-      recordSeparator: GitRunner.nul,
-    );
     return [
       for (final MapEntry(key: file, value: status)
           in GitPorcelain.parseNameStatus(names ?? '').entries)
-        GitCommitFile(path: file, status: status, stats: stats[file]),
+        GitCommitFile(path: file, status: status, stats: stats?[file]),
     ];
   }
 

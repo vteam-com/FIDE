@@ -6,6 +6,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/generated_files.dart';
+import 'package:fide/models/ignore_comment.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
@@ -67,9 +68,6 @@ class ParsedSourceFile {
     caseSensitive: false,
   );
 
-  /// A comment skipping analyzers on its line, the names after the colon.
-  static final RegExp _lineIgnore = RegExp(r'//\s*ignore\s*:(.*)$');
-
   /// The analyzer's name in `// ignore:` comments, such as
   /// `fcheck_color_contrast`.
   final String ignoreName;
@@ -117,10 +115,7 @@ class ParsedSourceFile {
   bool hasIgnoreOn(int line) => _ignoredLines.contains(line);
 
   /// Whether [line] has a comment skipping the analyzer.
-  bool _skips(String line) {
-    final names = _lineIgnore.firstMatch(line)?.group(1)?.split(',');
-    return names?.any((name) => name.trim() == ignoreName) ?? false;
-  }
+  bool _skips(String line) => IgnoreComment.skipsLine(line, ignoreName);
 
   /// Whether the comments [lines] start with skip the analyzer.
   bool _startsIgnored(List<String> lines) {

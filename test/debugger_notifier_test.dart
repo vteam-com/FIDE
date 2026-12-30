@@ -18,12 +18,11 @@ import 'package:fide/providers/settable.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/providers/watch_expressions_notifier.dart';
 import 'package:fide/services/debug_session.dart';
-import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'menu_test_support.dart';
 import 'notifier_container.dart';
 import 'widget_test_support.dart';
 
@@ -209,14 +208,11 @@ void main() {
       await pauseApp();
     });
     final (context, ref) = await pumpContext(tester, container: container);
-    final run = NativeMenuBuilder(
-      context: context,
-      ref: ref,
-    ).buildMenus().singleWhere((menu) => menu.label == RunStrings.run);
-    final stepOver = run.menus
-        .whereType<PlatformMenuItemGroup>()
-        .expand((group) => group.members)
-        .singleWhere((item) => item.label == DebugCommand.stepOver.label);
+    final stepOver = menuItems(
+      context,
+      ref,
+      RunStrings.run,
+    ).singleWhere((item) => item.label == DebugCommand.stepOver.label);
 
     await tester.runAsync(() async {
       await container.read(selectedPlatformProvider.notifier).select(other);

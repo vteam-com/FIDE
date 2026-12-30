@@ -5,8 +5,7 @@ import 'package:fide/providers/build_service_providers.dart';
 import 'package:fide/providers/dart_language_server_provider.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_analysis_provider.dart';
-import 'package:fide/providers/project_lifecycle_providers.dart';
-import 'package:fide/providers/settable.dart';
+import 'package:fide/providers/project_settable.dart';
 import 'package:fide/services/project_diagnostics_source.diagnostics_checkpoint.dart';
 import 'package:fide/services/server_dart_analysis.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,19 +13,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// What the last `dart analyze` run of the open project to end had seen
 /// of the Dart language server; null until one ends, and again once the
 /// project's quality is refreshed, so the next run is `dart analyze`'s.
-final dartAnalyzeCheckpointProvider = settableProvider<DiagnosticsCheckpoint?>((
-  ref,
-) {
-  ref.watch(currentProjectPathProvider);
-  return null;
-});
+final dartAnalyzeCheckpointProvider = projectSettable<DiagnosticsCheckpoint?>(
+  null,
+);
 
 /// Which diagnostic codes of the open project `dart fix` fixes, as far as
 /// its dry runs have looked; nothing known again on a project switch.
-final dartFixCodesProvider = settableProvider<DartFixCodes>((ref) {
-  ref.watch(currentProjectPathProvider);
-  return const DartFixCodes();
-});
+final dartFixCodesProvider = projectSettable(const DartFixCodes());
 
 /// The run of the `dart analyze` analysis of the project at
 /// [projectPath], building with [ref]: once `dart analyze` has run, the

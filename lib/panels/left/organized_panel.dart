@@ -316,10 +316,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
                 icon: Icons.data_object,
                 count: classCount,
                 tooltip: EditorStrings.definesItemsExpectedOnePerFile(
-                  classCount.count(
-                    AppStrings.publicClassNoun(AppStrings.classNoun),
-                    plural: AppStrings.publicClassNoun(AppStrings.classesNoun),
-                  ),
+                  _publicClasses(classCount),
                 ),
               ),
         actions: [
@@ -333,6 +330,12 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
       );
     }
   }
+
+  /// [count] public classes, as a file's tooltip and its split tell them.
+  static String _publicClasses(int count) => count.count(
+    AppStrings.publicClassNoun(AppStrings.classNoun),
+    plural: AppStrings.publicClassNoun(AppStrings.classesNoun),
+  );
 
   /// Once confirmed in the blocking dialog, saves the open files, makes
   /// each widget's public State in [node] private and moves every other
@@ -349,10 +352,7 @@ class _OrganizedPanelState extends ConsumerState<OrganizedPanel>
         final confirmed = await task.confirm(
           EditorStrings.splitNodeNameItDeclaresItemsEach(
             node.name,
-            classCount.count(
-              AppStrings.publicClassNoun(AppStrings.classNoun),
-              plural: AppStrings.publicClassNoun(AppStrings.classesNoun),
-            ),
+            _publicClasses(classCount),
           ),
           confirmLabel: EditorStrings.split,
         );

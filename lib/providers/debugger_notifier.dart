@@ -9,6 +9,7 @@ import 'package:fide/models/hot_reload.dart';
 import 'package:fide/providers/breakpoints_notifier.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/follow_app.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/provider_read.dart';
@@ -104,18 +105,12 @@ class DebuggerNotifier extends Notifier<DebugState> {
 
   @override
   DebugState build() {
-    final target = debugTargetProvider(platform);
-    ref.listen(target, (_, uri) => unawaited(_attach(uri)));
+    followApp(ref, debugTargetProvider(platform), _app, _attach);
     ref.listen(
       breakpointsProvider,
       (_, breakpoints) => unawaited(_app.session?.setBreakpoints(breakpoints)),
     );
     ref.listen(watchExpressionsProvider, (_, _) => unawaited(_showWatches()));
-    ref.onDispose(() => unawaited(_app.dispose()));
-    // An app debugged before the debugger was first read
-    if (ref.read(target) case final uri?) {
-      Future.microtask(() => _attach(uri));
-    }
     return const DebugState();
   }
 

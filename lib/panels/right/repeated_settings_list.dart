@@ -6,7 +6,6 @@ import 'package:fide/models/repeated_settings_review.dart';
 import 'package:fide/models/source_fix.dart';
 import 'package:fide/panels/right/analyzer_findings_list.dart';
 import 'package:fide/providers/ai_request.dart';
-import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/code_category_icon.dart';
 import 'package:fide/widgets/fix_action.dart';
@@ -80,11 +79,9 @@ class RepeatedSettingsList
     final (kind, note) = location.isInView
         ? (CodeCategory.views, AnalyzerStrings.inAView)
         : (CodeCategory.widgets, AnalyzerStrings.inAWidget);
-    return FileLocationRow(
+    return placeRow(
+      location.location,
       name: location.className ?? p.basename(location.location.path),
-      path: p.join(projectPath, location.location.path),
-      line: location.location.line,
-      rootPath: projectPath,
       icon: kind.icon,
       note: note,
     );

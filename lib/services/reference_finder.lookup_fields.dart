@@ -40,8 +40,7 @@ extension _LookupFields on _ReferenceWorker {
     int offset,
     Map<String, Future<LookupField>> found,
   ) async {
-    final unit = await _resolvedUnit(filePath);
-    if (unit == null) throw StateError(EditorStrings.cantAnalyze(filePath));
+    final unit = await _unitOf(filePath);
     final argument = _argumentAt(unit.unit, offset);
     final field = _fieldFilledBy(argument);
     if (field == null) {

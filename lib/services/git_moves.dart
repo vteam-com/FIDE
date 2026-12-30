@@ -90,18 +90,14 @@ class GitMoves {
       _wholeRepository,
     ], environment: environment);
     if (added == null) return const {};
-    final output = await _git.outputOf(path, [
+    final paired = await _git.numstatOf(path, [
       DataKeys.diff,
       ...base,
       '-M',
-      '--numstat',
-      '-z',
     ], environment: environment);
     return {
-      for (final MapEntry(key: file, value: stats) in GitDiffStats.parseNumstat(
-        output ?? '',
-        recordSeparator: GitRunner.nul,
-      ).entries)
+      for (final MapEntry(key: file, value: stats)
+          in (paired ?? const <String, GitDiffStats>{}).entries)
         if (stats.movedFrom != null) file: stats,
     };
   }

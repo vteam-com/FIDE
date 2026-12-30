@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/widgets/file_icon_utils.dart';
+import 'package:fide/widgets/header_actions.dart';
 import 'package:fide/widgets/hover_fill.dart';
 import 'package:fide/widgets/more_menu_button.dart';
 import 'package:fide/widgets/optional_tooltip.dart';
@@ -225,13 +226,8 @@ class TreeRow extends StatelessWidget {
   }
 
   /// [children] side by side, null when there are none.
-  static Widget? _inRow(List<Widget> children) => children.isEmpty
-      ? null
-      : Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.tiny,
-          children: children,
-        );
+  static Widget? _inRow(List<Widget> children) =>
+      children.isEmpty ? null : HeaderActions(children: children);
 
   /// Where the entry at [path] moved from, said for the tooltip: renamed
   /// in its folder, or moved from another; null when it didn't move.

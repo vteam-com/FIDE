@@ -7,6 +7,7 @@ import 'package:fide/models/inspector_tree.dart';
 import 'package:fide/models/set_toggle.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/editor_navigation.dart';
+import 'package:fide/providers/follow_app.dart';
 import 'package:fide/providers/panel_actions.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/providers/ui_state_providers.dart';
@@ -78,14 +79,8 @@ class WidgetInspectorNotifier extends Notifier<InspectorState> {
 
   @override
   InspectorState build() {
-    final target = debugTargetProvider(platform);
-    ref.listen(target, (_, uri) => unawaited(_attach(uri)));
+    followApp(ref, debugTargetProvider(platform), _app, _attach);
     ref.listen(editorCursorLineProvider, (_, _) => unawaited(_followCaret()));
-    ref.onDispose(() => unawaited(_app.dispose()));
-    // An app debugged before the inspector was first read
-    if (ref.read(target) case final uri?) {
-      Future.microtask(() => _attach(uri));
-    }
     return const InspectorState();
   }
 

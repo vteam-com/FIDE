@@ -1,7 +1,9 @@
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:fide/models/outline_kind.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/debugger_notifier.dart';
+import 'package:fide/widgets/outline_kind_style.dart';
 import 'package:fide/widgets/tree_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +29,7 @@ class DebugCallStack extends ConsumerWidget {
       children: [
         for (final (index, frame) in debug.frames.indexed)
           TreeRow(
-            icon: const Icon(Icons.functions),
+            icon: Icon(OutlineKind.function.icon),
             name: frame.name,
             nameStyle: AppTextStyle.code,
             path: frame.location?.path,

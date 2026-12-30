@@ -95,17 +95,8 @@ class GitDiffStatsReader {
     ]);
     final untrackedPaths = GitRunner.records(untracked);
     for (final base in _headBases) {
-      final output = await _git.outputOf(root, [
-        DataKeys.diff,
-        ...base,
-        '--numstat',
-        '-z',
-      ]);
-      if (output == null) continue;
-      final stats = GitDiffStats.parseNumstat(
-        output,
-        recordSeparator: GitRunner.nul,
-      );
+      final stats = await _git.numstatOf(root, [DataKeys.diff, ...base]);
+      if (stats == null) continue;
       // A file moved without git: deleted at one path, untracked at another
       if (untrackedPaths.isNotEmpty && stats.values.any((s) => s.mayBeGone)) {
         stats.addAll(await _moves.movesIn(root, base: base));
@@ -141,22 +132,11 @@ class GitDiffStatsReader {
     isNewFile: true,
   );
 
-  /// Parses `git diff --numstat` of the index ([cached]) or the working
-  /// copy into line counts per file, a rename's at its new path; empty
-  /// when git fails.
+  /// The line counts per file of the index ([cached]) or the working copy,
+  /// a rename's at its new path; empty when git fails.
   Future<Map<String, GitDiffStats>> _numstat(
     String path, {
     required bool cached,
-  }) async {
-    final output = await _git.outputOf(path, [
-      DataKeys.diff,
-      if (cached) '--cached',
-      '--numstat',
-      '-z',
-    ]);
-    return GitDiffStats.parseNumstat(
-      output ?? '',
-      recordSeparator: GitRunner.nul,
-    );
-  }
+  }) async =>
+      await _git.numstatOf(path, [DataKeys.diff, if (cached) '--cached']) ?? {};
 }

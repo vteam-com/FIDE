@@ -4,9 +4,7 @@ import 'dart:isolate';
 import 'package:analyzer/source/line_info.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/text_case.dart';
-import 'package:fide/services/external_names.dart';
 import 'package:fide/services/file_content_reader.dart';
-import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/spelling_analyzer.dart';
 import 'package:fide/services/spelling_checker.dart';
 
@@ -51,10 +49,7 @@ class SpellingFixer {
             when text.toLowerCase().contains(lowercase))
           path: text,
     };
-    final external = ExternalNames.of(
-      contents,
-      ownPackage: ProjectConfigReader.packageNameIn(projectPath),
-    );
+    final external = SpellingAnalyzer.externalNames(projectPath, contents);
     final changed = <String, String>{};
     for (final MapEntry(key: path, value: text) in contents.entries) {
       final skipped = SpellingAnalyzer.skippedLines(path, text);

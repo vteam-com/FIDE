@@ -13,6 +13,7 @@ import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quality_issue_index.dart';
 import 'package:fide/models/quality_issues.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/spelling_report.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/untranslated_locales.dart';
@@ -249,6 +250,14 @@ final qualityIssueIndexProvider = Provider<QualityIssueIndex>((ref) {
   final issues = ref.watch(qualityIssuesProvider);
   return issues == null ? QualityIssueIndex.empty : QualityIssueIndex(issues);
 });
+
+/// The issues found at [place], its path absolute, each holding only its
+/// findings there: a lookup in [qualityIssueIndexProvider], heard of again
+/// only once they change.
+ProviderListenable<List<QualityIssue>> issuesAtPlace(SourceLocation place) =>
+    qualityIssueIndexProvider.select(
+      (index) => index.issuesAt(place.path, place.line),
+    );
 
 /// The open project's hardcoded-string and localization issues, or null
 /// until the overview is analyzed.

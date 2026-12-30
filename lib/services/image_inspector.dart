@@ -232,12 +232,10 @@ class ImageInspector {
       sum[_blue] += b;
       visible++;
     }
-    final keys = counts.keys.toList()
-      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
     return (
       transparentShare: total == 0 ? 0 : transparent / total,
       dominant: [
-        for (final key in keys.take(maxDominantColors))
+        for (final key in _commonest(counts))
           (
             argb: _argb([
               for (final channel in sums[key]!) channel ~/ counts[key]!,
@@ -247,6 +245,12 @@ class ImageInspector {
       ],
     );
   }
+
+  /// The [maxDominantColors] colors [counts] counts most, the commonest
+  /// first.
+  static Iterable<int> _commonest(Map<int, int> counts) =>
+      (counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!)))
+          .take(maxDominantColors);
 
   /// The opaque color of red, green and blue [channels].
   static int _argb(List<int> channels) => WcagColor.fromChannels(
@@ -316,8 +320,6 @@ class ImageInspector {
       counts.update(argb, (count) => count + 1, ifAbsent: () => 1);
     }
     final total = counts.values.fold(0, (sum, count) => sum + count);
-    final colors = counts.keys.toList()
-      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
     return ImageDetails(
       format: 'SVG',
       fileBytes: length,
@@ -325,7 +327,7 @@ class ImageInspector {
       width: size.width?.round(),
       height: size.height?.round(),
       dominantColors: [
-        for (final argb in colors.take(maxDominantColors))
+        for (final argb in _commonest(counts))
           (argb: argb, share: counts[argb]! / total),
       ],
       formatDetails: {

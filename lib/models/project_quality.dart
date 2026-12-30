@@ -50,7 +50,7 @@ class ProjectQuality {
     final first = issues.firstOrNull;
     final others = issues.length - 1;
     return [
-      QualityStrings.qualityScore(score),
+      QualityStrings.qualityScore(score.percent),
       if (first != null)
         others > 0
             ? QualityStrings.firstLabelLocalizedMore(

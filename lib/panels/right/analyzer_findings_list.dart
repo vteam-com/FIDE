@@ -5,9 +5,11 @@ import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_fix.dart';
+import 'package:fide/models/source_location.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/analyzer_fix_controller.dart';
 import 'package:fide/providers/ui_state_providers.dart';
+import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/lazy_row_reveal.dart';
 import 'package:fide/widgets/message_box.dart';
@@ -134,6 +136,23 @@ abstract class AnalyzerFindingsList<K, T> extends ConsumerWidget {
     T finding, {
     required Object? running,
   });
+
+  /// The row of [place], its path project-relative, called [name], opening
+  /// it in the editor beside the review: a card's place in the code, with
+  /// [icon] and [note] as [FileLocationRow] shows them.
+  Widget placeRow(
+    SourceLocation place, {
+    required String name,
+    IconData? icon,
+    String? note,
+  }) => FileLocationRow(
+    name: name,
+    path: ProjectPaths(projectPath).absoluteOf(place.path),
+    line: place.line,
+    rootPath: projectPath,
+    icon: icon,
+    note: note,
+  );
 
   /// Makes [fix]'s edits, after asking the name of the widget it extracts
   /// when it does, in a prompt titled [title] with its field labeled

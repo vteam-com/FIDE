@@ -1,7 +1,7 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/quality_issue.dart';
-import 'package:fide/providers/project_lifecycle_providers.dart';
+import 'package:fide/providers/project_settable.dart';
 import 'package:fide/providers/settable.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -75,7 +75,4 @@ typedef CenterViewFile = ({CenterView view, String path});
 
 /// The file opened in the editor from a center view; null when the editor
 /// shows anything else. Forgotten when the project changes.
-final centerViewOpenedFileProvider = settableProvider<CenterViewFile?>((ref) {
-  ref.watch(currentProjectPathProvider);
-  return null;
-});
+final centerViewOpenedFileProvider = projectSettable<CenterViewFile?>(null);

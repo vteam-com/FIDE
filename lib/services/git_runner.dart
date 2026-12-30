@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/git_diff_stats.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/tool_version.dart';
 import 'package:fide/services/git_porcelain.dart';
@@ -96,6 +97,25 @@ class GitRunner {
     workingDirectory: directory,
     environment: environment,
   );
+
+  /// The line counts per file, a rename's at its new path, of what `git`
+  /// with [command], a `diff` or a `show`, tells in [directory], with
+  /// [environment] set as [outputOf] sets it; null when git fails or can't
+  /// run.
+  Future<Map<String, GitDiffStats>?> numstatOf(
+    String directory,
+    List<String> command, {
+    Map<String, String> environment = const {},
+  }) async {
+    final output = await outputOf(directory, [
+      ...command,
+      '--numstat',
+      '-z',
+    ], environment: environment);
+    return output == null
+        ? null
+        : GitDiffStats.parseNumstat(output, recordSeparator: nul);
+  }
 
   /// Paths, relative to [directory], of the files under it that a clone
   /// of its repository carries, or would once they are committed: the

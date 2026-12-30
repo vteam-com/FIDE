@@ -75,38 +75,28 @@ class AppIconFixController extends Notifier<Set<String>> {
     var source = masterPath;
     if (fixMaster) {
       task?.report(QualityStrings.rewritingTheMasterImage);
-      try {
+      await _attempt(failures, QualityStrings.masterImageError, () async {
         source = await _fixer.fixMaster(masterPath);
         written.add(source);
         _masterChoice.set(source);
-      } on AppIconFixException catch (e) {
-        failures.add(
-          QualityStrings.masterImageError(ReadableError.describe(e)),
-        );
-      } on IOException catch (e) {
-        _logger.warning('Master image not rewritten: $e');
-        failures.add(
-          QualityStrings.masterImageError(ReadableError.describe(e)),
-        );
-      }
+      });
       _update({...state}..remove(masterId));
     }
     for (final platform in platforms) {
       if (task?.isCancelled ?? false) break;
       task?.report(QualityStrings.writingThePlatformLabelIcons(platform.label));
-      try {
-        final files = await _fixer.fix(
-          projectPath,
-          fcheck.AppIconPlatform.values.byName(platform.id),
-          source,
-        );
-        written.addAll([for (final path in files) p.join(projectPath, path)]);
-      } on AppIconFixException catch (e) {
-        failures.add('${platform.label}: ${ReadableError.describe(e)}');
-      } on IOException catch (e) {
-        _logger.warning('${platform.label} icons not written: $e');
-        failures.add('${platform.label}: ${ReadableError.describe(e)}');
-      }
+      await _attempt(
+        failures,
+        (error) => '${platform.label}: $error',
+        () async {
+          final files = await _fixer.fix(
+            projectPath,
+            fcheck.AppIconPlatform.values.byName(platform.id),
+            source,
+          );
+          written.addAll([for (final path in files) p.join(projectPath, path)]);
+        },
+      );
       _update({...state}..remove(platform.id));
     }
     // The previews show files rewritten in place
@@ -121,6 +111,23 @@ class AppIconFixController extends Notifier<Set<String>> {
             ),
           )
         : ActionOutcome.failure(failures.join('\n'));
+  }
+
+  /// Runs [write], adding why it failed to [failures], worded by
+  /// [failureOf], when the icons can't be made or written.
+  static Future<void> _attempt(
+    List<String> failures,
+    String Function(String error) failureOf,
+    Future<void> Function() write,
+  ) async {
+    try {
+      await write();
+    } on AppIconFixException catch (e) {
+      failures.add(failureOf(ReadableError.describe(e)));
+    } on IOException catch (e) {
+      _logger.warning('Icons not written: ${failureOf('$e')}');
+      failures.add(failureOf(ReadableError.describe(e)));
+    }
   }
 
   /// Replaces the state with [fixing], unless the controller was disposed

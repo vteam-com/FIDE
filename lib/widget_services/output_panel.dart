@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/bottom_view.dart';
 import 'package:fide/models/file_location.dart';
 import 'package:fide/models/output_entries.dart';
 import 'package:fide/models/output_filter.dart';
@@ -261,7 +262,7 @@ class _OutputPanelState extends ConsumerState<OutputPanel> {
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.tiny,
         children: [
-          Icon(filter.severity?.tone?.icon ?? Icons.notes),
+          Icon(filter.severity?.tone?.icon ?? BottomView.output.icon),
           Text('${countOf(filter)}'),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart';
+import 'package:fide/models/dead_code_plan.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/flutter_sdk.dart';
@@ -14,6 +15,11 @@ import 'test_files.dart';
 
 void main() {
   late Directory project;
+
+  /// What removing the dead code of [project], analyzed as it is now, would
+  /// change.
+  Future<DeadCodePlan> planOf() =>
+      DeadCodeRemover.plan(project.path, AnalyzeFolder(project).analyze());
 
   setUp(() {
     project = tempDir('fide_dead_code_');
@@ -57,10 +63,7 @@ class Gone {
   test('deletes the dead files with the tests testing only them, removes '
       'the declarations nothing names, keeps the effect of an unused '
       "variable's value, and leaves what a test names", () async {
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     expect(
       plan.deleted.map((path) => p.relative(path, from: project.path)),
@@ -95,10 +98,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     final edited = plan.edited.values.single;
     expect(edited, isNot(contains('cached value')));
@@ -115,10 +115,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     expect(
       plan.edited.values.single,
@@ -139,10 +136,7 @@ void used() {
 }
 ''');
 
-      final plan = await DeadCodeRemover.plan(
-        project.path,
-        AnalyzeFolder(project).analyze(),
-      );
+      final plan = await planOf();
 
       expect(
         plan.edited.values.single,
@@ -164,10 +158,7 @@ void used() {
 }
 ''');
 
-      final plan = await DeadCodeRemover.plan(
-        project.path,
-        AnalyzeFolder(project).analyze(),
-      );
+      final plan = await planOf();
 
       final edited = plan.edited.values.single;
       expect(edited, contains('  max(1, 2);\n'));
@@ -188,10 +179,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     final edited = plan.edited.values.single;
     expect(
@@ -219,10 +207,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     expect(
       plan.edited.values.single,
@@ -246,10 +231,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     expect(
       plan.edited.values.single,
@@ -269,10 +251,7 @@ void used() {
 }
 ''');
 
-      final plan = await DeadCodeRemover.plan(
-        project.path,
-        AnalyzeFolder(project).analyze(),
-      );
+      final plan = await planOf();
 
       final edited = plan.edited.values.single;
       expect(edited, contains('/* explains\n     the value */'));
@@ -293,10 +272,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     expect(
       plan.edited.values.single,
@@ -314,10 +290,7 @@ class _Dead {}
 void used() => print('used');
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     final edited = plan.edited.values.single;
     expect(edited, startsWith('// ignore: fcheck_one_class_per_file\n'));
@@ -337,10 +310,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     expect(
       plan.edited.values.single,
@@ -361,10 +331,7 @@ void used() {
 }
 ''');
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     final edited = plan.edited.values.single;
     expect(edited, isNot(contains('legacy')));
@@ -390,10 +357,7 @@ int wrapped() => target.wrapped();
       'void main() {\n  used();\n  kept();\n}\n',
     );
 
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     expect(plan.kept, isEmpty);
     expect(
@@ -436,10 +400,7 @@ int neverCalled() => max(1, 2);
         FlutterSdk.dartOnPath,
       ),
     );
-    final plan = await DeadCodeRemover.plan(
-      project.path,
-      AnalyzeFolder(project).analyze(),
-    );
+    final plan = await planOf();
 
     final changed = await remover.apply(plan);
 

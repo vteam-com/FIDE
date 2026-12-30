@@ -275,10 +275,9 @@ void main() {
 
     setUp(() => marker = p.join(temp().path, 'relaunched'));
 
-    test('macOS swaps the bundle once FIDE has ended, then opens it', () async {
-      write('Applications/FIDE.app/version', 'old');
-      write('staging/unpacked/FIDE.app/version', 'new');
-      final runner = ScriptedProcessRunner();
+    /// Starts, through [runner], the replacer of the installed FIDE.app by
+    /// the staged one, FIDE having ended; returns its updater.
+    Future<MacAppUpdater> startMacReplacer(ProcessRunner runner) async {
       final mac = MacAppUpdater(
         _buildServer,
         runner,
@@ -288,11 +287,18 @@ void main() {
         ),
         processId: await _endedProcessId(),
       );
-
       await mac.startReplacer(
         p.join(temp().path, 'staging/unpacked/FIDE.app'),
         p.join(temp().path, 'staging'),
       );
+      return mac;
+    }
+
+    test('macOS swaps the bundle once FIDE has ended, then opens it', () async {
+      write('Applications/FIDE.app/version', 'old');
+      write('staging/unpacked/FIDE.app/version', 'new');
+      final runner = ScriptedProcessRunner();
+      final mac = await startMacReplacer(runner);
       expect(runner.started.single.skip(8), ['open', mac.installPath]);
       await _runReplacer(runner.started.single, marker);
 
@@ -307,20 +313,7 @@ void main() {
         write('Applications/FIDE.app/version', 'old');
         write('staging/archive', '');
         final runner = ScriptedProcessRunner();
-        final mac = MacAppUpdater(
-          _buildServer,
-          runner,
-          executable: p.join(
-            temp().path,
-            'Applications/FIDE.app/Contents/MacOS/FIDE',
-          ),
-          processId: await _endedProcessId(),
-        );
-
-        await mac.startReplacer(
-          p.join(temp().path, 'staging/unpacked/FIDE.app'),
-          p.join(temp().path, 'staging'),
-        );
+        await startMacReplacer(runner);
         await _runReplacer(runner.started.single, marker);
 
         expect(read('Applications/FIDE.app/version'), 'old');

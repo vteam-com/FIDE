@@ -149,8 +149,8 @@ class TestStrings {
   /// The `Coverage not measured` text.
   static const String coverageNotMeasured = 'Coverage not measured';
 
-  /// The `Coverage {percent}%` text, given its values.
-  static String coveragePercent(int percent) => 'Coverage $percent%';
+  /// The `Coverage {percent}` text, given its values.
+  static String coveragePercent(String percent) => 'Coverage $percent';
 
   /// Tells a test was written running [ran] of the [asked] lines no test
   /// ran.

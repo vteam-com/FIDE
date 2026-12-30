@@ -34,15 +34,16 @@ class CoverageGap {
     final parts = <String>[];
     var start = lines.first;
     var end = start;
+    String range() => start == end ? '$start' : '$start-$end';
     for (final line in lines.skip(1)) {
       if (line == end + 1) {
         end = line;
         continue;
       }
-      parts.add(start == end ? '$start' : '$start-$end');
+      parts.add(range());
       start = end = line;
     }
-    parts.add(start == end ? '$start' : '$start-$end');
+    parts.add(range());
     return parts.join(', ');
   }
 }

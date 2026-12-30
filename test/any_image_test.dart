@@ -6,12 +6,12 @@ import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/widgets/any_image.dart';
 import 'package:fide/widgets/fpaint_image.dart';
 import 'package:fide/widgets/pixel_image.dart';
-import 'package:fide/widgets/pixel_raw_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
 import 'ora_test_support.dart';
+import 'pixel_image_test_support.dart';
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
@@ -26,21 +26,6 @@ void main() {
   final folder = useTempDir('fide_any_image_');
   final red = img.ColorRgba8(255, 0, 0, 255);
   final blue = img.ColorRgba8(0, 0, 255, 255);
-
-  /// The first pixel drawn, as RGBA bytes; null while nothing is.
-  Future<List<int>?> firstPixel(WidgetTester tester) async {
-    final drawn = find.byType(PixelRawImage);
-    if (drawn.evaluate().isEmpty) return null;
-    final image = tester.widget<PixelRawImage>(drawn).image;
-    if (image == null) return null;
-    final data = await tester.runAsync(image.toByteData);
-    return data!.buffer.asUint8List(0, 4).toList();
-  }
-
-  /// Whether an image is drawn.
-  bool isDrawn(WidgetTester tester) =>
-      find.byType(PixelRawImage).evaluate().isNotEmpty &&
-      tester.widget<PixelRawImage>(find.byType(PixelRawImage)).image != null;
 
   /// What loads the image shown.
   ImageProvider providerOf(WidgetTester tester) =>

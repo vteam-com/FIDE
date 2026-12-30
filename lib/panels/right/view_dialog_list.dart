@@ -2,10 +2,8 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/analyzer_review.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/locale_number.dart';
-import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/panels/right/analyzer_findings_list.dart';
-import 'package:fide/widget_services/file_location_row.dart';
 import 'package:fide/widgets/action_card.dart';
 import 'package:fide/widgets/fix_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,11 +59,9 @@ class ViewDialogList extends AnalyzerFindingsList<CodeCategory, ViewDialog> {
       isRunning: running != null,
       noFix: dialog.noFix,
       details: [
-        FileLocationRow(
+        placeRow(
+          dialog.location,
           name: dialog.owner ?? p.posix.basename(dialog.location.path),
-          path: ProjectPaths(projectPath).absoluteOf(dialog.location.path),
-          line: dialog.location.line,
-          rootPath: projectPath,
         ),
       ],
     );

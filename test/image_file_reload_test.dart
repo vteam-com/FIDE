@@ -6,11 +6,12 @@ import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/services/image_inspector.dart';
 import 'package:fide/widget_services/ico_frame_image.dart';
 import 'package:fide/widgets/app_icon_image.dart';
-import 'package:fide/widgets/pixel_raw_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
+import 'pixel_image_test_support.dart';
+import 'test_files.dart';
 import 'widget_test_support.dart';
 
 /// The side of the images shown, in pixels.
@@ -40,29 +41,13 @@ class _FakeInspector extends ImageInspector {
 }
 
 void main() {
-  /// The first pixel drawn, as RGBA bytes; null while nothing is.
-  Future<List<int>?> firstPixel(WidgetTester tester) async {
-    final drawn = find.byType(PixelRawImage);
-    if (drawn.evaluate().isEmpty) return null;
-    final image = tester.widget<PixelRawImage>(drawn).image;
-    if (image == null) return null;
-    final data = await tester.runAsync(image.toByteData);
-    return data!.buffer.asUint8List(0, 4);
-  }
-
-  /// Whether an image is drawn.
-  bool isDrawn(WidgetTester tester) =>
-      find.byType(PixelRawImage).evaluate().isNotEmpty &&
-      tester.widget<PixelRawImage>(find.byType(PixelRawImage)).image != null;
-
   const red = [_full, 0, 0, _full];
   const blue = [0, 0, _full, _full];
 
   testWidgets('an icon rewritten in place shows its new pixels', (
     tester,
   ) async {
-    final folder = Directory.systemTemp.createTempSync('fide_icon');
-    addTearDown(() => folder.deleteSync(recursive: true));
+    final folder = tempDir('fide_icon');
     final file = File('${folder.path}/icon.png')
       ..writeAsBytesSync(_png(isRed: true));
     final container = await pumpApp(

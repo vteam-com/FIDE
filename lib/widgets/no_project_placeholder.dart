@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/constants.dart';
 import 'package:fide/providers/project_lifecycle_providers.dart';
 import 'package:fide/widgets/empty_state.dart';
 import 'package:fide/widgets/loading_placeholder.dart';
@@ -22,7 +23,7 @@ class NoProjectPlaceholder extends ConsumerWidget {
     }
     return const EmptyState(
       message: AppStrings.noProjectIsOpen,
-      icon: Icons.folder_open,
+      icon: AppIcon.openProject,
     );
   }
 }

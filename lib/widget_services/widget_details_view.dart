@@ -47,11 +47,7 @@ class WidgetDetailsView extends ConsumerWidget {
             column: location.column,
             rootPath: ref.watch(currentProjectPathProvider) ?? '',
           ),
-          for (final issue in ref.watch(
-            qualityIssueIndexProvider.select(
-              (index) => index.issuesAt(location.path, location.line),
-            ),
-          ))
+          for (final issue in ref.watch(issuesAtPlace(location)))
             IssueRow(issue),
         ],
         if (details == null)

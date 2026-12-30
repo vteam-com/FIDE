@@ -241,32 +241,26 @@ class FileSystemWatcher {
 
   /// Stop watching a directory and all its subdirectories
   void _stopWatchingDirectory(String directoryPath) {
-    // Cancel this directory's watcher
-    final subscription = _watchers.remove(directoryPath);
-    subscription?.cancel();
-
-    _watchedDirectories.remove(directoryPath);
+    _unwatch(directoryPath);
 
     // Cancel watchers for all subdirectories
     final subDirsToRemove = _watchers.keys
         .where((watchedPath) => p.isWithin(directoryPath, watchedPath))
         .toList();
 
-    for (final subDir in subDirsToRemove) {
-      final subSubscription = _watchers.remove(subDir);
-      subSubscription?.cancel();
-      _watchedDirectories.remove(subDir);
-    }
+    subDirsToRemove.forEach(_unwatch);
+  }
+
+  /// Cancels the watcher of the one directory at [directoryPath], if any.
+  void _unwatch(String directoryPath) {
+    _watchers.remove(directoryPath)?.cancel();
+    _watchedDirectories.remove(directoryPath);
   }
 
   /// Handle watcher errors
   void _handleWatchError(Object error, String directoryPath) {
     _logger.severe('Watcher error for $directoryPath: $error');
-
-    // Remove the failed watcher
-    final subscription = _watchers.remove(directoryPath);
-    subscription?.cancel();
-    _watchedDirectories.remove(directoryPath);
+    _unwatch(directoryPath);
   }
 
   /// Add a new directory to watch (when a new directory is created)

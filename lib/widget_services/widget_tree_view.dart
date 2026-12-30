@@ -162,11 +162,7 @@ class _WidgetRow extends ConsumerWidget {
     final location = node.location;
     final issues = location == null
         ? const []
-        : ref.watch(
-            qualityIssueIndexProvider.select(
-              (index) => index.issuesAt(location.path, location.line),
-            ),
-          );
+        : ref.watch(issuesAtPlace(location));
     final tone = StatusTone.mostSerious(issues.map((issue) => issue.tone));
     final text = node.text;
     return TreeRow(

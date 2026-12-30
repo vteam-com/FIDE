@@ -2,6 +2,7 @@ import 'package:code_forge/code_forge.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/file_coverage.dart';
+import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/panels/center/editor/gutter_marks.dart';
 import 'package:fide/widgets/status_tone_style.dart';
@@ -90,7 +91,7 @@ class EditorCoverage {
               : coverage.lineHits.values.any((hits) => hits == 0)
               ? StatusTone.error
               : StatusTone.warning,
-          label: TestStrings.coveragePercent(coverage.percent),
+          label: TestStrings.coveragePercent(coverage.percent.percent),
         ),
       };
 }

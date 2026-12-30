@@ -5,6 +5,7 @@ import 'package:fide/models/dart_package_config.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_package.dart';
 import 'package:fide/models/dead_package_report.dart';
+import 'package:fide/models/ignore_comment.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/yaml_map.dart';
@@ -65,10 +66,6 @@ class DeadPackageAnalyzer {
     'intl',
   };
 
-  /// A comment skipping analyzers on a YAML line, the names after the
-  /// colon.
-  static final RegExp _lineIgnore = RegExp(r'#\s*ignore\s*:(.*)$');
-
   /// Reads the project at [projectPath]; synchronous, so run it off the
   /// UI thread. No package is judged without pubspec.yaml or before `pub
   /// get` wrote the package config.
@@ -87,7 +84,10 @@ class DeadPackageAnalyzer {
     final lines = yaml.split('\n');
     DeadPackage? deadOf(String name, {required bool isDev}) {
       final line = pubspec.dependencyLines[name] ?? 1;
-      if (used.contains(name) || _skips(lines[line - 1])) return null;
+      if (used.contains(name) ||
+          IgnoreComment.skipsLine(lines[line - 1], ignoreName, inYaml: true)) {
+        return null;
+      }
       final traits = _traitsOf(config, name);
       if (traits == null || _worksUnimported(traits, config, name)) {
         return null;
@@ -201,11 +201,5 @@ class DeadPackageAnalyzer {
     );
     return yaml != null &&
         (yamlMapOf(yaml)?.containsKey(_buildersKey) ?? false);
-  }
-
-  /// Whether the pubspec.yaml [line] has a comment skipping the analyzer.
-  static bool _skips(String line) {
-    final names = _lineIgnore.firstMatch(line)?.group(1)?.split(',');
-    return names?.any((name) => name.trim() == ignoreName) ?? false;
   }
 }

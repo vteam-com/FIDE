@@ -79,13 +79,14 @@ class WidgetTestGenerator {
     final skipped = <PreviewSkip>[];
     for (final widget in scan.widgets) {
       if (content.contains("'${_testName(widget.name)}'")) continue;
-      final sampler = PreviewSampler(resolver, target: path);
-      final call = sampler.build(widget);
-      if (call == null) {
-        skipped.add((widget: widget.name, type: sampler.missing ?? ''));
-        continue;
-      }
-      sampled.addAll(sampler.imports);
+      final call = PreviewGenerator.callOf(
+        widget,
+        path,
+        resolver,
+        imports: sampled,
+        skipped: skipped,
+      );
+      if (call == null) continue;
       added.add(widget.name);
       tests.add(_testOf(widget, scoped ? '$_scopesName($call)' : call));
     }

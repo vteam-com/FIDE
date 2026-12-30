@@ -77,6 +77,13 @@ void main() {
     return container;
   }
 
+  /// Pumps the tab as [pump] does, then shows its Tests view.
+  Future<void> pumpTestsView(WidgetTester tester, _FakeTestRunner tests) async {
+    await pump(tester, tests);
+    await tester.tap(find.text('Tests'));
+    await tester.pumpAndSettle();
+  }
+
   /// Runs the action whose button is labeled [label].
   Future<void> run(WidgetTester tester, String label) async {
     await tester.tap(find.text(label).hitTestable().first);
@@ -129,9 +136,7 @@ void main() {
   testWidgets('Tests lists the runs, Run All Tests running every test with '
       'coverage and telling how it went', (tester) async {
     final tests = _FakeTestRunner();
-    await pump(tester, tests);
-    await tester.tap(find.text('Tests'));
-    await tester.pumpAndSettle();
+    await pumpTestsView(tester, tests);
 
     expect(find.text('Run All Tests'), findsOneWidget);
     expect(find.text('Unit Tests'), findsOneWidget);
@@ -150,9 +155,7 @@ void main() {
     tester,
   ) async {
     final tests = _FakeTestRunner();
-    await pump(tester, tests);
-    await tester.tap(find.text('Tests'));
-    await tester.pumpAndSettle();
+    await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.unitTests);
     expect(tests.selection?.call(suite), [unitTest]);
@@ -166,9 +169,7 @@ void main() {
   testWidgets('Run Affected Tests runs what the changes reach, saying none '
       'failed', (tester) async {
     final tests = _FakeTestRunner();
-    await pump(tester, tests);
-    await tester.tap(find.text('Tests'));
-    await tester.pumpAndSettle();
+    await pumpTestsView(tester, tests);
 
     await run(tester, 'Run Affected Tests');
 
@@ -181,9 +182,7 @@ void main() {
 
   testWidgets('a failed run says some tests failed', (tester) async {
     final tests = _FakeTestRunner(exitCode: 1);
-    await pump(tester, tests);
-    await tester.tap(find.text('Tests'));
-    await tester.pumpAndSettle();
+    await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.unitTests);
 
@@ -196,9 +195,7 @@ void main() {
     tester,
   ) async {
     final tests = _FakeTestRunner();
-    await pump(tester, tests);
-    await tester.tap(find.text('Tests'));
-    await tester.pumpAndSettle();
+    await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.validateTests);
 
@@ -212,9 +209,7 @@ void main() {
     tester,
   ) async {
     final tests = _FakeTestRunner(exitCode: TestRunner.noTestsExitCode);
-    await pump(tester, tests);
-    await tester.tap(find.text('Tests'));
-    await tester.pumpAndSettle();
+    await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.validateTests);
 

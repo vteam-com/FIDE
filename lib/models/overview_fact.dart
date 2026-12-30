@@ -1,3 +1,4 @@
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/overview_measure_kind.dart';
 
@@ -8,16 +9,17 @@ class OverviewFact {
   const OverviewFact(this.value, this.label, {this.review});
 
   /// The fact of [count] [noun]s, the noun agreeing with the count:
-  /// `1` `Dart file`, `796` `Dart files`.
+  /// `1` `Dart file`, `796` `Dart files`; its place alone, with nothing to
+  /// [review], while [count] is still to come, null.
   OverviewFact.counted(
-    int count,
+    int? count,
     String noun, {
     String? plural,
     OverviewMeasureKind? review,
   }) : this(
-         count.localized,
-         count.choose(noun, plural ?? '${noun}s'),
-         review: review,
+         count?.localized ?? AppStrings.pendingValue,
+         (count ?? 0).choose(noun, plural ?? '${noun}s'),
+         review: count == null ? null : review,
        );
 
   /// What [value] counts, such as `lines`.

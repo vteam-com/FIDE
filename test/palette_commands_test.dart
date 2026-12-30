@@ -8,13 +8,13 @@ import 'package:fide/providers/test_view_notifier.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/test_runner.dart';
-import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:fide/widget_services/palette_commands.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'menu_test_support.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -22,11 +22,7 @@ void main() {
 
   /// What the palette offers from [context] and [ref].
   List<PaletteCommand> commandsOf(BuildContext context, WidgetRef ref) =>
-      paletteCommands(
-        context,
-        ref,
-        menus: NativeMenuBuilder(context: context, ref: ref).buildMenus(),
-      );
+      paletteCommands(context, ref, menus: nativeMenus(context, ref));
 
   testWidgets('offers the menus\' enabled commands without a project, not the '
       'palette itself', (tester) async {

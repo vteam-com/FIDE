@@ -6,11 +6,11 @@ import 'package:fide/providers/right_panel_tab.dart';
 import 'package:fide/providers/side_panel.dart';
 import 'package:fide/providers/ui_state_providers.dart';
 import 'package:fide/widget_services/app_command.dart';
-import 'package:fide/widget_services/native_menu_builder.dart';
 import 'package:fide/widgets/icon_menu_row.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'menu_test_support.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -19,7 +19,7 @@ void main() {
     'groups',
     (tester) async {
       final (context, ref) = await pumpContext(tester);
-      final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
+      final menus = nativeMenus(context, ref);
       final file = menus.singleWhere((menu) => menu.label == 'File');
 
       final groups = [
@@ -53,7 +53,7 @@ void main() {
     'no two menu items share a shortcut, on any platform',
     (tester) async {
       final (context, ref) = await pumpContext(tester);
-      final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
+      final menus = nativeMenus(context, ref);
 
       final keys = [
         for (final entry in ShortcutHelpEntry.fromMenus(
@@ -75,11 +75,7 @@ void main() {
     tester,
   ) async {
     final (context, ref) = await pumpContext(tester);
-    final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
-    final view = menus.singleWhere((menu) => menu.label == 'View');
-    final items = view.menus.whereType<PlatformMenuItemGroup>().expand(
-      (group) => group.members,
-    );
+    final items = menuItems(context, ref, 'View');
 
     for (final PanelTab tab in [
       ...LeftPanelTab.values,
@@ -102,14 +98,11 @@ void main() {
     final (context, ref) = await pumpContext(tester);
 
     /// The Edit menu's Clear Terminal item, as the menus build now.
-    PlatformMenuItem clearTerminal() {
-      final menus = NativeMenuBuilder(context: context, ref: ref).buildMenus();
-      final edit = menus.singleWhere((menu) => menu.label == 'Edit');
-      return edit.menus
-          .whereType<PlatformMenuItemGroup>()
-          .expand((group) => group.members)
-          .singleWhere((item) => item.shortcut == AppShortcut.clearTerminal);
-    }
+    PlatformMenuItem clearTerminal() => menuItems(
+      context,
+      ref,
+      'Edit',
+    ).singleWhere((item) => item.shortcut == AppShortcut.clearTerminal);
 
     expect(clearTerminal().onSelected, isNull);
 

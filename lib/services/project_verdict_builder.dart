@@ -72,62 +72,51 @@ class ProjectVerdictBuilder {
       ],
       ?_appIcons(appIcons),
     ],
-    facts: overview == null ? _factsToCome : _facts(overview),
+    facts: _facts(overview),
   );
 
   /// The facts of [overview]'s code: its size, then its structure and
-  /// comments, then its tests.
-  static List<OverviewFact> _facts(ProjectOverview overview) {
-    final code = overview.code;
+  /// comments, then its tests; until the code is analyzed, null, the place
+  /// of each, its figure still to come.
+  static List<OverviewFact> _facts(ProjectOverview? overview) {
+    final code = overview?.code;
     return [
-      OverviewFact.counted(code.totalDartFiles, AppStrings.dartFileNoun),
+      OverviewFact.counted(code?.totalDartFiles, AppStrings.dartFileNoun),
       OverviewFact.counted(
-        code.codeSizeClassArtifacts.length,
+        code?.codeSizeClassArtifacts.length,
         AppStrings.classNoun,
         plural: AppStrings.classesNoun,
       ),
-      OverviewFact.counted(code.totalFunctionCount, AppStrings.functionNoun),
-      OverviewFact.counted(code.totalLinesOfCode, AppStrings.lineNoun),
+      OverviewFact.counted(code?.totalFunctionCount, AppStrings.functionNoun),
+      OverviewFact.counted(code?.totalLinesOfCode, AppStrings.lineNoun),
       OverviewFact(
-        (code.commentRatio * AppMetric.percent).percent,
+        code == null
+            ? AppStrings.pendingValue
+            : (code.commentRatio * AppMetric.percent).percent,
         RunStrings.commentLines,
       ),
       OverviewFact.counted(
-        code.layersCount,
+        code?.layersCount,
         AppStrings.layerNoun,
         review: OverviewMeasureKind.architecture,
       ),
-      if (code.hasTests) ...[
+      if (code != null && code.hasTests)
         OverviewFact(
           code.testCaseCount.localized,
           RunStrings.testsIn(
             code.testCaseCount,
             code.testDartFilesCount.count(AppStrings.fileNoun),
           ),
-        ),
+        )
+      else
+        OverviewFact.counted(code == null ? null : 0, AppStrings.testNoun),
+      if (code == null || code.hasTests)
         OverviewFact(
-          overview.testReachPercent.percent,
+          overview?.testReachPercent.percent ?? AppStrings.pendingValue,
           RunStrings.reachableFromTests,
         ),
-      ] else
-        OverviewFact.counted(0, AppStrings.testNoun),
     ];
   }
-
-  /// The places of [_facts], until the code is analyzed.
-  static final List<OverviewFact> _factsToCome = [
-    for (final label in [
-      '${AppStrings.dartFileNoun}s',
-      AppStrings.classesNoun,
-      '${AppStrings.functionNoun}s',
-      '${AppStrings.lineNoun}s',
-      RunStrings.commentLines,
-      '${AppStrings.layerNoun}s',
-      '${AppStrings.testNoun}s',
-      RunStrings.reachableFromTests,
-    ])
-      OverviewFact(AppStrings.pendingValue, label),
-  ];
 
   /// The issues to look at: all the quality's, its lints included, as the
   /// Test tab's Quality view lists them, then those of the

@@ -612,8 +612,8 @@ class QualityStrings {
       '$foreground$what ($hex) on $background ($hex2): $ratio:1, needs '
       '$ratio2:1$where';
 
-  /// The `Quality {score}%` text, given its values.
-  static String qualityScore(int score) => 'Quality $score%';
+  /// The `Quality {percent}` text, given its values.
+  static String qualityScore(String percent) => 'Quality $percent';
 
   /// The `{firstLabel} (+{localized} more)` text, given its values.
   static String firstLabelLocalizedMore(String firstLabel, String localized) =>

@@ -2,6 +2,7 @@ import 'dart:isolate';
 
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/preview_scan.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/preview_sampler.dart';
@@ -80,13 +81,14 @@ class PreviewGenerator {
       names.add(wrapperName);
     }
     for (final widget in widgets) {
-      final sampler = PreviewSampler(resolver, target: path);
-      final call = sampler.build(widget);
-      if (call == null) {
-        skipped.add((widget: widget.name, type: sampler.missing ?? ''));
-        continue;
-      }
-      imports.addAll(sampler.imports);
+      final call = callOf(
+        widget,
+        path,
+        resolver,
+        imports: imports,
+        skipped: skipped,
+      );
+      if (call == null) continue;
       final name = _uniqueName(widget.name, names);
       names.add(name);
       added.add(name);
@@ -146,6 +148,26 @@ class PreviewGenerator {
     return code
         .replaceFirst(_hole, '\n$_indent${CodeTaxonomy.childArgument}')
         .replaceAll(' \n', '\n');
+  }
+
+  /// The call building [widget], of the file at [path], with a sample of
+  /// each argument it requires, the URIs of the libraries they need added
+  /// to [imports]; null when one has none, [skipped] then telling its type.
+  static String? callOf(
+    PreviewClass widget,
+    String path,
+    PreviewTypeResolver resolver, {
+    required Set<String> imports,
+    required List<PreviewSkip> skipped,
+  }) {
+    final sampler = PreviewSampler(resolver, target: path);
+    final call = sampler.build(widget);
+    if (call == null) {
+      skipped.add((widget: widget.name, type: sampler.missing ?? ''));
+    } else {
+      imports.addAll(sampler.imports);
+    }
+    return call;
   }
 
   /// A preview function name for [className] not in [taken], such as
