@@ -7,6 +7,7 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/widget_services/file_action.dart';
+import 'package:fide/widget_services/platform_support_button.dart';
 import 'package:fide/widget_services/run_actions.dart';
 import 'package:fide/widgets/detail_row.dart';
 import 'package:fide/widgets/icon_menu_item.dart';
@@ -18,7 +19,7 @@ import 'package:material_ui/material_ui.dart';
 /// The Run & Debug tab's [selectedPlatform], under its picker: its
 /// [actions], then why it can't build when it can't, as a warning, then
 /// its app last built: when, its size, and its path with a path's
-/// actions.
+/// actions; then Add Platform or Remove Platform.
 class PlatformInfoSection extends ConsumerStatefulWidget {
   /// Creates the section for [selectedPlatform] of the project at
   /// [projectPath].
@@ -87,7 +88,15 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.medium,
-      children: [widget.actions, ?_buildBlocker(), _buildOutput()],
+      children: [
+        widget.actions,
+        ?_buildBlocker(),
+        if (widget.isSupported) _buildOutput(),
+        PlatformSupportButton(
+          platform: widget.selectedPlatform,
+          isSupported: widget.isSupported,
+        ),
+      ],
     );
   }
 
@@ -128,21 +137,19 @@ class _PlatformInfoSectionState extends ConsumerState<PlatformInfoSection> {
   }
 
   /// Why the platform can't build, as a warning: the project lacking its
-  /// folder, with how to add it, or the computer unable to build it; null
-  /// when it builds.
+  /// folder, the computer unable to build it, or both, as adding it then
+  /// builds nothing here; null when it builds.
   Widget? _buildBlocker() {
     final platform = widget.selectedPlatform;
-    final String reason;
-    if (!widget.isSupported) {
-      reason =
-          '${RunStrings.debugPlatformMissing(platform.displayName)}.\n\n'
-          '${platform.enableInstructions}';
-    } else if (!widget.canBuild) {
-      reason = platform.cannotBuildOn(ref.watch(hostPlatformProvider));
-    } else {
-      return null;
-    }
-    return StatusIndicator.tone(StatusTone.warning, label: reason);
+    final reasons = [
+      if (!widget.isSupported)
+        '${RunStrings.debugPlatformMissing(platform.displayName)}.',
+      if (!widget.canBuild)
+        platform.cannotBuildOn(ref.watch(hostPlatformProvider)),
+    ];
+    return reasons.isEmpty
+        ? null
+        : StatusIndicator.tone(StatusTone.warning, label: reasons.join('\n'));
   }
 
   /// Reads the build output off the UI thread; results for a platform or

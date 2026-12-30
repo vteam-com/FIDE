@@ -6,6 +6,7 @@ import 'package:fide/models/local_model.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/project_findings.dart';
+import 'package:fide/providers/project_platforms_notifier.dart';
 import 'package:fide/providers/project_rename.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
@@ -27,6 +28,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import 'disk_services.dart';
+import 'git_test_support.dart';
 import 'open_project_helper.dart';
 import 'resolved_code_helper.dart';
 import 'test_files.dart';
@@ -370,6 +372,61 @@ final List<_Task> _tasks = [
     },
   ),
   (
+    name: 'addPlatform',
+    project: null,
+    run: (agent, _) => agent.edit('Add web support to this app', const []),
+    check: (outcome) {
+      for (final file in ['web/index.html', 'web/manifest.json']) {
+        if (!File(p.join(outcome.root, file)).existsSync()) return 'no $file';
+      }
+      // What flutter create makes, not what a model remembers of it
+      return _read(outcome.root, 'web/index.html').contains(_webBootstrap)
+          ? null
+          : 'web/index.html does not start the app';
+    },
+  ),
+  (
+    // Two of them are the model's to split, each made by add_platform
+    name: 'addPlatforms',
+    project: null,
+    run: (agent, _) =>
+        agent.edit('Add web and Windows support to this app', const []),
+    check: (outcome) {
+      for (final file in ['web/index.html', 'windows/runner/main.cpp']) {
+        if (!File(p.join(outcome.root, file)).existsSync()) return 'no $file';
+      }
+      return _read(outcome.root, 'web/index.html').contains(_webBootstrap)
+          ? null
+          : 'web/index.html does not start the app';
+    },
+  ),
+  (
+    name: 'removePlatform',
+    project: null,
+    run: (agent, root) {
+      writeFiles(root, {
+        ..._macosProject,
+        'linux/CMakeLists.txt': 'set(APPLICATION_ID "com.example.shop")\n',
+        'linux/runner/main.cc': 'int main() { return 0; }\n',
+      });
+      initGitRepo(root);
+      commitAll(root);
+      return agent.edit('Remove Linux support from this app', const []);
+    },
+    check: (outcome) {
+      if (Directory(p.join(outcome.root, 'linux')).existsSync()) {
+        return 'linux left';
+      }
+      for (final MapEntry(key: path, value: code) in {
+        ..._app,
+        ..._macosProject,
+      }.entries) {
+        if (_read(outcome.root, path) != code) return 'changed $path';
+      }
+      return null;
+    },
+  ),
+  (
     name: 'largeQuestion',
     project: Directory.current.path,
     run: (agent, _) => agent.answer(
@@ -507,6 +564,9 @@ final List<_Task> _tasks = [
 
 /// The task whose macOS build fails outside the project's files.
 const String _signingTask = 'fixBuildOutside';
+
+/// What the page `flutter create` makes for the web starts the app with.
+const String _webBootstrap = 'flutter_bootstrap.js';
 
 /// The macOS project of [_signingTask]'s app, by path, which signs it.
 const Map<String, String> _macosProject = {
@@ -680,6 +740,13 @@ void main() {
                     word,
                     correction,
                   )).keys,
+              // The Run & Debug tab's Add and Remove Platform
+              addPlatform: (platform) => container
+                  .read(projectPlatformsProvider.notifier)
+                  .addForAgent(platform, AiCancelToken()),
+              removePlatform: (platform) => container
+                  .read(projectPlatformsProvider.notifier)
+                  .removeForAgent(platform),
               // As the AI panel's agents read them
               insights: AgentInsights(
                 findReferences: (path, line, column) => finder.find(

@@ -122,7 +122,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
   Future<void> _addLocale(String locale) async {
     final name = LanguageCatalog.nameOf(locale);
     final outcome = await _run(
-      LocalizationStrings.addNamed(name),
+      AppStrings.addNamed(name),
       LocalizationStrings.addingLocale(name),
       (_) => _controller.addLocale(locale),
     );
@@ -140,7 +140,7 @@ class _LocalizationPanelState extends ConsumerState<LocalizationPanel> {
     if (file == null) return;
     final name = LanguageCatalog.nameOf(locale);
     await _run(
-      LocalizationStrings.removeNamed(name),
+      AppStrings.removeNamed(name),
       LocalizationStrings.removingLocale(name),
       (task) async {
         final confirmed = await task.confirm(

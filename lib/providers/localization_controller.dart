@@ -79,7 +79,7 @@ class LocalizationController extends Notifier<LocalizationState>
   Future<ActionOutcome?> addLocale(String locale) => _changeLocale(
     locale,
     _setup.addLocale,
-    failure: LocalizationStrings.addVerb,
+    failure: AppStrings.addVerb,
     success: LocalizationStrings.added,
   );
 
@@ -142,7 +142,7 @@ class LocalizationController extends Notifier<LocalizationState>
   Future<ActionOutcome?> removeLocale(String locale) => _changeLocale(
     locale,
     _setup.removeLocale,
-    failure: LocalizationStrings.removeVerb,
+    failure: AppStrings.removeVerb,
     success: LocalizationStrings.removed,
   );
 

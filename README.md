@@ -102,6 +102,7 @@ FIDE holds itself to the same standard: its own code must score 100% with `fchec
 ### Build, run and test
 
 - **Run**: build, run, debug and clean for each supported platform, with clickable `path:line:column` links in the output
+  - **Add Platform** and **Remove Platform**: the platform picked is added in a click, its native project made by Flutter and nothing else of yours touched, or removed once you confirm, told first which files Git could not bring back, such as a signing key
   - **Performance**: **Record Frames** charts how long each frame of the app takes, the slow ones marked; while debugging, click a frame to see which of your widgets it rebuilt, how many times, and open the line creating each. **Profile** runs the app in profile mode, to measure its real frame times
   - **Hot reload**: while **Run Debug** runs, each save hot reloads the app, and restarts it when a change can't be hot reloaded; **Hot Reload** and **Hot Restart**, beside its Stop and in the **Run** menu, apply the saved code at once, and their compile errors feed the AI's **Fix Build**
 - **Packages**: the project's direct and developer dependencies, each opening its pub.dev page, flagged when outdated, held back or unused, with **Upgrade**
@@ -141,7 +142,7 @@ The AI panel works like a terminal session: your prompts, the model's Markdown r
 | D.R.Y. Review | Reviews the duplicate code fCheck found |
 | S.O.L.I.D. Review | Reviews fCheck's largest and most coupled code against SOLID |
 
-When you ask for a change, the AI edits the project files itself instead of replying with code to paste. What FIDE's own code knows, it hands to the AI instead of leaving it to read file after file: the problems its analyses found (typos, dead code, hardcoded text, outdated packages, code no test runs, ...), who uses a declaration, what depends on a file; and what code can do, such as a rename, a spelling corrected everywhere or a quick fix, the AI calls rather than edits by hand. FIDE installs Ollama, starts it and downloads the model for you. See [AI_SETUP.md](AI_SETUP.md).
+When you ask for a change, the AI edits the project files itself instead of replying with code to paste. What FIDE's own code knows, it hands to the AI instead of leaving it to read file after file: the problems its analyses found (typos, dead code, hardcoded text, outdated packages, code no test runs, ...), who uses a declaration, what depends on a file; and what code can do, such as a rename, a spelling corrected everywhere, a platform added or a quick fix, the AI calls rather than edits by hand. FIDE installs Ollama, starts it and downloads the model for you. See [AI_SETUP.md](AI_SETUP.md).
 
 ### Layout
 

@@ -49,11 +49,14 @@ class FileEntryService {
     await File(filePath).copy(copyPath);
   }
 
-  /// Creates a new, empty folder in the system's temporary folder, its name
-  /// starting with [prefix], and returns its path; delete it with [delete]
-  /// once done.
-  Future<String> createTempFolder(String prefix) async {
-    return (await Directory.systemTemp.createTemp(prefix)).path;
+  /// Creates a new, empty folder in the system's temporary folder, or in
+  /// the folder [within], created when missing, its name starting with
+  /// [prefix], and returns its path; delete it with [delete] once done.
+  Future<String> createTempFolder(String prefix, {String? within}) async {
+    final parent = within == null
+        ? Directory.systemTemp
+        : await Directory(within).create(recursive: true);
+    return (await parent.createTemp(prefix)).path;
   }
 
   /// Whether a folder exists at [folderPath].

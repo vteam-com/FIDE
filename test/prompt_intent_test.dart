@@ -1,4 +1,6 @@
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/name_rename.dart';
+import 'package:fide/models/platform_request.dart';
 import 'package:fide/models/prompt_intent.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -192,6 +194,57 @@ void main() {
       'Why was Cart.add renamed to addItem?',
     ]) {
       expect(PromptIntent.plainRename(prompt), isNull, reason: prompt);
+    }
+  });
+
+  test('a request that is only a platform is read for code to do', () {
+    for (final (prompt, platform, adds) in [
+      ('Add web support to this app', FlutterPlatform.web, true),
+      ('please add iOS', FlutterPlatform.ios, true),
+      ('Enable the Windows platform.', FlutterPlatform.windows, true),
+      ('add support for the browser', FlutterPlatform.web, true),
+      ('Remove Linux support from this app', FlutterPlatform.linux, false),
+      ('can you drop Mac', FlutterPlatform.macos, false),
+      ('delete the android folder', FlutterPlatform.android, false),
+    ]) {
+      expect(
+        PromptIntent.plainPlatformRequest(prompt),
+        PlatformRequest(platform, adds: adds),
+        reason: prompt,
+      );
+    }
+    // Two platforms, more work, or something else of a platform's name are
+    // the model's
+    for (final prompt in [
+      'Add Windows and Linux',
+      'Add web support and a login page',
+      'Add a web view to the home screen',
+      'Remove the Android back button handling',
+      'Add web support\nthen build it',
+      'Why was Linux removed?',
+    ]) {
+      expect(PromptIntent.plainPlatformRequest(prompt), isNull, reason: prompt);
+    }
+  });
+
+  test('the platform tools are offered to requests about platforms', () {
+    for (final prompt in [
+      'Add Windows and Linux',
+      'Add web support and a login page',
+      'My app needs web support',
+      'Remove the ios platform, then update the README',
+      'Make the app support Android too',
+    ]) {
+      expect(PromptIntent.asksAboutPlatforms(prompt), isTrue, reason: prompt);
+    }
+    for (final prompt in [
+      'Add a web view to the home screen',
+      'Add windows blinds to the picture',
+      'Fix the iOS build',
+      'Use the platform channel of the plugin',
+      'Remove the unused imports',
+    ]) {
+      expect(PromptIntent.asksAboutPlatforms(prompt), isFalse, reason: prompt);
     }
   });
 }

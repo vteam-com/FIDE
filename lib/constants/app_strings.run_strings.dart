@@ -448,31 +448,76 @@ class RunStrings {
   /// The `Windows` text.
   static const String windows = 'Windows';
 
-  /// The `Run in the project folder: flutter create --platforms={na…` text, given its values.
-  static String runInTheProjectFolderFlutter(String name) =>
-      'Run in the project folder:\nflutter create --platforms=$name .';
+  /// The button adding the platform picked to the project.
+  static const String addPlatform = 'Add Platform';
 
-  /// The `{create}  Requires Android Studio or the Android SDK.` text, given its values.
-  static String createRequiresAndroidStudioOrThe(String create) =>
-      '$create\n\nRequires Android Studio or the Android SDK.';
+  /// What [addPlatform] does, on its tooltip.
+  static const String addPlatformTooltip =
+      'Creates its native project, as flutter create does, your code left '
+      'as it is';
 
-  /// The `{create}  Requires macOS and Xcode.` text, given its values.
-  static String createRequiresMacOSAndXcode(String create) =>
-      '$create\n\nRequires macOS and Xcode.';
+  /// The button removing the platform picked from the project.
+  static const String removePlatform = 'Remove Platform';
 
-  /// The `If Flutter web is disabled, first run: flutter config --e…` text, given its values.
-  static String ifFlutterWebIsDisabledFirst(String create) =>
-      'If Flutter web is disabled, first run:\nflutter config '
-      '--enable-web\n\n$create';
+  /// What [removePlatform] deletes, on its tooltip: the [folder].
+  static String removePlatformTooltip(String folder) =>
+      'Deletes the $folder folder';
 
-  /// The `If Flutter {displayName} desktop is disabled, first run:…` text, given its values.
-  static String ifFlutterDisplayNameDesktopIsDisabled(
-    String displayName,
-    String name,
-    String create,
-  ) =>
-      'If Flutter $displayName desktop is disabled, first run:\n'
-      'flutter config --enable-$name-desktop\n\n$create';
+  /// Why [removePlatform] is disabled.
+  static const String platformIsBusy = 'Stop its builds and runs first';
+
+  /// The step of a platform added while Flutter creates it.
+  static String creatingPlatform(String platform) =>
+      'Creating the $platform app…';
+
+  /// The step of a platform added while `pub get` registers its plugins.
+  static const String gettingPackages = 'Getting the packages…';
+
+  /// The step of a platform removed.
+  static String removingPlatform(String platform) =>
+      'Removing the $platform app…';
+
+  /// The outcome of a platform added, its app's [identifier] when it has
+  /// one, which the user checks before publishing.
+  static String platformAdded(String platform, String? identifier) =>
+      identifier == null
+      ? '$platform added'
+      : '$platform added, its app identified as $identifier';
+
+  /// The outcome of a platform removed.
+  static String platformRemoved(String platform) => '$platform removed';
+
+  /// Asks whether to remove [platform], whose [folder] goes.
+  static String removePlatformQuestion(String platform, String folder) =>
+      'Remove $platform from this project? This deletes the $folder folder: '
+      'its native project, settings and app icons.';
+
+  /// What follows [removePlatformQuestion] when Git has every file.
+  static const String gitBringsItBack =
+      'Discarding the change in the Git tab brings it back.';
+
+  /// What follows [removePlatformQuestion] outside a Git repository.
+  static const String nothingBringsItBack =
+      'This project is not in Git, so nothing brings it back.';
+
+  /// What follows [removePlatformQuestion] when Git lacks some files,
+  /// [files] listing them.
+  static String gitLacksFiles(String files) =>
+      'Git has no copy of these, so they are gone for good:\n$files';
+
+  /// Why a platform isn't added: its folder is there.
+  static String platformAlreadyThere(String platform) =>
+      'The project already has its $platform folder';
+
+  /// Why a platform isn't added: the Flutter tool has [platform] turned
+  /// off, [command] turning it on.
+  static String platformIsOffInFlutter(String platform, String command) =>
+      'Flutter has $platform turned off. Run $command, then add it again';
+
+  /// Why a project's platforms can't change: it is no app.
+  static const String platformsAreForApps =
+      'Only an app has platforms to add or remove, and this project is a '
+      'plugin, a package or a module';
 
   /// The `this operating system` text.
   static const String thisOperatingSystem = 'this operating system';

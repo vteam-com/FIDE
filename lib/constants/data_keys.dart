@@ -31,6 +31,9 @@ class DataKeys {
   /// The `correction` data id: a misspelled word's right spelling.
   static const String correction = 'correction';
 
+  /// The platform an agent's tool adds or removes.
+  static const String platform = 'platform';
+
   /// The `kind` data id: which of several kinds is asked for.
   static const String kind = 'kind';
 

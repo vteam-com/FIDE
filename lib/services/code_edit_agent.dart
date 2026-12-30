@@ -17,6 +17,7 @@ import 'package:fide/models/file_changed_exception.dart';
 import 'package:fide/models/file_dependencies.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/finding_kind.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/git_changes.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/model_message.dart';
@@ -178,6 +179,7 @@ class CodeEditAgent {
   Future<String> edit(String request, List<ChatMessage> history) async {
     _wroteFiles = false;
     if (await _renamedByCode(request) case final renamed?) return renamed;
+    if (await _platformByCode(request) case final changed?) return changed;
     final reply = await _run(_editTask(request, history));
     // The model's summary can claim changes it never made: say so
     return _wroteFiles ? reply : '$reply\n\n$noFileChangedNote';
@@ -207,6 +209,27 @@ class CodeEditAgent {
     }
     _wroteFiles = true;
     return outcome.text;
+  }
+
+  /// How adding or removing the platform [request] names went, when it asks
+  /// only for that ([PromptIntent.plainPlatformRequest]), with no model
+  /// round. A refusal, such as of a platform holding files Git has no copy
+  /// of, is the answer too: no model does better by hand. Null, the model
+  /// taking over, for any other request.
+  Future<String?> _platformByCode(String request) async {
+    final asked = PromptIntent.plainPlatformRequest(request);
+    if (asked == null) return null;
+    final change = asked.adds ? hooks.addPlatform : hooks.removePlatform;
+    if (change == null) return null;
+    final outcome = await _runSkill(
+      skills.of(edits: true, request: request),
+      asked.adds ? AgentSkills.addPlatformName : AgentSkills.removePlatformName,
+      {DataKeys.platform: asked.platform.name},
+    );
+    _wroteFiles = !outcome.failed;
+    return outcome.failed
+        ? '${outcome.text}\n\n$noFileChangedNote'
+        : outcome.text;
   }
 
   /// The task carrying out [request] after [history], editing the files.
@@ -458,6 +481,7 @@ class CodeEditAgent {
         arguments['text'] ??
         arguments[DataKeys.kind] ??
         arguments[DataKeys.word] ??
+        arguments[DataKeys.platform] ??
         arguments['changes'] ??
         arguments['command'];
     final to =

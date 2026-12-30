@@ -85,12 +85,6 @@ class LocalizationStrings {
   /// The `Removed` text.
   static const String removed = 'Removed';
 
-  /// What a failed locale removal names: `Failed to remove German: …`.
-  static const String removeVerb = 'remove';
-
-  /// What a failed locale addition names: `Failed to add German: …`.
-  static const String addVerb = 'add';
-
   /// The step of wiring localization into the app widget, shown while it
   /// runs.
   static const String wiringApp = 'Wiring the app…';
@@ -185,9 +179,6 @@ class LocalizationStrings {
 
   /// The step of generating the localization classes.
   static const String runningGenL10n = 'Running flutter gen-l10n…';
-
-  /// Adding the language named [language], such as its task's title.
-  static String addNamed(String language) => 'Add $language';
 
   /// The step of adding the language [name].
   static String addingLocale(String name) => 'Adding $name…';
@@ -293,9 +284,6 @@ class LocalizationStrings {
 
   /// Adding a locale to the app.
   static const String addLocale = 'Add Locale';
-
-  /// Removing the locale named [language].
-  static String removeNamed(String language) => 'Remove $language';
 
   /// The string review dialog's title.
   static const String hardcodedStrings = 'Hardcoded Strings';

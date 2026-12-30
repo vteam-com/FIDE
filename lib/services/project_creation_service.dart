@@ -16,7 +16,7 @@ import 'package:fide/models/pubspec.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/flutter_sdk.dart';
+import 'package:fide/services/flutter_create.dart';
 import 'package:fide/services/git_work_tree.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/localization_setup.dart';
@@ -91,7 +91,11 @@ class ProjectCreationService {
       report(CreationOutcome.validated);
 
       currentStep = CreationStep.flutterCreate;
-      await _flutterCreate(request);
+      await FlutterCreate(_runner).run(
+        request.projectPath,
+        name: request.name,
+        platforms: FlutterPlatform.values,
+      );
       await _describe(request);
       report(CreationOutcome.flutterCreated);
 
@@ -117,35 +121,6 @@ class ProjectCreationService {
       report(CreationOutcome.error, ReadableError.describe(e));
       return false;
     }
-  }
-
-  /// Runs `flutter create`, throwing with its stderr on failure.
-  Future<void> _flutterCreate(ProjectCreationRequest request) async {
-    const action = ProjectStrings.createFlutterProject;
-    await _runner
-        .runChecked(
-          FlutterSdk.executable,
-          [
-            'create',
-            '--project-name',
-            request.name,
-            '--platforms',
-            [for (final platform in FlutterPlatform.values) platform.name]
-                .join(','),
-            request.projectPath,
-          ],
-          workingDirectory: request.parentDirectory,
-          failedAction: action,
-        )
-        .timeout(
-          AppDuration.projectCreateTimeout,
-          onTimeout: () => throw Exception(
-            AppStrings.failed(
-              action,
-              ProjectStrings.flutterCreateCommandTimedOut,
-            ),
-          ),
-        );
   }
 
   /// Puts the user's description of the app in the `pubspec.yaml` that

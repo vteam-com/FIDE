@@ -2,6 +2,7 @@ import 'package:fide/models/debug_readiness.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/follow_busy.dart';
+import 'package:fide/providers/project_platforms_notifier.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,10 +24,7 @@ final debugReadinessProvider = Provider<DebugReadiness?>((ref) {
   final host = ref.watch(hostPlatformProvider);
   return DebugReadiness.of(
     platform,
-    isConfigured: ref
-        .watch(projectConfigReaderProvider)
-        .platforms(projectPath)
-        .contains(platform),
+    isConfigured: ref.watch(projectPlatformsProvider).contains(platform),
     canBuild: platform.canBuildOn(host),
     cannotBuildReason: platform.cannotBuildOn(host),
     lastBuildFailed: ref.watch(lastBuildErrorsProvider).isNotEmpty,

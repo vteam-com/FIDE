@@ -38,13 +38,19 @@ void main() {
     ]);
   });
 
-  test('enable instructions name the platform folder to create', () {
-    for (final platform in FlutterPlatform.values) {
-      expect(
-        platform.enableInstructions,
-        contains('--platforms=${platform.name}'),
-      );
-    }
+  test('the command turning a platform on is the one Flutter has', () {
+    expect(FlutterPlatform.web.enableCommand, 'flutter config --enable-web');
+    expect(
+      FlutterPlatform.macos.enableCommand,
+      'flutter config --enable-macos-desktop',
+    );
+  });
+
+  test('a platform is known by the names people give it', () {
+    expect(FlutterPlatform.named('iOS'), FlutterPlatform.ios);
+    expect(FlutterPlatform.named(' Mac '), FlutterPlatform.macos);
+    expect(FlutterPlatform.named('the browser'), FlutterPlatform.web);
+    expect(FlutterPlatform.named('fuchsia'), isNull);
   });
 
   test('a platform the computer cannot build tells it in one sentence', () {

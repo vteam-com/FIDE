@@ -317,6 +317,32 @@ class AiStrings {
       'No file holds "$word" as a word FIDE can correct: names of packages '
       'and of the SDK stay as they are.';
 
+  /// What the `add_platform` tool does.
+  static const String addPlatformTool =
+      'Adds a platform to the app at once: its whole native project, as flutter create makes it. Never write its files yourself.';
+
+  /// What the `remove_platform` tool does.
+  static const String removePlatformTool =
+      'Removes a platform from the app at once: its folder and all it holds. Never delete its files yourself.';
+
+  /// The platform `add_platform` and `remove_platform` take, one of
+  /// [platforms].
+  static String platformParameter(String platforms) => 'One of $platforms';
+
+  /// The error of [written], which is none of [platforms].
+  static String unknownPlatform(String written, String platforms) =>
+      '"$written" is no platform: give one of $platforms.';
+
+  /// What a platform's tool answers once it did what [outcome] says.
+  static String platformChanged(String outcome) =>
+      '$outcome. Nothing else needs to change.';
+
+  /// Why `remove_platform` leaves [platform]: [lost] tells what no Git
+  /// change brings back.
+  static String platformKept(String platform, String lost) =>
+      '$platform was not removed. $lost\n${RunStrings.removePlatform} in the '
+      'Run & Debug tab removes it once the user confirms.';
+
   /// What `fix_spelling` did: [word] corrected to [correction] in [files],
   /// such as `3 files`, then listed.
   static String correctedSpelling(

@@ -182,6 +182,20 @@ class AppStrings {
   /// The `Remove` text.
   static const String remove = 'Remove';
 
+  /// The title of the task adding [name], such as a language or a
+  /// platform.
+  static String addNamed(String name) => 'Add $name';
+
+  /// The title of the task removing [name], such as a language or a
+  /// platform.
+  static String removeNamed(String name) => '$remove $name';
+
+  /// What a failed removal names: `Failed to remove German`.
+  static const String removeVerb = 'remove';
+
+  /// What a failed addition names: `Failed to add German`.
+  static const String addVerb = 'add';
+
   /// The `Renamed` text.
   static const String renamed = 'Renamed';
 

@@ -32,6 +32,12 @@ class AgentSkills {
   /// Name of the tool correcting a misspelled word everywhere.
   static const String fixSpellingName = 'fix_spelling';
 
+  /// Name of the tool adding a platform to the app.
+  static const String addPlatformName = 'add_platform';
+
+  /// Name of the tool removing a platform from the app.
+  static const String removePlatformName = 'remove_platform';
+
   /// What the tools do to the project's files.
   final AgentFileTools _tools;
 
@@ -217,6 +223,21 @@ class AgentSkills {
         editsOnly: true,
         asks: PromptIntent.asksAboutSpelling,
       ),
+    for (final (name, icon, description, change) in [
+      (addPlatformName, '📱', AiStrings.addPlatformTool, _hooks.addPlatform),
+      (
+        removePlatformName,
+        '🗑️',
+        AiStrings.removePlatformTool,
+        _hooks.removePlatform,
+      ),
+    ])
+      if (change != null)
+        (
+          skill: _platformSkill(name, icon, description, change),
+          editsOnly: true,
+          asks: PromptIntent.asksAboutPlatforms,
+        ),
   ];
 
   /// The rename_symbol tool, offered to an edit asking to rename, ahead of
@@ -336,6 +357,34 @@ class AgentSkills {
       );
     },
   );
+
+  /// The tool [name], shown with [icon], doing what [description] tells to
+  /// a platform of the project through [change].
+  static AiSkill _platformSkill(
+    String name,
+    String icon,
+    String description,
+    PlatformChange change,
+  ) {
+    final platforms = [
+      for (final platform in FlutterPlatform.values) platform.name,
+    ].join(', ');
+    return AiSkill(
+      name: name,
+      icon: icon,
+      description: description,
+      parameters: {DataKeys.platform: AiStrings.platformParameter(platforms)},
+      changesProject: true,
+      run: (args) {
+        final written = _argument(args, DataKeys.platform);
+        final platform = FlutterPlatform.named(written);
+        if (platform == null) {
+          throw FormatException(AiStrings.unknownPlatform(written, platforms));
+        }
+        return change(platform);
+      },
+    );
+  }
 
   /// The tool listing what a Dart file depends on and what depends on it.
   late final AiSkill _fileDependenciesSkill = AiSkill(

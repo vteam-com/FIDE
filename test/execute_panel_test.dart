@@ -31,6 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'open_project_helper.dart';
 import 'test_files.dart';
 import 'widget_test_support.dart';
 
@@ -172,6 +173,7 @@ void main() {
       ],
       theme: AppTheme.darkTheme,
     );
+    openProjectAt(container, project().path);
     await container.read(selectedPlatformProvider.notifier).select(_debugged);
     await tester.pumpAndSettle();
     return container;

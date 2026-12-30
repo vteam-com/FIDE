@@ -6,6 +6,7 @@ import 'package:fide/providers/git_service_providers.dart';
 import 'package:fide/providers/platform_service_providers.dart';
 import 'package:fide/services/affected_test_runner.dart';
 import 'package:fide/services/app_icon_fixer.dart';
+import 'package:fide/services/app_identifier_reader.dart';
 import 'package:fide/services/build_artifacts_inspector.dart';
 import 'package:fide/services/build_fixer.dart';
 import 'package:fide/services/cocoa_pods_migrator.dart';
@@ -13,7 +14,9 @@ import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dart_analyzer.dart';
 import 'package:fide/services/dart_fixer.dart';
 import 'package:fide/services/flutter_build_service.dart';
+import 'package:fide/services/flutter_create.dart';
 import 'package:fide/services/flutter_sdk.dart';
+import 'package:fide/services/platform_editor.dart';
 import 'package:fide/services/project_command_service.dart';
 import 'package:fide/services/project_maintenance_service.dart';
 import 'package:fide/services/test_runner.dart';
@@ -46,6 +49,20 @@ final buildFixerProvider = Provider<BuildFixer>(
     ref.watch(desktopShellProvider),
   ),
 );
+
+/// Provides the [PlatformEditor] adding platforms to a project and
+/// removing them.
+final platformEditorProvider = Provider<PlatformEditor>((ref) {
+  final config = ref.watch(projectConfigReaderProvider);
+  return PlatformEditor(
+    FlutterCreate(ref.watch(processRunnerProvider)),
+    ref.watch(gitRunnerProvider),
+    identifiers: AppIdentifierReader(config),
+    config: config,
+    entries: ref.watch(fileEntryServiceProvider),
+    maintenance: ref.watch(projectMaintenanceServiceProvider),
+  );
+});
 
 /// Provides the [FlutterBuildService] that runs build, clean and pod commands.
 final flutterBuildServiceProvider = Provider<FlutterBuildService>(

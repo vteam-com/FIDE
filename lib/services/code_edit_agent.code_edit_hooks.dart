@@ -7,6 +7,10 @@ typedef SpellingCorrection = Future<Iterable<String>> Function(
   String correction,
 );
 
+/// Adds a platform to the project, or removes it, completing with how it
+/// went for the model; throws a [StateError] saying why when it can't.
+typedef PlatformChange = Future<String> Function(FlutterPlatform platform);
+
 /// Callbacks a [CodeEditAgent] runs as it works, so the caller can show
 /// progress, refresh what the edits touch and rebuild the project.
 class CodeEditHooks {
@@ -57,6 +61,15 @@ class CodeEditHooks {
   /// saying why it can't. Null when the caller corrects none.
   final SpellingCorrection? fixSpelling;
 
+  /// Adds a platform to the project, as the Run & Debug tab's Add Platform
+  /// does; null when the caller adds none.
+  final PlatformChange? addPlatform;
+
+  /// Removes a platform from the project, as the Run & Debug tab's Remove
+  /// Platform does, but only one Git brings back whole, as nobody is asked;
+  /// null when the caller removes none.
+  final PlatformChange? removePlatform;
+
   /// What the agent reads of the project beyond its files: uses,
   /// diagnostics, FIDE's findings, Git changes and test runs. Null when the caller reads
   /// none of them.
@@ -72,6 +85,8 @@ class CodeEditHooks {
     this.renameFile,
     this.renameSymbol,
     this.fixSpelling,
+    this.addPlatform,
+    this.removePlatform,
     this.onText,
     this.insights,
   });

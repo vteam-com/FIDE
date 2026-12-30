@@ -108,6 +108,10 @@ class AppMetric {
   /// asked for every kind: enough to show what the issue is.
   static const int aiFindingsSampled = 3;
 
+  /// Most files the question removing a platform names among those Git
+  /// has no copy of, the others counted.
+  static const int lostFilesListed = 8;
+
   /// Most characters the agent's `project_findings` returns.
   static const int aiFindingsChars = 8000;
 

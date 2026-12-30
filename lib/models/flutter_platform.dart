@@ -32,6 +32,13 @@ enum FlutterPlatform {
   /// The `flutter build` target packaging an Android App Bundle.
   static const String appBundleTarget = 'appbundle';
 
+  /// The id of the action cleaning the project, one for every platform.
+  static const String cleanActionId = 'clean';
+
+  /// Names the action running a failed build's fix, before the
+  /// platform's name in its id.
+  static const String _fixAction = 'fix_build';
+
   /// Names the action running the app in release mode, before the
   /// platform's name in its id.
   static const String _runAction = 'run';
@@ -60,6 +67,20 @@ enum FlutterPlatform {
   /// mode.
   String get runActionId => actionIdOf(_runAction);
 
+  /// The id of the action running the fix of this platform's failed build.
+  String get fixActionId => actionIdOf(_fixAction);
+
+  /// The ids of the actions working on this platform's app: its own, and
+  /// Clean, which empties what every platform built.
+  Set<String> get workingActionIds => {
+    cleanActionId,
+    for (final build in buildActions) build.id,
+    runActionId,
+    profileActionId,
+    debugActionId,
+    fixActionId,
+  };
+
   /// Human-readable platform name.
   final String displayName;
 
@@ -80,22 +101,12 @@ enum FlutterPlatform {
     macos || linux || windows => host == this,
   };
 
-  /// How to add this platform to a project that has no folder for it.
-  String get enableInstructions {
-    final create = RunStrings.runInTheProjectFolderFlutter(name);
-    return switch (this) {
-      android => RunStrings.createRequiresAndroidStudioOrThe(create),
-      ios => RunStrings.createRequiresMacOSAndXcode(create),
-      web => RunStrings.ifFlutterWebIsDisabledFirst(create),
-      macos ||
-      linux ||
-      windows => RunStrings.ifFlutterDisplayNameDesktopIsDisabled(
-        displayName,
-        name,
-        create,
-      ),
-    };
-  }
+  /// The command turning this platform on in the Flutter tool, which
+  /// creates and builds none turned off.
+  String get enableCommand => switch (this) {
+    android || ios || web => 'flutter config --enable-$name',
+    macos || linux || windows => 'flutter config --enable-$name-desktop',
+  };
 
   /// Why [host], the desktop platform the IDE runs on (null for an unknown
   /// OS), can't build this platform, in one sentence.
@@ -190,4 +201,32 @@ enum FlutterPlatform {
 
   /// Returns the platform with id [id], or null for an unknown id.
   static FlutterPlatform? fromId(String id) => values.asNameMap()[id];
+
+  /// The other names people, and local models, give the platforms.
+  static const Map<String, FlutterPlatform> _otherNames = {
+    'browser': web,
+    'chrome': web,
+    'ipad': ios,
+    'ipados': ios,
+    'iphone': ios,
+    'mac': macos,
+    'mac os': macos,
+    'osx': macos,
+    'pwa': web,
+    'ubuntu': linux,
+    'win': windows,
+  };
+
+  /// Every name [named] knows a platform by, lowercase.
+  static final Set<String> spokenNames = {
+    for (final platform in values) platform.name,
+    ..._otherNames.keys,
+  };
+
+  /// The platform [name] names as people write it, whatever its case:
+  /// `iOS`, `Mac`, `the browser`; null for a name of none.
+  static FlutterPlatform? named(String name) {
+    final spoken = name.trim().toLowerCase().replaceFirst('the ', '');
+    return fromId(spoken) ?? _otherNames[spoken];
+  }
 }

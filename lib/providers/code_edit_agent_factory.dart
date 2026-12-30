@@ -5,6 +5,7 @@ import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/project_findings.dart';
+import 'package:fide/providers/project_platforms_notifier.dart';
 import 'package:fide/providers/project_rename.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -56,6 +57,7 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
             )).keys,
     fixSpelling: (word, correction) async =>
         (await correctSpellingInProject(ref.read, word, correction)).keys,
+    platforms: () => ref.read(projectPlatformsProvider.notifier),
     platform: () => ref.read(selectedPlatformProvider),
     navigator: () => ref.read(referenceFinderProvider),
     findings: ref.watch(projectFindingsProvider),
@@ -78,10 +80,10 @@ class CodeEditAgentFactory {
   /// listing a project's files through [_files], reloading the ones they
   /// write in [_documents], renaming files with [_rename] and declarations
   /// with [_renameSymbol], correcting misspelled words with
-  /// [_fixSpelling], running [_quickFixes] and the commands they ask
-  /// for with [_commands], and checking their work with [_checker], a
-  /// build being for the [_platform] selected, its errors reported to
-  /// [_onBuildErrors]; they find uses through the project's [_navigator],
+  /// [_fixSpelling], adding and removing [_platforms], running
+  /// [_quickFixes] and the commands they ask for with [_commands], and
+  /// checking their work with [_checker], a build being for the [_platform]
+  /// selected, its errors reported to [_onBuildErrors]; they find uses through the project's [_navigator],
   /// read what FIDE's analyses find with [_findings] and what changed with
   /// [_git], and run tests with [_tests].
   CodeEditAgentFactory({
@@ -94,6 +96,7 @@ class CodeEditAgentFactory {
     required this._rename,
     required this._renameSymbol,
     required this._fixSpelling,
+    required this._platforms,
     required this._platform,
     required this._onBuildErrors,
     required this._navigator,
@@ -133,6 +136,9 @@ class CodeEditAgentFactory {
   /// Replaces a misspelled word with its correction everywhere, and lists
   /// the files it wrote.
   final SpellingCorrection _fixSpelling;
+
+  /// Adds platforms to the open project and removes them.
+  final ProjectPlatformsNotifier Function() _platforms;
 
   final FlutterPlatform Function() _platform;
 
@@ -251,6 +257,9 @@ class CodeEditAgentFactory {
       // The Spelling card's rename, which reloads what it writes
       fixSpelling: (word, correction) =>
           _readable(() => _fixSpelling(word, correction), cancel),
+      // The Run & Debug tab's Add Platform and Remove Platform
+      addPlatform: (platform) => _platforms().addForAgent(platform, cancel),
+      removePlatform: (platform) => _platforms().removeForAgent(platform),
       checkBuild: () => _checker.compileErrors(
         projectPath,
         platform,

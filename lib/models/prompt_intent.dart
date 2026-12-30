@@ -1,4 +1,6 @@
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/name_rename.dart';
+import 'package:fide/models/platform_request.dart';
 
 /// What a prompt to the AI panel asks for, read from its words by code,
 /// not left to the model: a local model given tools to edit files with
@@ -203,6 +205,31 @@ class PromptIntent {
   static bool asksAboutSpelling(String prompt) =>
       _spellingTopic.hasMatch(prompt);
 
+  /// A platform's name, as people write it.
+  static final String _platform =
+      '(?:${FlutterPlatform.spokenNames.join('|')}|desktop)';
+
+  /// Words adding a platform to the app or removing one: a verb, then the
+  /// platform and nothing else it could be about, as "add a web view" is;
+  /// or the support of one.
+  static final RegExp _platformsTopic = RegExp(
+    r'\b(?:add|create|delete|disable|drop|enable|remove|target)\s+'
+    r'(?:(?:support|for|the|a|an|platform)\s+)*'
+    '$_platform'
+    r'(?=\s*(?:$|[.,!?;]|(?:and|as|too|also|to|from|in|platforms?|targets?|'
+    r'versions?|app|folder)\b))|'
+    '\\b$_platform'
+    r'\s+support\b|\bsupport(?:s|ing)?\s+(?:(?:for|the)\s+)*'
+    '$_platform'
+    r'\b',
+    caseSensitive: false,
+  );
+
+  /// Whether the request [prompt] adds a platform to the app or removes
+  /// one, so an edit is offered `add_platform` and `remove_platform`.
+  static bool asksAboutPlatforms(String prompt) =>
+      _platformsTopic.hasMatch(prompt);
+
   /// Words about what imports or depends on what.
   static final RegExp _dependenciesTopic = RegExp(
     r'\b(imports?|imported|importing|importers?|depends?|dependents?|'
@@ -332,18 +359,47 @@ class PromptIntent {
   /// method _addSample to _addSampleProduct", qwen3-coder offered
   /// rename_symbol still searched, replaced twice and built, 4 steps.
   static NameRename? plainRename(String prompt) {
-    final text = prompt.trim();
-    if (text.contains('\n')) return null;
-    // The opening is matched in lowercase; the names keep their case
-    final request = text.substring(
-      text.length - _withoutOpening(text.toLowerCase()).length,
-    );
-    final match = _plainRename.firstMatch(request);
+    final match = _plainMatch(_plainRename, prompt);
     if (match == null) return null;
     return NameRename(
       match.namedGroup('name')!,
       match.namedGroup('newName')!,
       path: match.namedGroup('path'),
+    );
+  }
+
+  /// A request that is only a platform added or removed: "add [support for
+  /// the] web [platform] [to this app]", one line, a polite opening
+  /// allowed.
+  static final RegExp _plainPlatform = RegExp(
+    r'^(?:(?<adds>add|create|enable)|delete|disable|drop|remove)\s+'
+    r'(?:(?:support|for|the|platform)\s+)*'
+    '(?<platform>${FlutterPlatform.spokenNames.join('|')})'
+    r'(?:\s+(?:support|platform|target|version|folder))*'
+    '(?:\\s+(?:to|from|in|for)\\s+(?:this|the|my|our)\\s+(?:$_wholeProject))?'
+    r'\s*\.?$',
+    caseSensitive: false,
+  );
+
+  /// The platform [prompt] asks to add or remove and nothing else, so code
+  /// does it at once, whatever the model loaded; null for any other
+  /// request, one naming two platforms included.
+  static PlatformRequest? plainPlatformRequest(String prompt) {
+    final match = _plainMatch(_plainPlatform, prompt);
+    final platform = FlutterPlatform.named(match?.namedGroup('platform') ?? '');
+    return match == null || platform == null
+        ? null
+        : PlatformRequest(platform, adds: match.namedGroup('adds') != null);
+  }
+
+  /// What [pattern] matches of [prompt] past its polite opening, when it
+  /// is one line.
+  static RegExpMatch? _plainMatch(RegExp pattern, String prompt) {
+    final text = prompt.trim();
+    if (text.contains('\n')) return null;
+    // The opening is matched in lowercase; the names keep their case
+    return pattern.firstMatch(
+      text.substring(text.length - _withoutOpening(text.toLowerCase()).length),
     );
   }
 }

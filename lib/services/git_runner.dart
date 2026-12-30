@@ -132,6 +132,24 @@ class GitRunner {
     return output == null ? null : records(output);
   }
 
+  /// Paths, relative to [directory], of the files under it whose content
+  /// Git holds no copy of, so deleting them loses it for good: the
+  /// untracked ones, those `.gitignore` leaves out included, and the
+  /// tracked ones changed since they were staged or committed; null when
+  /// [directory] is in no repository or git can't run.
+  Future<Set<String>?> uncopiedFiles(String directory) async {
+    final untracked = await outputOf(directory, ['ls-files', '--others', '-z']);
+    final changed = await outputOf(directory, [
+      'diff',
+      '--name-only',
+      '--relative',
+      '-z',
+    ]);
+    return untracked == null || changed == null
+        ? null
+        : {...records(untracked), ...records(changed)};
+  }
+
   /// Whether `git` with [args] in [directory] runs and exits 0.
   Future<bool> succeeds(String directory, List<String> args) =>
       _process.succeeds(DataKeys.git, args, workingDirectory: directory);

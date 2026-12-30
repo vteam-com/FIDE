@@ -1,4 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/flutter_metadata.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/generated_files.dart';
 import 'package:fide/models/pubspec.dart';
@@ -123,6 +124,9 @@ class ProjectPaths {
 
   /// The analyzer's options file.
   String get analysisOptions => p.join(root, analysisOptionsFile);
+
+  /// The file the Flutter tool keeps what it created of the project in.
+  String get metadata => p.join(root, FlutterMetadata.fileName);
 
   /// The package manifest.
   String get pubspec => p.join(root, Pubspec.fileName);

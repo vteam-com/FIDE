@@ -5,6 +5,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/finding_kind.dart';
+import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/git_changes.dart';
 import 'package:fide/models/output_log.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -828,6 +829,108 @@ void main() {
 
     expect(left, 'Renamed it.\n\n${CodeEditAgent.noFileChangedNote}');
     expect(renamed, hasLength(1));
+  });
+
+  /// An agent whose [model] answers, changing platforms through [change],
+  /// told the platform and whether it is added.
+  CodeEditAgent platformAgentOf(
+    FakeChatModel model,
+    Future<String> Function(FlutterPlatform platform, {required bool adds})
+    change,
+  ) => CodeEditAgent(
+    model,
+    files: store,
+    hooks: CodeEditHooks(
+      onStep: (_) {},
+      onFileWritten: (_) async {},
+      checkBuild: () async => '',
+      addPlatform: (platform) => change(platform, adds: true),
+      removePlatform: (platform) => change(platform, adds: false),
+    ),
+  );
+
+  test('a request that is only a platform is made by code, no model', () async {
+    final changes = <(FlutterPlatform, bool)>[];
+    final model = FakeChatModel(chatReplies: [answer('Did both.')]);
+    final agent = platformAgentOf(model, (platform, {required adds}) async {
+      changes.add((platform, adds));
+      return 'Changed ${platform.displayName}.';
+    });
+
+    expect(
+      await agent.edit('Add web support to this app', const []),
+      'Changed Web.',
+    );
+    expect(
+      await agent.edit('Remove Linux support from this app', const []),
+      'Changed Linux.',
+    );
+    expect(changes, [
+      (FlutterPlatform.web, true),
+      (FlutterPlatform.linux, false),
+    ]);
+    expect(model.chats, isEmpty);
+
+    // A request for more than one platform is the model's
+    await agent.edit('Add Windows and Linux', const []);
+
+    expect(model.chats, hasLength(1));
+    expect(changes, hasLength(2));
+  });
+
+  test('a platform code will not remove is told, not left to the model '
+      'deleting its files', () async {
+    final model = FakeChatModel(chatReplies: [answer('Deleted it.')]);
+    final agent = platformAgentOf(
+      model,
+      (_, {required adds}) async => throw StateError('Android was not removed'),
+    );
+
+    final reply = await agent.edit('Remove Android', const []);
+
+    expect(reply, contains('Android was not removed'));
+    expect(reply, endsWith(CodeEditAgent.noFileChangedNote));
+    expect(model.chats, isEmpty);
+  });
+
+  test('the platform tools are offered to edits about platforms alone, '
+      'naming those they know', () async {
+    final model = FakeChatModel(
+      chatReplies: [
+        toolCall('add_platform', {'platform': 'Windows'}),
+        toolCall('add_platform', {'platform': 'fuchsia'}),
+        answer('Added Windows.'),
+      ],
+    );
+    final added = <FlutterPlatform>[];
+    final agent = platformAgentOf(model, (platform, {required adds}) async {
+      added.add(platform);
+      return 'Added.';
+    });
+    List<String> offered(String request, {required bool edits}) => [
+      for (final skill in agent.skills.of(edits: edits, request: request))
+        skill.name,
+    ];
+    const tools = ['add_platform', 'remove_platform'];
+
+    expect(offered('Add Windows and Linux', edits: true), containsAll(tools));
+    for (final tool in tools) {
+      expect(offered('Add a reset button', edits: true), isNot(contains(tool)));
+      expect(
+        offered('Does this app support Windows?', edits: false),
+        isNot(contains(tool)),
+      );
+    }
+
+    await agent.edit('Add Windows and Linux', const []);
+
+    expect(added, [FlutterPlatform.windows]);
+    final results = [
+      for (final result in toolResults(model)) result['content'],
+    ];
+    expect(results.first, 'Added.');
+    expect(results.last, startsWith('Error: '));
+    expect(results.last, contains('windows'));
   });
 
   test('offers a whole-project fix only when the request names it', () async {

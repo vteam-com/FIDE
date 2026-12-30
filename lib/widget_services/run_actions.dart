@@ -25,26 +25,12 @@ import 'package:material_ui/material_ui.dart';
 /// [commandRunnerProvider], so they keep going while the tab is hidden; as
 /// [TestRuns] are the Test tab's.
 abstract final class RunActions {
-  /// Id of the action cleaning the project.
-  static const String _cleanId = 'clean';
-
   /// Prefix of each platform's log key.
   static const String _logKeyPrefix = 'execute_';
 
-  /// Names the action running a failed build's fix, before the
-  /// platform's name in its id.
-  static const String _fixAction = 'fix_build';
-
   /// Every action of the tab, for any platform.
   static final Set<String> ids = {
-    _cleanId,
-    for (final platform in FlutterPlatform.values) ...[
-      for (final build in platform.buildActions) build.id,
-      platform.runActionId,
-      platform.profileActionId,
-      platform.debugActionId,
-      platform.actionIdOf(_fixAction),
-    ],
+    for (final platform in FlutterPlatform.values) ...platform.workingActionIds,
   };
 
   /// Whether a Run & Debug tab action is busy, ringing the tab.
@@ -54,7 +40,7 @@ abstract final class RunActions {
 
   /// Whether Clean runs, from the Run & Debug tab or elsewhere.
   static final cleaningProvider = commandRunnerProvider.select(
-    (runs) => runs.isRunning(_cleanId),
+    (runs) => runs.isRunning(FlutterPlatform.cleanActionId),
   );
 
   /// Cleans the project as the Run & Debug tab's Clean does, the same
@@ -97,7 +83,7 @@ abstract final class RunActions {
     required bool canBuild,
   }) => [
     PanelAction(
-      id: _cleanId,
+      id: FlutterPlatform.cleanActionId,
       icon: AppIcon.clean,
       title: AppStrings.clean,
       description: AppStrings.cleanDescription,
@@ -172,7 +158,7 @@ abstract final class RunActions {
     BuildFailureCause cause,
   ) => _runProjectAction(
     ref,
-    platform.actionIdOf(_fixAction),
+    platform.fixActionId,
     platform,
     startMessages: [RunStrings.fixingBuild(cause.fixLabel)],
     command: (projectPath, output) =>
@@ -188,7 +174,7 @@ abstract final class RunActions {
   static Future<void> _clean(WidgetRef ref, FlutterPlatform platform) =>
       _runProjectAction(
         ref,
-        _cleanId,
+        FlutterPlatform.cleanActionId,
         platform,
         startMessages: [RunStrings.cleaningProject],
         // A failed clean throws, so reaching the end means success
