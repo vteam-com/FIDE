@@ -13,7 +13,12 @@ class QuickFixRequest {
     this.cancel,
     this.onFileStart,
     this.onFilesDone,
+    this.analyzerOnly = false,
   });
+
+  /// Whether to fix only what `dart analyze` reports, as a request to fix
+  /// its warnings asks, leaving what fCheck alone finds.
+  final bool analyzerOnly;
 
   /// Receives the absolute path of each file the fix starts changing.
   final void Function(String path)? onFileStart;

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 extension QuickFixIcon on QuickFix {
   /// The glyph of each fix; every fix has one, as a test checks.
   static const Map<QuickFix, IconData> _icons = {
+    QuickFix.fixCompileErrors: AppIcon.fix,
     QuickFix.localizeStrings: Icons.translate,
     QuickFix.passLookup: Icons.input,
     QuickFix.migrateToArb: Icons.drive_file_move_outline,

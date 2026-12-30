@@ -23,11 +23,13 @@ class RemoveDeadCodeHandler implements QuickFixHandler {
     final unused = await runner.runResolved(
       (units) => UnusedCodeFinder.findIn(units, projectPath),
     );
-    final plan = await DeadCodeRemover.plan(
-      projectPath,
-      await request.metrics(),
-      unused: unused,
-    );
+    final plan = request.analyzerOnly
+        ? await DeadCodeRemover.planUnused(projectPath, unused)
+        : await DeadCodeRemover.plan(
+            projectPath,
+            await request.metrics(),
+            unused: unused,
+          );
     if (plan.isEmpty) {
       return _nothingToDo(
         plan.kept.isEmpty

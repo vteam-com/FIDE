@@ -101,7 +101,7 @@ class _PackageCopy {
     return [
       for (final file in instead)
         if (!imported.contains(file))
-          "import '${_relativeUri(file, source)}';\n",
+          '${importDirective(_relativeUri(file, source))}\n',
     ].join();
   }
 

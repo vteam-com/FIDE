@@ -130,8 +130,8 @@ class CoverageTestDraft {
       added = '${added.trimRight()}\n\n${helpers.join('\n\n')}\n';
     }
     final wanted = {
-      "import '$_flutterTest';",
-      "import '$libraryUri';",
+      importDirective(_flutterTest),
+      importDirective(libraryUri),
       for (final import in _unit.directives.whereType<ImportDirective>())
         if (import.uri.stringValue != _dartTest) import.toSource(),
     };

@@ -1,33 +1,20 @@
-import 'package:fide/constants/app_strings.dart';
-import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/readable_error.dart';
+import 'package:fide/providers/agent_insights_factory.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
-import 'package:fide/providers/project_findings.dart';
 import 'package:fide/providers/project_platforms_notifier.dart';
 import 'package:fide/providers/project_rename.dart';
-import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
-import 'package:fide/services/code_navigator.dart';
-import 'package:fide/services/git_diffs.dart';
+import 'package:fide/services/compile_error_fixer.dart';
 import 'package:fide/services/project_command_service.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:fide/services/quick_fix_runner.dart';
-import 'package:fide/services/test_runner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-
-/// Provides the [BuildChecker] the AI agent checks its work with.
-final buildCheckerProvider = Provider<BuildChecker>(
-  (ref) => BuildChecker(
-    ref.watch(dartAnalyzerProvider),
-    ref.watch(flutterBuildServiceProvider),
-  ),
-);
 
 /// Provides the [CodeEditAgentFactory] the AI panel's agents come from,
 /// renaming files as the project tree does and keeping the last build's
@@ -37,6 +24,7 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
     model: ref.watch(chatModelProvider),
     checker: ref.watch(buildCheckerProvider),
     quickFixes: ref.watch(quickFixRunnerProvider),
+    compileErrors: ref.watch(compileErrorFixerProvider),
     commands: ref.watch(projectCommandServiceProvider),
     files: (root) => ref.read(projectFileStoreProvider(root)),
     documents: ref.watch(openDocumentsProvider.notifier),
@@ -59,10 +47,7 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
         (await correctSpellingInProject(ref.read, word, correction)).keys,
     platforms: () => ref.read(projectPlatformsProvider.notifier),
     platform: () => ref.read(selectedPlatformProvider),
-    navigator: () => ref.read(referenceFinderProvider),
-    findings: ref.watch(projectFindingsProvider),
-    git: ref.watch(gitDiffsProvider),
-    tests: ref.watch(testRunnerProvider),
+    insights: ref.watch(agentInsightsFactoryProvider),
     onBuildErrors: (errors) =>
         ref.read(commandRunnerProvider.notifier).reportBuildErrors(errors),
   ),
@@ -81,15 +66,15 @@ class CodeEditAgentFactory {
   /// write in [_documents], renaming files with [_rename] and declarations
   /// with [_renameSymbol], correcting misspelled words with
   /// [_fixSpelling], adding and removing [_platforms], running
-  /// [_quickFixes] and the commands they ask for with [_commands], and
-  /// checking their work with [_checker], a build being for the [_platform]
-  /// selected, its errors reported to [_onBuildErrors]; they find uses through the project's [_navigator],
-  /// read what FIDE's analyses find with [_findings] and what changed with
-  /// [_git], and run tests with [_tests].
+  /// [_quickFixes] and the commands they ask for with [_commands], reading
+  /// what FIDE knows with [_insights], and checking their work with
+  /// [_checker], [_compileErrors] fixing by code what it can. A build is
+  /// for the [_platform] selected, its errors reported to [_onBuildErrors].
   CodeEditAgentFactory({
     required this._model,
     required this._checker,
     required this._quickFixes,
+    required this._compileErrors,
     required this._commands,
     required this._files,
     required this._documents,
@@ -99,10 +84,7 @@ class CodeEditAgentFactory {
     required this._platforms,
     required this._platform,
     required this._onBuildErrors,
-    required this._navigator,
-    required this._findings,
-    required this._git,
-    required this._tests,
+    required this._insights,
   });
 
   final ChatModel _model;
@@ -110,6 +92,8 @@ class CodeEditAgentFactory {
   final BuildChecker _checker;
 
   final QuickFixRunner _quickFixes;
+
+  final CompileErrorFixer _compileErrors;
 
   final ProjectCommandService _commands;
 
@@ -144,15 +128,7 @@ class CodeEditAgentFactory {
 
   final void Function(String errors) _onBuildErrors;
 
-  /// The open project's resolved analysis; null while none is open.
-  final CodeNavigator? Function() _navigator;
-
-  /// What FIDE's analyses find in the open project.
-  final ProjectFindings _findings;
-
-  final GitDiffs _git;
-
-  final TestRunner _tests;
+  final AgentInsightsFactory _insights;
 
   /// An agent that edits the project at [projectPath], reporting each of
   /// its steps to [onStep] and its replies as they stream in to [onText],
@@ -211,13 +187,14 @@ class CodeEditAgentFactory {
       onText: onText,
       onFileWritten: (path) => _documents.reloadWritten([path]),
       // FIDE's own fixes, run without asking, for the model to call
-      runQuickFix: (fix) async {
+      runQuickFix: (fix, {analyzerOnly = false}) async {
         try {
           final outcome = await _quickFixes.run(
             projectPath,
             fix,
             onProgress: onStep,
             cancel: cancel,
+            analyzerOnly: analyzerOnly,
           );
           if (outcome == null) return '${fix.label} was cancelled.';
           await _documents.reloadWritten(outcome.changedFiles);
@@ -245,18 +222,17 @@ class CodeEditAgentFactory {
       // such as a name taken, told to the model
       renameSymbol:
           (path, {required line, required column, required newName}) =>
-              _readable(
+              cancel.tellingWhy(
                 () => _renameSymbol(
                   p.join(projectPath, path),
                   line: line,
                   column: column,
                   newName: newName,
                 ),
-                cancel,
               ),
       // The Spelling card's rename, which reloads what it writes
       fixSpelling: (word, correction) =>
-          _readable(() => _fixSpelling(word, correction), cancel),
+          cancel.tellingWhy(() => _fixSpelling(word, correction)),
       // The Run & Debug tab's Add Platform and Remove Platform
       addPlatform: (platform) => _platforms().addForAgent(platform, cancel),
       removePlatform: (platform) => _platforms().removeForAgent(platform),
@@ -267,48 +243,16 @@ class CodeEditAgentFactory {
         build: checksWithBuild,
         onBuildErrors: _onBuildErrors,
       ),
-      insights: _insights(projectPath, cancel),
-    );
-  }
-
-  /// What an agent editing the project at [projectPath], stopped by
-  /// [cancel], reads beyond its files; see [AgentInsights].
-  AgentInsights _insights(String projectPath, AiCancelToken cancel) =>
-      AgentInsights(
-        findReferences: (path, line, column) => _readable(() async {
-          final navigator = _navigator();
-          if (navigator == null) throw StateError(AppStrings.noProjectIsOpen);
-          return navigator.find(
-            filePath: p.join(projectPath, path),
-            line: line,
-            column: column,
-          );
-        }, cancel),
-        diagnostics: (path) => _readable(
-          () => _checker.diagnosticsUnder(projectPath, path, cancel),
-          cancel,
-        ),
-        findings: (kind) => _readable(() => _findings.of(kind), cancel),
-        gitChanges: (path) => _git.changesUnder(
+      fixCompileErrors: () => cancel.tellingWhy(() async {
+        final result = await _compileErrors.fix(
           projectPath,
-          path,
-          commits: AppMetric.aiGitCommitsListed,
-        ),
-        runTests: (path) => _tests.runCollected(projectPath, path),
-      );
-
-  /// What [read] completes with; its failure, unless [cancel] stopped it,
-  /// as a [StateError] saying why, which the agent tells the model, which
-  /// may then search instead.
-  static Future<T> _readable<T>(
-    Future<T> Function() read,
-    AiCancelToken cancel,
-  ) async {
-    try {
-      return await read();
-    } on Exception catch (e) {
-      cancel.throwIfCancelled();
-      throw StateError(ReadableError.describe(e));
-    }
+          cancel: cancel,
+          onProgress: onStep,
+        );
+        await _documents.reloadWritten(result.changedFiles);
+        return result;
+      }),
+      insights: _insights.of(projectPath, cancel),
+    );
   }
 }

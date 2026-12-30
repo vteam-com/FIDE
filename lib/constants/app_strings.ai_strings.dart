@@ -193,6 +193,46 @@ class AiStrings {
       'These errors come from the $folder platform project, not from Dart '
       'code: look for their cause in $folder/.\n\n';
 
+  /// What the AI's Fix Build is asked: the [errors], each with its line of
+  /// code.
+  static String aiBuildErrors(String errors) => 'Build errors:\n$errors';
+
+  /// What the AI is told FIDE's code fixed of a build's errors, a line of
+  /// [repaired] each.
+  static String aiAlreadyRepaired(List<String> repaired) =>
+      'FIDE already fixed these, do not redo them:\n${_listed(repaired)}';
+
+  /// What the AI's Fix Build reads of what changed since the last commit,
+  /// [diff], which most often broke it.
+  static String aiChangedSinceCommit(String diff) =>
+      'Changed since the last commit, most likely the cause:\n'
+      '```diff\n$diff\n```';
+
+  /// The AI panel's reply, written by code, to Fix Build on errors code
+  /// fixed, a line of [repaired] each.
+  static String aiBuildRepairedByCode(List<String> repaired) =>
+      'It builds again. FIDE fixed it by code, with no AI:\n\n'
+      '${_listed(repaired)}';
+
+  /// The AI panel's reply, written by code, to a request to fix the
+  /// problems of a project that has none of them.
+  static const String aiNoProblemLeft =
+      'There is nothing to fix: dart analyze finds none.';
+
+  /// What FIDE's code did of a request to fix the project's problems, a
+  /// line of [done] each: told to the user, or to the AI fixing the rest.
+  static String aiProblemsFixedByCode(List<String> done) =>
+      'FIDE fixed by code, with no AI:\n\n${_listed(done)}';
+
+  /// What the AI is told of the problems FIDE's code left, [listed], which
+  /// need judgment.
+  static String aiProblemsLeft(String listed) =>
+      'Fix the problems left, reading the code of each:\n$listed';
+
+  /// [lines] as a Markdown list.
+  static String _listed(List<String> lines) =>
+      lines.map((line) => '- $line').join('\n');
+
   /// The AI panel's reply, written by code, to Fix Build on a failure
   /// whose cause code knows and fixes: its [reason], then the console's
   /// fix button [fix] to press.

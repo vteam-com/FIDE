@@ -268,7 +268,7 @@ void main() {
         onStep: (_) {},
         onFileWritten: (_) async {},
         checkBuild: () async => '',
-        runQuickFix: (fix) async {
+        runQuickFix: (fix, {analyzerOnly = false}) async {
           ran.add(fix);
           return 'Made constants of 3 strings in 1 files';
         },
@@ -420,7 +420,7 @@ void main() {
       ),
     ).tools;
 
-    final functions = await tools.projectDeclarations('function');
+    final functions = await tools.project.projectDeclarations('function');
     expect(
       functions,
       startsWith(
@@ -436,14 +436,14 @@ void main() {
     );
     expect(functions, isNot(contains('testEverythingAtOnce')));
     expect(
-      await tools.projectDeclarations('function', folder: 'test'),
+      await tools.project.projectDeclarations('function', folder: 'test'),
       contains('testEverythingAtOnce'),
     );
     expect(
-      await tools.projectDeclarations('any', nameHolds: 'CART'),
+      await tools.project.projectDeclarations('any', nameHolds: 'CART'),
       startsWith('1 declaration of kind "any" under lib, in 2 files: 1 class.'),
     );
-    expect(tools.projectDeclarations('widgets'), throwsFormatException);
+    expect(tools.project.projectDeclarations('widgets'), throwsFormatException);
   });
 
   test('tool results name the call they answer', () async {
@@ -944,7 +944,7 @@ void main() {
         onStep: (_) {},
         onFileWritten: (_) async {},
         checkBuild: () async => '',
-        runQuickFix: (_) async => 'Done.',
+        runQuickFix: (_, {analyzerOnly = false}) async => 'Done.',
       ),
     );
 
@@ -1287,7 +1287,7 @@ void main() {
         for (var line = 1; line <= 20; line++) 'line $line',
       ].join('\n');
 
-      final result = await agentOf(FakeChatModel()).tools
+      final result = await agentOf(FakeChatModel()).tools.edits
           .replaceInFile('lib/long.dart', 'line 10', 'line ten');
 
       expect(result, startsWith('Saved lib/long.dart. Now lines 7 to 13:'));
@@ -1305,7 +1305,7 @@ void main() {
 
     // Twice: both places shown, numbered
     await expectLater(
-      agent.tools.replaceInFile('lib/twice.dart', 'return a.cut();', 'x'),
+      agent.tools.edits.replaceInFile('lib/twice.dart', 'return a.cut();', 'x'),
       throwsA(
         isA<FormatException>().having(
           (e) => e.message,
@@ -1320,7 +1320,11 @@ void main() {
     );
     // Wrong indentation: where its first line is
     await expectLater(
-      agent.tools.replaceInFile('lib/twice.dart', 'line 9\n  line 10', 'x'),
+      agent.tools.edits.replaceInFile(
+        'lib/twice.dart',
+        'line 9\n  line 10',
+        'x',
+      ),
       throwsA(
         isA<FormatException>().having(
           (e) => e.message,
@@ -1331,7 +1335,7 @@ void main() {
     );
     // Every occurrence, when asked
     expect(
-      await agent.tools.replaceInFile(
+      await agent.tools.edits.replaceInFile(
         'lib/twice.dart',
         'return a.cut();',
         'return a.trim();',
@@ -1348,7 +1352,8 @@ void main() {
     ].join('\n');
 
     await expectLater(
-      agentOf(FakeChatModel()).tools.replaceInFile('lib/many.dart', '}', 'x'),
+      agentOf(FakeChatModel()).tools.edits
+          .replaceInFile('lib/many.dart', '}', 'x'),
       throwsA(
         isA<FormatException>().having(
           (e) => e.message,
@@ -1426,7 +1431,7 @@ void main() {
     });
 
     test('lists each use with the declaration holding it', () async {
-      final found = await agentOf(FakeChatModel()).tools
+      final found = await agentOf(FakeChatModel()).tools.project
           .findReferences('Cart.add', uses);
 
       expect(
@@ -1439,7 +1444,7 @@ void main() {
     test('asks for one of several declarations of a name', () async {
       store.files['lib/list.dart'] = 'class Items {\n  void add() {}\n}';
 
-      final found = await agentOf(FakeChatModel()).tools
+      final found = await agentOf(FakeChatModel()).tools.project
           .findReferences('add', uses);
 
       expect(found, startsWith('add is declared 2 times; call again'));
@@ -1448,7 +1453,7 @@ void main() {
     });
 
     test('says when the project declares no such name', () async {
-      final found = await agentOf(FakeChatModel()).tools
+      final found = await agentOf(FakeChatModel()).tools.project
           .findReferences('Missing', uses);
 
       expect(found, startsWith('No declaration of Missing'));

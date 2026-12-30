@@ -1,7 +1,9 @@
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/name_rename.dart';
 import 'package:fide/models/platform_request.dart';
+import 'package:fide/models/plain_request.dart';
 import 'package:fide/models/prompt_intent.dart';
+import 'package:fide/models/status_tone.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -170,7 +172,7 @@ void main() {
 
   test('a request that is only a rename is read for code to make', () {
     expect(
-      PromptIntent.plainRename(
+      PlainRequest.rename(
         'Rename the method _addSample to _addSampleProduct in '
         'lib/screens/home_screen.dart',
       ),
@@ -181,7 +183,7 @@ void main() {
       ),
     );
     expect(
-      PromptIntent.plainRename('Please rename `Cart.add` to `addItem`.'),
+      PlainRequest.rename('Please rename `Cart.add` to `addItem`.'),
       const NameRename('Cart.add', 'addItem'),
     );
     // A file's rename, a request saying more, or several lines are the
@@ -193,7 +195,7 @@ void main() {
       'Rename Cart.add to addItem\nthen add a test',
       'Why was Cart.add renamed to addItem?',
     ]) {
-      expect(PromptIntent.plainRename(prompt), isNull, reason: prompt);
+      expect(PlainRequest.rename(prompt), isNull, reason: prompt);
     }
   });
 
@@ -208,7 +210,7 @@ void main() {
       ('delete the android folder', FlutterPlatform.android, false),
     ]) {
       expect(
-        PromptIntent.plainPlatformRequest(prompt),
+        PlainRequest.platform(prompt),
         PlatformRequest(platform, adds: adds),
         reason: prompt,
       );
@@ -223,7 +225,36 @@ void main() {
       'Add web support\nthen build it',
       'Why was Linux removed?',
     ]) {
-      expect(PromptIntent.plainPlatformRequest(prompt), isNull, reason: prompt);
+      expect(PlainRequest.platform(prompt), isNull, reason: prompt);
+    }
+  });
+
+  test('a request that is only to fix the problems is read for code', () {
+    const all = {StatusTone.error, StatusTone.warning, StatusTone.info};
+    for (final (prompt, tones) in [
+      ('Fix the errors', {StatusTone.error}),
+      ('please fix all the compile errors in this project', {StatusTone.error}),
+      ('fix the build errors', {StatusTone.error}),
+      ('can you fix my warnings', {StatusTone.warning}),
+      ('Fix all errors and warnings.', {StatusTone.error, StatusTone.warning}),
+      ('fix the dart analyzer lints', {StatusTone.info}),
+      ('clean up the warnings of this app', {StatusTone.warning}),
+      ('Fix every issue', all),
+      ('resolve the problems', all),
+    ]) {
+      expect(PlainRequest.problems(prompt), tones, reason: prompt);
+    }
+    for (final prompt in [
+      'fix the error in main.dart',
+      'fix the login errors',
+      'fix the errors users see when offline',
+      'fix the overflow warning on the home page',
+      'why do I get these errors?',
+      'fix the build',
+      'add error handling',
+      'show the errors in red',
+    ]) {
+      expect(PlainRequest.problems(prompt), isNull, reason: prompt);
     }
   });
 

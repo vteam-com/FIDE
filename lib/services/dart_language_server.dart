@@ -125,11 +125,13 @@ class DartLanguageServer implements ProjectDiagnosticsSource {
   /// [dart], setting the variables [environment] reads on it, such as the
   /// login shell's `PATH` ([LoginShellEnvironment.load]), and waits for it
   /// to be ready; throws when it can't start or doesn't answer within
-  /// [AppDuration.languageServerStart].
+  /// [AppDuration.languageServerStart]. [introduce] tells the server what
+  /// FIDE reads of it, by default what CodeForge's editor does.
   static Future<DartLanguageServer> start({
     required String dart,
     required String projectPath,
     required EnvironmentLoader environment,
+    Future<void> Function(LspStdioConfig config)? introduce,
   }) async {
     final config = await LspStdioConfig.start(
       executable: dart,
@@ -142,13 +144,19 @@ class DartLanguageServer implements ProjectDiagnosticsSource {
     // Listening before it starts, to answer its first requests
     final server = DartLanguageServer._(config, projectPath);
     try {
-      await config.initialize().timeout(AppDuration.languageServerStart);
+      await (introduce?.call(config) ?? config.initialize()).timeout(
+        AppDuration.languageServerStart,
+      );
     } catch (_) {
       server.dispose();
       rethrow;
     }
     return server;
   }
+
+  /// Completes once the server ended its first analysis of the project, or
+  /// stopped.
+  Future<void> get analyzed => Future.any([_status.idle(), exited]);
 
   /// Whether the server analyzes [filePath]: a Dart file of the project.
   bool analyzes(String filePath) => diagnostics.analyzes(filePath);
@@ -179,23 +187,29 @@ class DartLanguageServer implements ProjectDiagnosticsSource {
   @override
   Future<List<PrintedDiagnostic>?> settledDiagnostics({
     Future<void>? stop,
-  }) async {
-    if (_isDisposed || !hasAnalyzed) return null;
-    final ended = Future.any([?stop, exited])
-        .then<List<PrintedDiagnostic>?>((_) => null);
-    return Future.any([_settled(), ended]);
+  }) async => await settled(stop: stop) ? diagnostics.printed : null;
+
+  /// Whether [diagnostics] are those of the project's files as they are
+  /// now: waits at most [AppDuration.languageServerSettle] for the server
+  /// to read again those written and to analyze what changed; false when
+  /// it doesn't, can't be asked, has not analyzed the project once, or
+  /// [stop] completes first.
+  Future<bool> settled({Future<void>? stop}) async {
+    if (_isDisposed || !hasAnalyzed) return false;
+    final ended = Future.any([?stop, exited]).then((_) => false);
+    return Future.any([_settlesInTime(), ended]);
   }
 
-  /// [diagnostics] once the server settled ([_settle]); null when it
-  /// doesn't within [AppDuration.languageServerSettle] or can't be asked.
-  Future<List<PrintedDiagnostic>?> _settled() async {
+  /// Whether the server settles ([_settle]) within
+  /// [AppDuration.languageServerSettle].
+  Future<bool> _settlesInTime() async {
     try {
       await _settle().timeout(AppDuration.languageServerSettle);
+      return true;
     } on Exception catch (error) {
       _logger.fine("The language server didn't settle: $error");
-      return null;
+      return false;
     }
-    return diagnostics.printed;
   }
 
   /// Has the server read again from disk the Dart files written since it

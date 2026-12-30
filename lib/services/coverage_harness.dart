@@ -82,9 +82,11 @@ class CoverageHarness {
         '// Written by FIDE for its coverage runs, so the report counts the',
         '// libraries no test imports. Do not edit: each run writes it again.',
         '// ignore_for_file: unused_import',
-        "import 'package:flutter_test/flutter_test.dart';",
+        importDirective('package:flutter_test/flutter_test.dart'),
         for (final library in libraries)
-          "import '${packageUriOf(package, p.relative(library, from: lib))}';",
+          importDirective(
+            packageUriOf(package, p.relative(library, from: lib)),
+          ),
         '',
         'void main() {',
         "  test('loads every library of $package', () {});",

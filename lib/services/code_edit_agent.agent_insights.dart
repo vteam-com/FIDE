@@ -2,8 +2,8 @@ part of 'code_edit_agent.dart';
 
 /// What the agent reads of the project beyond its files, through FIDE:
 /// the uses the resolved analysis finds, what `dart analyze` and FIDE's own
-/// analyses find, what Git says changed, and how the tests run. Every path is relative to the
-/// project root, as the model writes it.
+/// analyses find, what Git says changed, and how the tests run. Every path
+/// is relative to the project root, as the model writes it.
 class AgentInsights {
   /// Creates the insights read through the caller's callbacks.
   const AgentInsights({

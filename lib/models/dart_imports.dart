@@ -168,8 +168,12 @@ String withImport(
   if (imports.any((import) => isImported(import.uri.stringValue ?? ''))) {
     return content;
   }
-  return _withDirectiveAmong(content, directives, "import '$importUri';");
+  return _withDirectiveAmong(content, directives, importDirective(importUri));
 }
+
+/// The directive importing [uri], under [prefix] when given.
+String importDirective(String uri, {String? prefix}) =>
+    "import '$uri'${prefix == null ? '' : ' as $prefix'};";
 
 /// Dart [content] with the directive [line] (an import, export or part)
 /// in URI order among the directives of its kind, `dart:` first, then

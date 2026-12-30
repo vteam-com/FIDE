@@ -16,6 +16,7 @@ import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/models/unused_code.dart';
 import 'package:fide/services/dead_declaration_cut.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/source_writer.dart';
 import 'package:path/path.dart' as p;
@@ -67,6 +68,20 @@ class DeadCodeRemover {
     metrics.deadCodeIssues,
     analysisRootPath: metrics.analysisRootPath,
     packageName: metrics.projectName,
+    unused: unused,
+  );
+
+  /// What removing the [unused] code `dart analyze` reports in the project
+  /// at [projectPath] takes, and nothing fCheck finds.
+  static Future<DeadCodePlan> planUnused(
+    String projectPath,
+    UnusedCode unused,
+  ) async => _planInIsolate(
+    projectPath,
+    const [],
+    analysisRootPath: projectPath,
+    packageName:
+        await const ProjectConfigReader().packageName(projectPath) ?? '',
     unused: unused,
   );
 

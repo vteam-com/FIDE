@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:fide/models/readable_error.dart';
+
 part 'chat_model.ai_cancel_token.dart';
 part 'chat_model.ai_cancelled_exception.dart';
 part 'chat_model.ai_service_exception.dart';

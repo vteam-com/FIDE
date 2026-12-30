@@ -14,7 +14,12 @@ part 'build_failure.build_failure_cause.dart';
 /// error, 18 lines of the tool's stack trace and warnings about a
 /// framework's symlink, could not tell what failed.
 class BuildFailure {
-  const BuildFailure._(this.lines, {this.cause, this.platform});
+  const BuildFailure._(
+    this.lines, {
+    required this.isInDart,
+    this.cause,
+    this.platform,
+  });
 
   /// Reads [errors], a failed build's error output; paths under
   /// [projectPath], when given, are made relative to it.
@@ -34,6 +39,7 @@ class BuildFailure {
     final inDart = lines.any(_dartLocation.hasMatch);
     return BuildFailure._(
       List.unmodifiable(lines),
+      isInDart: inDart,
       cause: BuildFailureCause.of(lines),
       platform: inDart ? null : _platformOf(lines),
     );
@@ -75,6 +81,10 @@ class BuildFailure {
 
   /// The error lines kept, in the order they came, each once.
   final List<String> lines;
+
+  /// Whether an error line names a line of a Dart file, so the code is
+  /// what fails.
+  final bool isInDart;
 
   /// What failed the build, when code knows it.
   final BuildFailureCause? cause;

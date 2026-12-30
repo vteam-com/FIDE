@@ -92,7 +92,7 @@ final String loud = 'a'.shout();
         );
 
         expect(
-          await tools.packageUsage('dots: ^1.0.0'),
+          await tools.project.packageUsage('dots: ^1.0.0'),
           'dots is imported by 1 file, which use 2 of the 4 names it exports. '
           'Those reach 8 of its 20 lines of Dart.\n'
           'Names used, and where:\n'
@@ -104,7 +104,7 @@ final String loud = 'a'.shout();
           '- Words (lib/src/shapes.dart, 3 lines)',
         );
         await expectLater(
-          tools.packageUsage('missing'),
+          tools.project.packageUsage('missing'),
           throwsA(isA<FormatException>()),
         );
       },

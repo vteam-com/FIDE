@@ -1,3 +1,4 @@
+import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_string_literal.dart';
 import 'package:fide/models/dart_type_text.dart';
 import 'package:fide/services/preview_sampler.dart';
@@ -169,7 +170,7 @@ class ValueSamples {
       // What the sampler takes for seen in an app's file
       if (code.contains('(')) imports.add(_paintingDirective);
       for (final uri in sampler.imports) {
-        imports.add("import '$uri';");
+        imports.add(importDirective(uri));
       }
     }
     return code;

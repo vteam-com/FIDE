@@ -142,10 +142,10 @@ class _GroupMove {
     final header = [
       for (final (neededUnit, directive) in needed)
         ImportScope.directiveFor(neededUnit, directive, path),
-      if (usesLibrary) "import '${relativeUriOf(rootPath, from: path)}';",
+      if (usesLibrary) importDirective(relativeUriOf(rootPath, from: path)),
     ]..sort(compareDirectiveLines);
     if (usedByLibrary) {
-      insert(rootPath, "import '${relativeUriOf(path, from: rootPath)}';");
+      insert(rootPath, importDirective(relativeUriOf(path, from: rootPath)));
     }
     _dropUnusedImports();
     return [

@@ -12,6 +12,16 @@ typedef QuickFixOutcome = ({String summary, List<String> changedFiles});
 /// text. Each fix says which analyzer's issue offers it and when, so a new
 /// fix is one entry here and one handler.
 enum QuickFix {
+  /// Fix the compile errors having a single right fix: a file moved, a
+  /// rename left half done since the last commit, a missing import or
+  /// semicolon, a slip in a name. Those with several are left, so it claims
+  /// no code ([dartCodes]) and Fix with AI stays beside it.
+  fixCompileErrors(
+    QualityStrings.fixCompileErrors,
+    QualityStrings.fixCompileErrorsPurpose,
+    topics: {'compile error', 'compilation', 'build error', 'broken build'},
+  ),
+
   /// Move hardcoded strings users read, with a `BuildContext`, into the
   /// template ARB file and look them up through the generated
   /// localizations class.
@@ -282,6 +292,16 @@ enum QuickFix {
   /// left to [applyDartFixes].
   static Set<String> unclaimedAmong(Set<String> codes) =>
       codes.difference(claimedDartCodes);
+
+  /// The fixes clearing problems of [codes], `dart analyze`'s, in the order
+  /// they run: each code's own, then [applyDartFixes] for the codes none
+  /// claims, those of [fixable] alone when given.
+  static List<QuickFix> clearing(Set<String> codes, {Set<String>? fixable}) => [
+    for (final fix in values)
+      if (fix.dartCodes.any(codes.contains)) fix,
+    if (unclaimedAmong(fixable?.intersection(codes) ?? codes).isNotEmpty)
+      applyDartFixes,
+  ];
 
   /// fCheck's localization problems the fix solves, such as `missing`;
   /// none for fixes not working on ARB keys.

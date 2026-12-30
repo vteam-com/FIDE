@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:fcheck/fcheck.dart';
+import 'package:fide/models/dead_code_removal.dart';
+import 'package:fide/models/text_edit.dart';
+import 'package:fide/models/unused_code.dart';
 import 'package:fide/models/dead_code_plan.dart';
 import 'package:fide/services/code_formatter.dart';
 import 'package:fide/services/dead_code_remover.dart';
@@ -87,6 +90,34 @@ void testedOnly() {}
     expect(plan.kept, [
       'lib/used.dart:13 testedOnly: test/used_test.dart names it',
     ]);
+  });
+
+  test('planUnused takes only what the analyzer reports, none of what fCheck '
+      'alone finds dead', () async {
+    expect((await planOf()).isEmpty, isFalse);
+    expect(
+      (await DeadCodeRemover.planUnused(project.path, UnusedCode.none)).isEmpty,
+      isTrue,
+    );
+
+    final used = File(p.join(project.path, 'lib/used.dart')).readAsStringSync();
+    const inert = '  const inert = 3;\n';
+    final plan = await DeadCodeRemover.planUnused(
+      project.path,
+      UnusedCode(
+        removals: [
+          DeadCodeRemoval(
+            path: 'lib/used.dart',
+            name: 'inert',
+            where: DeadCodeRemoval.whereOf('lib/used.dart', 6, 'inert'),
+            cuts: [TextEdit(used.indexOf(inert), inert.length, '')],
+          ),
+        ],
+      ),
+    );
+
+    expect(plan.deleted, isEmpty);
+    expect(plan.edited.values.single, used.replaceFirst(inert, ''));
   });
 
   test("removes a dead declaration's line with its trailing comment", () async {

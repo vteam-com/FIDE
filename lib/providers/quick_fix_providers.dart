@@ -9,6 +9,7 @@ import 'package:fide/services/analyzer_fixer.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/class_split_writer.dart';
 import 'package:fide/services/color_contrast_fixer.dart';
+import 'package:fide/services/compile_error_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/magic_number_fixer.dart';
 import 'package:fide/services/quick_fix_handler.dart';
@@ -106,6 +107,9 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
   return {
     for (final fix in StringFix.values)
       fix.quickFix: StringFixHandler(strings, fix),
+    QuickFix.fixCompileErrors: FixCompileErrorsHandler(
+      ref.read(compileErrorFixerProvider),
+    ),
     QuickFix.migrateToArb: MigrateToArbHandler(ref.read(arbMigratorProvider)),
     QuickFix.removeUnusedKeys: RemoveUnusedKeysHandler(
       ref.read(arbKeyRemoverProvider),
@@ -181,6 +185,17 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     ),
   };
 });
+
+/// Provides the [CompileErrorFixer] behind Fix Compile Errors, the AI's Fix
+/// Build and its `check_build`.
+final compileErrorFixerProvider = Provider<CompileErrorFixer>(
+  (ref) => CompileErrorFixer.ofDart(
+    dart: () => ref.read(bundledDartProvider.future),
+    environment: ref.read(loginShellEnvironmentProvider).load,
+    git: ref.read(gitDiffsProvider),
+    formatter: ref.read(codeFormatterProvider),
+  ),
+);
 
 /// Provides the [AnalyzerFixer] behind Apply Dart Fixes and Add Lint Rules.
 final analyzerFixerProvider = Provider<AnalyzerFixer>(

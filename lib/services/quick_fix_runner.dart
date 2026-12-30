@@ -76,7 +76,8 @@ class QuickFixRunner {
   /// Applies [fix] to the project at [projectPath], telling [onProgress]
   /// about long steps and [onFileStart] and [onFilesDone] about each file
   /// it changes, its model requests stopped by [cancel]; null when
-  /// the user cancels through [confirm].
+  /// the user cancels through [confirm]. With [analyzerOnly], it fixes
+  /// only what `dart analyze` reports.
   ///
   /// Throws a [StateError] when [fix] has no handler.
   Future<QuickFixOutcome?> run(
@@ -88,6 +89,7 @@ class QuickFixRunner {
     void Function(String path)? onFileStart,
     void Function(Iterable<String> paths, {required bool succeeded})?
     onFilesDone,
+    bool analyzerOnly = false,
   }) async {
     final handler = handlers[fix];
     if (handler == null) {
@@ -102,6 +104,7 @@ class QuickFixRunner {
         cancel: cancel,
         onFileStart: onFileStart,
         onFilesDone: onFilesDone,
+        analyzerOnly: analyzerOnly,
       ),
     );
   }

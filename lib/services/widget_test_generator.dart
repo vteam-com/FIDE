@@ -106,10 +106,10 @@ class WidgetTestGenerator {
     final library = libraryFileOf(path, partOf: scan.partOf);
     final directives = [
       ..._testImports,
-      "import '${uriFor(library)}';",
+      importDirective(uriFor(library)),
       for (final directive in resolver.scanOf(library).imports)
         directive.rewritten((uri) => uriFor(uri, declaredIn: library)),
-      for (final uri in sampled) "import '${uriFor(uri)}';",
+      for (final uri in sampled) importDirective(uriFor(uri)),
     ];
     for (final directive in directives) {
       if (!written.contains(directive)) {

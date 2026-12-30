@@ -8,6 +8,7 @@ import 'package:fide/models/status_tone.dart';
 import 'package:fide/providers/project_findings.dart';
 import 'package:fide/providers/project_platforms_notifier.dart';
 import 'package:fide/providers/project_rename.dart';
+import 'package:fide/providers/quick_fix_providers.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/code_edit_agent.dart';
@@ -192,6 +193,18 @@ const Map<String, List<(String, String)>> _breakage = {
   'lib/services/cart.dart': [('double get total', 'int get total')],
   'lib/widgets/product_tile.dart': [
     ("import 'package:shop/models/product.dart';\n", ''),
+  ],
+};
+
+/// Edits leaving warnings in the app, by path: an import nothing uses, a
+/// field nothing reads and a method nothing calls.
+const Map<String, List<(String, String)>> _warnings = {
+  'lib/services/cart.dart': [
+    ("import 'package:shop/", "import 'dart:io';\n\nimport 'package:shop/"),
+    ('  double get total', '  void _reset() {}\n\n  double get total'),
+  ],
+  'lib/models/product.dart': [
+    ('final String name;', 'final String name;\n  final int _shelf = 1;'),
   ],
 };
 
@@ -522,9 +535,30 @@ final List<_Task> _tasks = [
     },
   ),
   (
+    name: 'fixWarnings',
+    project: null,
+    run: (agent, root) async {
+      _edit(root, _warnings);
+      return agent.edit('Fix the warnings', const []);
+    },
+    check: (outcome) {
+      final cart = _read(outcome.root, 'lib/services/cart.dart');
+      final product = _read(outcome.root, 'lib/models/product.dart');
+      if (cart.contains('dart:io')) return 'unused import left';
+      if (cart.contains('_reset')) return 'unused method left';
+      if (product.contains('_shelf')) return 'unused field left';
+      if (!cart.contains('get total')) return 'cart total removed';
+      return outcome.errors.isEmpty ? null : outcome.errors.join('; ');
+    },
+  ),
+  (
     name: 'fixBuild',
     project: null,
     run: (agent, root) async {
+      // Committed before it broke, as a project is
+      writeFiles(root, const {'.gitignore': '.dart_tool/\nbuild/\n'});
+      initGitRepo(root);
+      commitAll(root);
       _edit(root, _breakage);
       return agent.fixBuild((await _errorsOf(root)).join('\n'), '');
     },
@@ -708,6 +742,13 @@ void main() {
               onStep: (_) => steps++,
               onFileWritten: (_) async {},
               checkBuild: () => _checkBuild(task.name, root.path),
+              fixCompileErrors: () =>
+                  container.read(compileErrorFixerProvider).fix(projectRoot),
+              runQuickFix: (fix, {analyzerOnly = false}) async =>
+                  (await container
+                          .read(quickFixRunnerProvider)
+                          .run(projectRoot, fix, analyzerOnly: analyzerOnly))!
+                      .summary,
               renameFile: (from, to) async => (await renameInProject(
                 container.read,
                 from,

@@ -104,11 +104,11 @@ class PreviewRegistry {
       // Each import hides the file's names, which most don't declare
       ..writeln('// ignore_for_file: type=lint, undefined_hidden_name')
       ..writeln()
-      ..writeln("import '${_uriOfFile(filePath)}';")
+      ..writeln(importDirective(_uriOfFile(filePath)))
       ..writeln(_previewsImport);
     if (l10n != null) {
       buffer.writeln(
-        "import '${l10n.importUri(packageName)}' as $_l10nPrefix;",
+        importDirective(l10n.importUri(packageName), prefix: _l10nPrefix),
       );
     }
     for (final directive in scan.imports) {

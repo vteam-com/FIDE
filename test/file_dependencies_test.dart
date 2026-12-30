@@ -59,15 +59,15 @@ void main() {
     );
 
     expect(
-      await agent.tools.fileDependencies('lib/cart.dart'),
+      await agent.tools.project.fileDependencies('lib/cart.dart'),
       contains('Imports (1): lib/product.dart'),
     );
     await expectLater(
-      agent.tools.fileDependencies('lib/missing.dart'),
+      agent.tools.project.fileDependencies('lib/missing.dart'),
       throwsFormatException,
     );
     await expectLater(
-      agent.tools.fileDependencies('../outside.dart'),
+      agent.tools.project.fileDependencies('../outside.dart'),
       throwsFormatException,
     );
   });

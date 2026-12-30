@@ -89,18 +89,24 @@ Iterable<NamedArgument> namedArguments(
 NamedArgument? namedArgument(ArgumentList arguments, String name) =>
     namedArguments(arguments, {name}).firstOrNull;
 
-/// The identifier tokens of [node], from its first token after its
-/// documentation and metadata to its last: the names it declares and
-/// those it refers to.
-Iterable<Token> identifierTokens(AstNode node) sync* {
-  final first = node is AnnotatedNode
+/// The tokens of [node], from its first after its documentation and
+/// metadata to its last, found by where it ends: the `>>` closing two type
+/// arguments is split in two when parsed, and a node's last token may then
+/// be out of the chain of those that follow.
+Iterable<Token> tokensOf(AstNode node) sync* {
+  Token? token = node is AnnotatedNode
       ? node.firstTokenAfterCommentAndMetadata
       : node.beginToken;
-  for (Token token = first; ; token = token.next!) {
-    if (token.type == TokenType.IDENTIFIER) yield token;
-    if (token == node.endToken || token.isEof) return;
+  while (token != null && !token.isEof && token.offset < node.end) {
+    yield token;
+    token = token.next;
   }
 }
+
+/// The identifier tokens of [node], as [tokensOf] lists them: the names it
+/// declares and those it refers to.
+Iterable<Token> identifierTokens(AstNode node) =>
+    tokensOf(node).where((token) => token.type == TokenType.IDENTIFIER);
 
 /// The 1-based line numbers of a parsed file's offsets.
 extension LineNumbers on LineInfo {

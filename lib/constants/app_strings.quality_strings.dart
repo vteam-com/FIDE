@@ -546,6 +546,22 @@ class QualityStrings {
       'removes the imports dart analyze finds unused, unnecessary or '
       'duplicated';
 
+  /// The `Fix Compile Errors` text.
+  static const String fixCompileErrors = 'Fix Compile Errors';
+
+  /// What [fixCompileErrors] does, for the AI choosing it.
+  static const String fixCompileErrorsPurpose =
+      'fixes the compile errors having a single right fix: moved files, '
+      'renames left half done, missing imports and semicolons, misspelled '
+      'names';
+
+  /// The `No compile error has a single right fix · {errors} left` text:
+  /// Fix Compile Errors leaving the [errors] counted, for the AI or the
+  /// user to judge.
+  static String noSureFix(String errors) =>
+      'No compile error has a single right fix'
+      '${AppStrings.factSeparator}$errors left';
+
   /// The `Apply Dart Fixes` text.
   static const String applyDartFixes = 'Apply Dart Fixes';
 
@@ -1166,6 +1182,28 @@ class QualityStrings {
 
   /// The `dart fix --dry-run failed` text.
   static const String dartFixDryRunFailed = 'dart fix --dry-run failed';
+
+  /// The `Add {directive}` text: what Fix Compile Errors did for a library
+  /// not imported.
+  static String addedDirective(String directive) => 'Add $directive';
+
+  /// The `Change '{from}' to '{to}'` text: what Fix Compile Errors did to a
+  /// name or a file renamed, as the Dart analyzer words its own fixes.
+  static String changedName(String from, String to) =>
+      "Change '$from' to '$to'";
+
+  /// The `Reading the compile errors…` text: Fix Compile Errors' first
+  /// step.
+  static const String readingCompileErrors = 'Reading the compile errors…';
+
+  /// The `The compile errors could not be read` text: the analysis behind
+  /// Fix Compile Errors stopped or took too long.
+  static const String compileErrorsUnread =
+      'The compile errors could not be read';
+
+  /// The `Fixing {errors}…` text: Fix Compile Errors' step making the fixes
+  /// it is sure of.
+  static String fixingErrors(String errors) => 'Fixing $errors…';
 
   /// Flutter's convention for a stateful widget's two classes, as
   /// Markdown, for the user and the AI.

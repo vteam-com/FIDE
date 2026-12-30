@@ -66,21 +66,19 @@ class _DependentUpdater {
             newPath,
           );
           if (namespaceDirective is ImportDirective) {
-            final importDirective = namespaceDirective;
-            final prefix = importDirective.prefix?.name;
             insert(
               unit.path,
-              "import '$uri'${prefix == null ? '' : ' as $prefix'};",
+              importDirective(uri, prefix: namespaceDirective.prefix?.name),
             );
             final left = references.where((r) => r.top != moved);
-            if (!ImportScope.usedBy(importDirective, left)) {
+            if (!ImportScope.usedBy(namespaceDirective, left)) {
               removals
                   .putIfAbsent(unit.path, () => [])
                   .add(
                     TextEdit.wholeLines(
                       unit.content,
-                      importDirective.offset,
-                      importDirective.end,
+                      namespaceDirective.offset,
+                      namespaceDirective.end,
                     ),
                   );
             }

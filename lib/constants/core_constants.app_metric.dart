@@ -119,6 +119,10 @@ class AppMetric {
   /// `git_changes` returns: the files changed, then their diff, cut.
   static const int aiGitChangesChars = 6000;
 
+  /// Characters of the changes since the last commit Fix Build sends with
+  /// the errors, the local model reading them in about a second.
+  static const int aiBuildDiffChars = 4000;
+
   /// Most commits the agent's `git_changes` lists, the latest first.
   static const int aiGitCommitsListed = 5;
 
@@ -381,6 +385,19 @@ class AppMetric {
   /// Most untracked files Git counts the lines of at once, well under the
   /// open files a process may hold.
   static const int gitLineCountBatch = 32;
+
+  /// Most compile errors code looks for the fix of at once, in the order
+  /// the analysis tells them: the others wait for the next round, many gone
+  /// once these are fixed.
+  static const int compileErrorsFixedAtOnce = 60;
+
+  /// Most rounds of finding fixes, making them and reading the errors left
+  /// Fix Compile Errors takes, each fixing some or ruling one out.
+  static const int compileFixRounds = 30;
+
+  /// Most files changed since the last commit read for the renames made in
+  /// them.
+  static const int renamedFilesRead = 100;
 
   /// Most frames of a paused app's stack the debugger reads.
   static const int debugStackFramesMax = 100;

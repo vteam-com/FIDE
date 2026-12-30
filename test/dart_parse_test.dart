@@ -15,6 +15,20 @@ void main() {
     );
   });
 
+  test('tokensOf reads a node to its end past a >> split in two', () {
+    final unit = parseDart(
+      '/// Its documentation.\nMap<int, List<int>> a() => {};\nint b = 1;\n',
+    ).unit;
+
+    expect(tokensOf(unit.declarations.first).map((token) => token.lexeme), [
+      ...['Map', '<', 'int', ',', 'List', '<', 'int', '>', '>'],
+      ...['a', '(', ')', '=>', '{', '}', ';'],
+    ]);
+    expect(identifierTokens(unit).map((token) => token.lexeme), [
+      ...['Map', 'int', 'List', 'int', 'a', 'int', 'b'],
+    ]);
+  });
+
   test('isInSplitLibrary knows a library with parts and its parts', () {
     bool isSplit(String code) => isInSplitLibrary(parseDart(code).unit);
 

@@ -11,6 +11,13 @@ typedef SpellingCorrection = Future<Iterable<String>> Function(
 /// went for the model; throws a [StateError] saying why when it can't.
 typedef PlatformChange = Future<String> Function(FlutterPlatform platform);
 
+/// Runs a FIDE quick fix on the project, completing with its outcome for
+/// the model; with `analyzerOnly`, only on what `dart analyze` reports.
+typedef QuickFixRun = Future<String> Function(
+  QuickFix fix, {
+  bool analyzerOnly,
+});
+
 /// Callbacks a [CodeEditAgent] runs as it works, so the caller can show
 /// progress, refresh what the edits touch and rebuild the project.
 class CodeEditHooks {
@@ -29,9 +36,14 @@ class CodeEditHooks {
   /// needs to; completes with the errors, empty when there are none.
   final Future<String> Function() checkBuild;
 
+  /// Fixes by code the compile errors having a single right fix; throws a
+  /// [StateError] saying why when it can't look for them. Null when the
+  /// caller fixes none, every error then left to the model.
+  final Future<CompileFixResult> Function()? fixCompileErrors;
+
   /// Runs a FIDE quick fix on the project and completes with its outcome
   /// for the model; null when the caller offers none.
-  final Future<String> Function(QuickFix fix)? runQuickFix;
+  final QuickFixRun? runQuickFix;
 
   /// Runs a command in the absolute folder given, inside the project, and
   /// completes with how it went for the model; null when the caller runs
@@ -80,6 +92,7 @@ class CodeEditHooks {
     required this.onStep,
     required this.onFileWritten,
     required this.checkBuild,
+    this.fixCompileErrors,
     this.runQuickFix,
     this.runCommand,
     this.renameFile,

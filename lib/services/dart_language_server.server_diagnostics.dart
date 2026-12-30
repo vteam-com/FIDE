@@ -28,6 +28,18 @@ class ServerDiagnostics extends ChangeNotifier {
   List<LspErrors> of(String filePath) =>
       _byFile[p.normalize(filePath)] ?? const [];
 
+  /// The compile errors last published, each with its file's absolute
+  /// path.
+  Iterable<(String, PublishedDiagnostic)> get errors sync* {
+    for (final MapEntry(key: path, value: diagnostics) in _byFile.entries) {
+      for (final diagnostic in diagnostics) {
+        if (LspSeverity.of(diagnostic.severity) == LspSeverity.error) {
+          yield (path, diagnostic);
+        }
+      }
+    }
+  }
+
   /// Every diagnostic last published for a file of the project, as
   /// `dart analyze` run in the project's folder would print it: its
   /// problem and how to fix it on one line, joined by a space, where the

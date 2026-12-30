@@ -180,10 +180,14 @@ void main() {
         'unused_import',
       }).issues;
 
-      // Before a dry run tells, the AI is offered as before
-      expect(unknown.quickFixes, isEmpty);
-      expect(known.first.quickFixes, [QuickFix.applyDartFixes]);
-      // The other error is no dart fix's: the AI still fixes it
+      // Before a dry run tells, code tries the errors, the AI beside it
+      expect(unknown.quickFixes, [QuickFix.fixCompileErrors]);
+      expect(unknown.fixRequest, isNotNull);
+      // The other error is no dart fix's: code tries it, then the AI
+      expect(known.first.quickFixes, [
+        QuickFix.fixCompileErrors,
+        QuickFix.applyDartFixes,
+      ]);
       expect(known.first.fixRequest, isNotNull);
       // unused_import has a fix of its own, never offered twice
       expect(known[1].quickFixes, [QuickFix.removeUnusedImports]);

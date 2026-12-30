@@ -1,6 +1,4 @@
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/models/name_rename.dart';
-import 'package:fide/models/platform_request.dart';
 
 /// What a prompt to the AI panel asks for, read from its words by code,
 /// not left to the model: a local model given tools to edit files with
@@ -108,7 +106,7 @@ class PromptIntent {
 
   /// Words naming the whole project, which "this" or "current" then
   /// points at instead of the open file.
-  static const String _wholeProject =
+  static const String wholeProject =
       'project|app|application|codebase|code base|repo|repository|'
       'workspace|package';
 
@@ -118,7 +116,7 @@ class PromptIntent {
   /// for a typo in the project.
   static final RegExp _openFile = RegExp(
     r'\b(?:(?:this|current|selected)\b(?!\s+(?:whole\s+|entire\s+)?(?:'
-    '$_wholeProject'
+    '$wholeProject'
     r')\b)|here|open file|the file|my file)\b',
     caseSensitive: false,
   );
@@ -134,7 +132,7 @@ class PromptIntent {
   static bool asksForChange(String prompt) {
     final text = prompt.toLowerCase().replaceAll(_code, ' ');
     final clauses = [
-      for (final clause in text.split(_clauseEnd)) _withoutOpening(clause),
+      for (final clause in text.split(_clauseEnd)) withoutOpening(clause),
     ];
     return clauses.any(
           (clause) =>
@@ -150,7 +148,7 @@ class PromptIntent {
   }
 
   /// [clause], lowercase, trimmed and past its polite openings.
-  static String _withoutOpening(String clause) {
+  static String withoutOpening(String clause) {
     var text = clause.trim();
     for (
       var rest = text.replaceFirst(_opening, '');
@@ -269,7 +267,7 @@ class PromptIntent {
   /// Words pointing at the whole project, as "this app" does.
   static final RegExp _thisProject = RegExp(
     r'\b(?:this|the|my|our|current|whole|entire)\s+(?:'
-    '$_wholeProject'
+    '$wholeProject'
     r')\b',
     caseSensitive: false,
   );
@@ -343,65 +341,4 @@ class PromptIntent {
   /// Whether the request [prompt] asks to rename something, so an edit is
   /// offered `rename_symbol`.
   static bool asksToRename(String prompt) => _renameTopic.hasMatch(prompt);
-
-  /// A request that is only a rename: "rename [the method] A to B [in
-  /// path.dart]", one line, a polite opening allowed.
-  static final RegExp _plainRename = RegExp(
-    r'^rename\s+(?:the\s+)?(?:(?:class|enum|mixin|extension|type|method|'
-    r'function|getter|setter|field|property|variable|constant|member)\s+)?'
-    r'`?(?<name>[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)`?'
-    r'\s+to\s+`?(?<newName>[A-Za-z_$][\w$]*)`?'
-    r'(?:\s+in\s+`?(?<path>[\w./-]+\.dart)`?)?\s*\.?$',
-    caseSensitive: false,
-  );
-
-  /// The rename [prompt] asks for and nothing else, so code makes it at
-  /// once instead of the model; null for any other request, a file's
-  /// rename included, as its new name holds a dot. Asked "Rename the
-  /// method _addSample to _addSampleProduct", qwen3-coder offered
-  /// rename_symbol still searched, replaced twice and built, 4 steps.
-  static NameRename? plainRename(String prompt) {
-    final match = _plainMatch(_plainRename, prompt);
-    if (match == null) return null;
-    return NameRename(
-      match.namedGroup('name')!,
-      match.namedGroup('newName')!,
-      path: match.namedGroup('path'),
-    );
-  }
-
-  /// A request that is only a platform added or removed: "add [support for
-  /// the] web [platform] [to this app]", one line, a polite opening
-  /// allowed.
-  static final RegExp _plainPlatform = RegExp(
-    r'^(?:(?<adds>add|create|enable)|delete|disable|drop|remove)\s+'
-    r'(?:(?:support|for|the|platform)\s+)*'
-    '(?<platform>${FlutterPlatform.spokenNames.join('|')})'
-    r'(?:\s+(?:support|platform|target|version|folder))*'
-    '(?:\\s+(?:to|from|in|for)\\s+(?:this|the|my|our)\\s+(?:$_wholeProject))?'
-    r'\s*\.?$',
-    caseSensitive: false,
-  );
-
-  /// The platform [prompt] asks to add or remove and nothing else, so code
-  /// does it at once, whatever the model loaded; null for any other
-  /// request, one naming two platforms included.
-  static PlatformRequest? plainPlatformRequest(String prompt) {
-    final match = _plainMatch(_plainPlatform, prompt);
-    final platform = FlutterPlatform.named(match?.namedGroup('platform') ?? '');
-    return match == null || platform == null
-        ? null
-        : PlatformRequest(platform, adds: match.namedGroup('adds') != null);
-  }
-
-  /// What [pattern] matches of [prompt] past its polite opening, when it
-  /// is one line.
-  static RegExpMatch? _plainMatch(RegExp pattern, String prompt) {
-    final text = prompt.trim();
-    if (text.contains('\n')) return null;
-    // The opening is matched in lowercase; the names keep their case
-    return pattern.firstMatch(
-      text.substring(text.length - _withoutOpening(text.toLowerCase()).length),
-    );
-  }
 }

@@ -170,7 +170,7 @@ class _Extraction {
       name: SourceFix.widgetName,
       doc: 'The [$widget] the project builds alike in several places.',
       constructorDoc: 'Creates the [$widget].',
-      directives: [for (final uri in sortedImports) "import '$uri';"],
+      directives: [for (final uri in sortedImports) importDirective(uri)],
       fields: [
         for (final name in [...positional, ...named])
           WidgetFieldCode(

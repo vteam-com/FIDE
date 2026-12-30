@@ -98,6 +98,34 @@ void main() {
     expect(await diffs.headContent(newFile), '');
   });
 
+  test('changedDartFiles lists the Dart files of a folder changed since the '
+      'last commit, staged or not, neither new nor deleted ones', () async {
+    final lib = path.dirname(nestedFile);
+    writeFiles(repo.path, {
+      'lib/staged.dart': 'one\n',
+      'lib/gone.dart': 'one\n',
+      'lib/same.dart': 'one\n',
+      'lib/notes.md': 'one\n',
+      'other/outside.dart': 'one\n',
+    });
+    commitAll(repo.path);
+    writeFiles(repo.path, {
+      'lib/main.dart': 'changed\n',
+      'lib/staged.dart': 'two\n',
+      'lib/notes.md': 'two\n',
+      'lib/new.dart': 'one\n',
+      'other/outside.dart': 'two\n',
+    });
+    File(path.join(lib, 'gone.dart')).deleteSync();
+    git(repo.path, ['add', 'lib/staged.dart']);
+
+    expect(await diffs.changedDartFiles(lib), [
+      nestedFile,
+      path.join(lib, 'staged.dart'),
+    ]);
+    expect(await diffs.changedDartFiles(tempDir('fide_no_git_').path), isEmpty);
+  });
+
   test('headBytes reads binary content from HEAD', () async {
     final image = path.join(repo.path, 'lib', 'pixel.bin');
     File(image).writeAsBytesSync([0, 255, 10, 0, 13, 0]);

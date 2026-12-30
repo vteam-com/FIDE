@@ -24,4 +24,16 @@ class AiCancelToken {
   void throwIfCancelled() {
     if (isCancelled) throw const AiCancelledException();
   }
+
+  /// What [work] completes with; its failure, unless [cancel] stopped it,
+  /// as a [StateError] saying why, which the agent tells the model, which
+  /// may then go another way.
+  Future<T> tellingWhy<T>(Future<T> Function() work) async {
+    try {
+      return await work();
+    } on Exception catch (e) {
+      throwIfCancelled();
+      throw StateError(ReadableError.describe(e));
+    }
+  }
 }

@@ -2,7 +2,7 @@ import 'package:fide/models/flutter_platform.dart';
 
 /// A platform the user asked to add or remove in so many words, such as
 /// "Add web support to this app", which code does without asking the model
-/// (`PromptIntent.plainPlatformRequest`).
+/// (`PlainRequest.platform`).
 class PlatformRequest {
   /// Creates the request to add [platform] to the app when [adds], else to
   /// remove it.

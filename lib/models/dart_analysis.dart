@@ -239,31 +239,27 @@ class DartAnalysis {
         ),
   ];
 
-  /// The fixes FIDE applies itself to some of [found], such as Sort
-  /// Dependencies for `sort_pub_dependencies`, and Apply Dart Fixes for
+  /// The fixes FIDE applies itself to some of [found]: Fix Compile Errors
+  /// for errors no other clears, the fix claiming a code, such as Sort Dependencies for `sort_pub_dependencies`, and Apply Dart Fixes for
   /// the codes `dart fix` fixes that no other fix claims.
-  List<QuickFix> _quickFixes(List<DartDiagnostic> found) {
-    final claimed = QuickFix.claimedDartCodes;
-    return [
-      for (final fix in QuickFix.values)
-        if (found.any((diagnostic) => fix.dartCodes.contains(diagnostic.code)))
-          fix,
-      if (found.any(
-        (diagnostic) =>
-            fixableCodes.contains(diagnostic.code) &&
-            !claimed.contains(diagnostic.code),
-      ))
-        QuickFix.applyDartFixes,
-    ];
-  }
+  List<QuickFix> _quickFixes(List<DartDiagnostic> found) => [
+    if (_leftByFixes(found)
+        .any((diagnostic) => diagnostic.tone == StatusTone.error))
+      QuickFix.fixCompileErrors,
+    ...QuickFix.clearing({
+      for (final diagnostic in found) diagnostic.code,
+    }, fixable: fixableCodes),
+  ];
 
   /// What the AI agent does to [found]: fix them, unless code clears
   /// every one, a quick fix or `dart fix`, as it does it faster and surely.
-  String? _aiVerb(List<DartDiagnostic> found) {
+  String? _aiVerb(List<DartDiagnostic> found) =>
+      _leftByFixes(found).isEmpty ? null : AppStrings.fix;
+
+  /// Those of [found] no quick fix nor `dart fix` clears for sure.
+  Iterable<DartDiagnostic> _leftByFixes(List<DartDiagnostic> found) {
     final fixed = {...QuickFix.claimedDartCodes, ...fixableCodes};
-    return found.every((diagnostic) => fixed.contains(diagnostic.code))
-        ? null
-        : AppStrings.fix;
+    return found.where((diagnostic) => !fixed.contains(diagnostic.code));
   }
 
   /// Points the diagnostics of [tone] cost, capped.

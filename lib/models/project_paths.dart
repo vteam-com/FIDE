@@ -29,6 +29,9 @@ class ProjectPaths {
   /// Name of a package's development scripts folder.
   static const String toolFolder = 'tool';
 
+  /// The whole project, as a path relative to its root.
+  static const String wholeProject = '.';
+
   /// Name of the source folder.
   static const String libFolder = 'lib';
 

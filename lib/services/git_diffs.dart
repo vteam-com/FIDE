@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fide/constants/data_keys.dart';
+import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/git_changes.dart';
 import 'package:fide/services/file_content_reader.dart';
 import 'package:fide/services/file_entry_service.dart';
@@ -60,6 +61,25 @@ class GitDiffs {
       diff: await git([DataKeys.diff, DataKeys.head, '-M', '--', path]),
     );
   }
+
+  /// The absolute paths of the Dart files under the folder [root] changed
+  /// since the last commit, staged or not, new ones aside; none when it is
+  /// in no repository or git can't run.
+  Future<List<String>> changedDartFiles(String root) async => [
+    for (final path in GitRunner.records(
+      await _git.outputOf(root, [
+        DataKeys.diff,
+        DataKeys.head,
+        '--name-only',
+        '--relative',
+        '--diff-filter=d',
+        '-z',
+        '--',
+        '*.${FileExtension.dart}',
+      ]),
+    ))
+      p.join(root, path),
+  ];
 
   /// The two sides of the change to the absolute [filePath] since HEAD:
   /// its committed content (empty when it isn't in HEAD) and [newText], or

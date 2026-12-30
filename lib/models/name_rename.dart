@@ -1,6 +1,6 @@
 /// A rename the user asked for in so many words, such as "Rename the
 /// method _addSample to _addSampleProduct in lib/home.dart", which code
-/// carries out without asking the model (`PromptIntent.plainRename`).
+/// carries out without asking the model (`PlainRequest.rename`).
 class NameRename {
   /// Creates the rename of [name] to [newName], declared in [path] when
   /// given.
