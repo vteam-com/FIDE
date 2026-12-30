@@ -89,6 +89,58 @@ void main() {
     expect(PromptIntent.asksAboutTests('Fix the errors of a test run'), isTrue);
   });
 
+  test('a prompt names what the analyses find', () {
+    for (final prompt in [
+      'Find the typos in this project',
+      'Is there dead code?',
+      'list the hardcoded strings',
+      'which packages are outdated?',
+      'What is wrong with this app?',
+      'Which code is untested?',
+      'Remove the unused methods',
+    ]) {
+      expect(PromptIntent.asksAboutFindings(prompt), isTrue, reason: prompt);
+    }
+    for (final prompt in [
+      'Which class runs dart analyze on a project?',
+      'What is wrong with cart.dart?',
+      // An edit fixing errors gets them alone, not all it could change
+      'Fix the errors of my app',
+      'Remove the unused import of cart.dart',
+      'Add a test of Cart.total',
+    ]) {
+      expect(PromptIntent.asksAboutFindings(prompt), isFalse, reason: prompt);
+    }
+    expect(PromptIntent.asksAboutSpelling('fix the misspelled name'), isTrue);
+    expect(PromptIntent.asksAboutSpelling('Fix the build'), isFalse);
+  });
+
+  test('a prompt asks what depends on a file, not on a class', () {
+    for (final prompt in [
+      'Which files import product.dart?',
+      'What depends on lib/models/product.dart?',
+      'which files does main.dart depend on',
+    ]) {
+      expect(
+        PromptIntent.asksAboutFileDependencies(prompt),
+        isTrue,
+        reason: prompt,
+      );
+    }
+    for (final prompt in [
+      'Which methods call Cart.add in this app?',
+      'What depends on Cart?',
+      'Upgrade the dependencies',
+      'Create a file for the settings',
+    ]) {
+      expect(
+        PromptIntent.asksAboutFileDependencies(prompt),
+        isFalse,
+        reason: prompt,
+      );
+    }
+  });
+
   test('a request to rename something is told apart', () {
     expect(PromptIntent.asksToRename('Rename Cart.add to addItem'), isTrue);
     expect(PromptIntent.asksToRename('_addSample should be called it'), isTrue);

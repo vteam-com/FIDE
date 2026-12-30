@@ -303,6 +303,47 @@ class AgentFileTools {
     ].join('\n').truncated(AppMetric.aiReadFileChars);
   }
 
+  /// The problems of [kind] FIDE's analyses find in the project, as [find]
+  /// reads them ([AgentReports.findings]), each followed by its line of
+  /// code, cut to [AppMetric.aiFindingsChars]; a question may then search
+  /// for what it lists. A bare name reads as a word: told
+  /// `remove: lib/cart.dart:11`, qwen3-coder wrote of a method marked for
+  /// removal, never naming `Cart.remove`.
+  Future<String> projectFindings(
+    FindingKind kind,
+    Future<List<QualityIssue>> Function(FindingKind kind) find,
+  ) async {
+    final found = AgentReports.findings(kind, await find(kind));
+    const LineSplitter().convert(found).forEach(_addSearchTerms);
+    return (await withSourceLines(found)).truncated(AppMetric.aiFindingsChars);
+  }
+
+  /// What the Dart file at [path] imports of the project, the files
+  /// depending on it, directly and through others, and the tests reaching
+  /// it ([AgentReports.fileDependencies]), generated code followed too, off
+  /// the UI thread as every Dart file is read; a question may then search
+  /// for the files it lists.
+  ///
+  /// Throws a [FormatException] when [path] is no Dart file of the project.
+  Future<String> fileDependencies(String path) async {
+    final root = projectPath;
+    final file = ProjectPaths(root).relativeOf(files.resolve(path));
+    final found = await Isolate.run(
+      () => FileDependencies.of(ImportGraphReader.readSync(root), file),
+    );
+    if (found == null) {
+      throw FormatException(AiStrings.noDartFileAt(file));
+    }
+    [
+      file,
+      ...found.imports,
+      ...found.importers,
+      ...found.indirect,
+      ...found.tests,
+    ].forEach(_addSearchTerms);
+    return AgentReports.fileDependencies(found);
+  }
+
   /// Replaces the single occurrence of [oldText] in [path] with
   /// [newText], or every one when [all], and answers with the lines it
   /// changed.

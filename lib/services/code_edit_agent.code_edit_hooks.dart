@@ -1,5 +1,12 @@
 part of 'code_edit_agent.dart';
 
+/// Replaces the misspelled `word` with `correction` everywhere in the
+/// project, completing with the absolute paths of the files written.
+typedef SpellingCorrection = Future<Iterable<String>> Function(
+  String word,
+  String correction,
+);
+
 /// Callbacks a [CodeEditAgent] runs as it works, so the caller can show
 /// progress, refresh what the edits touch and rebuild the project.
 class CodeEditHooks {
@@ -44,8 +51,14 @@ class CodeEditHooks {
   /// when the caller renames none.
   final SymbolRename? renameSymbol;
 
+  /// Replaces a misspelled word with its correction everywhere in the
+  /// project's code and text, as the Spelling card's Rename does. Completes
+  /// with the absolute paths of the files it wrote; throws a [StateError]
+  /// saying why it can't. Null when the caller corrects none.
+  final SpellingCorrection? fixSpelling;
+
   /// What the agent reads of the project beyond its files: uses,
-  /// diagnostics, Git changes and test runs. Null when the caller reads
+  /// diagnostics, FIDE's findings, Git changes and test runs. Null when the caller reads
   /// none of them.
   final AgentInsights? insights;
 
@@ -58,6 +71,7 @@ class CodeEditHooks {
     this.runCommand,
     this.renameFile,
     this.renameSymbol,
+    this.fixSpelling,
     this.onText,
     this.insights,
   });

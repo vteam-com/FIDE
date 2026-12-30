@@ -494,6 +494,10 @@ class AppStrings {
   /// The `unknown word` noun, as counted.
   static const String unknownWordNoun = 'unknown $wordNoun';
 
+  /// A problem's [title] and how much of it was found, [count] such as
+  /// `3 packages`: `Held Back: 3 packages`.
+  static String countedTitle(String title, String count) => '$title: $count';
+
   /// The `distinct word` noun, as counted.
   static const String distinctWordNoun = 'distinct $wordNoun';
 

@@ -4,8 +4,11 @@ import 'dart:isolate';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/chat_message.dart';
+import 'package:fide/models/finding_kind.dart';
 import 'package:fide/models/git_changes.dart';
 import 'package:fide/models/output_log.dart';
+import 'package:fide/models/quality_issue.dart';
+import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
@@ -1431,6 +1434,173 @@ void main() {
     expect(catalog.changing.map((skill) => skill.name), contains('run_tests'));
   });
 
+  test('the tools reading and fixing by code are offered as asked', () {
+    final agent = CodeEditAgent(
+      FakeChatModel(),
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: (_) {},
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        fixSpelling: (_, _) async => const [],
+        insights: _insightsOf(),
+      ),
+    );
+    List<String> offered(String request, {required bool edits}) => [
+      for (final skill in agent.skills.of(edits: edits, request: request))
+        skill.name,
+    ];
+
+    expect(
+      offered('Find the typos in this project', edits: false),
+      allOf(contains('project_findings'), isNot(contains('fix_spelling'))),
+    );
+    expect(
+      offered('Fix the typos in this project', edits: true),
+      containsAll(['project_findings', 'fix_spelling']),
+    );
+    expect(
+      offered('Which files import cart.dart?', edits: false),
+      contains('file_dependencies'),
+    );
+    for (final edits in [false, true]) {
+      for (final request in [
+        'Which class runs dart analyze?',
+        'Add a reset button',
+      ]) {
+        for (final tool in [
+          'project_findings',
+          'file_dependencies',
+          'fix_spelling',
+        ]) {
+          expect(offered(request, edits: edits), isNot(contains(tool)));
+        }
+      }
+    }
+  });
+
+  test('project_findings quotes the code FIDE found of a kind', () async {
+    store.files['lib/cart.dart'] = 'class Cart {\n\n\n  void remove() {}\n}';
+    final asked = <FindingKind>[];
+    final model = FakeChatModel(
+      chatReplies: [
+        toolCall('project_findings', {'kind': 'bugs'}),
+        toolCall('project_findings', {'kind': 'Dead code'}),
+        answer('Cart.remove is dead code.'),
+      ],
+    );
+    final steps = <String>[];
+    final agent = CodeEditAgent(
+      model,
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: steps.add,
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        insights: _insightsOf(
+          findings: (kind) async {
+            asked.add(kind);
+            return const [
+              QualityIssue(
+                label: 'Dead code: 1 issue',
+                rootPath: _MemoryFileStore.rootPath,
+                findings: [
+                  QualityFinding(
+                    location: SourceLocation(
+                      '${_MemoryFileStore.rootPath}/lib/cart.dart',
+                      4,
+                    ),
+                    text: 'remove',
+                  ),
+                ],
+              ),
+            ];
+          },
+        ),
+      ),
+    );
+
+    await agent.answer('Is there dead code?', const []);
+
+    expect(asked, [FindingKind.deadCode]);
+    expect(steps.last, '🔎 project_findings Dead code');
+    final [unknown, found] = toolResults(model);
+    expect(unknown['content'], startsWith('Error: Unknown kind "bugs": use'));
+    expect(
+      found['content'],
+      endsWith('  remove: lib/cart.dart:4\n    4 | void remove() {}'),
+    );
+  });
+
+  test('fix_spelling takes one word and tells the files it wrote', () async {
+    final asked = <(String, String)>[];
+    final steps = <String>[];
+    final model = FakeChatModel(
+      chatReplies: [
+        toolCall('fix_spelling', {
+          'word': 'isAvaiable',
+          'correction': 'isAvailable',
+        }),
+        toolCall('fix_spelling', {
+          'word': 'Avaiable',
+          'correction': 'Available',
+        }),
+        answer('Fixed the typo.'),
+      ],
+    );
+    final agent = CodeEditAgent(
+      model,
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: steps.add,
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        fixSpelling: (word, correction) async {
+          asked.add((word, correction));
+          return ['${_MemoryFileStore.rootPath}/lib/main.dart'];
+        },
+      ),
+    );
+
+    final reply = await agent.edit('Fix the typos', const []);
+
+    // Its correction takes the case of each place, so both go in lowercase
+    expect(asked, [('avaiable', 'available')]);
+    expect(steps.last, '✏️ fix_spelling Avaiable → Available');
+    final [refused, done] = toolResults(model);
+    expect(refused['content'], startsWith('Error: "isAvaiable" is not one'));
+    expect(
+      done['content'],
+      'Corrected "avaiable" to "available" everywhere, in 1 file:\n'
+      'lib/main.dart',
+    );
+    expect(reply, 'Fixed the typo.');
+  });
+
+  test('a word fix_spelling finds nowhere changed no file', () async {
+    final model = FakeChatModel(
+      chatReplies: [
+        toolCall('fix_spelling', {'word': 'recieve', 'correction': 'receive'}),
+        answer('Fixed the typo.'),
+      ],
+    );
+    final agent = CodeEditAgent(
+      model,
+      files: store,
+      hooks: CodeEditHooks(
+        onStep: (_) {},
+        onFileWritten: (_) async {},
+        checkBuild: () async => '',
+        fixSpelling: (_, _) async => const [],
+      ),
+    );
+
+    final reply = await agent.edit('Fix the typo recieve', const []);
+
+    expect(toolResults(model).single['content'], startsWith('Error: No file'));
+    expect(reply, endsWith(CodeEditAgent.noFileChangedNote));
+  });
+
   test('run_tests keeps to the project', () async {
     final ran = <String>[];
     final model = FakeChatModel(
@@ -1462,12 +1632,15 @@ void main() {
   });
 }
 
-/// Insights reading nothing, the tests run through [runTests] when given.
+/// Insights reading nothing, the tests run through [runTests] and FIDE's
+/// findings read through [findings] when given.
 AgentInsights _insightsOf({
+  Future<List<QualityIssue>> Function(FindingKind kind)? findings,
   Future<TestRunOutcome> Function(String path)? runTests,
 }) => AgentInsights(
   findReferences: (_, _, _) async => const [],
   diagnostics: (_) async => const [],
+  findings: findings ?? (_) async => const [],
   gitChanges: (_) async => const GitChanges(log: '', status: '', diff: ''),
   runTests:
       runTests ??

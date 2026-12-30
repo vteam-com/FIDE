@@ -14,13 +14,16 @@ import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/file_changed_exception.dart';
+import 'package:fide/models/file_dependencies.dart';
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/finding_kind.dart';
 import 'package:fide/models/git_changes.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/project_command.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/prompt_intent.dart';
+import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quick_fix.dart';
 import 'package:fide/models/source_declaration.dart';
 import 'package:fide/models/source_location.dart';
@@ -34,6 +37,7 @@ import 'package:fide/services/code_declarations.dart';
 import 'package:fide/services/declaration_finder.dart';
 import 'package:fide/services/declaration_rename.dart';
 import 'package:fide/services/declaration_uses.dart';
+import 'package:fide/services/import_graph_reader.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_file_store.dart';
 import 'package:logging/logging.dart';
@@ -452,9 +456,14 @@ class CodeEditAgent {
         arguments[DataKeys.name] ??
         arguments[DataKeys.path] ??
         arguments['text'] ??
+        arguments[DataKeys.kind] ??
+        arguments[DataKeys.word] ??
         arguments['changes'] ??
         arguments['command'];
-    final to = arguments[DataKeys.newPath] ?? arguments[DataKeys.newName];
+    final to =
+        arguments[DataKeys.newPath] ??
+        arguments[DataKeys.newName] ??
+        arguments[DataKeys.correction];
     hooks.onStep(
       subject == null
           ? '$icon $name'

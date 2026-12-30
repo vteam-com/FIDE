@@ -192,6 +192,71 @@ class PromptIntent {
     caseSensitive: false,
   );
 
+  /// Words about misspelled words.
+  static final RegExp _spellingTopic = RegExp(
+    r'\b(typos?|misspell\w*|misspelt|spelling)\b',
+    caseSensitive: false,
+  );
+
+  /// Whether the request [prompt] is about misspelled words, so an edit is
+  /// offered `fix_spelling`.
+  static bool asksAboutSpelling(String prompt) =>
+      _spellingTopic.hasMatch(prompt);
+
+  /// Words about what imports or depends on what.
+  static final RegExp _dependenciesTopic = RegExp(
+    r'\b(imports?|imported|importing|importers?|depends?|dependents?|'
+    r'depending|dependenc(?:y|ies)|reach(?:es|ing)?|affects?|affected|'
+    r'breaks?|impact)\b',
+    caseSensitive: false,
+  );
+
+  /// Words naming a file of code: a Dart file's name, or the word itself.
+  static final RegExp _file = RegExp(
+    r'(?:\.dart|\bfiles?)\b',
+    caseSensitive: false,
+  );
+
+  /// Whether [prompt] asks what a file imports or what depends on it, so
+  /// it is offered `file_dependencies`: `find_references` tells who uses a
+  /// declaration, and a search only the direct imports.
+  static bool asksAboutFileDependencies(String prompt) =>
+      _dependenciesTopic.hasMatch(prompt) && _file.hasMatch(prompt);
+
+  /// Words naming what FIDE's analyses find: typos, dead or duplicated
+  /// code, hardcoded text, contrast, coverage, packages out of date.
+  static final RegExp _findingsTopic = RegExp(
+    r'\b(?:(?:dead|unused|unreachable|duplicated?|untested) '
+    r'(?:code|files?|class(?:es)?|functions?|methods?|parameters?|'
+    r'packages?|dependenc(?:y|ies))|'
+    r'duplications?|hard-?coded|untranslated|missing translations?|'
+    r'(?:import|circular) (?:cycles?|imports?|dependenc(?:y|ies))|'
+    r'leaked|secrets|contrast|wcag|outdated|out of date|coverage|untested|'
+    r'magic numbers?|undocumented|code quality|quality issues?|'
+    r'code smells?|technical debt)\b',
+    caseSensitive: false,
+  );
+
+  /// Words pointing at the whole project, as "this app" does.
+  static final RegExp _thisProject = RegExp(
+    r'\b(?:this|the|my|our|current|whole|entire)\s+(?:'
+    '$_wholeProject'
+    r')\b',
+    caseSensitive: false,
+  );
+
+  /// Whether [prompt] asks for what FIDE's analyses find, so it is offered
+  /// `project_findings`: by its name, as "find the typos" does, or, when a
+  /// question, by asking what is wrong with the whole project. An edit
+  /// fixing "the errors of my app" gets `diagnostics` alone, never a list
+  /// of everything else it could change.
+  static bool asksAboutFindings(String prompt) =>
+      asksAboutSpelling(prompt) ||
+      _findingsTopic.hasMatch(prompt) ||
+      (asksAboutProblems(prompt) &&
+          _thisProject.hasMatch(prompt) &&
+          !asksForChange(prompt));
+
   /// Words asking what changed in the code.
   static final RegExp _changesTopic = RegExp(
     r'\b(chang(e|es|ed)|commits?|committed|diffs?|recent|recently|'

@@ -29,6 +29,9 @@ class AgentSkills {
   /// Name of the tool renaming a declaration and its uses.
   static const String renameSymbolName = 'rename_symbol';
 
+  /// Name of the tool correcting a misspelled word everywhere.
+  static const String fixSpellingName = 'fix_spelling';
+
   /// What the tools do to the project's files.
   final AgentFileTools _tools;
 
@@ -137,7 +140,7 @@ class AgentSkills {
       name: 'outline_file',
       icon: '🗂️',
       description: AiStrings.outlineFileTool,
-      parameters: {DataKeys.path: 'Dart file relative to the project root'},
+      parameters: {DataKeys.path: AiStrings.toolDartFileParameter},
       run: (args) => _tools.outlineFile(_argument(args, DataKeys.path)),
     ),
     AiSkill(
@@ -145,7 +148,7 @@ class AgentSkills {
       icon: '📊',
       description: AiStrings.projectDeclarationsTool,
       parameters: {
-        'kind':
+        DataKeys.kind:
             'function (methods, getters and setters too), class, method, '
             'field, variable, enum, mixin, extension, type (every type) or '
             'any',
@@ -155,7 +158,7 @@ class AgentSkills {
         'name_contains': 'Only names holding this text, whatever its case',
       },
       run: (args) => _tools.projectDeclarations(
-        _argument(args, 'kind'),
+        _argument(args, DataKeys.kind),
         folder: '${args['folder'] ?? ProjectPaths.libFolder}',
         nameHolds: args['name_contains']?.toString(),
       ),
@@ -173,10 +176,15 @@ class AgentSkills {
   /// request naming its topic, as a local model offered tools its task
   /// doesn't need does worse: offered every one, qwen3-coder, its feature
   /// built, ran tests the app hadn't and analyzed each file again, 12
-  /// steps instead of 8. None when the caller reads no [AgentInsights].
-  late final List<_TopicSkill> _topics = switch (_hooks.insights) {
-    null => const [],
-    final insights => [
+  /// steps instead of 8. Those reading [AgentInsights] are left out when
+  /// the caller reads none.
+  late final List<_TopicSkill> _topics = [
+    (
+      skill: _fileDependenciesSkill,
+      editsOnly: false,
+      asks: PromptIntent.asksAboutFileDependencies,
+    ),
+    if (_hooks.insights case final insights?) ...[
       (
         skill: _referencesSkill(insights),
         editsOnly: false,
@@ -186,6 +194,11 @@ class AgentSkills {
         skill: _diagnosticsSkill(insights),
         editsOnly: false,
         asks: PromptIntent.asksAboutProblems,
+      ),
+      (
+        skill: _findingsSkill(insights),
+        editsOnly: false,
+        asks: PromptIntent.asksAboutFindings,
       ),
       (
         skill: _gitChangesSkill(insights),
@@ -198,7 +211,13 @@ class AgentSkills {
         asks: PromptIntent.asksAboutTests,
       ),
     ],
-  };
+    if (_hooks.fixSpelling case final fixSpelling?)
+      (
+        skill: _fixSpellingSkill(fixSpelling),
+        editsOnly: true,
+        asks: PromptIntent.asksAboutSpelling,
+      ),
+  ];
 
   /// The rename_symbol tool, offered to an edit asking to rename, ahead of
   /// the edit tools: listed after them, qwen3-coder used it in no run of
@@ -317,6 +336,87 @@ class AgentSkills {
       );
     },
   );
+
+  /// The tool listing what a Dart file depends on and what depends on it.
+  late final AiSkill _fileDependenciesSkill = AiSkill(
+    name: 'file_dependencies',
+    icon: '🕸️',
+    description: AiStrings.fileDependenciesTool,
+    parameters: {DataKeys.path: AiStrings.toolDartFileParameter},
+    run: (args) => _tools.fileDependencies(_argument(args, DataKeys.path)),
+  );
+
+  /// One word, as [_fixSpellingSkill] takes it: letters alone, none a
+  /// capital after a lowercase one, which starts another word of a name.
+  static final RegExp _oneWord = RegExp(
+    r'^(?:\p{Lu}?\p{Ll}+|\p{Lu}+)$',
+    unicode: true,
+  );
+
+  /// The tool correcting a misspelled word everywhere through
+  /// [fixSpelling], both words in lowercase, as the correction then takes
+  /// the case of each place it goes.
+  AiSkill _fixSpellingSkill(SpellingCorrection fixSpelling) => AiSkill(
+    name: fixSpellingName,
+    icon: '✏️',
+    description: AiStrings.fixSpellingTool,
+    parameters: {
+      DataKeys.word: AiStrings.misspelledWordParameter,
+      DataKeys.correction: AiStrings.correctionParameter,
+    },
+    changesProject: true,
+    run: (args) async {
+      String word(String name) {
+        final written = _argument(args, name).trim();
+        if (!_oneWord.hasMatch(written)) {
+          throw FormatException(AiStrings.notOneWord(written));
+        }
+        return written.toLowerCase();
+      }
+
+      final misspelled = word(DataKeys.word);
+      final correction = word(DataKeys.correction);
+      final paths = ProjectPaths(_tools.files.root);
+      final changed = [
+        for (final file in await fixSpelling(misspelled, correction))
+          paths.relativeOf(file),
+      ]..sort();
+      // Nothing written is a failure, so no reply claims a change
+      if (changed.isEmpty) {
+        throw FormatException(AiStrings.wordNotFound(misspelled));
+      }
+      return [
+        AiStrings.correctedSpelling(
+          misspelled,
+          correction,
+          changed.length.count(AppStrings.fileNoun),
+        ),
+        ...AgentReports.listed(changed, AppMetric.aiReferencesListed),
+      ].join('\n');
+    },
+  );
+
+  /// The tool listing the problems of a kind FIDE's analyses find in the
+  /// whole project, through [insights].
+  AiSkill _findingsSkill(AgentInsights insights) {
+    final kinds = [
+      for (final kind in FindingKind.values) '${kind.id} (${kind.about})',
+    ].join(', ');
+    return AiSkill(
+      name: 'project_findings',
+      icon: '🔎',
+      description: AiStrings.projectFindingsTool,
+      parameters: {DataKeys.kind: AiStrings.findingKindParameter(kinds)},
+      run: (args) async {
+        final written = _argument(args, DataKeys.kind);
+        final kind = FindingKind.named(written);
+        if (kind == null) {
+          throw FormatException(AiStrings.unknownFindingKind(written, kinds));
+        }
+        return _tools.projectFindings(kind, insights.findings);
+      },
+    );
+  }
 
   /// The tool telling what changed in a file or folder since the last
   /// commit, through [insights].

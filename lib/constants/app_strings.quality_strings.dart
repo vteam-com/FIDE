@@ -334,6 +334,10 @@ class QualityStrings {
   /// The `Wrote {files}` text, given its values.
   static String wroteFiles(String files) => 'Wrote $files';
 
+  /// The checks of the project's setup: its lock file, SDKs, lints and
+  /// large files.
+  static const String healthChecks = 'Health checks';
+
   /// The `{title} did not run` text, given its values.
   static String titleDidNotRun(String title) => '$title did not run';
 

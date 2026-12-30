@@ -3,12 +3,11 @@ import 'dart:isolate';
 import 'package:fide/models/affected_tests.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/flutter_platform.dart';
-import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/git_status_reader.dart';
+import 'package:fide/services/import_graph_reader.dart';
 import 'package:fide/services/project_config_reader.dart';
-import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:path/path.dart' as p;
 
@@ -103,10 +102,7 @@ class AffectedTestRunner {
   /// The test files of the project at [paths] reaching a file of
   /// [changed], sorted.
   static List<String> _testsReaching(ProjectPaths paths, List<String> changed) {
-    final graph = ImportGraph.parse({
-      for (final file in const ProjectFileWalker().dartFilesSync(paths.root))
-        paths.relativeOf(file): ?ProjectConfigReader.readOrNullSync(file),
-    }, packageName: ProjectConfigReader.packageNameIn(paths.root));
+    final graph = ImportGraphReader.readSync(paths.root);
     final reaching = graph.reaching(changed);
     final wrapped = [
       for (final path in reaching)

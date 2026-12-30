@@ -80,9 +80,9 @@ class AppMetric {
   /// Most lines the agent's `search` returns.
   static const int aiSearchMaxResults = 50;
 
-  /// Most places of one name the agent's `package_usage` lists, the
-  /// others counted: enough to show where, few enough for a name used
-  /// hundreds of times.
+  /// Most places of one name the agent's `package_usage` lists, or of one
+  /// finding its `project_findings` does, the others counted: enough to
+  /// show where, few enough for a name used hundreds of times.
   static const int aiPackageUsagePlaces = 3;
 
   /// Most declarations the agent's `project_declarations` lists in each
@@ -99,6 +99,17 @@ class AppMetric {
   /// Most findings the agent's `diagnostics` lists, errors first, the
   /// others counted.
   static const int aiDiagnosticsListed = 40;
+
+  /// Most findings of one kind the agent's `project_findings` lists, the
+  /// others counted.
+  static const int aiFindingsListed = 40;
+
+  /// Most findings of each issue the agent's `project_findings` lists when
+  /// asked for every kind: enough to show what the issue is.
+  static const int aiFindingsSampled = 3;
+
+  /// Most characters the agent's `project_findings` returns.
+  static const int aiFindingsChars = 8000;
 
   /// Most characters of what changed since the last commit the agent's
   /// `git_changes` returns: the files changed, then their diff, cut.

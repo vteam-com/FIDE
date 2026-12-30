@@ -152,6 +152,17 @@ class TestStrings {
   /// The `Coverage {percent}` text, given its values.
   static String coveragePercent(String percent) => 'Coverage $percent';
 
+  /// The files of the project no test run loaded, so none of their lines
+  /// ran.
+  static const String filesNoTestLoads = 'Files no test loads';
+
+  /// What was found of a file no test run loaded.
+  static const String neverLoaded = 'never loaded';
+
+  /// The declaration [name] and its lines no test runs, [ranges] such as
+  /// `12-15, 20`.
+  static String gapLines(String name, String ranges) => '$name, lines $ranges';
+
   /// Tells a test was written running [ran] of the [asked] lines no test
   /// ran.
   static String testRunsLines(int ran, int asked) =>

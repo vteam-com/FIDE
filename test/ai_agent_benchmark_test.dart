@@ -5,6 +5,7 @@ import 'package:fide/models/build_failure.dart';
 import 'package:fide/models/local_model.dart';
 import 'package:fide/models/chat_message.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/providers/project_findings.dart';
 import 'package:fide/providers/project_rename.dart';
 import 'package:fide/services/build_checker.dart';
 import 'package:fide/services/chat_model.dart';
@@ -192,6 +193,39 @@ const Map<String, List<(String, String)>> _breakage = {
   ],
 };
 
+/// The word the typos and fixTypos tasks misspell, as it should be.
+const String _spelt = 'available';
+
+/// [_spelt] as those tasks write it: in a name used across two files, a
+/// comment and a text users read.
+const String _misspelt = 'avaiable';
+
+/// Edits misspelling [_spelt] in the app, by path: Product's `inStock`
+/// renamed, with its use in the tile, the cart's documentation and the
+/// text HomeScreen shows with no products.
+const Map<String, List<(String, String)>> _typos = {
+  'lib/models/product.dart': [
+    ('this.inStock', 'this.isAvaiable'),
+    ('final bool inStock;', 'final bool isAvaiable;'),
+  ],
+  'lib/widgets/product_tile.dart': [('product.inStock', 'product.isAvaiable')],
+  'lib/services/cart.dart': [
+    ('/// The products the user', '/// The $_misspelt products the user'),
+  ],
+  'lib/screens/home_screen.dart': [(_emptyText, 'No $_misspelt product')],
+};
+
+/// Makes [edits], by path, in the app's files at [root].
+void _edit(String root, Map<String, List<(String, String)>> edits) {
+  for (final MapEntry(key: path, value: changes) in edits.entries) {
+    var code = _read(root, path);
+    for (final (from, to) in changes) {
+      code = code.replaceFirst(from, to);
+    }
+    File(p.join(root, path)).writeAsStringSync(code);
+  }
+}
+
 /// The longest function name of the app, which the longestName task
 /// asks for: HomeScreen's `createState`.
 const String _longestFunction = 'createState';
@@ -266,6 +300,73 @@ final List<_Task> _tasks = [
       return outcome.reply.contains('_addSample')
           ? 'named _addSample: ${outcome.reply}'
           : null;
+    },
+  ),
+  (
+    name: 'typos',
+    project: null,
+    run: (agent, root) {
+      _edit(root, _typos);
+      return agent.answer('Find the typos in this project', const []);
+    },
+    check: (outcome) => outcome.reply.toLowerCase().contains(_misspelt)
+        ? null
+        : 'missed "$_misspelt": ${outcome.reply}',
+  ),
+  (
+    name: 'deadCode',
+    project: null,
+    run: (agent, _) =>
+        agent.answer('Is there dead code in this project?', const []),
+    // Nothing calls Cart.describe nor Cart.remove; Cart.add is called
+    check: (outcome) {
+      for (final unused in ['describe', 'remove']) {
+        if (!outcome.reply.contains(unused)) {
+          return 'missed $unused: ${outcome.reply}';
+        }
+      }
+      return outcome.reply.contains('_addSample')
+          ? 'named _addSample: ${outcome.reply}'
+          : null;
+    },
+  ),
+  (
+    name: 'dependents',
+    project: null,
+    run: (agent, _) => agent.answer(
+      'Which files depend on lib/models/product.dart, directly or through '
+      'other files?',
+      const [],
+    ),
+    // main.dart reaches it only through home_screen.dart
+    check: (outcome) {
+      for (final file in [
+        'cart.dart',
+        'product_tile.dart',
+        'home_screen.dart',
+        'main.dart',
+      ]) {
+        if (!outcome.reply.contains(file)) {
+          return 'missed $file: ${outcome.reply}';
+        }
+      }
+      return null;
+    },
+  ),
+  (
+    name: 'fixTypos',
+    project: null,
+    run: (agent, root) {
+      _edit(root, _typos);
+      return agent.edit('Fix the typos in this project', const []);
+    },
+    check: (outcome) {
+      for (final path in _typos.keys) {
+        final code = _read(outcome.root, path).toLowerCase();
+        if (code.contains(_misspelt)) return '$_misspelt left in $path';
+        if (!code.contains(_spelt)) return 'no $_spelt in $path';
+      }
+      return outcome.errors.isEmpty ? null : outcome.errors.join('; ');
     },
   ),
   (
@@ -367,13 +468,7 @@ final List<_Task> _tasks = [
     name: 'fixBuild',
     project: null,
     run: (agent, root) async {
-      for (final MapEntry(key: path, value: edits) in _breakage.entries) {
-        var code = _read(root, path);
-        for (final (from, to) in edits) {
-          code = code.replaceFirst(from, to);
-        }
-        File(p.join(root, path)).writeAsStringSync(code);
-      }
+      _edit(root, _breakage);
       return agent.fixBuild((await _errorsOf(root)).join('\n'), '');
     },
     check: (outcome) {
@@ -579,6 +674,12 @@ void main() {
                     }
                     return files.keys;
                   },
+              fixSpelling: (word, correction) async =>
+                  (await correctSpellingInProject(
+                    container.read,
+                    word,
+                    correction,
+                  )).keys,
               // As the AI panel's agents read them
               insights: AgentInsights(
                 findReferences: (path, line, column) => finder.find(
@@ -591,6 +692,7 @@ void main() {
                   path,
                   AiCancelToken(),
                 ),
+                findings: container.read(projectFindingsProvider).of,
                 runTests: (path) => _tests.runCollected(projectRoot, path),
                 gitChanges: (path) => GitDiffs(_git).changesUnder(
                   projectRoot,
@@ -632,7 +734,7 @@ void main() {
           print(
             '  ${task.name} #${run + 1}: ${failure == null ? 'pass' : 'FAIL'}'
             ', $steps steps, ${watch.elapsed.inMilliseconds} ms'
-            '${failure == null ? '' : ' — ${failure.split('\n').first}'}',
+            '${failure == null ? '' : ' — ${failure.replaceAll('\n', ' ⏎ ')}'}',
           );
         }
       }

@@ -6,6 +6,7 @@ import 'package:fide/providers/project_editor.dart';
 import 'package:fide/providers/provider_read.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/spelling_providers.dart';
 import 'package:path/path.dart' as p;
 
 /// Renames the file or folder at [from] to [to], absolute paths in the
@@ -91,5 +92,24 @@ Future<Map<String, String>> renameDeclarationInProject(
       column: column,
       newName: newName,
     ),
+  );
+}
+
+/// Replaces the misspelled [word] with [correction] across the open
+/// project's Dart code and English text, names, comments and strings alike,
+/// reading providers with [read] (a `ref.read`): the Spelling card's Rename
+/// for the AI agent. Open files are saved first, and the files rewritten
+/// reload in the editor; completes with them, text by absolute path.
+///
+/// Throws a [StateError] when no project is open.
+Future<Map<String, String>> correctSpellingInProject(
+  ProviderRead read,
+  String word,
+  String correction,
+) async {
+  final projectPath = read(currentProjectPathProvider);
+  if (projectPath == null) throw StateError(AppStrings.noProjectIsOpen);
+  return read(projectEditorProvider).applyEdits(
+    () => read(spellingFixerProvider).plan(projectPath, word, correction),
   );
 }

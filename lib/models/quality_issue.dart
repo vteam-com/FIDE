@@ -140,8 +140,7 @@ class QualityIssue {
 
   /// Each finding on a line, `- lib/a.dart:12: what was found`.
   Iterable<String> get findingLines => [
-    for (final finding in findings)
-      '- ${_shownPlace(finding)}: ${finding.text}',
+    for (final finding in findings) '- ${shownPlace(finding)}: ${finding.text}',
   ];
 
   /// The issue as text to share with another developer or an AI agent:
@@ -197,7 +196,7 @@ class QualityIssue {
       '${title ?? label}: ${finding.text}';
 
   /// Where [finding] is, `lib/a.dart:12`, its path as [shownPath] gives.
-  String _shownPlace(QualityFinding finding) => switch (rootPath) {
+  String shownPlace(QualityFinding finding) => switch (rootPath) {
     final root? => finding.location.shownIn(root),
     null => '${finding.location}',
   };

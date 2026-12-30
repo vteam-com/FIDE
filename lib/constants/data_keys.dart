@@ -25,6 +25,15 @@ class DataKeys {
   /// The `dart analyze` code of an import another one already brings.
   static const String unnecessaryImport = 'unnecessary_import';
 
+  /// The `word` data id: a misspelled word.
+  static const String word = 'word';
+
+  /// The `correction` data id: a misspelled word's right spelling.
+  static const String correction = 'correction';
+
+  /// The `kind` data id: which of several kinds is asked for.
+  static const String kind = 'kind';
+
   /// The `log` data id, also git's `log` command.
   static const String log = 'log';
 

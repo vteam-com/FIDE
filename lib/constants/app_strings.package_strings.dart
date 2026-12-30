@@ -165,6 +165,9 @@ class PackageStrings {
   /// The Packages tab's box of packages to review.
   static const String toReview = 'To Review';
 
+  /// The packages a newer version of which resolves.
+  static const String canBeUpgraded = 'Packages that can be upgraded';
+
   /// The Packages tab's box of packages whose latest version something
   /// holds back.
   static const String heldBack = 'Held Back';

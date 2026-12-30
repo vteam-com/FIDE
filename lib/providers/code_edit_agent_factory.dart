@@ -4,6 +4,7 @@ import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/providers/app_providers.dart';
 import 'package:fide/providers/command_runner.dart';
+import 'package:fide/providers/project_findings.dart';
 import 'package:fide/providers/project_rename.dart';
 import 'package:fide/providers/reference_finder_provider.dart';
 import 'package:fide/providers/service_providers.dart';
@@ -53,8 +54,11 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
               column: column,
               newName: newName,
             )).keys,
+    fixSpelling: (word, correction) async =>
+        (await correctSpellingInProject(ref.read, word, correction)).keys,
     platform: () => ref.read(selectedPlatformProvider),
     navigator: () => ref.read(referenceFinderProvider),
+    findings: ref.watch(projectFindingsProvider),
     git: ref.watch(gitDiffsProvider),
     tests: ref.watch(testRunnerProvider),
     onBuildErrors: (errors) =>
@@ -67,17 +71,19 @@ final codeEditAgentFactoryProvider = Provider<CodeEditAgentFactory>(
 /// editor, FIDE's quick fixes and the commands it allows run when the
 /// model asks, files rename as the project tree does, their work is
 /// checked for compile errors and by the tests, and they read the uses
-/// the resolved analysis finds, what `dart analyze` finds and what Git
-/// says changed.
+/// the resolved analysis finds, what `dart analyze` and FIDE's own analyses
+/// find and what Git says changed.
 class CodeEditAgentFactory {
   /// Creates a factory of agents asking [_model], reading, searching and
   /// listing a project's files through [_files], reloading the ones they
   /// write in [_documents], renaming files with [_rename] and declarations
-  /// with [_renameSymbol], running [_quickFixes] and the commands they ask
+  /// with [_renameSymbol], correcting misspelled words with
+  /// [_fixSpelling], running [_quickFixes] and the commands they ask
   /// for with [_commands], and checking their work with [_checker], a
   /// build being for the [_platform] selected, its errors reported to
   /// [_onBuildErrors]; they find uses through the project's [_navigator],
-  /// read what changed with [_git] and run tests with [_tests].
+  /// read what FIDE's analyses find with [_findings] and what changed with
+  /// [_git], and run tests with [_tests].
   CodeEditAgentFactory({
     required this._model,
     required this._checker,
@@ -87,9 +93,11 @@ class CodeEditAgentFactory {
     required this._documents,
     required this._rename,
     required this._renameSymbol,
+    required this._fixSpelling,
     required this._platform,
     required this._onBuildErrors,
     required this._navigator,
+    required this._findings,
     required this._git,
     required this._tests,
   });
@@ -122,12 +130,19 @@ class CodeEditAgentFactory {
   })
   _renameSymbol;
 
+  /// Replaces a misspelled word with its correction everywhere, and lists
+  /// the files it wrote.
+  final SpellingCorrection _fixSpelling;
+
   final FlutterPlatform Function() _platform;
 
   final void Function(String errors) _onBuildErrors;
 
   /// The open project's resolved analysis; null while none is open.
   final CodeNavigator? Function() _navigator;
+
+  /// What FIDE's analyses find in the open project.
+  final ProjectFindings _findings;
 
   final GitDiffs _git;
 
@@ -233,6 +248,9 @@ class CodeEditAgentFactory {
                 ),
                 cancel,
               ),
+      // The Spelling card's rename, which reloads what it writes
+      fixSpelling: (word, correction) =>
+          _readable(() => _fixSpelling(word, correction), cancel),
       checkBuild: () => _checker.compileErrors(
         projectPath,
         platform,
@@ -261,6 +279,7 @@ class CodeEditAgentFactory {
           () => _checker.diagnosticsUnder(projectPath, path, cancel),
           cancel,
         ),
+        findings: (kind) => _readable(() => _findings.of(kind), cancel),
         gitChanges: (path) => _git.changesUnder(
           projectPath,
           path,

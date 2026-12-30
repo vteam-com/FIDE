@@ -141,7 +141,7 @@ The AI panel works like a terminal session: your prompts, the model's Markdown r
 | D.R.Y. Review | Reviews the duplicate code fCheck found |
 | S.O.L.I.D. Review | Reviews fCheck's largest and most coupled code against SOLID |
 
-When you ask for a change, the AI edits the project files itself instead of replying with code to paste. FIDE installs Ollama, starts it and downloads the model for you. See [AI_SETUP.md](AI_SETUP.md).
+When you ask for a change, the AI edits the project files itself instead of replying with code to paste. What FIDE's own code knows, it hands to the AI instead of leaving it to read file after file: the problems its analyses found (typos, dead code, hardcoded text, outdated packages, code no test runs, ...), who uses a declaration, what depends on a file; and what code can do, such as a rename, a spelling corrected everywhere or a quick fix, the AI calls rather than edits by hand. FIDE installs Ollama, starts it and downloads the model for you. See [AI_SETUP.md](AI_SETUP.md).
 
 ### Layout
 

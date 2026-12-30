@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
+import 'package:fide/models/file_dependencies.dart';
+import 'package:fide/models/finding_kind.dart';
 import 'package:fide/models/git_changes.dart';
+import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/test_run_outcome.dart';
 import 'package:fide/models/text_truncation.dart';
@@ -49,6 +53,68 @@ abstract final class AgentReports {
             '${_severityOf(diagnostic.tone)}: ${diagnostic.message} '
             '(${diagnostic.code})',
     ], AppMetric.aiDiagnosticsListed).join('\n');
+  }
+
+  /// What the file of [found] imports of the project, then the files
+  /// depending on it and the tests reaching it, each list at most
+  /// [AppMetric.aiReferencesListed] long, the others counted.
+  static String fileDependencies(FileDependencies found) {
+    String line(String heading, List<String> files) => AppStrings.countedTitle(
+      '$heading (${files.length})',
+      files.isEmpty
+          ? AiStrings.noFile
+          : listed(files, AppMetric.aiReferencesListed).join(', '),
+    );
+    return [
+      found.path,
+      line(AiStrings.filesItImports, found.imports),
+      line(AiStrings.filesImportingIt, found.importers),
+      line(AiStrings.filesReachingIt, found.indirect),
+      line(AiStrings.testsReachingIt, found.tests),
+    ].join('\n');
+  }
+
+  /// The problems of [kind] FIDE's analyses found, [issues]: each issue's
+  /// label with the quick fix FIDE has for it, then what it found, a line
+  /// each with its places, at most [AppMetric.aiFindingsListed] of them, or
+  /// [AppMetric.aiFindingsSampled] of each issue when every kind is
+  /// listed, the others counted; a line saying so when there is none.
+  static String findings(FindingKind kind, List<QualityIssue> issues) {
+    if (issues.isEmpty) return AiStrings.noFindings(kind.about);
+    final limit = kind == FindingKind.all
+        ? AppMetric.aiFindingsSampled
+        : AppMetric.aiFindingsListed;
+    return [
+      AiStrings.findingsHeading,
+      if (kind == FindingKind.spelling) AiStrings.spellingNote,
+      for (final issue in issues) ...[
+        '- ${issue.label}${_fixedBy(issue)}',
+        for (final line in listed(_foundLines(issue), limit)) '  $line',
+      ],
+    ].join('\n').truncated(AppMetric.aiFindingsChars);
+  }
+
+  /// The FIDE quick fixes [issue] offers, as its line ends with them;
+  /// empty when it offers none.
+  static String _fixedBy(QualityIssue issue) => issue.quickFixes.isEmpty
+      ? ''
+      : AiStrings.fixedByQuickFix(
+          issue.quickFixes.map((fix) => fix.label).join(', '),
+        );
+
+  /// What [issue] found, one `text: place, place` line per text, in the
+  /// order found, its first [AppMetric.aiPackageUsagePlaces] places listed
+  /// and the others counted: a word or a number is often in many.
+  static Iterable<String> _foundLines(QualityIssue issue) {
+    final places = <String, List<String>>{};
+    for (final finding in issue.findings) {
+      (places[finding.text] ??= []).add(issue.shownPlace(finding));
+    }
+    return places.entries.map(
+      (entry) =>
+          '${entry.key}: '
+          '${listed(entry.value, AppMetric.aiPackageUsagePlaces).join(', ')}',
+    );
   }
 
   /// What [changes] git printed: the last commits, the files changed

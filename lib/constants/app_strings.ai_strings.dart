@@ -264,6 +264,136 @@ class AiStrings {
   static const String runTestsTool =
       'Runs flutter test on a test file or folder and returns whether the tests pass, or each failure with its stack trace. Use it when the request is about tests or behavior, to check the change works, not only compiles.';
 
+  /// What the `project_findings` tool does.
+  static const String projectFindingsTool =
+      'Lists the problems FIDE\'s analyses find in the whole project, each with its places and the quick fix FIDE has for it: typos, dead code, duplicated code, hardcoded text, missing translations, colors hard to read, outdated packages, code no test runs. Call it first, and once, for any such question: it has checked every file, so never search or read files to find them yourself.';
+
+  /// What the `file_dependencies` tool does.
+  static const String fileDependenciesTool =
+      'Lists what a Dart file of the project imports, every file depending on it, directly and through other files, and the tests reaching it. Use it for which files import or depend on a file, what a change to it or its removal would affect, or which tests cover it; search finds only the direct imports.';
+
+  /// The `Dart file relative to the project root` text.
+  static const String toolDartFileParameter =
+      'Dart file relative to the project root';
+
+  /// The error of a [path] that is no Dart file of the project.
+  static String noDartFileAt(String path) =>
+      'No Dart file of the project at $path: find its path with list_files '
+      'or search.';
+
+  /// Heads the files a file imports.
+  static const String filesItImports = 'Imports';
+
+  /// Heads the files importing a file.
+  static const String filesImportingIt = 'Imported by';
+
+  /// Heads the files depending on a file through others.
+  static const String filesReachingIt = 'Depending on it through those';
+
+  /// Heads the tests depending on a file.
+  static const String testsReachingIt = 'Tests reaching it';
+
+  /// An empty list of files.
+  static const String noFile = 'none';
+
+  /// What the `fix_spelling` tool does.
+  static const String fixSpellingTool =
+      'Corrects a misspelled word everywhere in the project at once: in the names of its code, whatever their case, its comments and its text, in every file of lib and test. Call it once for each word project_findings lists as misspelled, never edit the files for it.';
+
+  /// The word `fix_spelling` corrects.
+  static const String misspelledWordParameter =
+      'The misspelled word alone, as project_findings lists it';
+
+  /// The right spelling `fix_spelling` writes.
+  static const String correctionParameter = 'The word spelled right';
+
+  /// The error of [written], which `fix_spelling` can't take for one word.
+  static String notOneWord(String written) =>
+      '"$written" is not one word: give the misspelled word alone, such as '
+      'recieve, not the name or the sentence holding it.';
+
+  /// What `fix_spelling` answers for a [word] no file it may change holds.
+  static String wordNotFound(String word) =>
+      'No file holds "$word" as a word FIDE can correct: names of packages '
+      'and of the SDK stay as they are.';
+
+  /// What `fix_spelling` did: [word] corrected to [correction] in [files],
+  /// such as `3 files`, then listed.
+  static String correctedSpelling(
+    String word,
+    String correction,
+    String files,
+  ) => 'Corrected "$word" to "$correction" everywhere, in $files:';
+
+  /// The kind of problems `project_findings` takes, listing [kinds].
+  static String findingKindParameter(String kinds) =>
+      'The kind of problems to list, one of: $kinds';
+
+  /// What `project_findings` lists for every kind.
+  static const String findingsOfAll = 'every kind, a few of each';
+
+  /// What `project_findings` lists for `spelling`.
+  static const String findingsOfSpelling = 'typos: words no dictionary knows';
+
+  /// What `project_findings` lists for `dead_code`.
+  static const String findingsOfDeadCode = 'code and parameters nothing uses';
+
+  /// What `project_findings` lists for `duplicate_code`.
+  static const String findingsOfDuplicateCode = 'code written twice';
+
+  /// What `project_findings` lists for `strings`.
+  static const String findingsOfStrings =
+      'hardcoded text and missing translations';
+
+  /// What `project_findings` lists for `layers`.
+  static const String findingsOfLayers =
+      'imports against the layers and import cycles';
+
+  /// What `project_findings` lists for `secrets`.
+  static const String findingsOfSecrets =
+      'keys and passwords written in the code';
+
+  /// What `project_findings` lists for `contrast`.
+  static const String findingsOfContrast =
+      'text and icons too close to their background to read';
+
+  /// What `project_findings` lists for `packages`.
+  static const String findingsOfPackages =
+      'packages outdated, discontinued or unused';
+
+  /// What `project_findings` lists for `coverage`.
+  static const String findingsOfCoverage = 'code no test runs';
+
+  /// What `project_findings` lists for `code_style`.
+  static const String findingsOfCodeStyle =
+      'magic numbers, missing documentation, members out of order, files too '
+      'long';
+
+  /// The error of a kind of problems `project_findings` doesn't know,
+  /// [written], listing the [kinds] it does.
+  static String unknownFindingKind(String written, String kinds) =>
+      'Unknown kind "$written": use one of $kinds.';
+
+  /// What `project_findings` answers when FIDE's analyses find nothing
+  /// [about] a kind, such as `code nothing uses`.
+  static String noFindings(String about) =>
+      'FIDE checked the whole project and found none ($about).';
+
+  /// Heads what `project_findings` lists.
+  static const String findingsHeading =
+      'FIDE checked the whole project and found:';
+
+  /// Tells the FIDE quick fix [labels] fixing an issue `project_findings`
+  /// lists, after its label.
+  static String fixedByQuickFix(String labels) =>
+      ', fixed by FIDE\'s quick fix $labels';
+
+  /// Tells how to read the words `project_findings` lists for `spelling`.
+  static const String spellingNote =
+      '(These are words no dictionary knows: a typo is one misspelling an '
+      'English word; names, brands and technical terms are right as they '
+      'are.)';
+
   /// The `File or folder relative to the project root, or "." for the whole project` text.
   static const String toolScopeParameter =
       'File or folder relative to the project root, or "." for the whole project';
