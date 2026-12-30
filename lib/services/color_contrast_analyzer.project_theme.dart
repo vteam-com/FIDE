@@ -41,21 +41,20 @@ class _ProjectTheme {
     'SliverAppBar': 'AppBar',
   };
 
-  /// Reads what [files] declare about their colors and themes.
-  factory _ProjectTheme.collect(List<ParsedSourceFile> files) {
-    final collector = _DeclarationCollector();
-    for (final file in files) {
-      collector.collect(file);
-    }
+  /// Reads the colors and themes [collector] found declared, those of
+  /// [recoloring] in place of the code's.
+  factory _ProjectTheme.of(
+    _DeclarationCollector collector, [
+    _Recoloring recoloring = _Recoloring.none,
+  ]) {
     // Schemes are read with Material's default roles: a scheme built
     // from another scheme's roles is rare
     final defaults = _ColorEvaluator(
       collector.constants,
+      recoloring,
       light: ColorRoles.material3(isDark: false),
       dark: ColorRoles.material3(isDark: true),
     );
-    // Where a node is: the file whose code it is part of
-    final fileOf = {for (final file in files) file.unit: file};
     final definitions = [
       for (final (expression, file) in collector.schemes)
         for (final scheme in _SchemeDefinition.readAll(expression, defaults))
@@ -69,7 +68,7 @@ class _ProjectTheme {
         if (theme[CodeTaxonomy.colorSchemeProperty] ??
                 (theme['colorSchemeSeed'] == null ? null : theme.node)
             case final Expression scheme)
-          (scheme, fileOf[defaults.resolve(scheme).root] ?? file),
+          (scheme, collector.fileOf[defaults.resolve(scheme).root] ?? file),
     ];
     final sources = <(_SchemeDefinition, ParsedSourceFile, AstNode)>[
       for (final (scheme, file) in themeSchemes)
@@ -137,6 +136,7 @@ class _ProjectTheme {
     return _ProjectTheme._(
       _ColorEvaluator(
         collector.constants,
+        recoloring,
         light: schemeOf(false),
         dark: schemeOf(true),
       ),
@@ -216,6 +216,16 @@ class _ProjectTheme {
   List<ColorContrastCheck> pairChecks() => [
     for (final (definition, file, _) in _definitions)
       ...definition.pairChecks(file),
+  ];
+
+  /// The pairs of the schemes the code defines that fall below WCAG 2
+  /// level AA.
+  List<_FailingPair> failingPairs() => [
+    for (final (definition, file, _) in _definitions)
+      for (final (fill, on) in ColorRoles.pairs)
+        if (definition.pairCheck(fill, on, file) case final check?
+            when !check.passes)
+          (definition: definition, fill: fill, on: on, check: check),
   ];
 
   /// The scheme of the dark theme when [isDark], else the light one's.

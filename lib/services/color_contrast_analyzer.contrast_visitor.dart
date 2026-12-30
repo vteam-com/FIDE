@@ -237,16 +237,21 @@ class _ContrastVisitor extends CreationVisitor {
       ? sample.color
       : sample.color.over(sample.backdrop.color);
 
-  /// The texts and icons of [file] judged in [theme], with what fixes
-  /// those falling short, telling `State`s through [kinds], and how many
-  /// could not be judged.
+  /// The texts and icons of [file], in the project at [projectPath],
+  /// judged in [theme], with what fixes those falling short, telling
+  /// `State`s through [kinds], and how many could not be judged.
   static ({List<ColorContrastCheck> checks, int unjudged}) judge(
     ParsedSourceFile file,
     _ProjectTheme theme,
     WidgetKinds kinds,
+    String projectPath,
   ) {
     if (file.isIgnored) return (checks: const [], unjudged: 0);
-    final visitor = _ContrastVisitor(file, theme, _Remedy(theme, kinds));
+    final visitor = _ContrastVisitor(
+      file,
+      theme,
+      _Remedy(theme, kinds, file, projectPath),
+    );
     file.unit.accept(visitor);
     return (checks: visitor._checks, unjudged: visitor._unjudged);
   }

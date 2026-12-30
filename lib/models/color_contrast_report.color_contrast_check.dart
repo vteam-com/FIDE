@@ -30,10 +30,10 @@ class ColorContrastCheck {
   /// What kind of element is judged, which sets the contrast it needs.
   final ColorContrastElement element;
 
-  /// The edits of the file at [path] that make the colors reach WCAG 2
-  /// level AA; empty when they pass, or code can't tell the color that
-  /// reads.
-  final List<TextEdit> fix;
+  /// The edits that make the colors reach WCAG 2 level AA, of the file at
+  /// [path] or of the one the color scheme takes them from; empty when
+  /// they pass, or code can't tell the color that reads.
+  final List<SourceEdit> fix;
 
   /// Whether code can fix the colors: [fix] holds the edits.
   bool get canFix => fix.isNotEmpty;
@@ -85,6 +85,20 @@ class ColorContrastCheck {
       where,
     );
   }
+
+  /// The check fixed by the edits [fix].
+  ColorContrastCheck fixedBy(List<SourceEdit> fix) => ColorContrastCheck(
+    element: element,
+    path: path,
+    line: line,
+    foreground: foreground,
+    foregroundColor: foregroundColor,
+    background: background,
+    backgroundColor: backgroundColor,
+    failure: failure,
+    theme: theme,
+    fix: fix,
+  );
 
   /// Least contrast the element needs.
   double get minimum => element.minimum;

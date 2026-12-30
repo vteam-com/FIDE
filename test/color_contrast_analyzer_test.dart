@@ -498,6 +498,130 @@ class _HomeState extends State<Home> {
       );
     });
 
+    group('on a scheme the project defines', () {
+      /// The code of the project of [report] once its fixes are made, by
+      /// file name.
+      String allFixed(ColorContrastReport report) => TextEdit.applyAll(
+        File(report.findings.first.path).readAsStringSync(),
+        {for (final finding in report.findings) ...finding.fix},
+      );
+
+      /// Expects [code], as fixed, to have no finding left.
+      void expectReads(String code) {
+        final folder = tempDir('color_contrast_');
+        writeFile(p.join(folder.path, 'lib', 'main.dart'), code);
+        expect(
+          const ColorContrastAnalyzer().analyze(folder.path).findings,
+          isEmpty,
+        );
+      }
+
+      /// Both themes of an app, the scheme's colors being [colors].
+      String themed(String colors, {String more = ''}) =>
+          '''
+void main() => runApp(
+  MaterialApp(theme: build(Brightness.light), darkTheme: build(Brightness.dark)),
+);
+
+ThemeData build(Brightness brightness) => ThemeData(
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: Colors.teal,
+    brightness: brightness,
+  ).copyWith($colors),
+);
+$more
+''';
+
+      const accent = '''
+abstract final class Brand {
+  static const Color accent = Color(0xFF2B74EB);
+}
+''';
+
+      const button = '''
+FilledButton(
+  style: FilledButton.styleFrom(
+    backgroundColor: Theme.of(context).colorScheme.primary,
+    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+  ),
+  onPressed: null,
+  child: Text('Remove'),
+)''';
+
+      test('moves a color just short to its nearest shade that reads, in '
+          'the constant naming it, for all it makes unreadable', () {
+        final report = _analyze(
+          button,
+          app: themed(
+            'primary: Brand.accent, onPrimary: Colors.white',
+            more: accent,
+          ),
+        );
+        // The pair in each theme, and the button drawn with it
+        expect(report.findings, hasLength(3));
+        expect(report.findings.every((finding) => finding.canFix), isTrue);
+        final issue = report.issue('/demo')!;
+        expect(issue.quickFixes, [QuickFix.fixContrast]);
+        expect(issue.fixRequest, isNull);
+
+        final fixed = allFixed(report);
+        expect(fixed, contains('accent = Color(0xFF2771E8);'));
+        expect(
+          fixed,
+          contains('primary: Brand.accent, onPrimary: Colors.white'),
+        );
+        expectReads(fixed);
+      });
+
+      test(
+        'writes the on-color in black or white when no shade near reads',
+        () {
+          final report = _analyze(
+            'Placeholder()',
+            app: themed('primary: Colors.yellow, onPrimary: Colors.white'),
+          );
+          final fixed = allFixed(report);
+          expect(
+            fixed,
+            contains('primary: Colors.yellow, onPrimary: Colors.black'),
+          );
+          expectReads(fixed);
+        },
+      );
+
+      test('gives the on-color the code leaves to the seed', () {
+        final report = _analyze(
+          'Placeholder()',
+          app: themed('primary: Colors.yellow'),
+        );
+        final fixed = allFixed(report);
+        expect(
+          fixed,
+          contains('primary: Colors.yellow, onPrimary: Colors.black'),
+        );
+        expectReads(fixed);
+      });
+
+      test('never makes another color unreadable', () {
+        // Near-black text just reads on the accent, so it can't be darkened
+        final report = _analyze(
+          '''
+Container(
+  color: Brand.accent,
+  child: Text('Go', style: TextStyle(color: Color(0xFF0A0A0A))),
+)''',
+          app: themed(
+            'primary: Brand.accent, onPrimary: Colors.white',
+            more: accent,
+          ),
+        );
+        final fixed = allFixed(report);
+        expect(fixed, contains('accent = Color(0xFF2B74EB);'));
+        expect(fixed, contains('onPrimary: Colors.black'));
+        expectReads(fixed);
+      });
+    });
+
     test('is none where no BuildContext is, nor in a constant', () {
       final report = _analyze(
         'Text(_title, style: _style)',

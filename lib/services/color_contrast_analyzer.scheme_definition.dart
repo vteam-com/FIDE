@@ -19,35 +19,41 @@ class _SchemeDefinition {
   /// Given roles whose value can't be read, whose pairs are not judged.
   final Set<String> unread;
 
+  /// The on-color [on] judged on its [fill], in [file]; null when the code
+  /// gives neither, one can't be read, or it skips the check there.
+  ColorContrastCheck? pairCheck(String fill, String on, ParsedSourceFile file) {
+    final value = given[on] ?? given[fill];
+    final fillColor = roles[fill]?.opaque;
+    final onColor = roles[on];
+    if (value == null ||
+        fillColor == null ||
+        onColor == null ||
+        unread.contains(fill) ||
+        unread.contains(on) ||
+        file.isIgnoredAt(value)) {
+      return null;
+    }
+    const element = ColorContrastElement.schemePair;
+    final drawn = onColor.over(fillColor);
+    return ColorContrastCheck(
+      element: element,
+      failure: drawn.contrastWith(fillColor) < element.minimum
+          ? ColorContrastKind.themePair
+          : null,
+      path: file.path,
+      line: file.lineOf(value),
+      foreground: on,
+      foregroundColor: drawn,
+      background: fill,
+      backgroundColor: fillColor,
+      theme: _ProjectTheme.themeName(roles.isDark),
+    );
+  }
+
   /// Each on-color of the scheme judged on its fill, where the code gives
   /// one of the two, in [file].
   List<ColorContrastCheck> pairChecks(ParsedSourceFile file) => [
-    for (final (fill, on) in ColorRoles.pairs)
-      if ((given[on] ?? given[fill]) case final value?
-          when !unread.contains(fill) &&
-              !unread.contains(on) &&
-              !file.isIgnoredAt(value))
-        if ((roles[fill]?.opaque, roles[on]) case (
-          final fillColor?,
-          final onColor?,
-        ))
-          if (onColor.isOpaque ? onColor : onColor.over(fillColor)
-              case final drawn)
-            ColorContrastCheck(
-              element: ColorContrastElement.schemePair,
-              failure:
-                  drawn.contrastWith(fillColor) <
-                      ColorContrastElement.schemePair.minimum
-                  ? ColorContrastKind.themePair
-                  : null,
-              path: file.path,
-              line: file.lineOf(value),
-              foreground: on,
-              foregroundColor: drawn,
-              background: fill,
-              backgroundColor: fillColor,
-              theme: _ProjectTheme.themeName(roles.isDark),
-            ),
+    for (final (fill, on) in ColorRoles.pairs) ?pairCheck(fill, on, file),
   ];
 
   /// Whether a theme or scheme's `brightness` [value] is dark: false when
@@ -165,8 +171,8 @@ class _SchemeDefinition {
     );
   }
 
-  /// The colors of the roles [call] gives, and the given roles that can't
-  /// be read.
+  /// The colors of the roles [call] gives, or a fix being tried adds to
+  /// it, and the given roles that can't be read.
   static (Map<String, WcagColor>, Set<String>) _rolesOf(
     _Call call,
     _ColorEvaluator colors,
@@ -182,7 +188,7 @@ class _SchemeDefinition {
           unread.add(role);
       }
     }
-    return (given, unread);
+    return ({...given, ...?colors.recoloring.added[call.node]}, unread);
   }
 
   /// The roles [call] gives, each with the value it gives.

@@ -5,7 +5,12 @@ part of 'color_contrast_analyzer.dart';
 /// project's constants and locals, its color scheme's roles, and these
 /// made translucent; null for anything else, which is never guessed.
 class _ColorEvaluator {
-  _ColorEvaluator(this._constants, {required this.light, required this.dark});
+  _ColorEvaluator(
+    this._constants,
+    this.recoloring, {
+    required this.light,
+    required this.dark,
+  });
 
   /// Methods making a color translucent.
   static const String _withOpacity = 'withOpacity';
@@ -48,6 +53,10 @@ class _ColorEvaluator {
 
   /// The scheme roles are read from in the light theme.
   final ColorRoles light;
+
+  /// The colors read in place of those the code gives, while a fix is
+  /// tried.
+  final _Recoloring recoloring;
 
   /// Initializers of the project's top-level and static constants, by name
   /// (`kBrand`) and by class and name (`AppColors.brand`).
@@ -202,6 +211,7 @@ class _ColorEvaluator {
   /// The color [expression] stands for, [visiting] the names already
   /// being followed, so a constant defined by itself ends.
   WcagColor? _color(Expression expression, bool isDark, Set<String> visiting) {
+    if (recoloring.colors[expression] case final color?) return color;
     switch (expression) {
       case ParenthesizedExpression(:final expression):
         return _color(expression, isDark, visiting);

@@ -8,7 +8,6 @@ import 'package:fide/providers/service_providers.dart';
 import 'package:fide/services/analyzer_fixer.dart';
 import 'package:fide/services/class_split_service.dart';
 import 'package:fide/services/class_split_writer.dart';
-import 'package:fide/services/color_contrast_fixer.dart';
 import 'package:fide/services/compile_error_fixer.dart';
 import 'package:fide/services/dead_code_remover.dart';
 import 'package:fide/services/magic_number_fixer.dart';
@@ -152,10 +151,7 @@ final quickFixHandlersProvider = Provider<Map<QuickFix, QuickFixHandler>>((
     QuickFix.fixContrast: FixContrastHandler(
       ref.read(colorContrastAnalyzerProvider),
       // Read when it runs: the writer is the open project's
-      () => switch (ref.read(sourceWriterProvider)) {
-        final writer? => ColorContrastFixer(writer),
-        null => null,
-      },
+      () => ref.read(sourceWriterProvider),
     ),
     QuickFix.splitClasses: SplitClassesHandler(
       ref.read(classSplitWriterProvider),

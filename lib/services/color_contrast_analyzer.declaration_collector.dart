@@ -8,6 +8,9 @@ class _DeclarationCollector extends RecursiveAstVisitor<void> {
   /// and by class and name; a name two of them share is dropped.
   final Map<String, Expression> constants = {};
 
+  /// Each file read, by its code.
+  final Map<AstNode, ParsedSourceFile> fileOf = {};
+
   /// Whether an app gives a `darkTheme`, so both themes render.
   bool hasDarkTheme = false;
 
@@ -34,6 +37,7 @@ class _DeclarationCollector extends RecursiveAstVisitor<void> {
   /// Reads [file]'s declarations and calls.
   void collect(ParsedSourceFile file) {
     _file = file;
+    fileOf[file.unit] = file;
     file.unit.accept(this);
   }
 

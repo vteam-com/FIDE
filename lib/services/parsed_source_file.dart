@@ -8,6 +8,7 @@ import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/generated_files.dart';
 import 'package:fide/models/ignore_comment.dart';
 import 'package:fide/models/project_files.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 import 'package:fide/services/resolved_units.dart';
@@ -22,7 +23,7 @@ import 'package:path/path.dart' as p;
 class ParsedSourceFile {
   /// Parses [content], the file at [path], for the analyzer skipped by
   /// `// ignore: <ignoreName>` comments.
-  ParsedSourceFile(this.path, String content, {required this.ignoreName})
+  ParsedSourceFile(this.path, this.content, {required this.ignoreName})
     : unit = parseString(
         content: content,
         path: path,
@@ -39,6 +40,7 @@ class ParsedSourceFile {
     ResolvedUnitResult result, {
     required this.ignoreName,
   }) : path = result.path,
+       content = result.content,
        unit = result.unit,
        _lines = result.content.split('\n') {
     isIgnored = _startsIgnored(_lines);
@@ -68,6 +70,9 @@ class ParsedSourceFile {
     caseSensitive: false,
   );
 
+  /// The file's text.
+  final String content;
+
   /// The analyzer's name in `// ignore:` comments, such as
   /// `fcheck_color_contrast`.
   final String ignoreName;
@@ -89,6 +94,20 @@ class ParsedSourceFile {
     for (var index = 0; index < _lines.length; index++)
       if (_skips(_lines[index])) index + 1,
   };
+
+  /// The edit replacing the code from [offset] to [end] by [replacement],
+  /// in the project at [projectPath].
+  SourceEdit edit(
+    String projectPath,
+    int offset,
+    int end,
+    String replacement,
+  ) => SourceEdit(
+    p.relative(path, from: projectPath),
+    offset,
+    content.substring(offset, end),
+    replacement,
+  );
 
   /// Whether [node] or a node around it starts on a line that skips the
   /// analyzer, as fCheck's ignore comments do.

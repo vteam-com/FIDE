@@ -6,7 +6,7 @@ part of 'color_contrast_analyzer.dart';
 /// in every theme, black or white, whichever reads on it. Either is
 /// checked to reach the contrast needed in every theme judged.
 class _Remedy {
-  const _Remedy(this._theme, this._kinds);
+  const _Remedy(this._theme, this._kinds, this._file, this._projectPath);
 
   /// What the scheme's surface roles start with, such as
   /// `surfaceContainerHigh`, all drawn on with the surface's on-colors.
@@ -22,14 +22,18 @@ class _Remedy {
   /// What reaches the color scheme from a `BuildContext`, before its name.
   static const String _schemeOf = 'Theme.of';
 
+  final ParsedSourceFile _file;
+
   final WidgetKinds _kinds;
+
+  final String _projectPath;
 
   final _ProjectTheme _theme;
 
   /// The edits making [foreground], drawn as [samples], reach [minimum]
   /// in every theme, dimmed when [isFaded]; empty when code can't tell
   /// which color reads, or can't write it there.
-  List<TextEdit> of(
+  List<SourceEdit> of(
     Expression foreground,
     List<_Sample> samples, {
     required double minimum,
@@ -46,7 +50,8 @@ class _Remedy {
       final color = WcagColor(MaterialPalette.colors[name]!);
       if (color.contrastWith(fill) >= minimum) {
         return [
-          TextEdit.range(
+          _file.edit(
+            _projectPath,
             foreground.offset,
             foreground.end,
             '${_ColorEvaluator._colors}.$name',
@@ -58,7 +63,7 @@ class _Remedy {
   }
 
   /// The fixed colors, the one reading best on [fill] first.
-  List<String> _byContrastOn(WcagColor fill) {
+  static List<String> _byContrastOn(WcagColor fill) {
     double contrast(String name) =>
         WcagColor(MaterialPalette.colors[name]!).contrastWith(fill);
     return [..._fixedColors]
@@ -68,7 +73,7 @@ class _Remedy {
   /// The edits drawing [foreground] with the first on-color of [role]
   /// reaching [minimum] in every one of [samples]' themes, the dimmed ones
   /// first when [isFaded].
-  List<TextEdit> _onRole(
+  List<SourceEdit> _onRole(
     Expression foreground,
     List<_Sample> samples,
     String role,
@@ -86,12 +91,14 @@ class _Remedy {
     final unconst = context == null ? null : _unconstAround(foreground);
     if (unconst == null) return const [];
     return [
-      TextEdit.range(
+      _file.edit(
+        _projectPath,
         foreground.offset,
         foreground.end,
         '$_schemeOf($context).${CodeTaxonomy.colorSchemeProperty}.$onColor',
       ),
-      ...unconst,
+      for (final edit in unconst)
+        _file.edit(_projectPath, edit.offset, edit.end, edit.replacement),
     ];
   }
 

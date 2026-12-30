@@ -9,12 +9,15 @@ import 'package:fide/models/color_roles.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/material_palette.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/models/source_fix.dart';
 import 'package:fide/models/text_case.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/wcag_color.dart';
 import 'package:fide/services/creation_visitor.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/widget_kinds.dart';
+import 'package:material_color_utilities/material_color_utilities.dart'
+    show Hct;
 import 'package:path/path.dart' as p;
 
 part 'color_contrast_analyzer.backdrop.dart';
@@ -25,8 +28,10 @@ part 'color_contrast_analyzer.contrast_visitor.dart';
 part 'color_contrast_analyzer.declaration_collector.dart';
 part 'color_contrast_analyzer.fill.dart';
 part 'color_contrast_analyzer.project_theme.dart';
+part 'color_contrast_analyzer.recoloring.dart';
 part 'color_contrast_analyzer.remedy.dart';
 part 'color_contrast_analyzer.scheme_definition.dart';
+part 'color_contrast_analyzer.scheme_remedy.dart';
 
 /// Finds the colors of a Flutter project that fall below WCAG 2 level AA,
 /// reading the Dart code of its `lib` folder without resolving it, as
@@ -43,7 +48,9 @@ part 'color_contrast_analyzer.scheme_definition.dart';
 ///
 /// Each text and icon falling short comes with the edits code makes to
 /// fix it, when it can tell the color that reads: the on-color of the
-/// scheme role it is drawn on, or black or white on a fixed fill.
+/// scheme role it is drawn on, or black or white on a fixed fill. A pair
+/// of a scheme the project defines is fixed where its colors are written,
+/// with every text and icon it makes unreadable.
 ///
 /// It judges only colors it can read: literals, Material's `Colors`, the
 /// project's constants and its color scheme's roles; a color or a
@@ -72,31 +79,56 @@ class ColorContrastAnalyzer {
       p.join(projectPath, ProjectPaths.libFolder),
       ignoreName: ignoreName,
     );
-    final theme = _ProjectTheme.collect(files);
+    final declarations = _DeclarationCollector();
+    for (final file in files) {
+      declarations.collect(file);
+    }
     final kinds = WidgetKinds.ofUnits([for (final file in files) file.unit]);
-    final judged = [
-      for (final file in files) _ContrastVisitor.judge(file, theme, kinds),
-    ];
-    final uses = _ColorUseCollector(theme);
+    _Judgement judge(_Recoloring recoloring) =>
+        _judged(files, declarations, kinds, projectPath, recoloring);
+    final judged = judge(_Recoloring.none);
+    final uses = _ColorUseCollector(judged.theme);
     for (final file in files) {
       uses.collect(file);
     }
-    final seen = <String>{};
-    final checks = [
-      ...theme.pairChecks(),
-      for (final file in judged) ...file.checks,
-    ].where((check) => seen.add(_keyOf(check))).toList();
-    checks.sort(
-      (a, b) => a.path == b.path
-          ? a.line.compareTo(b.line)
-          : a.path.compareTo(b.path),
-    );
+    final checks = _SchemeRemedy(declarations, judge, projectPath).fix(judged)
+      ..sort(
+        (a, b) => a.path == b.path
+            ? a.line.compareTo(b.line)
+            : a.path.compareTo(b.path),
+      );
     return ColorContrastReport(
       checks: checks,
       fileCount: files.length,
-      unjudged: judged.fold(0, (sum, file) => sum + file.unjudged),
+      unjudged: judged.unjudged,
       colors: uses.usages,
-      schemes: theme.schemes,
+      schemes: judged.theme.schemes,
+    );
+  }
+
+  /// The colors of [files], in the project at [projectPath], judged in the
+  /// themes [declarations] tell, read with [recoloring], telling `State`s
+  /// through [kinds].
+  static _Judgement _judged(
+    List<ParsedSourceFile> files,
+    _DeclarationCollector declarations,
+    WidgetKinds kinds,
+    String projectPath,
+    _Recoloring recoloring,
+  ) {
+    final theme = _ProjectTheme.of(declarations, recoloring);
+    final judged = [
+      for (final file in files)
+        _ContrastVisitor.judge(file, theme, kinds, projectPath),
+    ];
+    final seen = <String>{};
+    return (
+      theme: theme,
+      checks: [
+        ...theme.pairChecks(),
+        for (final file in judged) ...file.checks,
+      ].where((check) => seen.add(_keyOf(check))).toList(),
+      unjudged: judged.fold(0, (sum, file) => sum + file.unjudged),
     );
   }
 
