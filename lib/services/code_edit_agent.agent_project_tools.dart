@@ -67,14 +67,7 @@ class AgentProjectTools {
       return listed;
     }
 
-    final byKind = <CodeDeclarationKind, int>{};
-    for (final entry in found) {
-      byKind.update(
-        entry.declaration.kind,
-        (count) => count + 1,
-        ifAbsent: () => 1,
-      );
-    }
+    final byKind = found.map((entry) => entry.declaration.kind).tallied;
     return [
       '${found.length.count(AppStrings.declarationNoun)} of kind "$kind" '
           'under $folder, in ${paths.length.count(AppStrings.fileNoun)}: '
@@ -180,7 +173,7 @@ class AgentProjectTools {
   /// Throws a [FormatException] when [path] is no Dart file of the project.
   Future<String> fileDependencies(String path) async {
     final root = _read.projectPath;
-    final file = ProjectPaths(root).relativeOf(_read.files.resolve(path));
+    final file = _read.relativeOf(path);
     final found = await Isolate.run(
       () => FileDependencies.of(ImportGraphReader.readSync(root), file),
     );

@@ -10,6 +10,7 @@ import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/compile_error_source.dart';
 import 'package:fide/services/dart_language_server.dart';
 import 'package:fide/services/login_shell_environment.dart';
+import 'package:fide/services/project_config_reader.dart';
 import 'package:path/path.dart' as p;
 
 /// The compile errors of a project and the fixes offered for each, as a
@@ -99,10 +100,7 @@ class LanguageServerErrors implements CompileErrorSource {
       }
     }
     // In the project's order, whichever file the server told first
-    return [..._told.keys]..sort(
-      (a, b) =>
-          a.path == b.path ? a.offset - b.offset : a.path.compareTo(b.path),
-    );
+    return [..._told.keys]..sort((a, b) => a.location.compareTo(b.location));
   }
 
   @override
@@ -230,10 +228,8 @@ class _FileText {
   _FileText(this.content) : lines = LineInfo.fromContent(content);
 
   /// The text of the file at [path], empty when it isn't there.
-  static Future<_FileText> read(String path) async {
-    final file = File(path);
-    return _FileText(await file.exists() ? await file.readAsString() : '');
-  }
+  static Future<_FileText> read(String path) async =>
+      _FileText(await const ProjectConfigReader().readIfExists(path) ?? '');
 
   /// The text.
   final String content;

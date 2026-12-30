@@ -158,15 +158,7 @@ class _GroupMove {
   void _dropUnusedImports() {
     for (final (neededUnit, directive) in needed) {
       if (!ImportScope.usedBy(directive, outer)) {
-        removals
-            .putIfAbsent(neededUnit.path, () => [])
-            .add(
-              TextEdit.wholeLines(
-                neededUnit.content,
-                directive.offset,
-                directive.end,
-              ),
-            );
+        _removeImport(directive, neededUnit, removals);
       }
     }
   }

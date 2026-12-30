@@ -141,9 +141,7 @@ class DartAnalysis {
     final severities = _severities.keys.toList();
     for (final order in [
       severities.indexOf(a.tone) - severities.indexOf(b.tone),
-      a.location.path.compareTo(b.location.path),
-      a.location.line - b.location.line,
-      a.location.column - b.location.column,
+      a.location.compareTo(b.location),
       a.message.compareTo(b.message),
     ]) {
       if (order != 0) return order;

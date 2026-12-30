@@ -19,6 +19,7 @@ import 'package:fide/models/view_dialog_review.dart';
 import 'package:fide/services/dart_references.dart';
 import 'package:fide/services/file_layout_analyzer.dart';
 import 'package:fide/services/import_scope.dart';
+import 'package:fide/services/name_locator.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/resolved_code_runner.dart';

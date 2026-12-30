@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:fide/models/dart_parse.dart';
 
 /// Finds what a name in resolved code refers to: the one name every
 /// lookup (callers, callees, renames, Go to Definition) reads it through.
@@ -77,25 +78,8 @@ class NameLocator {
 
   /// What [name] refers to when an assignment, `++` or `--` writes it,
   /// which the analyzer records on the writing expression, not the name.
-  static Element? _written(SimpleIdentifier name) {
-    // The name may be the property written, as in `a.b = 1`
-    final target = switch (name.parent) {
-      final PrefixedIdentifier prefixed when prefixed.identifier == name =>
-        prefixed,
-      final PropertyAccess access when access.propertyName == name => access,
-      _ => name,
-    };
-    return switch (target.parent) {
-      AssignmentExpression(:final leftHandSide, :final writeElement)
-          when leftHandSide == target =>
-        writeElement,
-      PrefixExpression(:final operand, :final writeElement)
-          when operand == target =>
-        writeElement,
-      PostfixExpression(:final operand, :final writeElement)
-          when operand == target =>
-        writeElement,
-      _ => null,
-    };
-  }
+  static Element? _written(SimpleIdentifier name) => switch (writerOf(name)) {
+    final CompoundAssignmentExpression writer => writer.writeElement,
+    _ => null,
+  };
 }

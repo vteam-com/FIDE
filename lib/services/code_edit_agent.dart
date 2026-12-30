@@ -20,6 +20,7 @@ import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/finding_kind.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/git_changes.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/model_message.dart';
 import 'package:fide/models/plain_request.dart';

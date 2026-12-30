@@ -1,5 +1,6 @@
 import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/asset_kind.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_tree_reader.dart';
@@ -41,13 +42,11 @@ class AssetCategorizer {
       }
     }
 
-    final kinds = <AssetKind, List<ProjectNode>>{};
     final sorted = assets.values.toList()
       ..sort((a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()));
-    for (final file in sorted) {
-      final kind = AssetKind.of(p.relative(file.path, from: root.path));
-      kinds.putIfAbsent(kind, () => []).add(file);
-    }
+    final kinds = sorted.groupedBy(
+      (file) => AssetKind.of(p.relative(file.path, from: root.path)),
+    );
     return {for (final kind in AssetKind.values) kind: ?kinds[kind]};
   }
 

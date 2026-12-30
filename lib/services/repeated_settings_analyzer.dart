@@ -13,6 +13,7 @@ import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/code_category.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/repeated_settings_review.dart';
@@ -170,16 +171,4 @@ class RepeatedSettingsAnalyzer {
   /// How many files [calls] are in.
   static int _fileCount(Iterable<_WidgetCall> calls) =>
       {for (final call in calls) call.location.location.path}.length;
-
-  /// [items] grouped by [keyOf], in first-seen order.
-  static Map<String, List<T>> _groupBy<T>(
-    Iterable<T> items,
-    String Function(T item) keyOf,
-  ) {
-    final groups = <String, List<T>>{};
-    for (final item in items) {
-      groups.putIfAbsent(keyOf(item), () => []).add(item);
-    }
-    return groups;
-  }
 }

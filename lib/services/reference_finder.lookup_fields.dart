@@ -118,20 +118,16 @@ extension _LookupFields on _ReferenceWorker {
   /// The argument expression starting at [offset] of [unit], looking
   /// through parentheses; throws when there is none.
   static Expression _argumentAt(CompilationUnit unit, int offset) {
-    Expression? found;
-    void visit(AstNode node) {
-      if (found != null || node.end <= offset || node.offset > offset) return;
-      if (node is Expression &&
+    final found = firstNodeWhere(
+      unit,
+      (node) =>
+          node is Expression &&
           node.offset == offset &&
-          (node.parent is ArgumentList || node.parent is NamedArgument)) {
-        found = node;
-        return;
-      }
-      node.childEntities.whereType<AstNode>().forEach(visit);
-    }
-
-    visit(unit);
-    return found ?? (throw StateError(EditorStrings.itIsNotPassedAs));
+          (node.parent is ArgumentList || node.parent is NamedArgument),
+    );
+    return found is Expression
+        ? found
+        : throw StateError(EditorStrings.itIsNotPassedAs);
   }
 
   /// The field [argument] fills through a `this.` parameter, following
@@ -173,19 +169,13 @@ class _FieldUseVisitor extends RecursiveAstVisitor<void> {
   /// The `String` type annotation of [field]'s declaration in [unit]; null
   /// when it has none.
   static TypeAnnotation? typeOf(CompilationUnit unit, FieldElement field) {
-    TypeAnnotation? found;
-    void visit(AstNode node) {
-      if (found != null) return;
-      if (node is VariableDeclaration &&
-          NameUses.same(node.declaredFragment!.element, field)) {
-        found = (node.parent as VariableDeclarationList?)?.type;
-        return;
-      }
-      node.childEntities.whereType<AstNode>().forEach(visit);
-    }
-
-    visit(unit);
-    return found;
+    final declaration = firstNodeWhere(
+      unit,
+      (node) =>
+          node is VariableDeclaration &&
+          NameUses.same(node.declaredFragment!.element, field),
+    );
+    return (declaration?.parent as VariableDeclarationList?)?.type;
   }
 
   @override

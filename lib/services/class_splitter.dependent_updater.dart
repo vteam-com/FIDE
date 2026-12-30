@@ -72,15 +72,7 @@ class _DependentUpdater {
             );
             final left = references.where((r) => r.top != moved);
             if (!ImportScope.usedBy(namespaceDirective, left)) {
-              removals
-                  .putIfAbsent(unit.path, () => [])
-                  .add(
-                    TextEdit.wholeLines(
-                      unit.content,
-                      namespaceDirective.offset,
-                      namespaceDirective.end,
-                    ),
-                  );
+              _removeImport(namespaceDirective, unit, removals);
             }
           } else {
             insert(unit.path, "export '$uri';");

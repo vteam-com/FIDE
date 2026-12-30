@@ -240,25 +240,21 @@ class _ReferenceWorker {
     CompilationUnit unit,
     Element element,
   ) {
-    Declaration? found;
-    void visit(AstNode node) {
-      if (found != null) return;
-      if (node case final Declaration declaration
-          when node is ClassDeclaration ||
-              node is FunctionDeclaration ||
-              node is MethodDeclaration ||
-              node is VariableDeclaration) {
-        final declared = declaration.declaredFragment?.element;
-        if (declared != null && NameUses.same(declared, element)) {
-          found = declaration;
-          return;
-        }
-      }
-      node.childEntities.whereType<AstNode>().forEach(visit);
+    bool declares(Declaration node) {
+      final declared = node.declaredFragment?.element;
+      return declared != null && NameUses.same(declared, element);
     }
 
-    visit(unit);
-    return found;
+    return firstNodeWhere(
+      unit,
+      (node) => switch (node) {
+        ClassDeclaration() ||
+        FunctionDeclaration() ||
+        MethodDeclaration() ||
+        VariableDeclaration() => declares(node as Declaration),
+        _ => false,
+      },
+    ) as Declaration?;
   }
 
   /// See [ReferenceFinder.rename].

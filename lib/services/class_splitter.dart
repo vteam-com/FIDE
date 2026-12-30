@@ -24,6 +24,7 @@ import 'package:fide/services/compile_errors.dart';
 import 'package:fide/services/dart_references.dart';
 import 'package:fide/services/file_type_utils.dart';
 import 'package:fide/services/import_scope.dart';
+import 'package:fide/services/name_locator.dart';
 import 'package:fide/services/name_uses.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/widget_states.dart';
@@ -102,3 +103,13 @@ class ClassSplitter {
   /// [path]'s text, read from disk.
   static String _readFromDisk(String path) => File(path).readAsStringSync();
 }
+
+/// Adds to [removals], by path, the removal of the lines of [directive], an
+/// import of [unit] nothing there uses any more.
+void _removeImport(
+  NamespaceDirective directive,
+  ResolvedUnitResult unit,
+  Map<String, List<TextEdit>> removals,
+) => (removals[unit.path] ??= []).add(
+  TextEdit.wholeLines(unit.content, directive.offset, directive.end),
+);

@@ -91,3 +91,17 @@ QuickFixOutcome _pubspecOutcome(
 /// The outcome of a fix with nothing to do, saying so in [summary].
 QuickFixOutcome _nothingToDo(String summary) =>
     (summary: summary, changedFiles: const <String>[]);
+
+/// Applies through [fixer] the `dart fix` fixes of the codes no other
+/// quick fix claims to [request]'s project, the imports they leave unused
+/// removed.
+Future<AnalyzerFixResult> _fixUnclaimed(
+  AnalyzerFixer fixer,
+  QuickFixRequest request,
+) => fixer.fix(
+  request.projectPath,
+  select: QuickFix.unclaimedAmong,
+  tidy: QuickFix.removeUnusedImports.dartCodes,
+  cancel: request.cancel,
+  onProgress: request.onProgress,
+);

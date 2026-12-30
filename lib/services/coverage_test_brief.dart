@@ -282,12 +282,7 @@ class CoverageTestBrief {
 
   /// Whether [member] can't be used from another file.
   static bool _isPrivate(ClassMember member) =>
-      Identifier.isPrivateName(switch (member) {
-        MethodDeclaration(:final name) => name.lexeme,
-        ConstructorDeclaration(:final name) => name?.lexeme ?? '',
-        FieldDeclaration(:final fields) => fields.variables.first.name.lexeme,
-        _ => '',
-      });
+      Identifier.isPrivateName(memberNameOf(member) ?? '');
 
   /// The offset after the brace opening the body [first], its first
   /// member, is in: the token before its annotations, else its first one

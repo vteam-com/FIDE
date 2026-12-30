@@ -24,13 +24,8 @@ class AppIconPlatformReview {
   });
 
   /// The slots by group, in the order the groups first appear.
-  Map<String, List<AppIconSlotInfo>> get groups {
-    final groups = <String, List<AppIconSlotInfo>>{};
-    for (final slot in slots) {
-      groups.putIfAbsent(slot.group, () => []).add(slot);
-    }
-    return groups;
-  }
+  Map<String, List<AppIconSlotInfo>> get groups =>
+      slots.groupedBy((slot) => slot.group);
 
   /// Whether the platform's icons have a problem.
   bool get hasIssues => issues.isNotEmpty;

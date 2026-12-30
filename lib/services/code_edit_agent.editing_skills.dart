@@ -128,23 +128,17 @@ class EditingSkills {
 
       final misspelled = word(DataKeys.word);
       final correction = word(DataKeys.correction);
-      final paths = ProjectPaths(_tools.projectPath);
-      final changed = [
-        for (final file in await correct(misspelled, correction))
-          paths.relativeOf(file),
-      ]..sort();
+      final changed = await correct(misspelled, correction);
       // Nothing written is a failure, so no reply claims a change
       if (changed.isEmpty) {
         throw FormatException(AiStrings.wordNotFound(misspelled));
       }
-      return [
-        AiStrings.correctedSpelling(
-          misspelled,
-          correction,
-          changed.length.count(AppStrings.fileNoun),
-        ),
-        ...AgentReports.listed(changed, AppMetric.aiReferencesListed),
-      ].join('\n');
+      return AgentReports.changed(
+        changed,
+        projectPath: _tools.projectPath,
+        heading: (files) =>
+            AiStrings.correctedSpelling(misspelled, correction, files),
+      );
     },
   );
 
@@ -200,9 +194,7 @@ class EditingSkills {
         args.required(DataKeys.newName),
         path: switch (args[DataKeys.path]) {
           null => null,
-          final path => ProjectPaths(
-            _tools.projectPath,
-          ).relativeOf(_tools.files.resolve('$path')),
+          final path => _tools.relativeOf('$path'),
         },
       ),
     );

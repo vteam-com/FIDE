@@ -118,12 +118,7 @@ class _InstanceUses extends RecursiveAstVisitor<void> {
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    final element = switch (node.parent) {
-      AssignmentExpression(:final leftHandSide, :final writeElement)
-          when leftHandSide == node =>
-        writeElement,
-      _ => node.element,
-    };
+    final element = NameLocator.referencedBy(node);
     final isStatic = switch (element) {
       ExecutableElement(:final isStatic) => isStatic,
       FieldElement(:final isStatic) => isStatic,

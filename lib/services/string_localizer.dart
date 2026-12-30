@@ -4,6 +4,7 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/dart_imports.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/l10n_config.dart';
 import 'package:fide/models/localization_plan.dart';
@@ -119,11 +120,7 @@ class StringLocalizer {
         importUri: plan.importUri,
       );
       if (rewrite.changed > 0) {
-        HardcodedStringFinder.count(
-          skipped,
-          HardcodedStringFinder.changedFile,
-          rewrite.changed,
-        );
+        skipped.tally(HardcodedStringFinder.changedFile, rewrite.changed);
       }
       if (rewrite.localized == 0) continue;
       rewritten[path] = rewrite.content;

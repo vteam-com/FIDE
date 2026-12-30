@@ -4,6 +4,7 @@ import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/quality_issues.dart';
 
@@ -46,7 +47,7 @@ class HardcodedStringFinder {
     for (final issue in metrics.hardcodedStringIssues) {
       final site = issue.site;
       if (site == null) {
-        count(skipped, unparsed);
+        skipped.tally(unparsed);
         continue;
       }
       final path = metrics.absolutePathOf(issue.filePath);
@@ -70,7 +71,7 @@ class HardcodedStringFinder {
           candidates.add(string);
         } else {
           rejected[string] = reason;
-          count(skipped, reason);
+          skipped.tally(reason);
         }
       }
     }
@@ -87,11 +88,6 @@ class HardcodedStringFinder {
     return uri == null ? null : relativeFileOfUri(uri, from: path);
   }
 
-  /// Adds [amount] to [reason] in [skipped].
-  static void count(Map<String, int> skipped, String reason, [int amount = 1]) {
-    skipped.update(reason, (sum) => sum + amount, ifAbsent: () => amount);
-  }
-
   /// The [selected] strings of the [candidates] grouped by file, with the
   /// [skipped] counts plus the candidates left [unchecked].
   static ({Map<String, List<HardcodedString>> byFile, Map<String, int> skipped})
@@ -103,12 +99,8 @@ class HardcodedStringFinder {
     final counts = {...skipped};
     final chosen = selected.toSet();
     final uncheckedCount = candidates.length - chosen.length;
-    if (uncheckedCount > 0) count(counts, unchecked, uncheckedCount);
-    final byFile = <String, List<HardcodedString>>{};
-    for (final string in chosen) {
-      (byFile[string.path] ??= []).add(string);
-    }
-    return (byFile: byFile, skipped: counts);
+    if (uncheckedCount > 0) counts.tally(unchecked, uncheckedCount);
+    return (byFile: chosen.groupedBy((string) => string.path), skipped: counts);
   }
 
   /// Whether [content] still holds a string literal where [site] says.

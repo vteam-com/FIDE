@@ -7,6 +7,7 @@ import 'package:fide/constants/data_keys.dart';
 import 'package:fide/models/color_contrast_report.dart';
 import 'package:fide/models/color_roles.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/material_palette.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_fix.dart';
@@ -92,11 +93,7 @@ class ColorContrastAnalyzer {
       uses.collect(file);
     }
     final checks = _SchemeRemedy(declarations, judge, projectPath).fix(judged)
-      ..sort(
-        (a, b) => a.path == b.path
-            ? a.line.compareTo(b.line)
-            : a.path.compareTo(b.path),
-      );
+      ..sort((a, b) => a.location.compareTo(b.location));
     return ColorContrastReport(
       checks: checks,
       fileCount: files.length,

@@ -301,4 +301,54 @@ void main() {
       ),
     );
   });
+
+  test(
+    'Extract Dialog passes a value read with `!`, which writes nothing',
+    () async {
+      const screen = 'lib/screens/note_screen.dart';
+      writeFile(p.join(project, screen), """
+import 'package:ui/framework.dart';
+
+class NoteScreen extends StatefulWidget {
+  const NoteScreen({super.key});
+
+  @override
+  State<NoteScreen> createState() => _NoteScreenState();
+}
+
+class _NoteScreenState extends State<NoteScreen> {
+  String? _heading;
+
+  void show(String? note) {
+    showDialog<void>(
+      context: context,
+      builder: (_) =>
+          AlertDialog(title: Text(_heading!), content: Text(note!)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
+}
+""");
+
+      final dialog = (await review()).dialogs.singleWhere(
+        (dialog) => dialog.owner == 'NoteScreen',
+      );
+
+      expect(dialog.noFix, isNull);
+      final fix = dialog.fix!.named('NoteDialog');
+      expect(
+        fix.edits.first.replacement,
+        'NoteDialog(heading: _heading, note: note)',
+      );
+      writeFiles(
+        project,
+        fix.applyTo({
+          screen: File(p.join(project, screen)).readAsStringSync(),
+        }).contents,
+      );
+      expect(await diagnosticsOf(project), isEmpty);
+    },
+  );
 }

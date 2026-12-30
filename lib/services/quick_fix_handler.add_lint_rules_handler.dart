@@ -23,12 +23,9 @@ class AddLintRulesHandler implements QuickFixHandler {
     if (package == null) {
       return _nothingToDo(QualityStrings.projectLintsAlready);
     }
-    final (changedFiles: fixed, before: _, after: _) = await _fixer.fix(
-      projectPath,
-      select: QuickFix.unclaimedAmong,
-      tidy: QuickFix.removeUnusedImports.dartCodes,
-      cancel: request.cancel,
-      onProgress: request.onProgress,
+    final (changedFiles: fixed, before: _, after: _) = await _fixUnclaimed(
+      _fixer,
+      request,
     );
     if (fixed.isNotEmpty) request.onFilesDone?.call(fixed, succeeded: true);
     final paths = ProjectPaths(projectPath);

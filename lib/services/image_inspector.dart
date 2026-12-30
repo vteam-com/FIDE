@@ -7,6 +7,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/file_stamp.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/image_details.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/svg_size.dart';
@@ -225,7 +226,7 @@ class ImageInspector {
           (r >> _colorBucketShift) << _redBucketShift |
           (g >> _colorBucketShift) << _bucketBits |
           b >> _colorBucketShift;
-      counts.update(key, (count) => count + 1, ifAbsent: () => 1);
+      counts.tally(key);
       final sum = sums.putIfAbsent(key, () => [0, 0, 0]);
       sum[_red] += r;
       sum[_green] += g;
@@ -314,11 +315,10 @@ class ImageInspector {
   /// view box, element count and the colors it names most.
   static ImageDetails _svg(String text, int length, DateTime modified) {
     final size = SvgSize.of(text);
-    final counts = <int, int>{};
-    for (final match in _svgHexColor.allMatches(text)) {
-      final argb = WcagColor.opaqueHex(match.group(1)!).argb;
-      counts.update(argb, (count) => count + 1, ifAbsent: () => 1);
-    }
+    final counts = _svgHexColor
+        .allMatches(text)
+        .map((match) => WcagColor.opaqueHex(match.group(1)!).argb)
+        .tallied;
     final total = counts.values.fold(0, (sum, count) => sum + count);
     return ImageDetails(
       format: 'SVG',

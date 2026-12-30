@@ -6,6 +6,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/architecture_graph.dart';
 import 'package:fide/models/architecture_lanes.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 
@@ -143,11 +144,9 @@ class ArchitectureLayout {
     var next = margin;
     var across = 0.0;
     for (final layer in graph.layerNumbers) {
-      final folders = <String, List<String>>{};
-      for (final file in graph.files) {
-        if (graph.layers[file] != layer) continue;
-        folders.putIfAbsent(graph.folderOf(file), () => []).add(file);
-      }
+      final folders = graph.files
+          .where((file) => graph.layers[file] == layer)
+          .groupedBy(graph.folderOf);
       final origin = isTopDown ? Offset(margin, next) : Offset(next, margin);
       final fileCount = folders.values.fold(0, (sum, f) => sum + f.length);
       captions.add(

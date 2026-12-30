@@ -172,27 +172,15 @@ class _FileCutter {
   /// kept as a statement when it may do something; null when the write
   /// is no statement of a block of its own.
   TextEdit? _writeCut(AstNode use) {
-    // The name may be the property written, as in `this._count = 1`
-    final target = switch (use.parent) {
-      final PrefixedIdentifier prefixed when prefixed.identifier == use =>
-        prefixed,
-      final PropertyAccess access when access.propertyName == use => access,
-      _ => use,
-    };
-    final writer = target.parent;
+    final writer = writerOf(use);
     final kept = switch (writer) {
-      AssignmentExpression(:final leftHandSide, :final rightHandSide)
-          when leftHandSide == target =>
-        DeadDeclarationCut.isInert(rightHandSide)
-            ? ''
-            : '${rightHandSide.toSource()};',
-      PrefixExpression(:final operand) when operand == target => '',
-      PostfixExpression(:final operand) when operand == target => '',
-      _ => null,
+      AssignmentExpression(:final rightHandSide)
+          when !DeadDeclarationCut.isInert(rightHandSide) =>
+        '${rightHandSide.toSource()};',
+      _ => '',
     };
     final statement = writer?.parent;
-    if (kept == null ||
-        statement is! ExpressionStatement ||
+    if (statement is! ExpressionStatement ||
         _statementsOf(statement.parent) == null) {
       return null;
     }

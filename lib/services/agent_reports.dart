@@ -7,6 +7,9 @@ import 'package:fide/models/dart_analysis.dart_diagnostic.dart';
 import 'package:fide/models/file_dependencies.dart';
 import 'package:fide/models/finding_kind.dart';
 import 'package:fide/models/git_changes.dart';
+import 'package:fide/models/grouping.dart';
+import 'package:fide/models/locale_number.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/status_tone.dart';
 import 'package:fide/models/test_run_outcome.dart';
@@ -27,6 +30,23 @@ abstract final class AgentReports {
   /// the [listed] first; null when it leaves none out.
   static String? moreThan(int total, {required int listed}) =>
       total > listed ? '… and ${total - listed} more' : null;
+
+  /// What changing the files [written], by absolute path, did: [heading],
+  /// given their count (`2 files`), then the files, relative to the project
+  /// at [projectPath] and sorted, at most [AppMetric.aiReferencesListed] of
+  /// them, the others counted.
+  static String changed(
+    Iterable<String> written, {
+    required String projectPath,
+    required String Function(String files) heading,
+  }) {
+    final files = written.map(ProjectPaths(projectPath).relativeOf).toList()
+      ..sort();
+    return [
+      heading(files.length.count(AppStrings.fileNoun)),
+      ...listed(files, AppMetric.aiReferencesListed),
+    ].join('\n');
+  }
 
   /// What `dart analyze` [found] under [path], relative to the project at
   /// [projectPath]: the errors, then the warnings, then the infos, one
@@ -106,14 +126,11 @@ abstract final class AgentReports {
   /// order found, its first [AppMetric.aiPackageUsagePlaces] places listed
   /// and the others counted: a word or a number is often in many.
   static Iterable<String> _foundLines(QualityIssue issue) {
-    final places = <String, List<String>>{};
-    for (final finding in issue.findings) {
-      (places[finding.text] ??= []).add(issue.shownPlace(finding));
-    }
-    return places.entries.map(
+    final byText = issue.findings.groupedBy((finding) => finding.text);
+    return byText.entries.map(
       (entry) =>
           '${entry.key}: '
-          '${listed(entry.value, AppMetric.aiPackageUsagePlaces).join(', ')}',
+          '${listed(entry.value.map(issue.shownPlace), AppMetric.aiPackageUsagePlaces).join(', ')}',
     );
   }
 

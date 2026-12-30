@@ -10,10 +10,9 @@ class _SameEverywhereFinder {
 
   /// Settings every use of a widget gives the same value.
   static Iterable<RepeatedSettingsFinding> find(List<_WidgetCall> calls) sync* {
-    final byWidget = RepeatedSettingsAnalyzer._groupBy(
-      calls.where((call) => call.helper == null),
-      (call) => call.widget,
-    );
+    final byWidget = calls
+        .where((call) => call.helper == null)
+        .groupedBy((call) => call.widget);
     for (final uses in byWidget.values) {
       if (uses.length < RepeatedSettingsAnalyzer.minUses ||
           RepeatedSettingsAnalyzer._fileCount(uses) <

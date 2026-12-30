@@ -51,7 +51,7 @@ class _ColorUseCollector extends GeneralizingAstVisitor<void> {
       () => (colors, {}),
     );
     final name = _theme.colors.nameOf(node);
-    names[name] = (names[name] ?? 0) + 1;
+    names.tally(name);
   }
 
   /// Whether [node] is a kind of expression that may be a color: a call,

@@ -1,3 +1,4 @@
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/output_severity.dart';
 
 /// The entries of command output, each a line starting something (a step,
@@ -53,13 +54,9 @@ class OutputEntries {
   final bool _inFrame;
 
   /// How many entries are of each severity, counted once.
-  late final Map<OutputSeverity, int> _counts = () {
-    final counts = <OutputSeverity, int>{};
-    for (final start in starts) {
-      counts.update(severities[start], (count) => count + 1, ifAbsent: () => 1);
-    }
-    return counts;
-  }();
+  late final Map<OutputSeverity, int> _counts = starts
+      .map((start) => severities[start])
+      .tallied;
 
   OutputEntries._(this.severities, this.starts, {this._inFrame = false});
 

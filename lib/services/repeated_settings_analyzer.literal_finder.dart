@@ -21,8 +21,7 @@ class _LiteralFinder {
             when matches.isNotEmpty)
           (use: use, constants: matches),
     ];
-    final groups = RepeatedSettingsAnalyzer._groupBy(
-      suggested,
+    final groups = suggested.groupedBy(
       (match) =>
           '${match.use.value} '
           '${[for (final constant in match.constants) constant.name]}',

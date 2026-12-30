@@ -10,6 +10,7 @@ import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/declared_class.dart';
 import 'package:fide/models/file_layout_review.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_name.dart';
 import 'package:fide/models/project_paths.dart';

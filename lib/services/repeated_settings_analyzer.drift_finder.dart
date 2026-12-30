@@ -33,10 +33,7 @@ class _DriftFinder {
     }
     for (final MapEntry(:key, value: group) in groups.entries) {
       final setting = settingOf[key]!;
-      final variants = RepeatedSettingsAnalyzer._groupBy(
-        group,
-        (call) => call.settings[setting]!,
-      );
+      final variants = group.groupedBy((call) => call.settings[setting]!);
       if (variants.length < RepeatedSettingsAnalyzer.minFiles ||
           variants.length > RepeatedSettingsAnalyzer.maxDriftVariants ||
           RepeatedSettingsAnalyzer._fileCount(group) <

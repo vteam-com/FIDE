@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_test_runner.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -32,7 +33,6 @@ void main() {
   const suite = TestSuite(unitTests: [unitTest], widgetTests: [widgetTest]);
   const score = 90;
   const gapLine = 4;
-  const structureLine = '2 test files';
 
   final report = CoverageReport(
     rootPath: root,
@@ -60,7 +60,7 @@ void main() {
   /// run by [tests]; returns its provider container.
   Future<ProviderContainer> pump(
     WidgetTester tester,
-    _FakeTestRunner tests, {
+    FakeTestRunner tests, {
     ProjectQuality? quality,
   }) async {
     final container = await pumpApp(
@@ -78,7 +78,7 @@ void main() {
   }
 
   /// Pumps the tab as [pump] does, then shows its Tests view.
-  Future<void> pumpTestsView(WidgetTester tester, _FakeTestRunner tests) async {
+  Future<void> pumpTestsView(WidgetTester tester, FakeTestRunner tests) async {
     await pump(tester, tests);
     await tester.tap(find.text('Tests'));
     await tester.pumpAndSettle();
@@ -99,7 +99,7 @@ void main() {
   testWidgets('opens on Quality, saying the project is being analyzed', (
     tester,
   ) async {
-    await pump(tester, _FakeTestRunner());
+    await pump(tester, FakeTestRunner());
 
     expect(find.text('Quality'), findsOneWidget);
     expect(find.text('Tests'), findsOneWidget);
@@ -112,7 +112,7 @@ void main() {
   ) async {
     await pump(
       tester,
-      _FakeTestRunner(),
+      FakeTestRunner(),
       quality: const ProjectQuality(
         score: score,
         issues: [QualityIssue(label: 'Members out of order', aiVerb: null)],
@@ -124,7 +124,7 @@ void main() {
   });
 
   testWidgets('Coverage shows the last full run\'s coverage', (tester) async {
-    await pump(tester, _FakeTestRunner());
+    await pump(tester, FakeTestRunner());
 
     await tester.tap(find.text('Coverage'));
     await tester.pumpAndSettle();
@@ -135,7 +135,7 @@ void main() {
 
   testWidgets('Tests lists the runs, Run All Tests running every test with '
       'coverage and telling how it went', (tester) async {
-    final tests = _FakeTestRunner();
+    final tests = FakeTestRunner();
     await pumpTestsView(tester, tests);
 
     expect(find.text('Run All Tests'), findsOneWidget);
@@ -154,7 +154,7 @@ void main() {
   testWidgets('Unit Tests and Widget Tests run their kind of tests alone', (
     tester,
   ) async {
-    final tests = _FakeTestRunner();
+    final tests = FakeTestRunner();
     await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.unitTests);
@@ -168,7 +168,7 @@ void main() {
 
   testWidgets('Run Affected Tests runs what the changes reach, saying none '
       'failed', (tester) async {
-    final tests = _FakeTestRunner();
+    final tests = FakeTestRunner();
     await pumpTestsView(tester, tests);
 
     await run(tester, 'Run Affected Tests');
@@ -181,7 +181,7 @@ void main() {
   });
 
   testWidgets('a failed run says some tests failed', (tester) async {
-    final tests = _FakeTestRunner(exitCode: 1);
+    final tests = FakeTestRunner(exitCode: 1);
     await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.unitTests);
@@ -194,12 +194,12 @@ void main() {
   testWidgets('Validate Tests reports how the tests are organized', (
     tester,
   ) async {
-    final tests = _FakeTestRunner();
+    final tests = FakeTestRunner();
     await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.validateTests);
 
-    expect(find.textContaining(structureLine), findsOneWidget);
+    expect(find.textContaining(FakeTestRunner.structureLine), findsOneWidget);
     expect(tests.runs, 0);
 
     await finish(tester);
@@ -208,7 +208,7 @@ void main() {
   testWidgets('Validate Tests says to create test/ when there is none', (
     tester,
   ) async {
-    final tests = _FakeTestRunner(exitCode: TestRunner.noTestsExitCode);
+    final tests = FakeTestRunner(exitCode: TestRunner.noTestsExitCode);
     await pumpTestsView(tester, tests);
 
     await run(tester, TestStrings.validateTests);
@@ -228,42 +228,6 @@ class _FakeAffectedTests implements AffectedTestRunner {
   Future<int> run(String projectPath, BuildOutput output) async {
     output.onOutput(affectedLine);
     return 0;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-/// A [TestRunner] running nothing: each run ends with [exitCode], the
-/// selection it was given kept, and the structure reported is one line.
-class _FakeTestRunner implements TestRunner {
-  /// Creates a runner whose runs end with [exitCode].
-  _FakeTestRunner({this.exitCode = 0});
-
-  /// The exit code of every run and report.
-  final int exitCode;
-
-  /// How many test runs started.
-  int runs = 0;
-
-  /// The tests the last run picked; null for every test, with coverage.
-  TestSelection? selection;
-
-  @override
-  Future<int> run(
-    String projectPath,
-    BuildOutput output, {
-    TestSelection? select,
-  }) async {
-    runs++;
-    selection = select;
-    return exitCode;
-  }
-
-  @override
-  Future<int> reportStructure(String projectPath, BuildOutput output) async {
-    if (exitCode == 0) output.onOutput('2 test files');
-    return exitCode;
   }
 
   @override

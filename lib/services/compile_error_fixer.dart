@@ -8,6 +8,7 @@ import 'package:fide/models/compile_fix_result.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/error_fix.dart';
 import 'package:fide/models/fix_stage.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/text_edit.dart';
 import 'package:fide/services/chat_model.dart';

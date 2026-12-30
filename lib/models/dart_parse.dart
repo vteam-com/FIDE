@@ -77,6 +77,15 @@ String? typeNameOf(CompilationUnitMember declaration) => switch (declaration) {
   _ => null,
 };
 
+/// The name [member] declares, the first variable's for a field; null for
+/// an unnamed constructor.
+String? memberNameOf(ClassMember member) => switch (member) {
+  MethodDeclaration(:final name) => name.lexeme,
+  ConstructorDeclaration(:final name) => name?.lexeme,
+  FieldDeclaration(:final fields) => fields.variables.first.name.lexeme,
+  _ => null,
+};
+
 /// The arguments of [arguments] named one of [names], in their order.
 Iterable<NamedArgument> namedArguments(
   ArgumentList arguments,
@@ -132,6 +141,40 @@ bool isMemberName(SimpleIdentifier node) => switch (node.parent) {
   ConstructorName() => true,
   _ => false,
 };
+
+/// The assignment, `++` or `--` writing [name], alone or as the property
+/// written, as in `this.count = 1` or `a.b++`; null when [name] is only
+/// read, `name!` included.
+Expression? writerOf(AstNode name) {
+  final target = switch (name.parent) {
+    final PrefixedIdentifier prefixed when prefixed.identifier == name =>
+      prefixed,
+    final PropertyAccess access when access.propertyName == name => access,
+    _ => name,
+  };
+  return switch (target.parent) {
+    final AssignmentExpression assignment
+        when assignment.leftHandSide == target =>
+      assignment,
+    final PrefixExpression prefix
+        when prefix.operator.type.isIncrementOperator =>
+      prefix,
+    final PostfixExpression postfix
+        when postfix.operator.type.isIncrementOperator =>
+      postfix,
+    _ => null,
+  };
+}
+
+/// The first node [test] accepts among [node] and those under it, each
+/// before the ones it holds; null when it accepts none.
+AstNode? firstNodeWhere(AstNode node, bool Function(AstNode node) test) {
+  if (test(node)) return node;
+  for (final child in node.childEntities.whereType<AstNode>()) {
+    if (firstNodeWhere(child, test) case final found?) return found;
+  }
+  return null;
+}
 
 /// What [body] returns: its expression for `=>`, else the expression of
 /// each of its own `return` statements, in source order, leaving out the

@@ -35,12 +35,7 @@ class _MovePlanner {
   /// [moves], in the review's order, each blocked when a file it writes
   /// is there already or another move writes it too.
   List<FileMove> withBlockers(List<FileMove> moves) {
-    final writers = <String, int>{};
-    for (final move in moves) {
-      for (final target in move.paths.values) {
-        writers.update(target, (count) => count + 1, ifAbsent: () => 1);
-      }
-    }
+    final writers = moves.expand((move) => move.paths.values).tallied;
     String? blockerOf(FileMove move) {
       for (final target in move.paths.values) {
         if (File(ProjectPaths(projectPath).absoluteOf(target)).existsSync()) {

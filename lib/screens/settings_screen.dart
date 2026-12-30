@@ -1,6 +1,7 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/app_release.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/readable_error.dart';
 import 'package:fide/models/shortcut_help_entry.dart';
 import 'package:fide/providers/app_update_notifier.dart';
@@ -66,13 +67,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final byMenu = <String, List<ShortcutHelpEntry>>{};
-    for (final entry in ShortcutHelpEntry.fromMenus(
+    final byMenu = ShortcutHelpEntry.fromMenus(
       widget.menus,
       aliases: AppShortcut.aliases,
-    )) {
-      byMenu.putIfAbsent(entry.menu, () => []).add(entry);
-    }
+    ).groupedBy((entry) => entry.menu);
 
     return CallbackShortcuts(
       bindings: {AppShortcut.dismiss: widget.onClose},

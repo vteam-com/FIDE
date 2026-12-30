@@ -4,6 +4,7 @@ import 'package:fide/dialogs/blocking_task_dialog.dart';
 import 'package:fide/dialogs/quick_fix_prompts.dart';
 import 'package:fide/dialogs/string_review_dialog.dart';
 import 'package:fide/models/action_outcome.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/quality_baseline.dart';
 import 'package:fide/models/quality_issue.dart';
@@ -162,14 +163,7 @@ class _IssueDetailsDialogState extends ConsumerState<IssueDetailsDialog> {
   /// How many of [findings] [task] fixed, counted again as each file is
   /// done with, by the files rather than every finding.
   Widget _progress(BlockingTask task, List<QualityFinding> findings) {
-    final perFile = <String, int>{};
-    for (final finding in findings) {
-      perFile.update(
-        finding.location.path,
-        (count) => count + 1,
-        ifAbsent: () => 1,
-      );
-    }
+    final perFile = findings.map((finding) => finding.location.path).tallied;
     return ListenableBuilder(
       listenable: task.finished,
       builder: (context, _) {

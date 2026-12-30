@@ -129,7 +129,7 @@ class _UseInliner {
   /// The edits writing [value] in place of [use], a read of the
   /// parameter; throws a [_NoFix] when the read can't take it.
   List<_InlineEdit> _inline(SimpleIdentifier use, _ValueCode value) {
-    if (_isAssigned(use)) {
+    if (writerOf(use) != null) {
       throw _NoFix(QualityStrings.itsFunctionAssignsUseName(use.name));
     }
     return switch (value.shape) {
@@ -290,16 +290,6 @@ class _UseInliner {
       importUri: value.importUri,
     );
   }
-
-  /// Whether [use] is written to, not read.
-  static bool _isAssigned(SimpleIdentifier use) => switch (use.parent) {
-    AssignmentExpression(:final leftHandSide) => leftHandSide == use,
-    PrefixExpression(:final operator, :final operand) =>
-      operand == use && operator.type.isIncrementOperator,
-    PostfixExpression(:final operator, :final operand) =>
-      operand == use && operator.type.isIncrementOperator,
-    _ => false,
-  };
 
   /// The operand of [binary] that is not [operand].
   static Expression _otherOperand(BinaryExpression binary, AstNode operand) =>

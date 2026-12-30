@@ -17,14 +17,13 @@ class _CloneFinder {
       for (final call in calls)
         if (call.shared != null) call,
     ];
-    final groups = RepeatedSettingsAnalyzer._groupBy(
-      calls.where(
-        (call) =>
-            call.settings.length >= RepeatedSettingsAnalyzer.minSettings &&
-            call.helper == null,
-      ),
-      (call) => '${call.widget}(${call.key()})',
-    );
+    final groups = calls
+        .where(
+          (call) =>
+              call.settings.length >= RepeatedSettingsAnalyzer.minSettings &&
+              call.helper == null,
+        )
+        .groupedBy((call) => '${call.widget}(${call.key()})');
     for (final group in groups.values) {
       if (RepeatedSettingsAnalyzer._fileCount(group) <
           RepeatedSettingsAnalyzer.minFiles) {

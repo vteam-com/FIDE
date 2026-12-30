@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:analyzer/dart/analysis/results.dart';
@@ -115,9 +114,8 @@ class RenameFixFinder implements ErrorFixFinder {
     )).take(AppMetric.renamedFilesRead)) {
       final before = _committed[path] ??= await _git.headContent(path);
       if (before.isEmpty) continue;
-      final file = File(path);
-      if (!await file.exists()) continue;
-      versions.add((before, await file.readAsString()));
+      final after = await const ProjectConfigReader().readIfExists(path);
+      if (after != null) versions.add((before, after));
     }
     if (versions.isEmpty) return const {};
     return Isolate.run(

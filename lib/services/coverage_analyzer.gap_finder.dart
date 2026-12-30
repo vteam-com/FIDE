@@ -140,12 +140,10 @@ class CoverageGapFinder {
   /// The name a member of [owner] is listed under: a constructor as
   /// `new` or its name, a field by its first variable.
   static String _memberName(ClassMember member, String owner) =>
-      switch (member) {
-        MethodDeclaration(:final name) => name.lexeme,
-        ConstructorDeclaration(:final name) => name?.lexeme ?? 'new',
-        FieldDeclaration(:final fields) => fields.variables.first.name.lexeme,
-        _ => owner,
-      };
+      memberNameOf(member) ??
+      (member is ConstructorDeclaration
+          ? CodeTaxonomy.unnamedConstructor
+          : owner);
 
   /// The name the members of [node] are listed under: a `State`'s
   /// widget's, as it is part of its widget, else its own.

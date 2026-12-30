@@ -2,6 +2,7 @@ import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
 import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/file_extension.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/set_toggle.dart';
@@ -481,10 +482,7 @@ class _SpellingCardState extends ConsumerState<SpellingCard> {
     List<SpellingFinding> findings,
     SpellingSort sort,
   ) {
-    final byWord = <String, List<SpellingFinding>>{};
-    for (final finding in findings) {
-      byWord.putIfAbsent(finding.word, () => []).add(finding);
-    }
+    final byWord = findings.groupedBy((finding) => finding.word);
     final entries = byWord.entries.toList()
       ..sort(
         (a, b) => sort == SpellingSort.alphabetical

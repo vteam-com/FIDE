@@ -13,11 +13,7 @@ class _ClassCounts {
       if (artifact.kind != fcheck.CodeSizeArtifactKind.classDeclaration) {
         continue;
       }
-      _declared.update(
-        p.normalize(artifact.filePath),
-        (count) => count + 1,
-        ifAbsent: () => 1,
-      );
+      _declared.tally(p.normalize(artifact.filePath));
     }
   }
 

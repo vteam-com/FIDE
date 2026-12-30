@@ -6,9 +6,9 @@ import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/git_runner.dart';
 import 'package:fide/services/git_status_reader.dart';
 import 'package:fide/services/process_runner.dart';
-import 'package:fide/services/test_runner.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_test_runner.dart';
 import 'git_test_support.dart';
 import 'package_test_support.dart';
 import 'test_files.dart';
@@ -37,11 +37,11 @@ void main() {
   void write(String path, String content) =>
       writeFile('${project().path}/$path', content);
 
-  late _RecordingTests tests;
+  late FakeTestRunner tests;
   late AffectedTestRunner runner;
 
   setUp(() {
-    tests = _RecordingTests();
+    tests = FakeTestRunner();
     runner = AffectedTestRunner(
       tests,
       GitStatusReader(const GitRunner(ProcessRunner())),
@@ -153,23 +153,4 @@ void main() {
 
     expect(runner.find(project().path), throwsA(isA<GitException>()));
   });
-}
-
-/// A [TestRunner] running nothing, keeping the selection it was given.
-class _RecordingTests implements TestRunner {
-  /// The tests the last run picked; null before any.
-  TestSelection? selection;
-
-  @override
-  Future<int> run(
-    String projectPath,
-    BuildOutput output, {
-    TestSelection? select,
-  }) async {
-    selection = select;
-    return 0;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

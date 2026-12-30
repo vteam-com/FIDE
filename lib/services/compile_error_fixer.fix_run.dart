@@ -204,11 +204,6 @@ class _FixRun {
   }
 
   /// How many of [errors] are each one, wherever in its file.
-  static Map<CompileErrorIdentity, int> _counted(List<CompileError> errors) {
-    final counts = <CompileErrorIdentity, int>{};
-    for (final error in errors) {
-      counts.update(error.identity, (count) => count + 1, ifAbsent: () => 1);
-    }
-    return counts;
-  }
+  static Map<CompileErrorIdentity, int> _counted(List<CompileError> errors) =>
+      errors.map((error) => error.identity).tallied;
 }

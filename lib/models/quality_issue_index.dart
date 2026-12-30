@@ -1,5 +1,5 @@
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/quality_issue.dart';
-import 'package:fide/models/quality_issue.quality_finding.dart';
 import 'package:path/path.dart' as p;
 
 /// The issues of the project's quality by file and by line, each holding
@@ -14,16 +14,12 @@ class QualityIssueIndex {
     final byFile = <String, List<QualityIssue>>{};
     final byLine = <String, Map<int, List<QualityIssue>>>{};
     for (final issue in issues) {
-      final inFiles = <String, List<QualityFinding>>{};
-      for (final finding in issue.findings) {
-        (inFiles[p.normalize(finding.location.path)] ??= []).add(finding);
-      }
+      final inFiles = issue.findings.groupedBy(
+        (finding) => p.normalize(finding.location.path),
+      );
       for (final MapEntry(key: path, value: found) in inFiles.entries) {
         (byFile[path] ??= []).add(issue.withFindings(found));
-        final onLines = <int, List<QualityFinding>>{};
-        for (final finding in found) {
-          (onLines[finding.location.line] ??= []).add(finding);
-        }
+        final onLines = found.groupedBy((finding) => finding.location.line);
         final lines = byLine[path] ??= {};
         for (final MapEntry(key: line, value: onLine) in onLines.entries) {
           (lines[line] ??= []).add(issue.withFindings(onLine));

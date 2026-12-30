@@ -1,5 +1,6 @@
 import 'package:fcheck/fcheck.dart' as fcheck;
 import 'package:fide/constants/app_strings.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:path/path.dart' as p;
 
 part 'app_icon_review.app_icon_master.dart';

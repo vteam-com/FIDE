@@ -10,6 +10,7 @@ import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/declared_class.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/file_stamp.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/project_categories.dart';
 import 'package:fide/models/project_node.dart';
 import 'package:fide/models/project_paths.dart';
@@ -203,7 +204,7 @@ class ProjectCategorizer {
         p.isWithin(rootPath, folder);
         folder = p.dirname(folder)
       ) {
-        folders.update(folder, (count) => count + 1, ifAbsent: () => 1);
+        folders.tally(folder);
       }
     }
     return folders;

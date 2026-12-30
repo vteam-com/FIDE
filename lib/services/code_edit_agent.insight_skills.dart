@@ -86,10 +86,9 @@ class InsightSkills {
   );
 
   /// The file or folder a topic tool's call names, relative to the
-  /// project root, normalized, `.` for all of it.
+  /// project root, `.` for all of it.
   ///
   /// Throws a [FormatException] when it lies outside the project.
   String _scopeOf(Map<String, dynamic> arguments) =>
-      ProjectPaths(_tools.projectPath)
-          .relativeOf(_tools.files.resolve(arguments.required(DataKeys.path)));
+      _tools.relativeOf(arguments.required(DataKeys.path));
 }

@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/services/project_config_reader.dart';
 import 'package:fide/services/project_file_walker.dart';
 
@@ -46,9 +47,7 @@ class ImportHabits {
         all,
         for (final name in written) byName[name] ??= {},
       ]) {
-        for (final library in imported) {
-          counts.update(library, (count) => count + 1, ifAbsent: () => 1);
-        }
+        imported.forEach(counts.tally);
       }
     }
     return ImportHabits._(names, byName, all);

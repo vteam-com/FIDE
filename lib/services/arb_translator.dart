@@ -8,6 +8,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/arb_keys.dart';
 import 'package:fide/models/arb_message.dart';
 import 'package:fide/models/arb_translation.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/icu_message.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/model_reply.dart';
@@ -16,7 +17,6 @@ import 'package:fide/models/string_rewrite.dart';
 import 'package:fide/models/unique_name.dart';
 import 'package:fide/services/arb_service.dart';
 import 'package:fide/services/chat_model.dart';
-import 'package:fide/services/hardcoded_string_finder.dart';
 import 'package:fide/services/l10n_generator.dart';
 import 'package:fide/services/project_config_reader.dart';
 
@@ -136,10 +136,9 @@ class ArbTranslator {
     AiCancelToken? cancel,
   }) async {
     final _Translated done = (byFile: {}, reviewedByFile: {}, skipped: {});
-    final byLanguage = <String, List<ArbTranslation>>{};
-    for (final translation in translations) {
-      (byLanguage[translation.language] ??= []).add(translation);
-    }
+    final byLanguage = translations.groupedBy(
+      (translation) => translation.language,
+    );
     Object? failure;
     for (final MapEntry(key: language, value: pending) in byLanguage.entries) {
       failure = await _translateLanguage(
@@ -228,7 +227,7 @@ class ArbTranslator {
           _problemOf(source, translated[index]),
       ].nonNulls.firstOrNull;
       if (problem != null) {
-        HardcodedStringFinder.count(done.skipped, problem);
+        done.skipped.tally(problem);
         continue;
       }
       final text = message.withTexts(translated);

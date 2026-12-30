@@ -14,6 +14,7 @@ import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/dead_parameter.dart';
 import 'package:fide/models/dead_parameter_kind.dart';
 import 'package:fide/models/dead_parameter_report.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/import_graph.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_fix.dart';
@@ -125,10 +126,7 @@ class DeadParameterAnalyzer {
     _Layers layers,
     ResolvedUnits units,
   ) async {
-    final byFunction = <_Callable, List<_Candidate>>{};
-    for (final candidate in candidates) {
-      (byFunction[candidate.callable] ??= []).add(candidate);
-    }
+    final byFunction = candidates.groupedBy((candidate) => candidate.callable);
     final parameters = <DeadParameter>[];
     final fixes = <String, SourceFix>{};
     for (final MapEntry(key: callable, value: dead) in byFunction.entries) {

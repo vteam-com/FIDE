@@ -4,6 +4,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/line_info.dart';
 import 'package:analyzer/source/source_range.dart';
+import 'package:fide/models/dart_parse.dart';
 import 'package:fide/models/search_result.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/models/text_offsets.dart';
@@ -33,29 +34,21 @@ class NameUses extends GeneralizingAstVisitor<void> {
   /// The type, enum value, function, method or variable declaration of
   /// [unit] starting at [offset], as the outline and the AI agent's
   /// `CodeDeclarations` list them.
-  static Declaration? declarationAt(CompilationUnit unit, int offset) {
-    Declaration? found;
-    void visit(AstNode node) {
-      if (found != null) return;
-      if (node.offset == offset &&
-          (node is ClassDeclaration ||
-              node is MixinDeclaration ||
-              node is EnumDeclaration ||
-              node is EnumConstantDeclaration ||
-              node is ExtensionTypeDeclaration ||
-              node is TypeAlias ||
-              node is FunctionDeclaration ||
-              node is MethodDeclaration ||
-              node is VariableDeclaration)) {
-        found = node as Declaration;
-        return;
-      }
-      node.childEntities.whereType<AstNode>().forEach(visit);
-    }
-
-    visit(unit);
-    return found;
-  }
+  static Declaration? declarationAt(CompilationUnit unit, int offset) =>
+      firstNodeWhere(
+        unit,
+        (node) =>
+            node.offset == offset &&
+            (node is ClassDeclaration ||
+                node is MixinDeclaration ||
+                node is EnumDeclaration ||
+                node is EnumConstantDeclaration ||
+                node is ExtensionTypeDeclaration ||
+                node is TypeAlias ||
+                node is FunctionDeclaration ||
+                node is MethodDeclaration ||
+                node is VariableDeclaration),
+      ) as Declaration?;
 
   /// Every name in [unit] resolving to [target], except within [skip];
   /// see [_renaming] for [renaming].

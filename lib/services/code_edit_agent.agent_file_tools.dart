@@ -36,6 +36,13 @@ class AgentFileTools {
   /// Root of the project the model may read and edit.
   String get projectPath => files.root;
 
+  /// The path relative to [projectPath], normalized (`.` for all of it),
+  /// of the file or folder the model names [written].
+  ///
+  /// Throws a [FormatException] when it lies outside the project.
+  String relativeOf(String written) =>
+      ProjectPaths(projectPath).relativeOf(files.resolve(written));
+
   /// Files under [folder] (relative to [projectPath]), one relative path
   /// per line, at most [AppMetric.aiMaxListedFiles] of them.
   Future<String> listFiles(String folder) async {

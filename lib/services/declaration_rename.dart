@@ -1,7 +1,5 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
-import 'package:fide/models/locale_number.dart';
-import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_declaration.dart';
 import 'package:fide/services/agent_reports.dart';
 import 'package:fide/services/declaration_finder.dart';
@@ -44,24 +42,22 @@ class DeclarationRename {
     final found = await DeclarationFinder(_files).single(written, path: path);
     final SourceDeclaration(path: declaredIn, :declaration) = found;
     final name = newName.split('.').last.trim();
-    final changed = [
-      for (final file in await _rename(
-        declaredIn,
-        line: declaration.start.line,
-        column: declaration.start.column,
-        newName: name,
-      ))
-        ProjectPaths(_files.root).relativeOf(file),
-    ]..sort();
-    return [
-      EditorStrings.renamedDeclaration(
+    final changed = await _rename(
+      declaredIn,
+      line: declaration.start.line,
+      column: declaration.start.column,
+      newName: name,
+    );
+    return AgentReports.changed(
+      changed,
+      projectPath: _files.root,
+      heading: (files) => EditorStrings.renamedDeclaration(
         declaration.qualifiedName,
         declaredIn,
         declaration.line,
         name,
-        changed.length.count(AppStrings.fileNoun),
+        files,
       ),
-      ...AgentReports.listed(changed, AppMetric.aiReferencesListed),
-    ].join('\n');
+    );
   }
 }

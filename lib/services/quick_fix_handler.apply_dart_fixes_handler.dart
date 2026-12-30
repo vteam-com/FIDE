@@ -11,12 +11,9 @@ class ApplyDartFixesHandler implements QuickFixHandler {
 
   @override
   Future<QuickFixOutcome> run(QuickFixRequest request) async {
-    final (:changedFiles, :before, :after) = await _fixer.fix(
-      request.projectPath,
-      select: QuickFix.unclaimedAmong,
-      tidy: QuickFix.removeUnusedImports.dartCodes,
-      cancel: request.cancel,
-      onProgress: request.onProgress,
+    final (:changedFiles, :before, :after) = await _fixUnclaimed(
+      _fixer,
+      request,
     );
     if (changedFiles.isEmpty) {
       return _nothingToDo(QualityStrings.nothingLeftToFix);

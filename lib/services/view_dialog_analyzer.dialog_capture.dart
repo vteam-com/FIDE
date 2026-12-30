@@ -65,16 +65,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
     super.visitSimpleIdentifier(node);
-    // A name written to resolves on its assignment
-    final parent = node.parent;
-    final write = parent is PropertyAccess && parent.target is ThisExpression
-        ? parent.parent
-        : parent;
-    final element = switch (write) {
-      CompoundAssignmentExpression(:final writeElement) when _isWritten(node) =>
-        writeElement,
-      _ => node.element,
-    };
+    final element = NameLocator.referencedBy(node);
     if (element == null || element is PrefixElement || isMemberName(node)) {
       return;
     }
@@ -95,7 +86,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
       case LocalVariableElement() ||
           FormalParameterElement() ||
           LocalFunctionElement():
-        if (_isWritten(node)) return refuse(_changesState);
+        if (writerOf(node) != null) return refuse(_changesState);
         _capture(node.name, _typeOf(element), node.name, node);
       // Read without a target, a member is the view's own, its
       // extension's included
@@ -232,21 +223,6 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
       element is! LocalFunctionElement &&
       element is! TypeParameterElement;
 
-  /// Whether [node] is written to: assigned, or incremented.
-  static bool _isWritten(SimpleIdentifier node) {
-    final parent = node.parent;
-    final target = parent is PropertyAccess && parent.target is ThisExpression
-        ? parent
-        : node;
-    return switch (target.parent) {
-      AssignmentExpression(:final leftHandSide) => leftHandSide == target,
-      PrefixExpression(:final operand, :final operator) =>
-        operand == target && operator.type.isIncrementOperator,
-      PostfixExpression(:final operand) => operand == target,
-      _ => false,
-    };
-  }
-
   /// Records the use of [element], a member of [owner] the dialog reads
   /// without a target: the view's own field or method (or its
   /// extension's), its widget's field through `widget`, or another `State`
@@ -264,7 +240,7 @@ class _DialogCapture extends RecursiveAstVisitor<void> {
       _widgetField(node);
     } else if (owner.name == CodeTaxonomy.stateClass) {
       refuse(AnalyzerStrings.noFixReadsViewMember(node.name));
-    } else if (_isWritten(node) || element is SetterElement) {
+    } else if (writerOf(node) != null || element is SetterElement) {
       refuse(_changesState);
     } else if (element is MethodElement) {
       if (element.typeParameters.isNotEmpty) {

@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:fide/constants/core_constants.dart';
 import 'package:fide/models/editor_search.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/project_files.dart';
 import 'package:fide/models/project_replacement.dart';
 import 'package:fide/models/project_search_hits.dart';
@@ -169,10 +170,7 @@ class ProjectSearchService {
   SearchResultNode? toTree(List<SearchResult> results, String rootPath) {
     if (results.isEmpty) return null;
 
-    final byFile = <String, List<SearchResult>>{};
-    for (final result in results) {
-      byFile.putIfAbsent(result.location.path, () => []).add(result);
-    }
+    final byFile = results.groupedBy((result) => result.location.path);
 
     final root = SearchResultNode.directory(p.basename(rootPath), rootPath);
     final folders = {rootPath: root};

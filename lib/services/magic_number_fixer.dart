@@ -6,6 +6,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/code_taxonomy.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/magic_number_plan.dart';
 import 'package:fide/models/magic_number_site.dart';
 import 'package:fide/models/project_paths.dart';
@@ -56,13 +57,10 @@ class MagicNumberFixer {
     ResolvedUnits units,
   ) async {
     final paths = ProjectPaths(projectPath);
-    final byFile = <String, List<MagicNumberSite>>{};
-    for (final site in sites) {
-      (byFile[site.path] ??= []).add(site);
-    }
+    final byFile = sites.groupedBy((site) => site.path);
     final skipped = <String, int>{};
     void skip(String reason, [int count = 1]) {
-      if (count > 0) skipped[reason] = (skipped[reason] ?? 0) + count;
+      if (count > 0) skipped.tally(reason, count);
     }
 
     final libraries = <String, _LibraryConstants>{};

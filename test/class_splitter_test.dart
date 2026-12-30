@@ -667,6 +667,49 @@ void main() {
     );
   });
 
+  test(
+    'keeps in a State a method tests call that only counts up its field',
+    () async {
+      write('lib/framework.dart', _framework);
+      write('lib/counter.dart', """
+$_importFramework${_counterWidget('CounterState')}
+/// [Counter]'s state.
+class CounterState extends State<Counter> {
+  int count = 0;
+
+  void add() => count++;
+
+  String label(int taps) => '\$taps taps';
+}
+""");
+      write('test/counter_test.dart', """
+import '../lib/counter.dart';
+
+void test(String name, void Function() body) {}
+
+void expect(Object? actual, Object? matcher) {}
+
+void main() {
+  test('counts', () {
+    final state = CounterState();
+    state.add();
+    expect(state.label(2), '2 taps');
+  });
+}
+""");
+
+      final result = await splitter.plan(
+        projectPath: project,
+        filePath: path('lib/counter.dart'),
+        statesOnly: true,
+      );
+
+      final counter = result.files[path('lib/counter.dart')]!;
+      expect(counter, contains('  void add() => count++;'));
+      expect(counter, contains("\nString label(int taps) => '\$taps taps';"));
+    },
+  );
+
   test('refuses a file that already has compile errors', () async {
     write('lib/a.dart', 'class A extends Missing {}\n\nclass B {}\n');
 

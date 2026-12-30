@@ -7,6 +7,7 @@ import 'package:fide/models/constants_class.dart';
 import 'package:fide/models/constants_plan.dart';
 import 'package:fide/models/dart_imports.dart';
 import 'package:fide/models/dart_string_literal.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/hardcoded_string.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/string_rewrite.dart';
@@ -146,7 +147,7 @@ class StringConstantsExtractor {
         selected,
       );
       for (final MapEntry(:key, :value) in picked.skipped.entries) {
-        HardcodedStringFinder.count(skipped, key, value);
+        skipped.tally(key, value);
       }
       for (final MapEntry(key: path, value: strings) in picked.byFile.entries) {
         (byFile[path] ??= []).addAll([
@@ -176,7 +177,7 @@ class StringConstantsExtractor {
       if (reason == null) {
         kept.add(entry);
       } else {
-        HardcodedStringFinder.count(skipped, reason);
+        skipped.tally(reason);
       }
     }
     return kept;

@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:fide/models/dart_parse.dart';
+import 'package:fide/models/grouping.dart';
 import 'package:fide/models/text_edit.dart';
 
 /// The libraries `dart fix` moved a project's imports away from, each to
@@ -41,8 +42,7 @@ class ImportMigrations {
       if (gone.length != 1 || came.length != 1) continue;
       final deprecated = _urisOnLines(old, deprecatedLines[path] ?? const {});
       if (!deprecated.contains(gone.single)) continue;
-      final counts = votes[gone.single] ??= {};
-      counts[came.single] = (counts[came.single] ?? 0) + 1;
+      (votes[gone.single] ??= {}).tally(came.single);
     }
     return ImportMigrations({
       for (final MapEntry(key: from, value: counts) in votes.entries)
