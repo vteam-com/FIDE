@@ -27,6 +27,9 @@ class AiSkill {
   /// other results after it.
   final bool changesProject;
 
+  /// Whether all it changes is files [AgentFileEdits.putBack] puts back.
+  final bool canBePutBack;
+
   /// Whether the result depends on the arguments; false when they only
   /// describe the call, as `check_build`'s summary of the changes does.
   final bool usesArguments;
@@ -45,6 +48,7 @@ class AiSkill {
     required this.parameters,
     this.optionalParameters = const {},
     this.changesProject = false,
+    this.canBePutBack = false,
     this.usesArguments = true,
     required this.run,
   });

@@ -1,8 +1,9 @@
 part of 'code_edit_agent.dart';
 
-/// What a run of a [ToolLoop] ended with: the model's reply, and whether a
-/// tool changed the project on the way.
-typedef AgentRun = ({String reply, bool changedProject});
+/// What a run of a [ToolLoop] ended with: the model's reply, whether a
+/// tool changed the project on the way, and whether all it changed can be
+/// put back ([AgentFileEdits.putBack]).
+typedef AgentRun = ({String reply, bool changedProject, bool canBePutBack});
 
 /// Has a model carry out an [AgentTask]: sends it the conversation, runs
 /// the tools it calls and sends their results back, until it replies or
@@ -42,6 +43,9 @@ class ToolLoop {
   /// Whether a tool changed the project since [run] started.
   bool _changedProject = false;
 
+  /// Whether no tool changed more than files it can put back since.
+  bool _canBePutBack = true;
+
   /// Runs the tool loop of [task]: sends its system prompt and
   /// conversation to the model with its skills, runs those it calls, and
   /// returns its first reply that calls none (a question's, when empty,
@@ -54,8 +58,13 @@ class ToolLoop {
   /// always has: the benchmark timings were measured so.
   Future<AgentRun> run(AgentTask task) async {
     _changedProject = false;
+    _canBePutBack = true;
     final reply = await _replyOf(task);
-    return (reply: reply, changedProject: _changedProject);
+    return (
+      reply: reply,
+      changedProject: _changedProject,
+      canBePutBack: _canBePutBack,
+    );
   }
 
   /// The reply [run] returns for [task].
@@ -120,10 +129,12 @@ class ToolLoop {
           result = outcome.text;
           // check_build changes files when code repairs what it finds
           final repaired = _repairs.made != repairs;
-          if (repaired) _changedProject = true;
           if (skill != null && key != null) {
             if (skill.changesProject || repaired) {
-              if (!outcome.failed) _changedProject = true;
+              if (repaired || !outcome.failed) {
+                _changedProject = true;
+                _canBePutBack = _canBePutBack && skill.canBePutBack;
+              }
               unchanged.clear();
             } else {
               unchanged[key] = result;

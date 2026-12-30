@@ -1,5 +1,6 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/flutter_platform.dart';
+import 'package:flutter/foundation.dart';
 
 part 'build_failure.build_failure_cause.dart';
 
@@ -76,6 +77,10 @@ class BuildFailure {
     r'(?:^|[\s/"])(android|ios|macos|linux|windows)/',
   );
 
+  /// How long a step took, told differently by each build: the `1m 4s` of
+  /// Gradle's `BUILD FAILED in 1m 4s`.
+  static final RegExp _duration = RegExp(r'(\b\d+(\.\d+)?\s?(ms|s|m|h)\b\s*)+');
+
   /// How an error line reads, whatever its case.
   static final RegExp _error = RegExp('error', caseSensitive: false);
 
@@ -102,6 +107,20 @@ class BuildFailure {
   /// Whether no error line is left: no build failed, or nothing but the
   /// tool's noise was written.
   bool get isEmpty => lines.isEmpty;
+
+  /// Whether it fails with the errors of [other], in any order, whatever
+  /// time each build took and whether read raw or as [forModel] words it.
+  bool failsAs(BuildFailure other) =>
+      setEquals(_comparedLines, other._comparedLines);
+
+  /// The [lines] as [failsAs] compares them.
+  Set<String> get _comparedLines {
+    final note = whereNote.trim();
+    return {
+      for (final line in lines)
+        if (line != note) line.replaceAll(_duration, ''),
+    };
+  }
 
   /// Whether code fixes the build's [cause] on [platform], as the
   /// console's fix button does, with no AI.

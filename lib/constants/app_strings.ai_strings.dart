@@ -214,6 +214,15 @@ class AiStrings {
       'It builds again. FIDE fixed it by code, with no AI:\n\n'
       '${_listed(repaired)}';
 
+  /// The AI panel's reply, its start written by code, to a Fix Build that
+  /// left the same errors: the [files] put back as they were, then the
+  /// model's own [reply].
+  static String aiEditsPutBack(List<String> files, String reply) => [
+    'The build still fails with the same errors, so FIDE put back what the '
+        'AI had changed: ${files.map((file) => '`$file`').join(', ')}.',
+    if (reply.trim().isNotEmpty) 'What the AI said:\n\n$reply',
+  ].join('\n\n');
+
   /// The AI panel's reply, written by code, to a request to fix the
   /// problems of a project that has none of them.
   static const String aiNoProblemLeft =

@@ -18,6 +18,10 @@ class BuildRepairs {
 
   final AgentFileTools _tools;
 
+  /// How each check found the build, and how many edits the model had made
+  /// by then.
+  final List<({BuildState state, int edits})> _checks = [];
+
   /// The errors code last had no fix for, so it doesn't look again while
   /// nothing changed.
   String? _beyondCode;
@@ -35,6 +39,31 @@ class BuildRepairs {
   /// may show what the analysis can't, when it left no error. Errors out of
   /// Dart code are left whole.
   Future<BuildState> repair(String errors) async {
+    final state = await _repaired(errors);
+    _checks.add((state: state, edits: _tools.edits.made));
+    return state;
+  }
+
+  /// Whether the build fails with the very errors it had before the model
+  /// edited a file, checked again when the model did since the last check.
+  Future<bool> failsAsBeforeEdits() async {
+    if (_checks.lastOrNull?.edits != _tools.edits.made) {
+      _hooks.onStep(
+        '${AgentSkills.checkBuildIcon} ${AgentSkills.checkBuildName}',
+      );
+      await check();
+    }
+    final now = _checks.last.state;
+    return !now.builds &&
+        _checks.any(
+          (check) =>
+              check.edits == 0 &&
+              _failureOf(check.state.errors).failsAs(_failureOf(now.errors)),
+        );
+  }
+
+  /// What [repair] tells of [errors].
+  Future<BuildState> _repaired(String errors) async {
     final fix = _hooks.fixCompileErrors;
     if (errors.isEmpty) return const BuildState('');
     if (fix == null || errors == _beyondCode || !_failureOf(errors).isInDart) {

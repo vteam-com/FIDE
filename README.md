@@ -138,7 +138,7 @@ The AI panel works like a terminal session: your prompts, the model's Markdown r
 | Action | What it does |
 | --- | --- |
 | Ask AI | Answers questions and makes the changes you ask for (explain, write or reshape code), with the selected file as context |
-| Fix Build | Fixes the errors of the last failed build: code repairs those with a single right fix (a missing import, a file moved, a rename left half done, a typo), the model the rest |
+| Fix Build | Fixes the errors of the last failed build: code repairs those with a single right fix (a missing import, a file moved, a rename left half done, a typo), the model the rest; what the model changed is put back when the same errors are left |
 | D.R.Y. Review | Reviews the duplicate code fCheck found |
 | S.O.L.I.D. Review | Reviews fCheck's largest and most coupled code against SOLID |
 

@@ -23,6 +23,12 @@ class AgentSkills {
   /// The icon of the steps running those fixes.
   static const String quickFixIcon = '🪄';
 
+  /// Name of the tool checking whether the project builds.
+  static const String checkBuildName = 'check_build';
+
+  /// The icon of the steps checking it.
+  static const String checkBuildIcon = '🔨';
+
   /// Name of the tool running Flutter, Dart and CocoaPods commands.
   static const String commandName = 'run_command';
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/core_constants.dart';
@@ -221,6 +222,28 @@ class ProjectFileStore {
   Future<bool> exists(String path) async {
     final resolved = p.normalize(p.join(root, path));
     return p.isWithin(root, resolved) && await File(resolved).exists();
+  }
+
+  /// The bytes of the file at [path], whatever it holds; null when there
+  /// is none.
+  ///
+  /// Throws a [FormatException] when [path] is outside the project.
+  Future<Uint8List?> bytesOf(String path) async {
+    final resolved = resolve(path);
+    return await reader.exists(resolved) ? reader.readBytes(resolved) : null;
+  }
+
+  /// Puts the file at [path] back as [bytesOf] gave it: its [bytes], or
+  /// deleted when it was none.
+  ///
+  /// Throws a [FormatException] when [path] is outside the project.
+  Future<void> putBack(String path, Uint8List? bytes) async {
+    final resolved = resolve(path);
+    if (bytes != null) {
+      await reader.writeBytes(resolved, bytes);
+    } else if (await reader.exists(resolved)) {
+      await reader.delete(resolved);
+    }
   }
 
   /// Writes [content] to the file at [path], creating its folders.

@@ -28,6 +28,7 @@ class EditingSkills {
         'replace_all': '"true" to replace every occurrence, as for a rename',
       },
       changesProject: true,
+      canBePutBack: true,
       run: (args) => _tools.edits.replaceInFile(
         args.required(DataKeys.path),
         args.required('old_text'),
@@ -44,6 +45,7 @@ class EditingSkills {
         'content': 'The complete new file content',
       },
       changesProject: true,
+      canBePutBack: true,
       run: (args) async {
         final path = args.required(DataKeys.path);
         final content = args.required('content');
@@ -57,8 +59,8 @@ class EditingSkills {
       },
     ),
     AiSkill(
-      name: 'check_build',
-      icon: '🔨',
+      name: AgentSkills.checkBuildName,
+      icon: AgentSkills.checkBuildIcon,
       description: AiStrings.checkBuildTool,
       // A parameter, as qwen3-coder can leave a call with none unclosed,
       // which Ollama then fails to read

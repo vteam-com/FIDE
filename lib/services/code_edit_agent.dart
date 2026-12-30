@@ -22,9 +22,9 @@ import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/git_changes.dart';
 import 'package:fide/models/locale_number.dart';
 import 'package:fide/models/model_message.dart';
+import 'package:fide/models/plain_request.dart';
 import 'package:fide/models/project_command.dart';
 import 'package:fide/models/project_paths.dart';
-import 'package:fide/models/plain_request.dart';
 import 'package:fide/models/prompt_intent.dart';
 import 'package:fide/models/quality_issue.dart';
 import 'package:fide/models/quick_fix.dart';
@@ -44,6 +44,7 @@ import 'package:fide/services/declaration_uses.dart';
 import 'package:fide/services/import_graph_reader.dart';
 import 'package:fide/services/package_usage_analyzer.dart';
 import 'package:fide/services/project_file_store.dart';
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
@@ -245,7 +246,8 @@ class CodeEditAgent {
   /// and returns what was done: code repairs what has a single right fix
   /// ([BuildRepairs]), then the model what is left, if anything; a thinking
   /// model reasons before each step, as tracing errors to their cause needs
-  /// it.
+  /// it. What the model edited is put back when the same errors are left
+  /// ([_putBackIfFutile]).
   ///
   /// Throws an [AiServiceException] when the model can't be reached, and
   /// an [AiCancelledException] after [cancel].
@@ -259,7 +261,29 @@ class CodeEditAgent {
           : made;
     }
     final task = _fixBuildTask(await repairs.describe(state), notes);
-    return (await _loop.run(task)).reply;
+    final run = await _loop.run(task);
+    // What the user's own notes ask for stays, whatever it changes
+    if (!run.canBePutBack || PromptIntent.asksForChange(notes)) {
+      return run.reply;
+    }
+    final files = await _putBackIfFutile();
+    return files.isEmpty
+        ? run.reply
+        : AiStrings.aiEditsPutBack(files, run.reply);
+  }
+
+  /// Puts back the files the model edited when the build still fails with
+  /// the same errors: edits fixing none of them are strays for the user to
+  /// find, as those of an Xcode project whose signing key the keychain
+  /// refuses. Returns the files put back.
+  Future<List<String>> _putBackIfFutile() async {
+    final repairs = skills.repairs;
+    final edits = tools.edits;
+    if (edits.changed.isEmpty) return const [];
+    final made = repairs.made;
+    final isFutile = await repairs.failsAsBeforeEdits();
+    // The last check may have repaired code, on top of the edits
+    return isFutile && repairs.made == made ? edits.putBack() : const [];
   }
 
   /// The task fixing the build that failed with [errors], as

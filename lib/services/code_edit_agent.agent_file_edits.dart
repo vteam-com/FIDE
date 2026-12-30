@@ -1,12 +1,31 @@
 part of 'code_edit_agent.dart';
 
+/// A file the model edited: what it held [before] the first edit, null
+/// when it was none, and [after] the last.
+typedef _EditedFile = ({Uint8List? before, Uint8List? after});
+
 /// What the agent's tools change of the project's files, each answering
 /// with what the model would otherwise read the file again for.
 class AgentFileEdits {
   /// Creates the edits of the files [_read] reads.
-  const AgentFileEdits(this._read);
+  AgentFileEdits(this._read);
 
   final AgentFileTools _read;
+
+  /// The files edited, by absolute path.
+  final Map<String, _EditedFile> _edited = {};
+
+  /// How many edits were made.
+  int get made => _made;
+
+  int _made = 0;
+
+  /// The absolute paths of the files edited that hold something else than
+  /// before the first edit: the model may have undone its own.
+  List<String> get changed => [
+    for (final MapEntry(key: path, value: edited) in _edited.entries)
+      if (!listEquals(edited.before, edited.after)) path,
+  ];
 
   /// Replaces the single occurrence of [oldText] in [path] with
   /// [newText], or every one when [all], and answers with the lines it
@@ -60,10 +79,36 @@ class AgentFileEdits {
   /// Writes [content] to the project file at [path] and runs
   /// [CodeEditHooks.onFileWritten] with its absolute path.
   Future<String> write(String path, String content) async {
-    await _read.files.write(path, content);
-    final absolute = _read.files.resolve(path);
+    final files = _read.files;
+    final absolute = files.resolve(path);
+    final before = switch (_edited[absolute]) {
+      final edited? => edited.before,
+      null => await files.bytesOf(path),
+    };
+    await files.write(path, content);
+    _made++;
+    _edited[absolute] = (before: before, after: await files.bytesOf(path));
     await _read.hooks.onFileWritten(absolute);
     return 'Saved ${ProjectPaths(_read.projectPath).relativeOf(absolute)}.';
+  }
+
+  /// Puts every file [changed] back as it was before the first edit, a
+  /// file created deleted, and returns their paths relative to the project
+  /// root; does nothing, returning none, when one of them changed since
+  /// its last edit, as the user may have.
+  Future<List<String>> putBack() async {
+    final files = _read.files;
+    final paths = changed;
+    for (final path in paths) {
+      if (!listEquals(await files.bytesOf(path), _edited[path]?.after)) {
+        return const [];
+      }
+    }
+    for (final path in paths) {
+      await files.putBack(path, _edited.remove(path)?.before);
+      await _read.hooks.onFileWritten(path);
+    }
+    return paths.map(ProjectPaths(_read.projectPath).relativeOf).toList();
   }
 
   /// The project file that [content], written to the new file [path],

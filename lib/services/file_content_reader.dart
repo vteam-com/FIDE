@@ -67,6 +67,13 @@ class FileContentReader {
     await file.writeAsString(content);
   }
 
+  /// Writes [bytes] to [filePath], creating its folders.
+  Future<void> writeBytes(String filePath, Uint8List bytes) async {
+    final file = File(filePath);
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes);
+  }
+
   /// Deletes the file at [filePath], moved by a project-wide edit, then
   /// its folder when that is left empty.
   Future<void> delete(String filePath) async {
