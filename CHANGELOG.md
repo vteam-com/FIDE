@@ -2,6 +2,22 @@
 
 What changed in each FIDE release, newest first. `tool/release.sh` adds each release's entry: one line per commit since the release before.
 
+## 1.10.2 - 2026-12-30
+
+- Images: fPaint 2.5.3, editor fixes with the same file readers
+- Images: fPaint 2.5.2, an editor release with the same file readers
+- AI: Fix Build puts back the AI's edits when the same errors are left, unless the user asked for the change, edited the files too, or something else changed the project
+- AI: Fix Build and "Fix the warnings" repaired by code first (Fix Compile Errors: imports, moved files, unfinished renames, typos), the model getting only what is left, with the agent split into one-job classes
+- AI: the platform tools offered only to requests about a platform itself, never an app bundle or web links, with the rules and timings of adding and removing one
+- Add|Remove Platforms
+- AI: code finds before the AI does, with project_findings, file_dependencies and fix_spelling giving the local model FIDE's analyses, import graph and spelling fix, the rules saying so; url_launcher_android 6.3.36
+- DRY review: one git numstat reader, ignore-comment check, per-project value, app follower, Analyzer place row and overview facts list, with shared menu and image test helpers
+- Images: fPaint 2.5.1, hiding the layers of a hidden ORA group and read through its public library alone
+- Images: fPaint 2.5.0, showing layers clipped to the one below in ORA, PSD and TIFF files
+- Images: fPaint decodes every format it reads, opening ORA, PSD, HEIC and AVIF files in the viewer, the diff and the Info tab
+- Overview: code coverage of 90% and above is all good, no longer under Worth a look, its row still telling the files not loaded or changed since
+- Update Homebrew formula to v1.10.1
+
 ## 1.10.1 - 2026-12-28
 
 - Overview: on the side panels' surface instead of the gradient; its hero tells the verdict with the tallies at its end, then the code at a glance under a divider
