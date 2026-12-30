@@ -197,9 +197,6 @@ class RunStrings {
   /// The Play tooltip's state when no problem is known.
   static const String debugReady = 'Ready: no known problem';
 
-  /// The Play tooltip's state while the debug run starts.
-  static const String debugStarting = 'Starting the app in debug mode…';
-
   /// Why [platform] can't build when the project lacks its folder: in
   /// the Play tooltip and the Run & Debug tab's warning.
   static String debugPlatformMissing(String platform) =>

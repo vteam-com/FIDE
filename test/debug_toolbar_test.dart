@@ -1,7 +1,10 @@
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/action_status.dart';
+import 'package:fide/models/command_runs.dart';
 import 'package:fide/models/debug_readiness.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/status_tone.dart';
+import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/debug_readiness_provider.dart';
 import 'package:fide/providers/debugger_notifier.dart';
 import 'package:fide/providers/left_panel_tab.dart';
@@ -17,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'platform_test_support.dart';
 import 'widget_test_support.dart';
 
 /// The Play button shown while nothing is debugged.
@@ -42,12 +46,28 @@ final DebugReadiness _ready = DebugReadiness.of(
   analyzeErrors: 0,
 );
 
-/// Pumps the toolbar and what it targets, nothing debugged, debugging being [readiness];
-/// returns its container.
+/// Tells the debug run starting, and keeps what it is asked to stop.
+class _StartingRunner extends ToldCommandRunner {
+  _StartingRunner(super.runs);
+
+  /// The actions asked to stop.
+  final List<String> stopped = [];
+
+  @override
+  void stop(String id) => stopped.add(id);
+
+  /// Ends every run.
+  void end() => state = const CommandRuns();
+}
+
+/// Pumps the toolbar and what it targets, nothing debugged, debugging being
+/// [readiness], the commands run by [runner] when given; returns its
+/// container.
 Future<ProviderContainer> _pumpToolbar(
   WidgetTester tester,
-  DebugReadiness readiness,
-) async {
+  DebugReadiness readiness, {
+  CommandRunner? runner,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final container = await pumpApp(
     tester,
@@ -60,6 +80,7 @@ Future<ProviderContainer> _pumpToolbar(
     overrides: [
       debugReadinessProvider.overrideWithValue(readiness),
       debugTargetProvider.overrideWith((_, _) => null),
+      if (runner != null) commandRunnerProvider.overrideWith(() => runner),
     ],
     theme: AppTheme.lightTheme,
   );
@@ -83,6 +104,29 @@ void main() {
     );
     expect(_playButton(tester).icon, AppIcon.play);
     expect(find.byTooltip(_ready.tooltip), findsOneWidget);
+  });
+
+  testWidgets('Play turns into Stop while the debug run starts, stopping '
+      'it, and back once it ended', (tester) async {
+    final id = _ready.platform.debugActionId;
+    final runner = _StartingRunner(
+      CommandRuns(statuses: {id: ActionStatus.running}),
+    );
+    await _pumpToolbar(tester, _ready, runner: runner);
+
+    expect(find.byKey(_play), findsNothing);
+    final stop = find.byTooltip('Stop Debug');
+    expect(
+      find.descendant(of: stop, matching: find.byIcon(AppIcon.stop)),
+      findsOneWidget,
+    );
+    await tester.tap(stop);
+    expect(runner.stopped, [id]);
+
+    runner.end();
+    await tester.pump();
+    expect(stop, findsNothing);
+    expect(_playButton(tester).icon, AppIcon.play);
   });
 
   testWidgets('the label names the device and build mode the toolbar '

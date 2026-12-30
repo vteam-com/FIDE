@@ -21,7 +21,8 @@ import 'package:material_ui/material_ui.dart';
 /// ([RunActions.startDebugging]): a filled circle, green when
 /// [debugReadinessProvider] knows no problem, orange when it knows one,
 /// its Play crossed out when the run can't start, its tooltip telling
-/// which. `DebugTarget` tells, after it, what it targets.
+/// which, turning into a red Stop at once as the run starts.
+/// `DebugTarget` tells, after it, what it targets.
 class DebugToolbar extends ConsumerWidget {
   /// Creates the toolbar.
   const DebugToolbar({super.key});
@@ -81,8 +82,10 @@ class _DebugControls extends ConsumerWidget {
 
 /// Play, starting a debug run of the open project, in a circle filled in
 /// its readiness's tone, crossed out when the run can't start, which then
-/// only shows the Run & Debug tab saying why; disabled while one starts,
-/// as the Run & Debug tab's ring shows it.
+/// only shows the Run & Debug tab saying why. Once pressed it is the run's
+/// Stop, in a red circle, from the build until the app's debugger attaches,
+/// whose commands then take its place; the Run & Debug tab's ring shows the
+/// run starting.
 class _PlayButton extends ConsumerWidget {
   const _PlayButton();
 
@@ -90,16 +93,26 @@ class _PlayButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final readiness = ref.watch(debugReadinessProvider);
     if (readiness == null) return const SizedBox.shrink();
-    final starting = ref.watch(
+    final running = ref.watch(
       RunActions.debugRunningProvider(readiness.platform),
     );
+    final colors = Theme.of(context).colorScheme;
+    if (running) {
+      return CompactIconButton(
+        key: const Key('keyStopDebugging'),
+        icon: AppIcon.stop,
+        tooltip: RunStrings.stopTask(RunStrings.debug),
+        fill: StatusTone.error.glyphOnWorkspace(colors),
+        onPressed: () => RunActions.stopDebugging(ref, readiness.platform),
+      );
+    }
     final tone = readiness.isReady ? StatusTone.success : StatusTone.warning;
     return CompactIconButton(
       key: const Key('keyStartDebugging'),
       icon: readiness.canStart ? AppIcon.play : AppIcon.playBlocked,
-      tooltip: starting ? RunStrings.debugStarting : readiness.tooltip,
-      fill: tone.glyphOnWorkspace(Theme.of(context).colorScheme),
-      onPressed: starting ? null : () => RunActions.startDebugging(ref),
+      tooltip: readiness.tooltip,
+      fill: tone.glyphOnWorkspace(colors),
+      onPressed: () => RunActions.startDebugging(ref),
     );
   }
 }

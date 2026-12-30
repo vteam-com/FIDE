@@ -70,6 +70,11 @@ abstract final class RunActions {
     await _runApp(ref, readiness.platform, AppRunMode.debug);
   }
 
+  /// The title bar's Stop button: stops the Debug of [platform], its build
+  /// or the app it launched, as its button in the Run & Debug tab does.
+  static void stopDebugging(WidgetRef ref, FlutterPlatform platform) =>
+      ref.read(commandRunnerProvider.notifier).stop(platform.debugActionId);
+
   /// The service building, running and cleaning the project.
   static FlutterBuildService _buildService(WidgetRef ref) =>
       ref.read(flutterBuildServiceProvider);

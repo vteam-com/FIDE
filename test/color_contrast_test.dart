@@ -270,15 +270,19 @@ void main() {
       }
     });
 
-    test('the title bar\'s Play glyph reads on its $brightness circle', () {
-      // Filled in its readiness's tone, ready or not
-      for (final tone in [StatusTone.success, StatusTone.warning]) {
+    test('the title bar\'s Play and Stop read on their $brightness circle', () {
+      // Play filled in its readiness's tone, ready or not, Stop in red
+      for (final tone in [
+        StatusTone.success,
+        StatusTone.warning,
+        StatusTone.error,
+      ]) {
         final fill = tone.glyphOnWorkspace(colorScheme);
         expectContrast(
           AppTheme.onFill(fill),
           fill,
           AppTheme.minGlyphContrast,
-          'Play on its ${tone.name} circle',
+          'the glyph on its ${tone.name} circle',
         );
       }
     });
