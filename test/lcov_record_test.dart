@@ -52,6 +52,39 @@ end_of_record
     expect(records, isEmpty);
   });
 
+  test('writes a record as flutter test does', () {
+    const lcov =
+        'SF:lib/a.dart\nDA:1,3\nDA:2,0\nLF:2\nLH:1\n'
+        'BRDA:1,0,0,2\nend_of_record\n';
+
+    expect(LcovRecord.parseAll(lcov).single.toLcov('lib/a.dart'), lcov);
+  });
+
+  test('adds the hits of another run to its own lines and branches', () {
+    const record = LcovRecord(
+      path: 'lib/a.dart',
+      lineHits: {1: 1, 2: 0},
+      branchHits: {
+        1: [1, 0],
+      },
+    );
+
+    final sum = record.plus(
+      const LcovRecord(
+        path: 'lib/a.dart',
+        lineHits: {2: 2, 9: 1},
+        branchHits: {
+          1: [0, 1],
+        },
+      ),
+    );
+
+    expect(sum.lineHits, {1: 1, 2: 2});
+    expect(sum.branchHits, {
+      1: [1, 1],
+    });
+  });
+
   test('isOf knows its file by a relative or an absolute path', () {
     bool isOf(String recorded, String file) =>
         LcovRecord(path: recorded).isOf(file, projectPath: '/app');

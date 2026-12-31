@@ -5,6 +5,9 @@ import 'package:fide/models/locale_number.dart';
 /// test, the widgets it couldn't build and the files whose tests didn't
 /// compile.
 class WidgetTestOutcome {
+  /// Whether the tests written failed once run; null until they ran.
+  bool? hasFailures;
+
   /// The files whose tests didn't compile, each with why.
   final List<String> failed = [];
 
@@ -24,6 +27,12 @@ class WidgetTestOutcome {
         widgets.count(AppStrings.widgetNoun),
         written.length.count(AppStrings.fileNoun),
       ),
+    if (written.isNotEmpty)
+      ?switch (hasFailures) {
+        null => TestStrings.runTestsToMeasure,
+        true => TestStrings.someWrittenTestsFail,
+        false => null,
+      },
     if (skipped.isNotEmpty) TestStrings.skippedSkipped(skipped.join(', ')),
     if (failed.isNotEmpty) TestStrings.didntCompileFailed(failed.join('; ')),
   ].join(' ');

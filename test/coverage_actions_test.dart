@@ -25,6 +25,7 @@ import 'coverage_test_support.dart';
 import 'disk_services.dart';
 import 'fake_chat_model.dart';
 import 'fake_source_writer.dart';
+import 'fake_test_runner.dart';
 import 'widget_test_support.dart';
 
 /// The project the report measured.
@@ -54,6 +55,7 @@ class _RecordingRunner extends CoverageFixRunner {
         generator: const WidgetTestGenerator(),
         writer: FakeSourceWriter(),
         tests: fakeCoverageTestWriter(FakeChatModel()),
+        testRunner: FakeTestRunner(),
         reloadWritten: (_) async {},
       );
 
@@ -68,6 +70,7 @@ class _RecordingRunner extends CoverageFixRunner {
 
   @override
   Future<ActionOutcome> ignore(
+    CoverageReport report,
     List<CoverageGap> gaps,
     BlockingTask task,
   ) async {
@@ -88,7 +91,7 @@ class _RecordingRunner extends CoverageFixRunner {
 
   @override
   Future<ActionOutcome> writeWidgetTests(
-    String rootPath,
+    CoverageReport report,
     Set<String> files,
     BlockingTask task,
   ) async {

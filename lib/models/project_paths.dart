@@ -80,6 +80,10 @@ class ProjectPaths {
   String absoluteOf(String relative) =>
       p.joinAll([root, ...p.posix.split(relative)]);
 
+  /// The folder in `.dart_tool` FIDE keeps its own files about the project
+  /// in, out of the user's sight and of version control.
+  String get fideDir => p.join(root, dartToolFolder, 'fide');
+
   /// The `build/` output directory.
   String get buildDir => p.join(root, buildFolder);
 

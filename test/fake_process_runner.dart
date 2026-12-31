@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fide/services/process_runner.dart';
@@ -113,6 +114,7 @@ class ScriptedProcessRunner extends ProcessRunner {
     required ProcessOutputCallback onStderr,
     String? workingDirectory,
     bool runInShell = true,
+    bool byLine = false,
     void Function(Process process)? onStarted,
   }) async {
     final answer = _answer(executable, arguments, workingDirectory);
@@ -121,7 +123,10 @@ class ScriptedProcessRunner extends ProcessRunner {
       (answer.stderr, onStderr),
     ]) {
       final printed = '$text'.trim();
-      if (printed.isNotEmpty) sink(printed);
+      if (printed.isEmpty) continue;
+      byLine
+          ? const LineSplitter().convert(printed).forEach(sink)
+          : sink(printed);
     }
     return answer.exitCode;
   }

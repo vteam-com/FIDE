@@ -282,6 +282,7 @@ class ProcessRunner {
     required ProcessOutputCallback onStderr,
     String? workingDirectory,
     bool runInShell = true,
+    bool byLine = false,
     void Function(Process)? onStarted,
   }) async {
     final process = await start(
@@ -293,7 +294,9 @@ class ProcessRunner {
     onStarted?.call(process);
 
     Future<void> pipe(Stream<List<int>> source, ProcessOutputCallback sink) {
-      return source.transform(const SystemEncoding().decoder).forEach((data) {
+      final printed = source.transform(const SystemEncoding().decoder);
+      final parts = byLine ? printed.transform(const LineSplitter()) : printed;
+      return parts.forEach((data) {
         final text = data.trim();
         if (text.isNotEmpty) {
           sink(text);

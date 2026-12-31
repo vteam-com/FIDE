@@ -1,9 +1,16 @@
+import 'dart:math' as math;
+
+import 'package:fide/constants/app_strings.dart';
+import 'package:fide/constants/core_constants.dart';
+import 'package:fide/models/action_outcome.dart';
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/coverage_step.dart';
 import 'package:fide/models/file_coverage.dart';
+import 'package:fide/models/lcov_record.dart';
 import 'package:fide/models/percent_of.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:path/path.dart' as p;
 
 /// The coverage of a project's hand-written code in `lib`, read from the
@@ -24,6 +31,7 @@ class CoverageReport {
     required this.measuredAt,
     this.files = const [],
     this.ignoredPlaces = 0,
+    this.measuredAgain = 0,
   });
 
   /// The hand-written Dart files of `lib`, by path.
@@ -33,7 +41,11 @@ class CoverageReport {
   /// each `ignore-file`, `ignore-line` and `ignore-start`.
   final int ignoredPlaces;
 
-  /// When the report was written; null when the project has none.
+  /// How many files the tests reaching them measured again since the full
+  /// run that wrote the report.
+  final int measuredAgain;
+
+  /// When the full test run wrote the report; null when the project has none.
   final DateTime? measuredAt;
 
   /// The project folder.
@@ -69,6 +81,13 @@ class CoverageReport {
 
   /// Instrumented lines of the files measured.
   late final int linesFound = _sum((file) => file.linesFound);
+
+  /// How many more lines the tests must run for the coverage to be good
+  /// ([AppMetric.goodCoverage]); none once it is.
+  int get linesToGood => math.max(
+    0,
+    (linesFound * AppMetric.goodCoverage / AppMetric.percent).ceil() - linesHit,
+  );
 
   /// The files no test run loaded, so the report holds none of their
   /// lines.
@@ -142,6 +161,51 @@ class CoverageReport {
       },
     );
   }
+
+  /// This report with what [records] measured, runs of a few tests: the
+  /// record of each file of [replaced], an absolute path, else its hits
+  /// added; without the gaps of the files they change.
+  CoverageReport withRecords(
+    List<LcovRecord> records, {
+    Set<String> replaced = const {},
+  }) {
+    final byPath = {
+      for (final record in records)
+        p.normalize(p.join(rootPath, record.path)): record,
+    };
+    return CoverageReport(
+      rootPath: rootPath,
+      measuredAt: measuredAt,
+      ignoredPlaces: ignoredPlaces,
+      measuredAgain: measuredAgain,
+      files: [
+        for (final file in files)
+          switch (byPath[file.path]) {
+            final record? when replaced.contains(file.path) => file.withRecord(
+              record,
+            ),
+            final record? when file.state == CoverageState.measured =>
+              file.withHits(record),
+            _ => file,
+          },
+      ],
+    );
+  }
+
+  /// The coverage of each file, then of the project, that differs in
+  /// [after], this report updated.
+  List<ScoreChange> changesTo(CoverageReport after) => [
+    for (final file in files)
+      if (after.fileAt(file.path)?.percent case final percent?
+          when percent != file.percent)
+        (
+          label: ProjectPaths(rootPath).relativeOf(file.path),
+          before: file.percent,
+          after: percent,
+        ),
+    if (after.percent != percent)
+      (label: AppStrings.codeCoverage, before: percent, after: after.percent),
+  ];
 
   /// The files changed after the report measured them.
   List<FileCoverage> get stale => _inState(CoverageState.stale);

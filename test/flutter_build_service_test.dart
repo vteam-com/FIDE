@@ -119,6 +119,18 @@ void main() {
       ]);
     });
 
+    test('prints a JSON event per line when asked, each handed over '
+        'whole', () async {
+      final runner = ScriptedProcessRunner();
+
+      await FlutterBuildService(runner)
+          .test('/p', sink, paths: ['test/a_test.dart'], asEvents: true);
+
+      expect(runner.commands, [
+        'flutter test --reporter=json test/a_test.dart',
+      ]);
+    });
+
     test('measures the tests of one name into a report of their own', () async {
       final runner = ScriptedProcessRunner();
 

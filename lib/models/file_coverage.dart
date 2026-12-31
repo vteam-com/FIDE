@@ -1,5 +1,6 @@
 import 'package:fide/models/coverage_gap.dart';
 import 'package:fide/models/coverage_state.dart';
+import 'package:fide/models/lcov_record.dart';
 import 'package:fide/models/percent_of.dart';
 
 /// What the last coverage report says of one hand-written Dart file of
@@ -69,24 +70,23 @@ class FileCoverage {
     }.toList()..sort(),
   );
 
-  /// This coverage with the hits of [lines] and [branches], another run's,
-  /// added, its gaps left out.
-  FileCoverage withHits(Map<int, int> lines, Map<int, List<int>> branches) =>
-      FileCoverage(
-        path: path,
-        state: state,
-        lineHits: {
-          for (final MapEntry(key: line, value: hits) in lineHits.entries)
-            line: hits + (lines[line] ?? 0),
-        },
-        branchHits: {
-          for (final MapEntry(key: line, value: taken) in branchHits.entries)
-            line: [
-              for (final (index, count) in taken.indexed)
-                count + (branches[line]?.elementAtOrNull(index) ?? 0),
-            ],
-        },
-      );
+  /// This coverage with the hits [record] holds, another run's of the same
+  /// code, added, its gaps left out.
+  FileCoverage withHits(LcovRecord record) =>
+      withRecord(this.record.plus(record));
+
+  /// The lines and branches run as a record of the coverage report, its
+  /// path absolute.
+  LcovRecord get record =>
+      LcovRecord(path: path, lineHits: lineHits, branchHits: branchHits);
+
+  /// This coverage as [record] measured the file, its gaps left out.
+  FileCoverage withRecord(LcovRecord record) => FileCoverage(
+    path: path,
+    state: CoverageState.measured,
+    lineHits: record.lineHits,
+    branchHits: record.branchHits,
+  );
 
   /// This coverage with [gaps].
   FileCoverage withGaps(List<CoverageGap> gaps) => FileCoverage(

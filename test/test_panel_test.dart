@@ -15,6 +15,7 @@ import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/project_overview_providers.dart';
 import 'package:fide/services/affected_test_runner.dart';
 import 'package:fide/services/flutter_build_service.dart';
+import 'package:fide/services/test_event_reader.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:fide/widget_services/coverage_view.dart';
 import 'package:fide/widget_services/project_quality_card.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_test_runner.dart';
+import 'test_run_events.dart';
 import 'widget_test_support.dart';
 
 void main() {
@@ -130,7 +132,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CoverageView), findsOneWidget);
-    expect(find.text('Code no test runs'), findsOneWidget);
+    expect(find.text('Left to Cover'), findsOneWidget);
   });
 
   testWidgets('Tests lists the runs, Run All Tests running every test with '
@@ -191,6 +193,26 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a run shows its figures and why each test failed, Run Failed '
+      'Tests running their files again', (tester) async {
+    final tests = FakeTestRunner(exitCode: 1, events: cartRunEvents(root));
+    await pumpTestsView(tester, tests);
+
+    await run(tester, TestStrings.unitTests);
+
+    expect(find.text('1 test passed · 1 failed · 1 skipped'), findsOneWidget);
+    expect(find.text('Failures'), findsOneWidget);
+    expect(find.text('cart bad'), findsOneWidget);
+    expect(find.text('Expected: <2>\n  Actual: <1>'), findsOneWidget);
+    expect(find.text('1 of 1 test file'), findsOneWidget);
+
+    await run(tester, 'Run Failed Tests');
+    expect(tests.runs, 2);
+    expect(tests.selection?.call(suite), [unitTest]);
+
+    await finish(tester);
+  });
+
   testWidgets('Validate Tests reports how the tests are organized', (
     tester,
   ) async {
@@ -225,7 +247,11 @@ const String affectedLine = 'the affected tests';
 /// An [AffectedTestRunner] running nothing and printing [affectedLine].
 class _FakeAffectedTests implements AffectedTestRunner {
   @override
-  Future<int> run(String projectPath, BuildOutput output) async {
+  Future<int> run(
+    String projectPath,
+    BuildOutput output, {
+    TestEventListener? onEvent,
+  }) async {
     output.onOutput(affectedLine);
     return 0;
   }

@@ -43,6 +43,21 @@ class LcovRecord {
   /// absolute.
   final String path;
 
+  /// lcov record prefix of how many lines are instrumented: `LF:<count>`.
+  static const String _linesFoundPrefix = 'LF:';
+
+  /// lcov record prefix of how many lines ran: `LH:<count>`.
+  static const String _linesHitPrefix = 'LH:';
+
+  /// The file the record starting with [line], a line of a report, is of,
+  /// as the report names it; null for any other line.
+  static String? sourceIn(String line) => line.startsWith(_sourcePrefix)
+      ? line.substring(_sourcePrefix.length).trim()
+      : null;
+
+  /// Whether [line], a line of a report, ends a file's record.
+  static bool isEnd(String line) => line.trim() == _endOfRecord;
+
   /// Whether this is the record of [file], an absolute path, in the report
   /// of the project at [projectPath].
   bool isOf(String file, {required String projectPath}) =>
@@ -57,8 +72,8 @@ class LcovRecord {
     var branches = <int, List<int>>{};
     for (final raw in content.split('\n')) {
       final line = raw.trim();
-      if (line.startsWith(_sourcePrefix)) {
-        path = line.substring(_sourcePrefix.length);
+      if (sourceIn(line) case final source?) {
+        path = source;
         lines = {};
         branches = {};
       } else if (line.startsWith(_linePrefix)) {
@@ -73,7 +88,7 @@ class LcovRecord {
         if (at != null && fields.length == _branchFields) {
           (branches[at] ??= []).add(_count(fields[_takenField]));
         }
-      } else if (line == _endOfRecord && path != null) {
+      } else if (isEnd(line) && path != null) {
         final before = records[path];
         records[path] = before == null
             ? LcovRecord(path: path, lineHits: lines, branchHits: branches)
@@ -83,6 +98,53 @@ class LcovRecord {
     }
     return records.values.toList();
   }
+
+  /// This record with the hits of [other], another run's of the same code,
+  /// added: the lines and branches are this record's, as the code is the
+  /// same.
+  LcovRecord plus(LcovRecord other) => LcovRecord(
+    path: path,
+    lineHits: {
+      for (final MapEntry(key: line, value: hits) in lineHits.entries)
+        line: hits + (other.lineHits[line] ?? 0),
+    },
+    branchHits: {
+      for (final MapEntry(key: line, value: taken) in branchHits.entries)
+        line: [
+          for (final (index, count) in taken.indexed)
+            count + (other.branchHits[line]?.elementAtOrNull(index) ?? 0),
+        ],
+    },
+  );
+
+  /// This record of code that moved: each line at the one [moved] gives
+  /// for it, left out when it gives none.
+  LcovRecord movedTo(Map<int, int> moved) => LcovRecord(
+    path: path,
+    lineHits: {
+      for (final MapEntry(key: line, value: hits) in lineHits.entries)
+        ?moved[line]: hits,
+    },
+    branchHits: {
+      for (final MapEntry(key: line, value: taken) in branchHits.entries)
+        ?moved[line]: taken,
+    },
+  );
+
+  /// This record as `flutter test` writes it in an lcov report, its file
+  /// named [source], ending with a line break.
+  String toLcov(String source) => [
+    '$_sourcePrefix$source',
+    for (final MapEntry(key: line, value: hits) in lineHits.entries)
+      '$_linePrefix$line,$hits',
+    '$_linesFoundPrefix${lineHits.length}',
+    '$_linesHitPrefix${lineHits.values.where((hits) => hits > 0).length}',
+    for (final MapEntry(key: line, value: taken) in branchHits.entries)
+      for (final (index, count) in taken.indexed)
+        '$_branchPrefix$line,0,$index,$count',
+    _endOfRecord,
+    '',
+  ].join('\n');
 
   /// [text] as a count of hits, lcov's [_notRun] or anything unreadable
   /// being none.

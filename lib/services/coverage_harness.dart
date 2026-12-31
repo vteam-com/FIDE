@@ -37,13 +37,21 @@ class CoverageHarness {
     'package:web/',
   ];
 
-  /// The path of the test file in the project at [projectPath].
-  static String pathIn(String projectPath) => p.join(
-    projectPath,
-    ProjectPaths.dartToolFolder,
-    'fide',
-    'every_library_test.dart',
-  );
+  /// The path of the test file importing every library of the project at
+  /// [projectPath].
+  static String pathIn(String projectPath) =>
+      p.join(ProjectPaths(projectPath).fideDir, 'every_library_test.dart');
+
+  /// The path of the test file importing the libraries of the project at
+  /// [projectPath] a run measures again.
+  static String changedPathIn(String projectPath) =>
+      p.join(ProjectPaths(projectPath).fideDir, 'changed_libraries_test.dart');
+
+  /// Whether the test file at [path] is one the harness writes, in the
+  /// project at [projectPath].
+  static bool isHarness(String projectPath, String path) =>
+      p.equals(path, pathIn(projectPath)) ||
+      p.equals(path, changedPathIn(projectPath));
 
   /// The libraries of the project's package the test file in the
   /// project at [projectPath] imports, by absolute path; none without the
@@ -71,31 +79,79 @@ class CoverageHarness {
   /// Writes the test file importing [loadable] in the project at
   /// [projectPath]; returns its path, or null, writing nothing, when the
   /// project has no package name or no library to load.
-  String? write(String projectPath) {
+  String? write(String projectPath) =>
+      _write(projectPath, pathIn(projectPath), loadable(projectPath));
+
+  /// Writes the test file importing the libraries holding [changed],
+  /// absolute paths of files of the project at [projectPath]; returns its
+  /// path and those of [changed] it loads, whose lines a run then
+  /// measures, or null, writing nothing, when it would load none.
+  ({String path, Set<String> files})? writeChanged(
+    String projectPath,
+    Iterable<String> changed,
+  ) {
+    final sources = ParsedSourceFile.handWritten(projectPath, const [
+      ProjectPaths.libFolder,
+    ]).toSet();
+    final libraryByFile = {
+      for (final path in changed.map(p.normalize))
+        if (sources.contains(path)) path: _libraryOf(path),
+    };
+    if (libraryByFile.isEmpty) return null;
+    final holders = libraryByFile.values.toSet();
+    final libraries = loadable(projectPath).where(holders.contains).toList();
+    final path = _write(projectPath, changedPathIn(projectPath), libraries);
+    if (path == null) return null;
+    return (
+      path: path,
+      files: {
+        for (final MapEntry(key: file, value: library) in libraryByFile.entries)
+          if (libraries.contains(library)) file,
+      },
+    );
+  }
+
+  /// Writes at [path] a test importing [libraries] of the project at
+  /// [projectPath]; returns [path], or null, writing nothing, without a
+  /// package name or a library.
+  static String? _write(
+    String projectPath,
+    String path,
+    List<String> libraries,
+  ) {
     final package = ProjectConfigReader.packageNameIn(projectPath);
-    final libraries = loadable(projectPath);
     if (package == null || libraries.isEmpty) return null;
     final lib = ProjectPaths(projectPath).libDir;
-    final file = File(pathIn(projectPath))..parent.createSync(recursive: true);
-    file.writeAsStringSync(
-      [
-        '// Written by FIDE for its coverage runs, so the report counts the',
-        '// libraries no test imports. Do not edit: each run writes it again.',
-        '// ignore_for_file: unused_import',
-        importDirective('package:flutter_test/flutter_test.dart'),
-        for (final library in libraries)
-          importDirective(
-            packageUriOf(package, p.relative(library, from: lib)),
-          ),
-        '',
-        'void main() {',
-        "  test('loads every library of $package', () {});",
-        '}',
-        '',
-      ].join('\n'),
-    );
-    return file.path;
+    File(path)
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(
+        [
+          '// Written by FIDE for its coverage runs, so the report counts the',
+          '// libraries no test imports. Do not edit: each run writes it again.',
+          '// ignore_for_file: unused_import',
+          importDirective('package:flutter_test/flutter_test.dart'),
+          for (final library in libraries)
+            importDirective(
+              packageUriOf(package, p.relative(library, from: lib)),
+            ),
+          '',
+          'void main() {',
+          "  test('loads the libraries of $package', () {});",
+          '}',
+          '',
+        ].join('\n'),
+      );
+    return path;
   }
+
+  /// The library the file at [path] belongs to: the one it is a part of,
+  /// else itself.
+  static String _libraryOf(String path) => p.normalize(
+    libraryFileOf(
+      path,
+      partOf: partOfUriIn(parseDart(File(path).readAsStringSync()).unit),
+    ),
+  );
 
   /// The hand-written libraries of `lib` of the project at [projectPath]
   /// the Dart VM loads ([ParsedSourceFile.handWritten] less part files and

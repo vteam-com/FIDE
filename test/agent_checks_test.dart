@@ -31,6 +31,7 @@ class _FakeBuilds extends FlutterBuildService {
     bool coverage = false,
     String? coveragePath,
     String? name,
+    bool asEvents = false,
   }) async {
     tested.add(paths);
     lines.forEach(output.onOutput);

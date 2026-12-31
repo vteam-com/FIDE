@@ -90,7 +90,8 @@ class FlutterBuildService {
   /// empty), collecting line and branch coverage when [coverage] is set,
   /// into the file [coveragePath] rather than the project's report when
   /// given, and running only the tests whose name holds [name] when given;
-  /// returns the exit code.
+  /// returns the exit code. [asEvents] prints a JSON event per line, each
+  /// given whole to [output], rather than text.
   Future<int> test(
     String projectPath,
     BuildOutput output, {
@@ -98,11 +99,13 @@ class FlutterBuildService {
     bool coverage = false,
     String? coveragePath,
     String? name,
+    bool asEvents = false,
   }) {
     return _stream(
       FlutterSdk.executable,
       [
         'test',
+        if (asEvents) '--reporter=json',
         if (coverage) ...['--coverage', '--branch-coverage'],
         if (coveragePath != null) '--coverage-path=$coveragePath',
         if (name != null) ...['--plain-name', name],
@@ -110,15 +113,18 @@ class FlutterBuildService {
       ],
       output,
       workingDirectory: projectPath,
+      byLine: asEvents,
     );
   }
 
-  /// Streams a command's output to [output].
+  /// Streams a command's output to [output], a line at a time when
+  /// [byLine], else as it comes.
   Future<int> _stream(
     String executable,
     List<String> arguments,
     BuildOutput output, {
     String? workingDirectory,
+    bool byLine = false,
   }) {
     return _runner.stream(
       executable,
@@ -127,6 +133,7 @@ class FlutterBuildService {
       onStdout: output.onOutput,
       onStderr: output.onError,
       onStarted: output.onProcessStarted,
+      byLine: byLine,
     );
   }
 }

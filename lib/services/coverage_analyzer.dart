@@ -11,6 +11,7 @@ import 'package:fide/models/lcov_record.dart';
 import 'package:fide/models/project_paths.dart';
 import 'package:fide/services/coverage_analyzer.gap_finder.dart';
 import 'package:fide/services/coverage_harness.dart';
+import 'package:fide/services/coverage_times.dart';
 import 'package:fide/services/parsed_source_file.dart';
 import 'package:fide/services/preview_scanner.dart';
 import 'package:fide/services/widget_kinds.dart';
@@ -43,11 +44,13 @@ class CoverageAnalyzer {
     String projectPath, {
     CoverageHints hints = const CoverageHints(),
   }) {
-    final lcov = File(ProjectPaths(projectPath).coverageLcov);
-    final measuredAt = lcov.existsSync() ? lcov.lastModifiedSync() : null;
+    final times = CoverageTimes.readIn(projectPath);
+    final measuredAt = times?.report;
     final records = {
-      if (measuredAt != null)
-        for (final record in LcovRecord.parseAll(lcov.readAsStringSync()))
+      if (times != null)
+        for (final record in LcovRecord.parseAll(
+          File(ProjectPaths(projectPath).coverageLcov).readAsStringSync(),
+        ))
           p.normalize(p.join(projectPath, record.path)): record,
     };
     // A report a run with the harness wrote holds every library it loaded
@@ -84,9 +87,12 @@ class CoverageAnalyzer {
           : PreviewScanner.linesOf(unit);
       final coverage = FileCoverage(
         path: path,
-        state: record == null && !_isLoaded(path, unit, loaded)
-            ? CoverageState.notMeasured
-            : _stateSince(path, measuredAt!),
+        state: _stateOf(
+          projectPath,
+          path,
+          times,
+          isLoaded: record != null || _isLoaded(path, unit, loaded),
+        ),
         lineHits: _without(previews, record?.lineHits ?? const {}),
         branchHits: _without(previews, record?.branchHits ?? const {}),
       );
@@ -101,6 +107,7 @@ class CoverageAnalyzer {
     return CoverageReport(
       rootPath: projectPath,
       measuredAt: measuredAt,
+      measuredAgain: times?.againCount ?? 0,
       files: files,
       ignoredPlaces: ignoredPlaces,
     );
@@ -122,12 +129,31 @@ class CoverageAnalyzer {
           path: parseDart(content).unit,
       };
 
-  /// The state of the measured file at [path]: stale when changed after
-  /// [measuredAt], the time of the report.
-  static CoverageState _stateSince(String path, DateTime measuredAt) =>
-      File(path).lastModifiedSync().isAfter(measuredAt)
+  /// The state of the file at [path] of the project at [projectPath] in
+  /// the report measured at [times], which loaded it when [isLoaded] or
+  /// measured it since: stale when it changed after.
+  static CoverageState _stateOf(
+    String projectPath,
+    String path,
+    CoverageTimes? times, {
+    required bool isLoaded,
+  }) => times == null || !(isLoaded || times.measuredAgain(projectPath, path))
+      ? CoverageState.notMeasured
+      : times.isStale(projectPath, path)
       ? CoverageState.stale
       : CoverageState.measured;
+
+  /// The hand-written files of `lib` of the project at [projectPath] that
+  /// changed after the report measured them, or are new since; none
+  /// without a report.
+  static List<String> staleIn(String projectPath) {
+    final times = CoverageTimes.readIn(projectPath);
+    return [
+      if (times != null)
+        for (final path in sourceFiles(projectPath))
+          if (times.isStale(projectPath, path)) path,
+    ];
+  }
 
   /// Whether [loaded], the libraries a run loaded, hold [unit], the
   /// parsed file at [path]: it or the library it is a part of.

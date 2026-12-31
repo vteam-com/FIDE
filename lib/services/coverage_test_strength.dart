@@ -65,7 +65,7 @@ class CoverageTestStrength {
         );
         final run = await _tests.runCovered(
           projectPath,
-          paths.relativeOf(trialPath),
+          [paths.relativeOf(trialPath)],
           name: group,
           cancelled: cancel.whenCancelled,
           limit: AppDuration.coverageMutationLimit,

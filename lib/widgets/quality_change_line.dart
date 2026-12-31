@@ -5,7 +5,7 @@ import 'package:fide/constants/constants.dart';
 import 'package:fide/models/quality_baseline.dart';
 import 'package:fide/providers/open_documents_notifier.dart';
 import 'package:fide/providers/project_overview_providers.dart';
-import 'package:fide/widgets/badge_status.dart';
+import 'package:fide/widgets/score_change_line.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,18 +74,10 @@ class _QualityChangeLineState extends ConsumerState<QualityChangeLine> {
     if (before == null || !wrote) return const SizedBox.shrink();
     final busy = ref.watch(projectQualityBusyProvider);
     final after = ref.watch(projectQualityProvider.select((q) => q?.score));
-    final style = AppTextStyle.secondary(context);
-    return Row(
-      spacing: AppSpacing.medium,
-      children: [
-        Text(AppStrings.quality, style: style),
-        BadgeStatus.score(before),
-        Text(QualityStrings.becomes, style: style),
-        if (_settled && !busy && after != null)
-          BadgeStatus.score(after)
-        else
-          Text(AppStrings.pendingValue, style: style),
-      ],
+    return ScoreChangeLine(
+      label: AppStrings.quality,
+      before: before,
+      after: _settled && !busy ? after : null,
     );
   }
 }

@@ -1,10 +1,13 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/constants/constants.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/providers/command_runner.dart';
 import 'package:fide/providers/coverage_providers.dart';
 import 'package:fide/providers/follow_busy.dart';
 import 'package:fide/providers/service_providers.dart';
+import 'package:fide/providers/test_results_notifier.dart';
 import 'package:fide/services/flutter_build_service.dart';
+import 'package:fide/services/test_event_reader.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:fide/widgets/message_box.dart';
 import 'package:fide/widgets/panel_action.dart';
@@ -31,6 +34,9 @@ abstract final class TestRuns {
   /// Id of the run of the widget tests.
   static const String widgetTestsId = 'run_widget_tests';
 
+  /// Id of the run of the test files holding a failure.
+  static const String failedTestsId = 'run_failed_tests';
+
   /// Id of the check of the test structure.
   static const String validateId = 'check_test_structure';
 
@@ -40,6 +46,7 @@ abstract final class TestRuns {
     affectedTestsId,
     unitTestsId,
     widgetTestsId,
+    failedTestsId,
     validateId,
   ];
 
@@ -63,7 +70,8 @@ abstract final class TestRuns {
 
   /// Runs `flutter test` in [projectPath] as run [id], on the files
   /// [select] picks from the suite (every test, with coverage, when null),
-  /// telling the outcome in a message bar; one test run at a time.
+  /// its results shown as they come ([testResultsProvider]) and its
+  /// outcome told in a message bar; one test run at a time.
   static Future<void> run(
     BuildContext context,
     WidgetRef ref,
@@ -81,29 +89,51 @@ abstract final class TestRuns {
       startMessage: TestStrings.runningFlutterTestValue(
         select == null ? TestStrings.withCoverage : '',
       ),
-      command: (output) => tests.run(projectPath, output, select: select),
+      command: (output, onEvent) =>
+          tests.run(projectPath, output, select: select, onEvent: onEvent),
       successMessage: TestStrings.testsCompletedSuccessfully,
     );
     // Even a failed run writes the report
     if (started && select == null) container.invalidate(coverageProvider);
   }
 
-  /// Runs the tests of [projectPath] its uncommitted changes can break,
-  /// telling the outcome in a message bar.
-  static Future<void> runAffected(
+  /// Runs again the test files of [projectPath] holding a failure of the
+  /// last run, telling the outcome in a message bar.
+  static Future<void> runFailed(
     BuildContext context,
     WidgetRef ref,
     String projectPath,
   ) {
+    final paths = ProjectPaths(projectPath);
+    final failed = [
+      for (final path
+          in ref.read(testResultsProvider)?.failedFiles ?? const <String>{})
+        paths.relativeOf(path),
+    ];
+    return run(context, ref, projectPath, failedTestsId, select: (_) => failed);
+  }
+
+  /// Runs the tests of [projectPath] its changes can break, telling the
+  /// outcome in a message bar, then reads the coverage they measured
+  /// again of the files changed.
+  static Future<void> runAffected(
+    BuildContext context,
+    WidgetRef ref,
+    String projectPath,
+  ) async {
     final tests = ref.read(affectedTestRunnerProvider);
-    return _run(
+    // Outlives the panel, which may close while the tests run
+    final container = ProviderScope.containerOf(context, listen: false);
+    final started = await _run(
       context,
       ref,
       affectedTestsId,
       startMessage: TestStrings.runAffectedTests,
-      command: (output) => tests.run(projectPath, output),
+      command: (output, onEvent) =>
+          tests.run(projectPath, output, onEvent: onEvent),
       successMessage: TestStrings.noAffectedTestFailed,
     );
+    if (started) container.invalidate(coverageProvider);
   }
 
   /// Runs [command] as run [id], its log opening with [startMessage], and
@@ -114,29 +144,34 @@ abstract final class TestRuns {
     WidgetRef ref,
     String id, {
     required String startMessage,
-    required Future<int> Function(BuildOutput output) command,
+    required Future<int> Function(BuildOutput output, TestEventListener onEvent)
+    command,
     required String successMessage,
   }) async {
     if (ref.read(commandRunnerProvider).isAnyRunning(ids)) {
       MessageBox.showInfo(context, TestStrings.testsAreAlreadyRunning);
       return false;
     }
+    final results = ref.read(testResultsProvider.notifier);
+    final container = ProviderScope.containerOf(context, listen: false);
     final succeeded = await ref
         .read(commandRunnerProvider.notifier)
         .run(
           id,
           logKey: logKey,
           startMessages: [startMessage],
-          command: command,
+          command: (output) =>
+              results.follow((onEvent) => command(output, onEvent)),
           successMessage: successMessage,
           failureMessage: TestStrings.testsFailedWithExitCodeExitCode,
           errorPrefix: TestStrings.testError,
         );
     if (!context.mounted) return true;
+    final summary = container.read(testResultsProvider)?.summary;
     if (succeeded) {
-      MessageBox.showSuccess(context, successMessage);
+      MessageBox.showSuccess(context, summary ?? successMessage);
     } else {
-      MessageBox.showError(context, TestStrings.someTestsFailed);
+      MessageBox.showError(context, summary ?? TestStrings.someTestsFailed);
     }
     return true;
   }
@@ -174,7 +209,7 @@ abstract final class TestRuns {
         title: TestStrings.runAffectedTests,
         description: TestStrings.runAffectedTestsDescription,
         details: TestStrings.runAffectedTestsDetails,
-        icon: Icons.playlist_play,
+        icon: AppIcon.runAffected,
         onRun: () => runAffected(context, ref, projectPath),
       ),
       PanelAction(

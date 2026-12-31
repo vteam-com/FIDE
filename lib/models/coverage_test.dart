@@ -1,18 +1,20 @@
 import 'package:fide/constants/app_strings.dart';
 import 'package:fide/models/code_mutation.dart';
+import 'package:fide/models/lcov_record.dart';
 
 /// What writing a test for a coverage gap came to: the test file to write
 /// when a test proved to run lines the gap holds, else why there is none.
 class CoverageTest {
   /// The test file at [path] and its new [content], whose new tests pass
-  /// and run [linesRun] of the [linesAsked] lines never run, but don't
-  /// notice the changes [unnoticed].
+  /// and run [linesRun] of the [linesAsked] lines never run, all they ran
+  /// being [records], but don't notice the changes [unnoticed].
   const CoverageTest.proven({
     required String this.path,
     required String this.content,
     required this.linesRun,
     required this.linesAsked,
     this.unnoticed = const [],
+    this.records = const [],
   }) : reason = '',
        isElsewhere = false;
 
@@ -22,6 +24,7 @@ class CoverageTest {
     : path = null,
       content = null,
       unnoticed = const [],
+      records = const [],
       linesRun = 0,
       linesAsked = 0;
 
@@ -43,6 +46,9 @@ class CoverageTest {
 
   /// Why there is no test; empty when there is one.
   final String reason;
+
+  /// What the new tests ran of each file, to add to the coverage report.
+  final List<LcovRecord> records;
 
   /// The changes to the code after which the new tests still pass.
   final List<CodeMutation> unnoticed;

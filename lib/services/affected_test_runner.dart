@@ -4,16 +4,20 @@ import 'package:fide/models/affected_tests.dart';
 import 'package:fide/models/file_extension.dart';
 import 'package:fide/models/flutter_platform.dart';
 import 'package:fide/models/project_paths.dart';
+import 'package:fide/services/coverage_analyzer.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/git_status_reader.dart';
 import 'package:fide/services/import_graph_reader.dart';
 import 'package:fide/services/project_config_reader.dart';
+import 'package:fide/services/test_event_reader.dart';
 import 'package:fide/services/test_runner.dart';
 import 'package:path/path.dart' as p;
 
-/// Runs only the tests a project's uncommitted changes can break: the
-/// files Git says changed are followed to the test files reaching them
-/// through imports, exports and parts.
+/// Runs only the tests a project's changes can break: the files Git says
+/// changed, and those changed since the coverage report measured them,
+/// are followed to the test files reaching them through imports, exports
+/// and parts. As every test reaching them runs, the run measures the
+/// coverage of the changed files anew ([TestRunner.runChanged]).
 ///
 /// A change imports don't tell the effect of (`pubspec.yaml`, an asset, a
 /// translation, a package the project depends on by path) runs every
@@ -32,23 +36,36 @@ class AffectedTestRunner {
   final GitStatusReader _status;
 
   /// Runs the affected tests of the project at [projectPath], streaming
-  /// which ones and why, then what they print, to [output]; returns the
-  /// exit code, 0 when no test needs to run.
+  /// which ones and why, then what they print, to [output], telling
+  /// [onEvent] each event of the run; returns the exit code, 0 when no
+  /// test needs to run.
   ///
   /// Throws a `GitException` when the project is in no repository.
-  Future<int> run(String projectPath, BuildOutput output) async {
+  Future<int> run(
+    String projectPath,
+    BuildOutput output, {
+    TestEventListener? onEvent,
+  }) async {
     final affected = await find(projectPath);
     affected.reportLines.forEach(output.onOutput);
-    if (affected.isEmpty) return 0;
-    return _tests.run(
+    // Every test: the full run, measuring the whole coverage
+    if (affected.runsAll) {
+      return _tests.run(projectPath, output, onEvent: onEvent);
+    }
+    if (affected.changed.isEmpty) return 0;
+    return _tests.runChanged(
       projectPath,
       output,
-      select: (suite) => affected.runsAll ? suite.testFiles : affected.tests,
+      onEvent: onEvent,
+      tests: affected.tests,
+      changed: affected.changed
+          .map(ProjectPaths(projectPath).absoluteOf)
+          .toList(),
     );
   }
 
-  /// The tests the uncommitted changes of the project at [projectPath]
-  /// can break.
+  /// The tests the changes of the project at [projectPath], since the
+  /// last commit or since its coverage was measured, can break.
   ///
   /// Throws a `GitException` when the project is in no repository.
   Future<AffectedTests> find(String projectPath) async {
@@ -58,12 +75,17 @@ class AffectedTestRunner {
       for (final path in status.changedPaths) p.join(repository, path),
     ];
     // Every Dart file of the project is read and parsed
-    return Isolate.run(() => _trace(projectPath, changed));
+    return Isolate.run(
+      () => _trace(projectPath, {
+        ...changed.map(p.normalize),
+        ...CoverageAnalyzer.staleIn(projectPath),
+      }),
+    );
   }
 
   /// The tests of the project at [projectPath] reaching the files at the
   /// absolute paths [changed].
-  static AffectedTests _trace(String projectPath, List<String> changed) {
+  static AffectedTests _trace(String projectPath, Set<String> changed) {
     final paths = ProjectPaths(projectPath);
     final project = p.normalize(projectPath);
     final roots = {

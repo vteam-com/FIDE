@@ -125,6 +125,7 @@ class AiChatNotifier extends Notifier<AiChat> {
       onStep: onStep,
       cancel: cancel,
     );
+    ref.invalidate(coverageProvider);
     return outcome.message;
   }
 

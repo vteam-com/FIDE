@@ -3,6 +3,8 @@ import 'package:fide/models/coverage_gap_kind.dart';
 import 'package:fide/models/coverage_report.dart';
 import 'package:fide/models/coverage_state.dart';
 import 'package:fide/models/file_coverage.dart';
+import 'package:fide/models/lcov_record.dart';
+import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/source_location.dart';
 import 'package:fide/services/chat_model.dart';
 import 'package:fide/services/coverage_test_prover.dart';
@@ -53,8 +55,16 @@ void main() {
 ```''';
 
 /// An lcov report in which the cart's gap line ran [hits] times.
-String cartLcov(int hits) =>
-    'SF:lib/cart.dart\nDA:$cartGapLine,$hits\nend_of_record\n';
+String cartLcov(int hits) => lcovOf('lib/cart.dart', {cartGapLine: hits});
+
+/// An lcov report in which the lines of [source] ran as [hits] tells.
+String lcovOf(String source, Map<int, int> hits) =>
+    LcovRecord(path: source, lineHits: hits).toLcov(source);
+
+/// Writes the coverage report of the project at [root], in which the lines
+/// of [source] ran as [hits] tells.
+void writeLcov(String root, String source, Map<int, int> hits) =>
+    writeFile(ProjectPaths(root).coverageLcov, lcovOf(source, hits));
 
 /// Writes a project at [root] whose `lib/cart.dart` holds [code], and
 /// returns its coverage report, whose first gap holds [lines]; [otherGaps]
@@ -118,6 +128,7 @@ class FakeCoverageBuilds extends FlutterBuildService {
     bool coverage = false,
     String? coveragePath,
     String? name,
+    bool asEvents = false,
   }) async {
     ran.addAll(paths);
     final (exitCode, report) = runs.length > 1 ? runs.removeAt(0) : runs.single;

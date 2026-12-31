@@ -17,10 +17,10 @@ class TestStrings {
 
   /// The help [TestStrings.runAffectedTests] shows.
   static const List<String> runAffectedTestsDetails = [
-    'Runs the test files under test/ reaching a file changed since the last commit, through imports, exports and parts',
+    'Runs the test files under test/ reaching a file changed since the last commit or since its coverage was measured, through imports, exports and parts',
     'Runs every test when a change can\'t be followed so, such as pubspec.yaml, an asset or a translation',
     'Tests reading a file by its path are not followed: Run All Tests runs them',
-    'Coverage is not measured',
+    'Once Run All Tests measured the coverage, measures the changed files again, so they need no full run',
   ];
 
   /// The help [TestStrings.unitTests] shows.
@@ -75,7 +75,7 @@ class TestStrings {
 
   /// What [runAffectedTests] does.
   static const String runAffectedTestsDescription =
-      'Run only the tests the uncommitted changes can break';
+      'Run only the tests the changes can break and measure what changed';
 
   /// [runAffectedTests]' outcome once it succeeded, also when no test
   /// needed to run.
@@ -83,7 +83,8 @@ class TestStrings {
 
   /// Tells [runAffectedTests] has nothing to follow.
   static const String noUncommittedChanges =
-      'No file changed since the last commit: no test to run';
+      'No file changed since the last commit or the last coverage run: no '
+      'test to run';
 
   /// Tells every test runs, as imports don't tell what [file] changes.
   static String runningEveryTestFor(String file) =>
@@ -167,7 +168,7 @@ class TestStrings {
   /// ran.
   static String testRunsLines(int ran, int asked) =>
       'Wrote a test that passes and runs $ran of the $asked lines never '
-      'run: Refresh to measure it.';
+      'run.';
 
   /// Tells why no test can run the lines [ranges] on this computer.
   static String linesRunElsewhere(String ranges) =>
@@ -257,9 +258,20 @@ class TestStrings {
       'ℹ️ Consider adding integration_test/ directory for end-to-end '
       'tests';
 
-  /// The `Wrote tests for {widgets} in {files}: Refresh to measure…` text, given its values.
+  /// The `Wrote tests for {widgets} in {files}.` text, given its values.
   static String wroteTestsForWidgetsInFiles(String widgets, String files) =>
-      'Wrote tests for $widgets in $files: Refresh to measure them.';
+      'Wrote tests for $widgets in $files.';
+
+  /// Added when the tests written did not run to their end.
+  static const String runTestsToMeasure =
+      '$runAffectedTests to measure what they run.';
+
+  /// Added when some of the tests written fail.
+  static const String someWrittenTestsFail =
+      'Some of them fail: $runAffectedTests to see which.';
+
+  /// The `Measuring what the tests run…` text.
+  static const String measuringTheTests = 'Measuring what the tests run…';
 
   /// The `Skipped {skipped}.` text, given its values.
   static String skippedSkipped(String skipped) => 'Skipped $skipped.';
@@ -294,16 +306,35 @@ class TestStrings {
   /// The `Reading the coverage report…` text.
   static const String readingTheCoverageReport = 'Reading the coverage report…';
 
-  /// The `Path to 100%` text.
-  static const String pathToFullCoverage = 'Path to 100%';
+  /// The gaps code closes at once.
+  static const String quickWins = 'Quick Wins';
 
-  /// The `Each step closes a kind of gap, the cheapest first, leadi…` text.
-  static const String eachStepClosesAKind =
-      'Each step closes a kind of gap, the cheapest first, leading to '
-      'the coverage beside it. Tap a step to list its gaps.';
+  /// What [quickWins] are.
+  static const String quickWinsHelp =
+      'Closed in one click, without the AI, each leading to the coverage '
+      'beside it.';
 
-  /// The `Files` text.
-  static const String files = 'Files';
+  /// The folders, files and declarations the tests don't run whole.
+  static const String leftToCover = 'Left to Cover';
+
+  /// How many lines are left to cover, [lines] such as `12 lines`.
+  static String linesLeft(String lines) => '$lines left';
+
+  /// Marks a declaration the tests written since cover.
+  static const String covered = 'covered';
+
+  /// Marks a file changed since its coverage was measured.
+  static const String changed = 'Changed';
+
+  /// How many more lines, [lines] such as `12 lines`, lead to the good
+  /// coverage of [percent].
+  static String linesToGoodCoverage(String lines, String percent) =>
+      '$lines more to reach $percent';
+
+  /// How many files, [files] such as `2 files`, were measured again since
+  /// the full run.
+  static String filesMeasuredAgain(String files) =>
+      '$files measured again since';
 
   /// The `Changed since measured` text.
   static const String changedSinceMeasured = 'Changed since measured';
@@ -328,6 +359,46 @@ class TestStrings {
 
   /// The `Test error:` text.
   static const String testError = 'Test error: ';
+
+  /// The section telling how a test run goes.
+  static const String results = 'Results';
+
+  /// The tests that failed.
+  static const String failures = 'Failures';
+
+  /// The files of tests run.
+  static const String testFiles = 'Test Files';
+
+  /// Runs again the test files holding a failure.
+  static const String runFailedTests = 'Run Failed Tests';
+
+  /// The tests that passed, as a figure's label.
+  static const String passed = 'Passed';
+
+  /// The tests skipped, as a figure's label.
+  static const String skipped = 'Skipped';
+
+  /// Tells [tests], such as `12 tests`, passed.
+  static String testsPassed(String tests) => '$tests passed';
+
+  /// Tells [count] tests failed.
+  static String testsFailed(String count) => '$count failed';
+
+  /// Tells [count] tests were skipped.
+  static String testsSkipped(String count) => '$count skipped';
+
+  /// How many test files are done, [done] of [files] such as `12 test
+  /// files`.
+  static String filesDoneOf(String done, String files) => '$done of $files';
+
+  /// Tells the tests are compiled, before the first runs.
+  static const String buildingTheTests = 'Building the tests…';
+
+  /// Tells every test ended, the run closing.
+  static const String finishingTheRun = 'Finishing the run…';
+
+  /// The name of the failure of a test file that did not load.
+  static const String doesNotLoad = 'Does not load';
 
   /// The `Some tests failed` text.
   static const String someTestsFailed = 'Some tests failed';

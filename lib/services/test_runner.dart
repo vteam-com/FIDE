@@ -11,7 +11,9 @@ import 'package:fide/models/project_paths.dart';
 import 'package:fide/models/test_run_outcome.dart';
 import 'package:fide/models/test_suite.dart';
 import 'package:fide/services/coverage_harness.dart';
+import 'package:fide/services/coverage_updater.dart';
 import 'package:fide/services/flutter_build_service.dart';
+import 'package:fide/services/test_event_reader.dart';
 import 'package:fide/services/test_suite_inspector.dart';
 import 'package:path/path.dart' as p;
 
@@ -33,7 +35,7 @@ class TestRunner {
   /// Exit code when there are no tests to run or report.
   static const int noTestsExitCode = 1;
 
-  /// Name start of the temporary folder [runCovered] measures into.
+  /// Name start of the temporary folder a run of some tests measures into.
   static const String _reportFolder = 'fide_coverage_';
 
   final FlutterBuildService _builds;
@@ -58,41 +60,42 @@ class TestRunner {
     );
   }
 
-  /// Runs the tests of the file at [path], relative to [projectPath],
-  /// whose name holds [name], measuring what they run into a temporary
-  /// report: the project's own, which only a full run writes, is left as
-  /// it is. Stopped once [cancelled] completes, or after
-  /// [limit], as a test can wait forever.
+  /// Runs the test files at [paths], relative to [projectPath], only the
+  /// tests whose name holds [name] when given, measuring what they run
+  /// into a temporary report: the project's own is left as it is. Stopped
+  /// once [cancelled] completes, or after [limit], when there is one, as a
+  /// test can wait forever.
   Future<CoveredTestRun> runCovered(
     String projectPath,
-    String path, {
-    required String name,
+    List<String> paths, {
+    String? name,
     required Future<void> cancelled,
-    Duration limit = AppDuration.coverageTestLimit,
+    Duration? limit = AppDuration.coverageTestLimit,
   }) async {
-    final folder = await Directory.systemTemp.createTemp(_reportFolder);
-    final report = File(p.join(folder.path, GeneratedFiles.lcovName));
     final written = OutputLogChange();
     var timedOut = false;
     Timer? timer;
     try {
-      final exitCode = await _builds.test(
-        projectPath,
-        BuildOutput(
-          onOutput: written.addOutput,
-          onError: written.addError,
-          onProcessStarted: (process) {
-            unawaited(cancelled.then((_) => process.kill()));
-            timer = Timer(limit, () {
-              timedOut = true;
-              process.kill();
-            });
-          },
+      final (exitCode, records) = await _measured(
+        (reportPath) => _builds.test(
+          projectPath,
+          BuildOutput(
+            onOutput: written.addOutput,
+            onError: written.addError,
+            onProcessStarted: (process) {
+              unawaited(cancelled.then((_) => process.kill()));
+              if (limit == null) return;
+              timer = Timer(limit, () {
+                timedOut = true;
+                process.kill();
+              });
+            },
+          ),
+          paths: paths,
+          coverage: true,
+          coveragePath: reportPath,
+          name: name,
         ),
-        paths: [path],
-        coverage: true,
-        coveragePath: report.path,
-        name: name,
       );
       return (
         outcome: TestRunOutcome(
@@ -100,28 +103,130 @@ class TestRunner {
           log: OutputLog.empty.apply(written),
         ),
         timedOut: timedOut,
-        records: await report.exists()
+        records: records,
+      );
+    } finally {
+      timer?.cancel();
+    }
+  }
+
+  /// Runs the test files [tests] of [projectPath], every one reaching a
+  /// file of [changed], absolute paths, streaming to [output]; returns the
+  /// exit code, 0 with nothing to run.
+  ///
+  /// Once the project has a coverage report, what they run of [changed]
+  /// replaces what it holds ([CoverageUpdater.replace]), the
+  /// [CoverageHarness] loading the changed files no test imports; a run
+  /// stopped before its end measures nothing. [onEvent] is told each
+  /// event of the run.
+  Future<int> runChanged(
+    String projectPath,
+    BuildOutput output, {
+    required List<String> tests,
+    required List<String> changed,
+    TestEventListener? onEvent,
+  }) async {
+    final hasReport = File(ProjectPaths(projectPath).coverageLcov).existsSync();
+    final harness = hasReport
+        ? await Isolate.run(
+            () => const CoverageHarness().writeChanged(projectPath, changed),
+          )
+        : null;
+    final paths = [...tests, ?harness?.path];
+    if (paths.isEmpty) return 0;
+    if (!hasReport) {
+      return _streamed(projectPath, output, onEvent, paths: paths);
+    }
+    final startedAt = DateTime.now();
+    final (exitCode, records) = await _measured(
+      (reportPath) => _streamed(
+        projectPath,
+        output,
+        onEvent,
+        paths: paths,
+        coverage: true,
+        coveragePath: reportPath,
+      ),
+    );
+    if (records.isNotEmpty) {
+      final files = harness?.files ?? const <String>{};
+      await Isolate.run(
+        () => CoverageUpdater.replace(
+          projectPath,
+          records,
+          files: files,
+          at: startedAt,
+        ),
+      );
+    }
+    return exitCode;
+  }
+
+  /// Runs the test files at [paths] of [projectPath], measuring their
+  /// [coverage] into [coveragePath] when asked, telling [onEvent] each
+  /// event of the run ([TestEventReader]) and [output] what a person
+  /// reads of them; returns the exit code.
+  Future<int> _streamed(
+    String projectPath,
+    BuildOutput output,
+    TestEventListener? onEvent, {
+    required List<String> paths,
+    bool coverage = false,
+    String? coveragePath,
+  }) {
+    final events = TestEventReader(projectPath, output);
+    return _builds.test(
+      projectPath,
+      BuildOutput(
+        onOutput: (line) {
+          events.add(line);
+          onEvent?.call(events);
+        },
+        onError: output.onError,
+        onProcessStarted: output.onProcessStarted,
+      ),
+      paths: paths,
+      coverage: coverage,
+      coveragePath: coveragePath,
+      asEvents: true,
+    );
+  }
+
+  /// Runs [test], given the path of a temporary report to measure into;
+  /// returns its exit code and the records of that report, none when the
+  /// run ended before writing it.
+  static Future<(int, List<LcovRecord>)> _measured(
+    Future<int> Function(String reportPath) test,
+  ) async {
+    final folder = await Directory.systemTemp.createTemp(_reportFolder);
+    final report = File(p.join(folder.path, GeneratedFiles.lcovName));
+    try {
+      final exitCode = await test(report.path);
+      return (
+        exitCode,
+        await report.exists()
             ? LcovRecord.parseAll(await report.readAsString())
             : const <LcovRecord>[],
       );
     } finally {
-      timer?.cancel();
       await folder.delete(recursive: true);
     }
   }
 
   /// Runs `flutter test` in [projectPath] on the files [select] picks from
-  /// the suite, streaming to [output]; returns the exit code,
-  /// [noTestsExitCode] when [select] picks none.
+  /// the suite, streaming to [output], telling [onEvent] each event of the
+  /// run; returns the exit code, [noTestsExitCode] when [select] picks
+  /// none.
   ///
   /// With no [select], runs every test with coverage, adding the
   /// [CoverageHarness] test so the report counts the libraries no test
-  /// imports: only a full run writes the report, as a part of the tests
-  /// would report too little.
+  /// imports: only a full run writes the whole report, as a part of the
+  /// tests would report too little.
   Future<int> run(
     String projectPath,
     BuildOutput output, {
     TestSelection? select,
+    TestEventListener? onEvent,
   }) async {
     if (select == null) {
       final harness = await Isolate.run(
@@ -129,9 +234,10 @@ class TestRunner {
       );
       final hasTests = Directory(p.join(projectPath, ProjectPaths.testFolder))
           .existsSync();
-      return _builds.test(
+      return _streamed(
         projectPath,
         output,
+        onEvent,
         paths: [if (hasTests) ProjectPaths.testFolder, ?harness],
         coverage: true,
       );
@@ -142,7 +248,7 @@ class TestRunner {
       output.onError(TestStrings.noMatchingTestFilesFound);
       return noTestsExitCode;
     }
-    return _builds.test(projectPath, output, paths: paths);
+    return _streamed(projectPath, output, onEvent, paths: paths);
   }
 
   /// Writes the structure of the suite in [projectPath] to [output];

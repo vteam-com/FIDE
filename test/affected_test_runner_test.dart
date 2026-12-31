@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:fide/models/test_suite.dart';
 import 'package:fide/services/affected_test_runner.dart';
 import 'package:fide/services/flutter_build_service.dart';
 import 'package:fide/services/git_runner.dart';
@@ -17,7 +16,6 @@ void main() {
   final project = useTempDir('fide_affected_');
   const cartTest = 'test/cart_test.dart';
   const userTest = 'test/user_test.dart';
-  const suite = TestSuite(unitTests: [cartTest, userTest]);
 
   /// The project's committed files: a cart a screen shows, and a user.
   const files = {
@@ -66,7 +64,10 @@ void main() {
     );
 
     expect(exitCode, 0);
-    expect(tests.selection?.call(suite), [cartTest]);
+    expect(tests.changedRuns, [
+      [cartTest],
+    ]);
+    expect(tests.changed, ['${project().path}/lib/cart.item.dart']);
     expect(lines, [
       'Running 1 test file reaching the 1 file changed:',
       '  $cartTest',
@@ -103,7 +104,9 @@ void main() {
       project().path,
       BuildOutput(onOutput: (_) {}, onError: (_) {}),
     );
-    expect(tests.selection?.call(suite), suite.testFiles);
+    expect(tests.runs, 1, reason: 'the full run, measuring the coverage');
+    expect(tests.selection, isNull);
+    expect(tests.changedRuns, isEmpty);
   });
 
   test('runs nothing without a change a test can see', () async {
@@ -121,7 +124,30 @@ void main() {
       project().path,
       BuildOutput(onOutput: (_) {}, onError: (_) {}),
     );
-    expect(tests.selection, isNull);
+    expect(tests.runs, 0);
+    expect(tests.changedRuns, [isEmpty]);
+  });
+
+  test('follows a file committed since its coverage was measured', () async {
+    commit();
+    const measured = Duration(minutes: 1);
+    final report = writeFile(
+      '${project().path}/coverage/lcov.info',
+      'SF:lib/user.dart\nDA:1,1\nend_of_record\n',
+    );
+    commitAll(project().path);
+    final before = DateTime.now().subtract(measured);
+    for (final path in files.keys) {
+      File('${project().path}/$path').setLastModifiedSync(before);
+    }
+    report.setLastModifiedSync(before);
+    expect((await runner.find(project().path)).changed, isEmpty);
+
+    File('${project().path}/lib/user.dart').setLastModifiedSync(DateTime.now());
+
+    final affected = await runner.find(project().path);
+    expect(affected.changed, ['lib/user.dart']);
+    expect(affected.tests, [userTest]);
   });
 
   test('in a monorepo, a package depended on runs every test, one that '

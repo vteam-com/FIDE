@@ -27,7 +27,7 @@ class App {
     final planned = await const CoverageIgnorer(reader: diskReader)
         .plan([(path: path, line: 2), (path: path, line: 8)]);
 
-    expect(planned[path], '''
+    expect(planned[path]!.content, '''
 // coverage:ignore-start
 /// Starts the app.
 void main() {
@@ -42,7 +42,9 @@ class App {
   // coverage:ignore-end
 }
 ''');
-    File(path).writeAsStringSync(planned[path]!);
+    // The lines left: those between the two, then the class's
+    expect(planned[path]!.moved, {5: 7, 6: 8, 9: 13, 10: 14});
+    File(path).writeAsStringSync(planned[path]!.content);
     expect(
       await const CoverageIgnorer(reader: diskReader)
           .plan([(path: path, line: 3)]),

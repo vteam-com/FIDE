@@ -77,7 +77,7 @@ abstract final class CoverageActions {
         confirmLabel: label,
       );
       if (!confirmed || task.isCancelled) return null;
-      return runner.ignore(gaps, task);
+      return runner.ignore(report, gaps, task);
     });
   }
 
@@ -99,7 +99,7 @@ abstract final class CoverageActions {
         confirmLabel: label,
       );
       if (!confirmed || task.isCancelled) return null;
-      return runner.writeWidgetTests(report.rootPath, files, task);
+      return runner.writeWidgetTests(report, files, task);
     });
   }
 

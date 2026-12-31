@@ -20,6 +20,21 @@ void main() {
     );
   });
 
+  test('stream gives whole lines when asked, however they come', () async {
+    final lines = <String>[];
+
+    final exitCode = await const ProcessRunner().stream(
+      'sh',
+      ['-c', 'printf one; sleep 0.1; printf 1; echo; echo two'],
+      onStdout: lines.add,
+      onStderr: lines.add,
+      byLine: true,
+    );
+
+    expect(exitCode, 0);
+    expect(lines, ['one1', 'two']);
+  });
+
   test('runChecked returns the result of the expected exit code', () async {
     final result = await _exitRunner(1)
         .runChecked('git', ['diff'], expectedExitCode: 1);

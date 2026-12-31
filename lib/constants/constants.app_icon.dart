@@ -9,6 +9,9 @@ class AppIcon {
   /// message: the sparkles.
   static const IconData ai = Icons.auto_awesome;
 
+  /// Running the tests the changes can break: a list playing.
+  static const IconData runAffected = Icons.playlist_play;
+
   /// Emptying a view of what it shows, such as Clear Chat or the output's
   /// Clear: nothing on disk goes.
   static const IconData clear = Icons.clear_all;

@@ -109,7 +109,7 @@ class CoverageTestProver {
       onStep(TestStrings.runningTheTest);
       run = await _tests.runCovered(
         projectPath,
-        ProjectPaths(projectPath).relativeOf(trialPath),
+        [ProjectPaths(projectPath).relativeOf(trialPath)],
         name: group,
         cancelled: cancel.whenCancelled,
       );
@@ -165,6 +165,7 @@ class CoverageTestProver {
         linesRun: ran,
         linesAsked: brief.lines.length,
         unnoticed: unnoticed,
+        records: run.records,
       ),
       problem: unnoticed.isEmpty
           ? ''
@@ -253,9 +254,6 @@ class CoverageTestProver {
         .where((record) => record.isOf(measured.path, projectPath: projectPath))
         .firstOrNull;
     if (record == null) return measured.uncoveredLines.toSet();
-    return measured
-        .withHits(record.lineHits, record.branchHits)
-        .uncoveredLines
-        .toSet();
+    return measured.withHits(record).uncoveredLines.toSet();
   }
 }

@@ -54,12 +54,11 @@ void main() {
   });
 
   test('Ignore in Coverage keeps the unsaved edits of an open file', () async {
-    final outcome = await edits.apply(
-      () =>
-          const CoverageIgnorer(reader: diskReader)
-              .plan([(path: path, line: 2)]),
-      done: (_) => 'Ignored',
-    );
+    final outcome = await edits.apply(() async {
+      final plan = await const CoverageIgnorer(reader: diskReader)
+          .plan([(path: path, line: 2)]);
+      return {path: plan[path]!.content};
+    }, done: (_) => 'Ignored');
 
     expect(outcome.succeeded, isTrue);
     final text = File(path).readAsStringSync();

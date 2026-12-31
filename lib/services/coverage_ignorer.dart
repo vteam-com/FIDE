@@ -4,6 +4,11 @@ import 'package:fide/models/text_edit.dart';
 import 'package:fide/models/text_offsets.dart';
 import 'package:fide/services/file_content_reader.dart';
 
+/// A file whose declarations Ignore in Coverage wraps: its new [content],
+/// and where each 1-based line the report still counts [moved], those left
+/// out missing.
+typedef CoverageIgnorePlan = ({String content, Map<int, int> moved});
+
 /// Leaves declarations out of the coverage report, by code alone: wraps
 /// each, its doc comment and annotations included, between the
 /// `// coverage:ignore-start` and `// coverage:ignore-end` comments
@@ -12,6 +17,9 @@ import 'package:fide/services/file_content_reader.dart';
 class CoverageIgnorer {
   /// Creates the ignorer reading the files with [reader].
   const CoverageIgnorer({required this.reader});
+
+  /// The comments wrapping a declaration adds, each on its own line.
+  static const int _commentsAdded = 2;
 
   /// The comment starting code the report leaves out.
   static const String startComment = '// coverage:ignore-start';
@@ -22,11 +30,11 @@ class CoverageIgnorer {
   /// Reads the files whose declarations are wrapped.
   final FileContentReader reader;
 
-  /// The new content of each file of [declarations], each a file's path
+  /// The plan of each file of [declarations], each a file's path
   /// and the 1-based line a declaration's name is on, with those
   /// declarations wrapped; a line declaring nothing, or a declaration
   /// already wrapped, is left as it is.
-  Future<Map<String, String>> plan(
+  Future<Map<String, CoverageIgnorePlan>> plan(
     Iterable<({String path, int line})> declarations,
   ) async {
     final linesByPath = <String, Set<int>>{};
@@ -41,9 +49,11 @@ class CoverageIgnorer {
 
   /// [content] with the declarations whose name is on one of [lines]
   /// wrapped; null when there is none to wrap.
-  static String? _wrapped(String content, Set<int> lines) {
+  static CoverageIgnorePlan? _wrapped(String content, Set<int> lines) {
     final unit = parseDart(content).unit;
     final edits = <TextEdit>[];
+    // The first and last line of each declaration wrapped
+    final wrapped = <(int, int)>[];
     for (final declaration in _declarations(unit)) {
       final first = declaration.firstTokenAfterCommentAndMetadata.offset;
       if (!lines.contains(unit.lineInfo.lineAt(first))) continue;
@@ -55,8 +65,21 @@ class CoverageIgnorer {
       edits
         ..add(TextEdit.insert(start, '$indent$startComment\n'))
         ..add(TextEdit.insert(end, '\n$indent$endComment'));
+      wrapped.add((
+        unit.lineInfo.lineAt(start),
+        unit.lineInfo.lineAt(declaration.end),
+      ));
     }
-    return edits.isEmpty ? null : TextEdit.applyAll(content, edits);
+    if (edits.isEmpty) return null;
+    final moved = <int, int>{};
+    for (var line = 1; line <= unit.lineInfo.lineCount; line++) {
+      if (wrapped.any((span) => span.$1 <= line && line <= span.$2)) continue;
+      // Each declaration above got a comment before and one after
+      moved[line] =
+          line +
+          wrapped.where((span) => span.$2 < line).length * _commentsAdded;
+    }
+    return (content: TextEdit.applyAll(content, edits), moved: moved);
   }
 
   /// The declarations of [unit] that can be left out: its top-level ones
